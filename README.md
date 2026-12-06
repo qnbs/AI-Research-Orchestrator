@@ -9,12 +9,12 @@
 ![Status](https://img.shields.io/badge/Status-Local--First_PWA-success?style=flat-square)
 ![Version](https://img.shields.io/badge/Version-0.4.7-blue?style=flat-square)
 ![Tech](https://img.shields.io/badge/Stack-React_19_|_TypeScript_|_Multi--Provider-blueviolet?style=flat-square)
-![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)
+![License](https://img.shields.io/badge/License-Apache_2.0-blue?style=flat-square)
 ![Privacy](https://img.shields.io/badge/Privacy-Local_First-green?style=flat-square)
 
 > **Client-only PWA for biomedical literature review:** PubMed/arXiv retrieval, multi-provider AI (or heuristic fallback), a local knowledge base, and scientometric exploration.
 
-**[Live Demo](https://qnbs.github.io/AI-Research-Orchestrator/)** · [SECURITY.md](./SECURITY.md) · [CONTRIBUTING.md](./CONTRIBUTING.md) · [CHANGELOG.md](./CHANGELOG.md) · [AGENTS.md](./AGENTS.md) · [PR merge gate](./docs/pr-merge-gate.md)
+**[Live Demo](https://qnbs.github.io/AI-Research-Orchestrator/)** · [SECURITY.md](./SECURITY.md) · [CONTRIBUTING.md](./CONTRIBUTING.md) · [CHANGELOG.md](./CHANGELOG.md) · [NOTICE](./NOTICE) · [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) · [AGENTS.md](./AGENTS.md) · [PR merge gate](./docs/pr-merge-gate.md)
 
 Provider keys (optional): [Gemini](https://aistudio.google.com/) · OpenAI · Anthropic · or run **Ollama / Heuristic** with no cloud key.
 
@@ -217,7 +217,7 @@ Serve `dist/` under the chosen base path; copy `dist/index.html` to `dist/404.ht
 
 ### License
 
-MIT — see [`LICENSE`](./LICENSE).
+Licensed under the **Apache License, Version 2.0** — see [`LICENSE`](./LICENSE), [`NOTICE`](./NOTICE), and [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md). Prior releases through `v0.4.7` remain available under their original MIT License grant. Software licensing covers this application only; retrieved PubMed/arXiv content and AI provider outputs remain governed by their respective source and provider terms.
 
 ### Further reading
 
@@ -354,7 +354,7 @@ Wie im englischen Abschnitt: GitHub Pages über `deploy.yml`; portable `dist/` m
 
 ### Lizenz
 
-MIT — siehe [`LICENSE`](./LICENSE).
+Lizenziert unter der **Apache-Lizenz, Version 2.0** — siehe [`LICENSE`](./LICENSE), [`NOTICE`](./NOTICE) und [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md). Frühere Releases bis `v0.4.7` bleiben unter ihrer ursprünglichen MIT-Lizenz verfügbar. Die Softwarelizenz gilt ausschließlich für diese Anwendung; abgerufene PubMed-/arXiv-Inhalte sowie KI-Anbieter-Ausgaben unterliegen den jeweiligen Quell- und Anbieterbedingungen.
 
 ### Haftungsausschluss
 

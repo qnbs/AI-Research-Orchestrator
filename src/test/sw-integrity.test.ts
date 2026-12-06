@@ -123,35 +123,24 @@ describe('service worker integrity', () => {
     expect(helperBody).toMatch(/\^\$\{/);
   });
 
-  it('only caches real HTTP success responses, except the Google Fonts webfonts route which also intentionally allows opaque (status 0) ones', () => {
-    // @font-face fetches can legitimately come back opaque in some browsers
-    // even on success, unlike fetch()-driven navigation/API calls where
-    // opaque only ever masks a real failure - see the comment in sw.js next
-    // to this route's CacheableResponsePlugin.
+  it('only caches real HTTP 200 success responses on every route (no opaque status 0 exceptions)', () => {
     const routeBlocks = swSource.split('registerRoute(').slice(1);
     expect(routeBlocks.length).toBeGreaterThan(0);
-    let sawWebfontsException = false;
-    let sawPlainRoutes = 0;
+    let sawCacheableRoutes = 0;
     for (const block of routeBlocks) {
       const statusesMatch = block.match(/statuses:\s*\[([^\]]*)\]/);
-      if (!statusesMatch) continue; // route has no CacheableResponsePlugin at all
+      if (!statusesMatch) continue;
       const statuses = statusesMatch[1].split(',').map((s) => s.trim());
-      // Matches the exact quoted literal from sw.js, not a bare substring
-      // (CodeQL js/incomplete-url-substring-sanitization would otherwise
-      // flag this the same way sw.js's own isHost() helper exists to avoid).
-      const isWebfontsRoute = block
-        .slice(0, statusesMatch.index)
-        .includes("'https://fonts.gstatic.com'");
-      if (isWebfontsRoute) {
-        expect(statuses).toEqual(['0', '200']);
-        sawWebfontsException = true;
-      } else {
-        expect(statuses).toEqual(['200']);
-        sawPlainRoutes += 1;
-      }
+      expect(statuses).toEqual(['200']);
+      sawCacheableRoutes += 1;
     }
-    expect(sawWebfontsException).toBe(true);
-    expect(sawPlainRoutes).toBeGreaterThan(0);
+    expect(sawCacheableRoutes).toBeGreaterThan(0);
+  });
+
+  it('never references external Google Fonts CDN hosts in sw.js or index.html', () => {
+    expect(swSource).not.toMatch(/fonts\.googleapis\.com|fonts\.gstatic\.com/);
+    expect(indexHtml).not.toMatch(/fonts\.googleapis\.com|fonts\.gstatic\.com/);
+    expect(swSource).toMatch(/RETIRED_CACHE_BASE_NAMES/);
   });
 
   it('has a message listener that only reacts to SKIP_WAITING', () => {

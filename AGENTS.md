@@ -4,7 +4,7 @@ Guidance for AI coding agents (Kimi, Cursor, Copilot) working in this repository
 
 ## Project Overview
 
-**AI Research Orchestrator** (`ai-research-orchestrator`, v0.4.7, MIT, private package) is a **client-only React 19 PWA** for agentic biomedical literature research. It couples **PubMed (NCBI E-utilities)** and **arXiv** retrieval with a **pluggable AI provider layer** (Google Gemini, OpenAI, Anthropic, local Ollama, or the deterministic heuristic fallback) to autonomously run literature reviews: query formulation → live fetch → relevance ranking (live-provider scoring or heuristic BM25+ lexical ranks on a relative 0–100 display scale) → streaming, cited synthesis.
+**AI Research Orchestrator** (`ai-research-orchestrator`, v0.4.7, Apache-2.0, private package) is a **client-only React 19 PWA** for agentic biomedical literature research. It couples **PubMed (NCBI E-utilities)** and **arXiv** retrieval with a **pluggable AI provider layer** (Google Gemini, OpenAI, Anthropic, local Ollama, or the deterministic heuristic fallback) to autonomously run literature reviews: query formulation → live fetch → relevance ranking (live-provider scoring or heuristic BM25+ lexical ranks on a relative 0–100 display scale) → streaming, cited synthesis.
 
 - **Local-first / zero app backend**: all user data (reports, history, settings, knowledge base, collections) lives in the browser's IndexedDB via Dexie 4. There is **no application server** that stores research — in live mode the browser still sends prompts and article metadata to the selected AI provider and calls PubMed/arXiv (see `SECURITY.md` / README).
 - **Direct-to-API**: the browser talks directly to the selected AI provider, `eutils.ncbi.nlm.nih.gov`, and `export.arxiv.org` (see CSP in `index.html`).
@@ -135,7 +135,7 @@ pnpm run format                  # Prettier write (src + root md/json)
 - Single client-only service — no backend/DB/Docker needed. Keep long-running processes (dev server) in **tmux**.
 - If Corepack/npm TLS to `registry.npmjs.org` fails, a standalone `pnpm-linux-x64` under `~/.local/bin` (GitHub release asset) usually works; `corepack enable` is preferred otherwise.
 - DevContainer: `.devcontainer/` (postCreate installs Playwright Chromium; `SKIP_PLAYWRIGHT=true` to skip).
-- Runtime egress needed: Google Fonts, Gemini/OpenAI/Anthropic/OpenRouter/NCBI/arXiv APIs. No JS CDN — every dependency is bundled (ADR 0011).
+- Runtime egress needed: Gemini/OpenAI/Anthropic/OpenRouter/NCBI/arXiv APIs (live mode). Zero external JS or font CDNs — every dependency is bundled and typography uses native system font stacks (ADR 0011 + 2026-12-06 addendum).
 
 ## Human Documentation Map
 

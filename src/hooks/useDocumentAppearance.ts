@@ -4,9 +4,9 @@ import type { Settings } from '../types';
 const FONT_MAP: Record<string, string> = {
   Figtree: 'var(--font-sans)',
   Sora: 'var(--font-display)',
-  'IBM Plex Sans': "'IBM Plex Sans', var(--font-sans)",
+  'IBM Plex Sans': 'var(--font-editorial)',
   'JetBrains Mono': 'var(--font-mono)',
-  // Legacy persisted values map onto the new instrument stack
+  // Legacy persisted values map onto local system font stacks (no external CDN fonts)
   Inter: 'var(--font-sans)',
   Lato: 'var(--font-sans)',
   Roboto: 'var(--font-sans)',

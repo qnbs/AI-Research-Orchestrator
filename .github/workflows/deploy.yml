@@ -80,6 +80,9 @@ jobs:
       - name: Docs drift check
         run: pnpm run check:docs-drift
 
+      - name: License compliance check
+        run: pnpm run check:licenses
+
       - name: Tests with coverage
         run: pnpm run test:coverage
 

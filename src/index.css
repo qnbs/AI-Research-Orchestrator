@@ -85,10 +85,11 @@
    ============================================================ */
 
 :root {
-  /* Shared structural tokens */
-  --font-sans: 'Figtree', 'Segoe UI', sans-serif;
-  --font-display: 'Sora', 'Figtree', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  /* Shared structural tokens (native system font stacks — zero external font CDN) */
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-display: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-editorial: ui-serif, Georgia, Cambria, 'Times New Roman', serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-family: var(--font-sans);
   --radius-sm: 6px;
   --radius-md: 10px;

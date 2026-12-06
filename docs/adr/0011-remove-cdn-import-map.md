@@ -57,3 +57,12 @@ this app's own production URL and are never fetched by the browser), or if an
   dependency (`fonts.googleapis.com`/`fonts.gstatic.com`), explicitly allowlisted
   rather than removed — self-hosting fonts is a separate, unrelated decision, not
   in scope here.
+
+## Addendum — 2026-12-06 (#495 / WS-29)
+
+External Google Fonts CDN references (`fonts.googleapis.com`, `fonts.gstatic.com`)
+were removed from `index.html` (including CSP `style-src`/`font-src`) and
+`public/sw.js` (`CACHE_VERSION` bumped to `v3` with retired font-cache eviction)
+in favor of native OS system font stacks. `scripts/check-no-cdn-scripts.mjs` now
+enforces an **empty** `ALLOWED_HOSTS` set so zero external CDN assets may be
+reintroduced into `dist/index.html`.

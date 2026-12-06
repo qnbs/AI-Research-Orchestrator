@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- CSP: script-src uses a hash for the inline JSON-LD block (no unsafe-inline). style-src keeps unsafe-inline for React style={} and FOUC theme CSS. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-JzpkhmlZo831YWqgkuEjfyisgjpPDRXNrXmKSuE1bXk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https: blob:; connect-src 'self' https://generativelanguage.googleapis.com https://eutils.ncbi.nlm.nih.gov https://export.arxiv.org https://api.openai.com https://openrouter.ai https://api.anthropic.com http://localhost:11434 http://127.0.0.1:11434 http://[::1]:11434 blob: data:; worker-src 'self' blob:; base-uri 'self'; form-action 'self'; object-src 'none';" />
+    <!-- CSP: script-src uses a hash for the inline JSON-LD block (no unsafe-inline). style-src keeps unsafe-inline for React style={} and FOUC theme CSS. No external CDN hosts. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-JzpkhmlZo831YWqgkuEjfyisgjpPDRXNrXmKSuE1bXk='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https: blob:; connect-src 'self' https://generativelanguage.googleapis.com https://eutils.ncbi.nlm.nih.gov https://export.arxiv.org https://api.openai.com https://openrouter.ai https://api.anthropic.com http://localhost:11434 http://127.0.0.1:11434 http://[::1]:11434 blob: data:; worker-src 'self' blob:; base-uri 'self'; form-action 'self'; object-src 'none';" />
     <title>AI Research Orchestrator</title>
 
     <!-- PWA and Mobile Meta Tags -->
@@ -35,17 +35,14 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="AI Research Orchestrator" />
-    
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
 
     <style>
       /* FOUC bootstrap — keep in sync with src/index.css theme tokens */
       :root {
-        --font-sans: 'Figtree', 'Segoe UI', sans-serif;
-        --font-display: 'Sora', 'Figtree', sans-serif;
-        --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+        --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+        --font-display: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+        --font-editorial: ui-serif, Georgia, Cambria, 'Times New Roman', serif;
+        --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         --font-family: var(--font-sans);
         --radius-sm: 6px;
         --radius-md: 10px;

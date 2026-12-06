@@ -266,6 +266,13 @@ export const helpTranslations = {
     'help.about.disclaimer.title': 'Disclaimer',
     'help.about.disclaimer.desc':
       'This tool is for informational and research assistance purposes only. It is not a substitute for professional medical or scientific advice. The AI can make mistakes; always verify information from the primary source articles.',
+    'help.about.license.title': 'License & Third-Party Notices',
+    'help.about.license.software':
+      'AI Research Orchestrator is licensed under the Apache License, Version 2.0 (Copyright 2024–2026 qnbs; prior releases through v0.4.7 remain available under their original MIT grant).',
+    'help.about.license.third_party':
+      'Distributed runtime dependencies are permissive and Apache-2.0 compatible (including Dexie.js Apache-2.0 NOTICE and self-hosted Google Workbox MIT modules). See LICENSE, NOTICE, and THIRD_PARTY_NOTICES.md in the repository.',
+    'help.about.license.content_boundary':
+      'Software licensing applies only to this application: retrieved PubMed/arXiv articles remain subject to their respective publishers and source terms, and AI provider prompts/outputs follow your configured provider terms.',
   },
   de: {
     // ── Help ──
@@ -541,6 +548,13 @@ export const helpTranslations = {
     'help.about.disclaimer.title': 'Haftungsausschluss',
     'help.about.disclaimer.desc':
       'Dieses Werkzeug dient nur Informations- und Rechercheunterstützungszwecken. Es ist kein Ersatz für professionelle medizinische oder wissenschaftliche Beratung. Die KI kann Fehler machen; überprüfen Sie Informationen immer anhand der primären Quellenartikel.',
+    'help.about.license.title': 'Lizenz & Hinweise zu Drittanbietern',
+    'help.about.license.software':
+      'AI Research Orchestrator steht unter der Apache-Lizenz, Version 2.0 (Copyright 2024–2026 qnbs; frühere Releases bis v0.4.7 bleiben unter ihrer ursprünglichen MIT-Lizenz verfügbar).',
+    'help.about.license.third_party':
+      'Alle verteilten Laufzeitabhängigkeiten sind permissiv und Apache-2.0-kompatibel (einschließlich Dexie.js Apache-2.0 NOTICE und lokal gehosteter Google-Workbox-MIT-Module). Details in LICENSE, NOTICE und THIRD_PARTY_NOTICES.md im Repository.',
+    'help.about.license.content_boundary':
+      'Die Softwarelizenz gilt ausschließlich für diese Anwendung: Abgerufene PubMed-/arXiv-Artikel unterliegen den jeweiligen Verlags- und Quellbedingungen; KI-Prompts und -Ausgaben unterliegen den Bedingungen Ihres konfigurierten Anbieters.',
   },
 } as const;
 
