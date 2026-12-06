@@ -36,6 +36,256 @@ interface HeaderProps {
   onQuickAdd: () => void;
 }
 
+interface DesktopOverflowMenuProps {
+  currentView: View;
+  hasReports: boolean;
+  isOpen: boolean;
+  onToggle: () => void;
+  onSelectView: (view: View) => void;
+  reportHint: string | undefined;
+  reportHintId: string;
+  menuId: string;
+  containerRef: React.RefObject<HTMLDivElement | null>;
+  triggerRef: React.RefObject<HTMLButtonElement | null>;
+  t: (key: string, params?: Record<string, string | number>) => string;
+}
+
+const DesktopOverflowMenu: React.FC<DesktopOverflowMenuProps> = ({
+  currentView,
+  hasReports,
+  isOpen,
+  onToggle,
+  onSelectView,
+  reportHint,
+  reportHintId,
+  menuId,
+  containerRef,
+  triggerRef,
+  t,
+}) => {
+  const overflowItems: ReadonlyArray<{
+    view: View;
+    label: string;
+    muted: boolean;
+    below2xlOnly: boolean;
+  }> = [
+    { view: 'authors', label: t('nav.authors'), muted: false, below2xlOnly: true },
+    { view: 'journals', label: t('nav.journals'), muted: false, below2xlOnly: true },
+    { view: 'collections', label: t('nav.collections'), muted: false, below2xlOnly: false },
+    { view: 'dashboard', label: t('nav.dashboard'), muted: !hasReports, below2xlOnly: false },
+    { view: 'history', label: t('nav.history'), muted: !hasReports, below2xlOnly: false },
+  ];
+
+  return (
+    <div ref={containerRef} className="relative shrink-0">
+      <HeaderNavButton
+        onClick={onToggle}
+        isActive={['collections', 'dashboard', 'history'].includes(currentView)}
+        ariaLabel={t('nav.overflow')}
+        ariaExpanded={isOpen}
+        ariaControls={menuId}
+        buttonRef={triggerRef}
+      >
+        <EllipsisHorizontalIcon className="h-4 w-4 mr-1.5 shrink-0" />
+        {t('nav.more')}
+      </HeaderNavButton>
+      {isOpen && (
+        <div
+          id={menuId}
+          className="absolute right-0 mt-2 w-56 bg-background border border-border rounded-xl shadow-2xl z-50 overflow-hidden"
+        >
+          {overflowItems.map(({ view, label, muted, below2xlOnly }) => (
+            <button
+              key={view}
+              type="button"
+              title={muted ? reportHint : undefined}
+              aria-describedby={muted ? reportHintId : undefined}
+              aria-current={currentView === view ? 'page' : undefined}
+              onClick={() => onSelectView(view)}
+              className={`w-full text-left px-4 py-3 text-sm hover:bg-surface-hover focus-ring-aa border-b border-border/50 last:border-b-0 ${below2xlOnly ? '2xl:hidden' : ''} ${currentView === view ? 'text-brand-accent font-medium bg-brand-accent/10' : ''} ${muted ? 'opacity-60' : ''}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+interface MobileHeaderBarProps {
+  title: string;
+  hasReports: boolean;
+  isSettingsDirty: boolean;
+  showDeveloperTools: boolean;
+  isMenuOpen: boolean;
+  lang: string;
+  currentTheme: string;
+  themeIcon: React.ReactNode;
+  reportHint: string | undefined;
+  reportHintId: string;
+  menuId: string;
+  menuRef: React.RefObject<HTMLDivElement | null>;
+  menuTriggerRef: React.RefObject<HTMLButtonElement | null>;
+  onViewChange: (view: View) => void;
+  onToggleLanguage: () => void;
+  onOpenCommandPalette: (event: React.MouseEvent<HTMLElement>) => void;
+  onQuickAdd: () => void;
+  onToggleMenu: () => void;
+  onMenuSelect: (action: () => void) => void;
+  onOpenCommandPaletteFromMenu: (target: HTMLElement) => void;
+  onToggleTheme: () => void;
+  t: (key: string, params?: Record<string, string | number>) => string;
+}
+
+const MobileHeaderBar: React.FC<MobileHeaderBarProps> = ({
+  title,
+  hasReports,
+  isSettingsDirty,
+  showDeveloperTools,
+  isMenuOpen,
+  lang,
+  currentTheme,
+  themeIcon,
+  reportHint,
+  reportHintId,
+  menuId,
+  menuRef,
+  menuTriggerRef,
+  onViewChange,
+  onToggleLanguage,
+  onOpenCommandPalette,
+  onQuickAdd,
+  onToggleMenu,
+  onMenuSelect,
+  onOpenCommandPaletteFromMenu,
+  onToggleTheme,
+  t,
+}) => {
+  const themeMenuLabel =
+    currentTheme === 'dark'
+      ? t('chrome.theme.menu_light')
+      : currentTheme === 'matrix'
+        ? t('chrome.theme.menu_dark')
+        : t('chrome.theme.menu_matrix');
+
+  return (
+    <div className="md:hidden py-1.5">
+      <div className="flex items-center justify-between gap-1 min-h-12">
+        <button
+          type="button"
+          onClick={() => onViewChange('home')}
+          className="flex items-center gap-2 min-w-0 flex-1 focus-ring-aa rounded-md touch-target-aa"
+          aria-label={t('chrome.aria.go_home')}
+        >
+          <AppBrandMark size="sm" idPrefix="mobile-header-logo" className="shrink-0" aria-hidden />
+          <span className="font-bold text-base sm:text-lg text-text-primary truncate brand-gradient-text">
+            {title}
+          </span>
+        </button>
+        <div className="flex items-center gap-0.5 shrink-0">
+          {showDeveloperTools && <AgentDebuggerToggle />}
+          <button
+            type="button"
+            onClick={onToggleLanguage}
+            className="p-2 text-text-secondary font-bold text-xs focus-ring-aa touch-target-aa rounded-full"
+            aria-label={t('chrome.aria.language_switch', { current: lang.toUpperCase() })}
+          >
+            {lang.toUpperCase()}
+          </button>
+          <button
+            type="button"
+            onClick={onOpenCommandPalette}
+            className="p-2 text-text-secondary hover:text-text-primary rounded-full hover:bg-surface-hover focus-ring-aa touch-target-aa"
+            aria-label={t('chrome.aria.search')}
+          >
+            <SearchIcon className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            onClick={onQuickAdd}
+            className="p-2 text-text-secondary hover:text-text-primary rounded-full hover:bg-surface-hover focus-ring-aa touch-target-aa"
+            aria-label={t('chrome.aria.quick_add')}
+          >
+            <DocumentPlusIcon className="h-5 w-5" />
+          </button>
+          <div ref={menuRef} className="relative">
+            <button
+              ref={menuTriggerRef}
+              type="button"
+              onClick={onToggleMenu}
+              className="p-2 text-text-secondary hover:text-text-primary rounded-full hover:bg-surface-hover focus-ring-aa touch-target-aa"
+              aria-label={t('chrome.aria.more_options')}
+              aria-expanded={isMenuOpen}
+              aria-controls={menuId}
+            >
+              <EllipsisHorizontalIcon className="h-6 w-6" />
+            </button>
+            {isMenuOpen && (
+              <div
+                id={menuId}
+                className="absolute right-0 mt-2 w-56 bg-background border border-border rounded-xl shadow-2xl z-50 overflow-hidden"
+              >
+                <button
+                  type="button"
+                  onClick={(e) => onMenuSelect(() => onOpenCommandPaletteFromMenu(e.currentTarget))}
+                  className="w-full text-left flex items-center gap-3 px-4 py-3 text-sm hover:bg-surface-hover focus-ring-aa border-b border-border/50"
+                >
+                  <SearchIcon className="h-5 w-5" /> {t('nav.search_commands')}
+                </button>
+                <button
+                  type="button"
+                  title={!hasReports ? reportHint : undefined}
+                  aria-describedby={!hasReports ? reportHintId : undefined}
+                  onClick={() => onMenuSelect(() => onViewChange('dashboard'))}
+                  className={`w-full text-left flex items-center gap-3 px-4 py-3 text-sm hover:bg-surface-hover focus-ring-aa border-b border-border/50 ${!hasReports ? 'opacity-60' : ''}`}
+                >
+                  <ChartBarIcon className="h-5 w-5" /> {t('nav.dashboard')}
+                </button>
+                <button
+                  type="button"
+                  title={!hasReports ? reportHint : undefined}
+                  aria-describedby={!hasReports ? reportHintId : undefined}
+                  onClick={() => onMenuSelect(() => onViewChange('history'))}
+                  className={`w-full text-left flex items-center gap-3 px-4 py-3 text-sm hover:bg-surface-hover focus-ring-aa border-b border-border/50 ${!hasReports ? 'opacity-60' : ''}`}
+                >
+                  <HistoryIcon className="h-5 w-5" /> {t('nav.history')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onMenuSelect(() => onViewChange('settings'))}
+                  className="w-full text-left flex items-center gap-3 px-4 py-3 text-sm hover:bg-surface-hover border-b border-border/50"
+                >
+                  <CogIcon className={`h-5 w-5 ${isSettingsDirty ? 'text-accent-amber' : ''}`} />{' '}
+                  {t('nav.settings')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onMenuSelect(() => onViewChange('help'))}
+                  className="w-full text-left flex items-center gap-3 px-4 py-3 text-sm hover:bg-surface-hover border-b border-border/50"
+                >
+                  <QuestionMarkCircleIcon className="h-5 w-5" /> {t('nav.help')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onMenuSelect(onToggleTheme)}
+                  className="w-full text-left flex items-center gap-3 px-4 py-3 text-sm hover:bg-surface-hover"
+                >
+                  {themeIcon}
+                  <span>{themeMenuLabel}</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+      <div className="flex items-center pb-0.5">
+        <InferenceModeBadge className="max-w-full text-[11px] px-2 py-0.5" />
+      </div>
+    </div>
+  );
+};
+
 const HeaderComponent: React.FC<HeaderProps> = ({
   onViewChange,
   currentView,
@@ -56,9 +306,13 @@ const HeaderComponent: React.FC<HeaderProps> = ({
   const overflowTriggerRef = useRef<HTMLButtonElement>(null);
   const mobileMenuTriggerRef = useRef<HTMLButtonElement>(null);
 
-  const openCommandPalette = (event: React.MouseEvent<HTMLElement>) => {
-    captureModalReturnFocus(event.currentTarget);
+  const openCommandPaletteForElement = (target: HTMLElement) => {
+    captureModalReturnFocus(target);
     setIsCommandPaletteOpen(true);
+  };
+
+  const openCommandPalette = (event: React.MouseEvent<HTMLElement>) => {
+    openCommandPaletteForElement(event.currentTarget);
   };
 
   const viewTitles: Record<View, string> = {
@@ -137,6 +391,7 @@ const HeaderComponent: React.FC<HeaderProps> = ({
   const reportHintId = 'header-report-hint';
   const overflowMenuId = 'header-overflow-menu';
   const mobileMoreMenuId = 'header-mobile-more-menu';
+  const showDeveloperTools = isDeveloperToolsEnabled(settings);
 
   return (
     <header className="transition-all duration-300 border-b border-border bg-surface/70 backdrop-blur-xl shadow-sm">
@@ -223,50 +478,22 @@ const HeaderComponent: React.FC<HeaderProps> = ({
                 {t('nav.journals')}
               </HeaderNavButton>
             </div>
-            <div ref={overflowRef} className="relative shrink-0">
-              <HeaderNavButton
-                onClick={() => setIsOverflowOpen((open) => !open)}
-                isActive={['collections', 'dashboard', 'history'].includes(currentView)}
-                ariaLabel={t('nav.overflow')}
-                ariaExpanded={isOverflowOpen}
-                ariaControls={overflowMenuId}
-                buttonRef={overflowTriggerRef}
-              >
-                <EllipsisHorizontalIcon className="h-4 w-4 mr-1.5 shrink-0" />
-                {t('nav.more')}
-              </HeaderNavButton>
-              {isOverflowOpen && (
-                <div
-                  id={overflowMenuId}
-                  className="absolute right-0 mt-2 w-56 bg-background border border-border rounded-xl shadow-2xl z-50 overflow-hidden"
-                >
-                  {(
-                    [
-                      ['authors', t('nav.authors'), false, true],
-                      ['journals', t('nav.journals'), false, true],
-                      ['collections', t('nav.collections'), false, false],
-                      ['dashboard', t('nav.dashboard'), !hasReports, false],
-                      ['history', t('nav.history'), !hasReports, false],
-                    ] as const
-                  ).map(([view, label, muted, below2xlOnly]) => (
-                    <button
-                      key={view}
-                      type="button"
-                      title={muted ? reportHint : undefined}
-                      aria-describedby={muted ? reportHintId : undefined}
-                      aria-current={currentView === view ? 'page' : undefined}
-                      onClick={() => {
-                        onViewChange(view);
-                        setIsOverflowOpen(false);
-                      }}
-                      className={`w-full text-left px-4 py-3 text-sm hover:bg-surface-hover focus-ring-aa border-b border-border/50 last:border-b-0 ${below2xlOnly ? '2xl:hidden' : ''} ${currentView === view ? 'text-brand-accent font-medium bg-brand-accent/10' : ''} ${muted ? 'opacity-60' : ''}`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            <DesktopOverflowMenu
+              currentView={currentView}
+              hasReports={hasReports}
+              isOpen={isOverflowOpen}
+              onToggle={() => setIsOverflowOpen((open) => !open)}
+              onSelectView={(view) => {
+                onViewChange(view);
+                setIsOverflowOpen(false);
+              }}
+              reportHint={reportHint}
+              reportHintId={reportHintId}
+              menuId={overflowMenuId}
+              containerRef={overflowRef}
+              triggerRef={overflowTriggerRef}
+              t={t}
+            />
           </nav>
           <h1 className="sr-only">{viewTitles[currentView]}</h1>
           <div className="flex items-center gap-1 shrink-0">
@@ -328,141 +555,34 @@ const HeaderComponent: React.FC<HeaderProps> = ({
             >
               {themeIcon}
             </button>
-            {isDeveloperToolsEnabled(settings) && <AgentDebuggerToggle />}
+            {showDeveloperTools && <AgentDebuggerToggle />}
           </div>
         </div>
 
-        <div className="md:hidden py-1.5">
-          <div className="flex items-center justify-between gap-1 min-h-12">
-            <button
-              type="button"
-              onClick={() => onViewChange('home')}
-              className="flex items-center gap-2 min-w-0 flex-1 focus-ring-aa rounded-md touch-target-aa"
-              aria-label={t('chrome.aria.go_home')}
-            >
-              <AppBrandMark
-                size="sm"
-                idPrefix="mobile-header-logo"
-                className="shrink-0"
-                aria-hidden
-              />
-              <span className="font-bold text-base sm:text-lg text-text-primary truncate brand-gradient-text">
-                {viewTitles[currentView]}
-              </span>
-            </button>
-            <div className="flex items-center gap-0.5 shrink-0">
-              {isDeveloperToolsEnabled(settings) && <AgentDebuggerToggle />}
-              <button
-                type="button"
-                onClick={toggleLanguage}
-                className="p-2 text-text-secondary font-bold text-xs focus-ring-aa touch-target-aa rounded-full"
-                aria-label={t('chrome.aria.language_switch', { current: lang.toUpperCase() })}
-              >
-                {lang.toUpperCase()}
-              </button>
-              <button
-                type="button"
-                onClick={openCommandPalette}
-                className="p-2 text-text-secondary hover:text-text-primary rounded-full hover:bg-surface-hover focus-ring-aa touch-target-aa"
-                aria-label={t('chrome.aria.search')}
-              >
-                <SearchIcon className="h-5 w-5" />
-              </button>
-              <button
-                type="button"
-                onClick={onQuickAdd}
-                className="p-2 text-text-secondary hover:text-text-primary rounded-full hover:bg-surface-hover focus-ring-aa touch-target-aa"
-                aria-label={t('chrome.aria.quick_add')}
-              >
-                <DocumentPlusIcon className="h-5 w-5" />
-              </button>
-              <div ref={mobileMenuRef} className="relative">
-                <button
-                  ref={mobileMenuTriggerRef}
-                  type="button"
-                  onClick={() => setIsMobileMenuOpen((prev) => !prev)}
-                  className="p-2 text-text-secondary hover:text-text-primary rounded-full hover:bg-surface-hover focus-ring-aa touch-target-aa"
-                  aria-label={t('chrome.aria.more_options')}
-                  aria-expanded={isMobileMenuOpen}
-                  aria-controls={mobileMoreMenuId}
-                >
-                  <EllipsisHorizontalIcon className="h-6 w-6" />
-                </button>
-                {isMobileMenuOpen && (
-                  <div
-                    id={mobileMoreMenuId}
-                    className="absolute right-0 mt-2 w-56 bg-background border border-border rounded-xl shadow-2xl z-50 overflow-hidden"
-                  >
-                    <button
-                      type="button"
-                      onClick={(e) =>
-                        handleMobileMenuSelect(() => {
-                          captureModalReturnFocus(e.currentTarget);
-                          setIsCommandPaletteOpen(true);
-                        })
-                      }
-                      className="w-full text-left flex items-center gap-3 px-4 py-3 text-sm hover:bg-surface-hover focus-ring-aa border-b border-border/50"
-                    >
-                      <SearchIcon className="h-5 w-5" /> {t('nav.search_commands')}
-                    </button>
-                    <button
-                      type="button"
-                      title={!hasReports ? reportHint : undefined}
-                      aria-describedby={!hasReports ? reportHintId : undefined}
-                      onClick={() => handleMobileMenuSelect(() => onViewChange('dashboard'))}
-                      className={`w-full text-left flex items-center gap-3 px-4 py-3 text-sm hover:bg-surface-hover focus-ring-aa border-b border-border/50 ${!hasReports ? 'opacity-60' : ''}`}
-                    >
-                      <ChartBarIcon className="h-5 w-5" /> {t('nav.dashboard')}
-                    </button>
-                    <button
-                      type="button"
-                      title={!hasReports ? reportHint : undefined}
-                      aria-describedby={!hasReports ? reportHintId : undefined}
-                      onClick={() => handleMobileMenuSelect(() => onViewChange('history'))}
-                      className={`w-full text-left flex items-center gap-3 px-4 py-3 text-sm hover:bg-surface-hover focus-ring-aa border-b border-border/50 ${!hasReports ? 'opacity-60' : ''}`}
-                    >
-                      <HistoryIcon className="h-5 w-5" /> {t('nav.history')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleMobileMenuSelect(() => onViewChange('settings'))}
-                      className="w-full text-left flex items-center gap-3 px-4 py-3 text-sm hover:bg-surface-hover border-b border-border/50"
-                    >
-                      <CogIcon
-                        className={`h-5 w-5 ${isSettingsDirty ? 'text-accent-amber' : ''}`}
-                      />{' '}
-                      {t('nav.settings')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleMobileMenuSelect(() => onViewChange('help'))}
-                      className="w-full text-left flex items-center gap-3 px-4 py-3 text-sm hover:bg-surface-hover border-b border-border/50"
-                    >
-                      <QuestionMarkCircleIcon className="h-5 w-5" /> {t('nav.help')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleMobileMenuSelect(toggleTheme)}
-                      className="w-full text-left flex items-center gap-3 px-4 py-3 text-sm hover:bg-surface-hover"
-                    >
-                      {themeIcon}
-                      <span>
-                        {currentTheme === 'dark'
-                          ? t('chrome.theme.menu_light')
-                          : currentTheme === 'matrix'
-                            ? t('chrome.theme.menu_dark')
-                            : t('chrome.theme.menu_matrix')}
-                      </span>
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-          <div className="flex items-center pb-0.5">
-            <InferenceModeBadge className="max-w-full text-[11px] px-2 py-0.5" />
-          </div>
-        </div>
+        <MobileHeaderBar
+          title={viewTitles[currentView]}
+          hasReports={hasReports}
+          isSettingsDirty={isSettingsDirty}
+          showDeveloperTools={showDeveloperTools}
+          isMenuOpen={isMobileMenuOpen}
+          lang={lang}
+          currentTheme={currentTheme}
+          themeIcon={themeIcon}
+          reportHint={reportHint}
+          reportHintId={reportHintId}
+          menuId={mobileMoreMenuId}
+          menuRef={mobileMenuRef}
+          menuTriggerRef={mobileMenuTriggerRef}
+          onViewChange={onViewChange}
+          onToggleLanguage={toggleLanguage}
+          onOpenCommandPalette={openCommandPalette}
+          onQuickAdd={onQuickAdd}
+          onToggleMenu={() => setIsMobileMenuOpen((prev) => !prev)}
+          onMenuSelect={handleMobileMenuSelect}
+          onOpenCommandPaletteFromMenu={openCommandPaletteForElement}
+          onToggleTheme={toggleTheme}
+          t={t}
+        />
       </div>
     </header>
   );
