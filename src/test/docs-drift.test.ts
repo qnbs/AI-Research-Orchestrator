@@ -61,7 +61,7 @@ describe('docs-drift version inventory guards (#411)', () => {
     expect(aligned).toEqual([]);
   });
 
-  it('detects SW_CACHE_VERSION and DEXIE_SCHEMA_VERSION drift across runtime constants', () => {
+  it('detects SW_CACHE_VERSION and DEXIE_SCHEMA_VERSION drift across all sources', () => {
     const alignedCtx = {
       appConstants:
         "export const DEXIE_SCHEMA_VERSION = 7;\nexport const SW_CACHE_VERSION = 'v2';\n",
@@ -74,26 +74,45 @@ describe('docs-drift version inventory guards (#411)', () => {
     assertReleaseVersionConstants(alignedCtx, okErrors);
     expect(okErrors).toEqual([]);
 
-    const staleSwErrors: string[] = [];
-    assertReleaseVersionConstants(
+    const driftCases = [
       {
-        ...alignedCtx,
-        appConstants:
-          "export const DEXIE_SCHEMA_VERSION = 7;\nexport const SW_CACHE_VERSION = 'v1';\n",
+        label: 'stale SW_CACHE_VERSION in appVersionConstants',
+        ctx: {
+          ...alignedCtx,
+          appConstants:
+            "export const DEXIE_SCHEMA_VERSION = 7;\nexport const SW_CACHE_VERSION = 'v1';\n",
+        },
       },
-      staleSwErrors,
-    );
-    expect(staleSwErrors).toHaveLength(1);
+      {
+        label: 'stale CACHE_VERSION in public/sw.js',
+        ctx: { ...alignedCtx, swSource: "const CACHE_VERSION = 'v3';\n" },
+      },
+      {
+        label: 'stale release.swCacheVersion in project-facts.json',
+        ctx: { ...alignedCtx, facts: { release: { swCacheVersion: 'v1', dexieSchemaVersion: 7 } } },
+      },
+      {
+        label: 'stale DEXIE_SCHEMA_VERSION in appVersionConstants',
+        ctx: {
+          ...alignedCtx,
+          appConstants:
+            "export const DEXIE_SCHEMA_VERSION = 6;\nexport const SW_CACHE_VERSION = 'v2';\n",
+        },
+      },
+      {
+        label: 'newer db.version in databaseService.ts',
+        ctx: { ...alignedCtx, dbSource: 'db.version(7);\ndb.version(8);\n' },
+      },
+      {
+        label: 'stale release.dexieSchemaVersion in project-facts.json',
+        ctx: { ...alignedCtx, facts: { release: { swCacheVersion: 'v2', dexieSchemaVersion: 6 } } },
+      },
+    ];
 
-    const staleDexieErrors: string[] = [];
-    assertReleaseVersionConstants(
-      {
-        ...alignedCtx,
-        appConstants:
-          "export const DEXIE_SCHEMA_VERSION = 6;\nexport const SW_CACHE_VERSION = 'v2';\n",
-      },
-      staleDexieErrors,
-    );
-    expect(staleDexieErrors).toHaveLength(1);
+    for (const { label, ctx } of driftCases) {
+      const errors: string[] = [];
+      assertReleaseVersionConstants(ctx, errors);
+      expect(errors, label).toHaveLength(1);
+    }
   });
 });
