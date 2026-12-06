@@ -151,7 +151,7 @@ export async function navigateToView(page: Page, viewHash: string) {
 export async function navigateToKnowledgeBase(page: Page) {
   await navigateToView(page, '#knowledgeBase');
   await page
-    .locator('main.flex-1, div.h-\\[calc\\(100vh-200px\\)\\]')
+    .locator('[data-testid="kb-content"], div.h-\\[calc\\(100vh-200px\\)\\]')
     .first()
     .waitFor({ state: 'attached', timeout: 30_000 });
 }

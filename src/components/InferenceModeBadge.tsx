@@ -38,13 +38,15 @@ export const InferenceModeBadge: React.FC<{ className?: string }> = ({ className
       role="status"
       aria-label={title}
       title={title}
-      className={`status-chip ${isLive ? 'status-chip--live' : 'status-chip--heuristic'} ${className}`}
+      className={`status-chip whitespace-nowrap shrink-0 ${isLive ? 'status-chip--live' : 'status-chip--heuristic'} ${className}`}
     >
       <span
-        className={`h-1.5 w-1.5 rounded-full ${isLive ? 'bg-success' : 'bg-warning'}`}
+        className={`h-1.5 w-1.5 shrink-0 rounded-full ${isLive ? 'bg-success' : 'bg-warning'}`}
         aria-hidden
       />
-      {reason === 'live' ? t(badgeKey, { provider: providerLabel }) : t(badgeKey)}
+      <span className="truncate">
+        {reason === 'live' ? t(badgeKey, { provider: providerLabel }) : t(badgeKey)}
+      </span>
     </span>
   );
 };
