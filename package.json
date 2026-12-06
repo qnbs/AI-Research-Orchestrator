@@ -69,7 +69,7 @@
     "@reduxjs/toolkit": "^2.13.0",
     "@tanstack/react-virtual": "^3.14.24",
     "dexie": "^4.4.6",
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.0",
     "framer-motion": "^13.5.0",
     "jspdf": "^4.2.0",
     "marked": "^18.1.2",
