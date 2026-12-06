@@ -35,7 +35,7 @@ export const HeaderNavButton: React.FC<{
     aria-expanded={ariaExpanded}
     aria-controls={ariaControls}
     aria-current={ariaExpanded === undefined && isActive ? 'page' : undefined}
-    className={`relative flex items-center whitespace-nowrap shrink-0 px-2.5 py-1.5 text-xs xl:text-[13px] font-medium rounded-lg transition-all duration-200 focus-ring-aa
+    className={`relative flex items-center whitespace-nowrap shrink-0 px-2.5 py-1.5 text-xs xl:text-[13px] font-medium rounded-lg transition-all duration-200 focus-ring-aa touch-target-aa
         ${
           isActive
             ? 'text-brand-accent bg-brand-accent/10 border border-brand-accent/25 shadow-glow'
