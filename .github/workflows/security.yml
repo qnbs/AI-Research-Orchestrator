@@ -42,19 +42,15 @@ jobs:
           persist-credentials: false
 
       - name: Initialize CodeQL
-        # github/codeql-action/init@v4
-        uses: github/codeql-action/init@9b3254085494b55a0f7c4c2b3d2d52cc712ce370
+        # github/codeql-action/init@v4 (v4.39.5)
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934
         with:
           languages: javascript-typescript
           queries: security-extended
 
-      - name: Autobuild
-        # github/codeql-action/autobuild@v4
-        uses: github/codeql-action/autobuild@9b3254085494b55a0f7c4c2b3d2d52cc712ce370
-
       - name: Perform CodeQL Analysis
-        # github/codeql-action/analyze@v4
-        uses: github/codeql-action/analyze@9b3254085494b55a0f7c4c2b3d2d52cc712ce370
+        # github/codeql-action/analyze@v4 (v4.39.5)
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934
         with:
           category: "/language:javascript-typescript"
 
@@ -74,8 +70,8 @@ jobs:
           persist-credentials: false
 
       - name: Dependency Review
-        # actions/dependency-review-action@v4
-        uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294
+        # actions/dependency-review-action@v5 (v5.0.1)
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec
         with:
           fail-on-severity: high
           comment-summary-in-pr: true
@@ -92,8 +88,8 @@ jobs:
           persist-credentials: false
 
       - name: Setup pnpm
-        # pnpm/action-setup@v6
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413
+        # pnpm/action-setup@v6 (v6.1.1)
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
         with:
           run_install: false
 
