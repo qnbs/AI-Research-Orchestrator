@@ -32,6 +32,15 @@ const baseReport: ResearchReport = {
   overallKeywords: [],
 };
 
+const reportWithFirstArticle = (
+  patch: Partial<ResearchReport['rankedArticles'][number]>,
+): ResearchReport => ({
+  ...baseReport,
+  rankedArticles: baseReport.rankedArticles.map((article, idx) =>
+    idx === 0 ? { ...article, ...patch } : article,
+  ),
+});
+
 describe('computeReportSaveFingerprint', () => {
   it('returns null when input or report is missing', () => {
     expect(computeReportSaveFingerprint(null, baseReport)).toBeNull();
@@ -54,31 +63,23 @@ describe('computeReportSaveFingerprint', () => {
     expect(a).not.toBe(sameLen);
   });
 
-  it('changes when custom tags on a ranked article change', () => {
-    const a = computeReportSaveFingerprint(minimalInput, baseReport);
-    const b = computeReportSaveFingerprint(minimalInput, {
-      ...baseReport,
-      rankedArticles: baseReport.rankedArticles.map((x) =>
-        x.pmid === '1' ? { ...x, customTags: ['a'] } : x,
-      ),
-    });
-    expect(a).not.toBe(b);
+  it('changes when custom tags or pmids on a ranked article change', () => {
+    const base = computeReportSaveFingerprint(minimalInput, baseReport);
+    const withTag = computeReportSaveFingerprint(
+      minimalInput,
+      reportWithFirstArticle({ customTags: ['a'] }),
+    );
+    const withNewPmid = computeReportSaveFingerprint(
+      minimalInput,
+      reportWithFirstArticle({ pmid: '2' }),
+    );
+    expect(base).not.toBe(withTag);
+    expect(base).not.toBe(withNewPmid);
   });
 
   it('changes when research input fields change', () => {
     const a = computeReportSaveFingerprint(minimalInput, baseReport);
     const b = computeReportSaveFingerprint({ ...minimalInput, topNToSynthesize: 2 }, baseReport);
-    expect(a).not.toBe(b);
-  });
-
-  it('changes when ranked article pmids change', () => {
-    const a = computeReportSaveFingerprint(minimalInput, baseReport);
-    const b = computeReportSaveFingerprint(minimalInput, {
-      ...baseReport,
-      rankedArticles: baseReport.rankedArticles.map((x) =>
-        x.pmid === '1' ? { ...x, pmid: '2' } : x,
-      ),
-    });
     expect(a).not.toBe(b);
   });
 
@@ -97,18 +98,14 @@ describe('computeReportSaveFingerprint', () => {
   });
 
   it('keeps tag boundaries distinct when tags contain commas or pipes', () => {
-    const singleCommaTag = computeReportSaveFingerprint(minimalInput, {
-      ...baseReport,
-      rankedArticles: baseReport.rankedArticles.map((x) =>
-        x.pmid === '1' ? { ...x, customTags: ['a,b'] } : x,
-      ),
-    });
-    const twoTags = computeReportSaveFingerprint(minimalInput, {
-      ...baseReport,
-      rankedArticles: baseReport.rankedArticles.map((x) =>
-        x.pmid === '1' ? { ...x, customTags: ['a', 'b'] } : x,
-      ),
-    });
+    const singleCommaTag = computeReportSaveFingerprint(
+      minimalInput,
+      reportWithFirstArticle({ customTags: ['a,b'] }),
+    );
+    const twoTags = computeReportSaveFingerprint(
+      minimalInput,
+      reportWithFirstArticle({ customTags: ['a', 'b'] }),
+    );
     expect(singleCommaTag).not.toBeNull();
     expect(twoTags).not.toBeNull();
     expect(singleCommaTag).not.toBe(twoTags);
