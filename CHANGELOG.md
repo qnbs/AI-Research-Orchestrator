@@ -17,10 +17,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Knowledge Base (#421):** Mobile-visible article search (`HeaderControls`); bulk-delete, reload, filter/export membership, **cross-page selection**, and **virtualized list** E2E; optional **2** articles per page setting.
 - **Docs (#411):** `check:docs-drift` asserts README Version badge matches `package.json`.
 - **Orchestrator (#419):** WS-24 checkpoint discard E2E (banner cleared after reload); new search after cancel clears partial UI while checkpoint remains after reload.
+- **Audit (#463):** Skeleton `docs/audits/state-machine-register.md` and `docs/audits/state-machine-defect-ledger.md` for WS-28 inventory tracking.
 
 ### Fixed
 
 - **Knowledge Base (#421):** Citation toolbar button was labeled “Export as RIS” while exporting BibTeX only; RIS export was unreachable from the UI.
+- **Knowledge Base (#403, WS-28 / #463 F-01):** Saving reports, profiles, and imports now uses `dispatch(…).unwrap()` so rejected IndexedDB writes surface an error instead of resolving; orchestrator auto-save and manual save no longer mark the run “saved” when persistence fails. Added EN/DE `settings.kb.notification.save_failed` copy and a Vitest guard in `KnowledgeBaseContext.test.tsx`.
+- **Orchestrator (#419, WS-28 / #463 F-02):** After auto-save awaits `saveReport`, the session sets “saved” only if the same generation is still active — a deferred finish cannot mark a newer “New search” run as saved; superseded runs skip the save-failed toast. Covered by `useResearchSession.test.tsx`.
+- **Orchestrator (WS-28):** Manual save compares `reportSaveFingerprint` before/after `saveReport` so a completed save does not flip “saved” if the in-memory report changed during the await (e.g. streaming or tag edits). Already-saved reports preserve their saved state after persisted tag updates (while unsaved reports remain unsaved), and streaming synthesis updates or partial→final completion invalidate an earlier fingerprint match. Fingerprints now include full `ResearchInput`, complete `ResearchReport` state, and sorted per-article custom tags; `saveReport` from the session passes `{ notifyOnError: false }` so orchestrator-owned toasts are not duplicated by `KnowledgeBaseContext`.
+- **Authors / Journals (#412, #413):** Failed KB persistence throws `KnowledgeBasePersistError`; analysis pipelines keep the on-screen profile when only IndexedDB fails (no return to landing). Profile views add a **Retry save to Knowledge Base** action with EN/DE copy when persistence fails after a successful analysis.
+- **KB tests:** `KnowledgeBaseContext.test.tsx` covers successful author save and `KnowledgeBasePersistError` for author/journal failures; `knowledgeBasePersistError.ts` is the shared error type; `reportSaveFingerprint.test.ts` / `knowledgeBasePersistError.test.ts` cover the fingerprint and error helpers.
 
 ## [0.4.7] - 2026-11-04
 

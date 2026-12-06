@@ -11,8 +11,6 @@ import { useFocusTrap } from '../hooks/useFocusTrap';
 import { XIcon } from './icons/XIcon';
 import { UnlockIcon } from './icons/UnlockIcon';
 import { TagIcon } from './icons/TagIcon';
-import { SparklesIcon } from './icons/SparklesIcon';
-import { WebIcon } from './icons/WebIcon';
 import { RelevanceScoreDisplay } from './RelevanceScoreDisplay';
 import { AcademicCapIcon } from './icons/AcademicCapIcon';
 import { useKnowledgeBase } from '../contexts/KnowledgeBaseContext';
@@ -22,13 +20,14 @@ import { ChevronUpIcon } from './icons/ChevronUpIcon';
 import { safeLogError } from '../lib/safeLog';
 import { isAbortError } from '../lib/errors';
 import { stableInsightKey } from '../lib/stableReactKeys';
+import { ArticleTagWriteQueue } from '../lib/articleTagQueue';
+import { ArticleDetailDiscovery } from './ArticleDetailDiscovery';
 import {
   articleExternalUrl,
   formatSourceIdentifierValue,
   normalizePmcidValue,
   resolveArticleId,
   sourceIdentifierExternalUrl,
-  legacyArticleKeyUrl,
   sourceIdentifierLabelKey,
 } from '../lib/sourceIdentifier';
 
@@ -41,31 +40,32 @@ interface ArticleDetailPanelProps {
   onAnalyzeJournal?: (journalName: string) => void;
 }
 
-const SKELETON_LINE_KEYS = [
-  'sk-line-a',
-  'sk-line-b',
-  'sk-line-c',
-  'sk-line-d',
-  'sk-line-e',
-] as const;
+interface AbortablePanelTaskOptions<T> {
+  abortRef: React.RefObject<AbortController | null>;
+  isMounted: React.RefObject<boolean>;
+  setLoading: (loading: boolean) => void;
+  clearError: () => void;
+  task: (signal: AbortSignal) => Promise<T>;
+  onSuccess: (result: T) => void;
+  onError: (err: unknown) => void;
+}
 
-const SkeletonLoader: React.FC<{ lines?: number; className?: string }> = ({
-  lines = 3,
-  className = '',
-}) => (
-  <div className={`space-y-3 animate-pulse ${className}`}>
-    {Array.from({ length: lines }, (_, i) => (
-      <div
-        key={SKELETON_LINE_KEYS[i] ?? `sk-line-${lines}-${i}`}
-        className="p-3 rounded-md bg-surface/50 border border-border/70"
-      >
-        <div className="h-4 w-3/4 rounded bg-border/50"></div>
-        <div className="mt-2 h-2 w-1/4 rounded bg-border/50"></div>
-        <div className="mt-3 h-2 w-5/6 rounded bg-border/50"></div>
-      </div>
-    ))}
-  </div>
-);
+async function runAbortablePanelTask<T>(options: AbortablePanelTaskOptions<T>): Promise<void> {
+  options.abortRef.current?.abort();
+  const abort = new AbortController();
+  options.abortRef.current = abort;
+  options.setLoading(true);
+  options.clearError();
+  try {
+    const result = await options.task(abort.signal);
+    if (options.isMounted.current && !abort.signal.aborted) options.onSuccess(result);
+  } catch (err) {
+    if (isAbortError(err) || abort.signal.aborted) return;
+    options.onError(err);
+  } finally {
+    if (options.isMounted.current && !abort.signal.aborted) options.setLoading(false);
+  }
+}
 
 export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
   article,
@@ -76,7 +76,11 @@ export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
   const { settings } = useSettings();
   const { updateTags } = useKnowledgeBase();
   const { t } = useTranslation();
-  const [tagInput, setTagInput] = useState('');
+  const [tagDraft, setTagDraft] = useState<{ pmid: string; value: string }>({
+    pmid: article.pmid,
+    value: '',
+  });
+  const tagInput = tagDraft.pmid === article.pmid ? tagDraft.value : '';
 
   const [similarArticles, setSimilarArticles] = useState<SimilarArticle[] | null>(null);
   const [isFindingSimilar, setIsFindingSimilar] = useState(false);
@@ -93,6 +97,8 @@ export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
   const contentRef = useRef<HTMLDivElement>(null);
   const [showGoToTop, setShowGoToTop] = useState(false);
   const isMounted = useRef(true);
+  const activePmidRef = useRef(article.pmid);
+  const tagQueueRef = useRef(new ArticleTagWriteQueue());
   const similarAbortRef = useRef<AbortController | null>(null);
   const onlineAbortRef = useRef<AbortController | null>(null);
   const tldrAbortRef = useRef<AbortController | null>(null);
@@ -102,13 +108,22 @@ export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
 
   useEffect(() => {
     isMounted.current = true;
+    const abortRefs = [similarAbortRef, onlineAbortRef, tldrAbortRef];
     return () => {
       isMounted.current = false;
-      similarAbortRef.current?.abort();
-      onlineAbortRef.current?.abort();
-      tldrAbortRef.current?.abort();
+      for (const ref of abortRefs) {
+        ref.current?.abort();
+      }
     };
   }, []);
+
+  useEffect(() => {
+    activePmidRef.current = article.pmid;
+    tagQueueRef.current.syncCommittedTags({
+      pmid: article.pmid,
+      committedTags: article.customTags || [],
+    });
+  }, [article.pmid, article.customTags]);
 
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
@@ -132,83 +147,87 @@ export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
   }, []);
 
   const handleTagInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      const newTag = tagInput.trim();
-      if (newTag && !(article.customTags || []).includes(newTag)) {
-        updateTags(article.pmid, [...(article.customTags || []), newTag]);
-        setTagInput('');
-      }
-    }
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const newTag = tagInput.trim();
+    if (!newTag) return;
+    const submittedPmid = article.pmid;
+    void tagQueueRef.current.enqueue({
+      pmid: submittedPmid,
+      committedTags: article.customTags || [],
+      mutate: (tags) => (tags.includes(newTag) ? null : [...tags, newTag]),
+      updateTags,
+      isMounted,
+      activePmidRef,
+      onSuccess: () =>
+        setTagDraft((prev) =>
+          prev.pmid === submittedPmid && prev.value.trim() === newTag
+            ? { pmid: submittedPmid, value: '' }
+            : prev,
+        ),
+    });
   };
 
   const handleRemoveTag = (tagToRemove: string) => {
-    updateTags(
-      article.pmid,
-      (article.customTags || []).filter((tag) => tag !== tagToRemove),
-    );
+    void tagQueueRef.current.enqueue({
+      pmid: article.pmid,
+      committedTags: article.customTags || [],
+      mutate: (tags) => tags.filter((tag) => tag !== tagToRemove),
+      updateTags,
+      isMounted,
+      activePmidRef,
+    });
   };
 
-  const handleFindSimilar = async () => {
-    similarAbortRef.current?.abort();
-    const abort = new AbortController();
-    similarAbortRef.current = abort;
-    setIsFindingSimilar(true);
-    setFindError(null);
-    try {
-      const result = await findSimilarArticles(
-        { title: article.title, summary: article.summary },
-        settings.ai,
-        abort.signal,
-      );
-      if (isMounted.current && !abort.signal.aborted) setSimilarArticles(result);
-    } catch (err) {
-      if (isAbortError(err) || abort.signal.aborted) return;
-      safeLogError('Failed to find similar articles', err);
-      if (isMounted.current) setFindError('article.error.similar');
-    } finally {
-      if (isMounted.current && !abort.signal.aborted) setIsFindingSimilar(false);
-    }
-  };
+  const handleFindSimilar = () =>
+    runAbortablePanelTask({
+      abortRef: similarAbortRef,
+      isMounted,
+      setLoading: setIsFindingSimilar,
+      clearError: () => setFindError(null),
+      task: (signal) =>
+        findSimilarArticles(
+          { title: article.title, summary: article.summary },
+          settings.ai,
+          signal,
+        ),
+      onSuccess: setSimilarArticles,
+      onError: (err) => {
+        safeLogError('Failed to find similar articles', err);
+        if (isMounted.current) setFindError('article.error.similar');
+      },
+    });
 
-  const handleFindOnline = async () => {
-    onlineAbortRef.current?.abort();
-    const abort = new AbortController();
-    onlineAbortRef.current = abort;
-    setIsFindingOnline(true);
-    setOnlineError(null);
-    try {
-      const result = await findRelatedOnline(article.title, settings.ai, abort.signal);
-      if (isMounted.current && !abort.signal.aborted) setOnlineFindings(result);
-    } catch (err) {
-      if (isAbortError(err) || abort.signal.aborted) return;
-      safeLogError('Failed to find related online discussions', err);
-      if (isMounted.current) {
-        setOnlineFindings(null);
-        setOnlineError('article.error.online');
-      }
-    } finally {
-      if (isMounted.current && !abort.signal.aborted) setIsFindingOnline(false);
-    }
-  };
+  const handleFindOnline = () =>
+    runAbortablePanelTask({
+      abortRef: onlineAbortRef,
+      isMounted,
+      setLoading: setIsFindingOnline,
+      clearError: () => setOnlineError(null),
+      task: (signal) => findRelatedOnline(article.title, settings.ai, signal),
+      onSuccess: setOnlineFindings,
+      onError: (err) => {
+        safeLogError('Failed to find related online discussions', err);
+        if (isMounted.current) {
+          setOnlineFindings(null);
+          setOnlineError('article.error.online');
+        }
+      },
+    });
 
-  const handleGenerateTldr = async () => {
-    tldrAbortRef.current?.abort();
-    const abort = new AbortController();
-    tldrAbortRef.current = abort;
-    setIsGeneratingTldr(true);
-    setTldrError(null);
-    try {
-      const result = await generateTldrSummary(article.summary, settings.ai, abort.signal);
-      if (isMounted.current && !abort.signal.aborted) setTldr(result);
-    } catch (err) {
-      if (isAbortError(err) || abort.signal.aborted) return;
-      safeLogError('Failed to generate TL;DR summary', err);
-      if (isMounted.current) setTldrError('article.error.tldr');
-    } finally {
-      if (isMounted.current && !abort.signal.aborted) setIsGeneratingTldr(false);
-    }
-  };
+  const handleGenerateTldr = () =>
+    runAbortablePanelTask({
+      abortRef: tldrAbortRef,
+      isMounted,
+      setLoading: setIsGeneratingTldr,
+      clearError: () => setTldrError(null),
+      task: (signal) => generateTldrSummary(article.summary, settings.ai, signal),
+      onSuccess: setTldr,
+      onError: (err) => {
+        safeLogError('Failed to generate TL;DR summary', err);
+        if (isMounted.current) setTldrError('article.error.tldr');
+      },
+    });
 
   const scrollToTop = () => {
     contentRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
@@ -352,7 +371,7 @@ export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
               <input
                 type="text"
                 value={tagInput}
-                onChange={(e) => setTagInput(e.target.value)}
+                onChange={(e) => setTagDraft({ pmid: article.pmid, value: e.target.value })}
                 onKeyDown={handleTagInputKeyDown}
                 placeholder={t('article.add_tag')}
                 className="bg-transparent border border-border rounded-full py-0.5 px-3 text-sm focus-ring-aa focus:border-brand-accent text-text-primary w-24 focus:w-32 transition-all placeholder-text-secondary/50"
@@ -381,108 +400,22 @@ export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
             </div>
           )}
 
-          <div className="pt-6 border-t border-border">
-            <h3 className="text-lg font-bold brand-gradient-text mb-6">{t('article.discovery')}</h3>
-            <div className="grid grid-cols-1 gap-6">
-              {settings.ai.enableTldr && (
-                <div className="glass-panel p-4 rounded-lg shadow-none bg-surface/30 hover:bg-surface/50 transition-colors">
-                  <div className="flex justify-between items-center mb-3">
-                    <h4 className="font-semibold text-text-primary">{t('article.tldr')}</h4>
-                    <button
-                      type="button"
-                      onClick={handleGenerateTldr}
-                      disabled={isGeneratingTldr}
-                      className="text-xs font-medium text-brand-accent hover:text-brand-secondary disabled:opacity-50"
-                    >
-                      {isGeneratingTldr ? t('article.generating') : t('article.generate')}
-                    </button>
-                  </div>
-                  {isGeneratingTldr && (
-                    <div className="h-4 w-3/4 rounded bg-border animate-pulse"></div>
-                  )}
-                  {tldrError && <p className="text-xs text-red-400">{t(tldrError)}</p>}
-                  {tldr && <p className="text-sm text-text-secondary italic">“{tldr}”</p>}
-                </div>
-              )}
-
-              <div className="glass-panel p-4 rounded-lg shadow-none bg-surface/30 hover:bg-surface/50 transition-colors">
-                <div className="flex justify-between items-center mb-3">
-                  <h4 className="font-semibold text-text-primary flex items-center gap-2">
-                    <SparklesIcon className="h-4 w-4 text-accent-cyan" /> {t('article.similar')}
-                  </h4>
-                  <button
-                    type="button"
-                    onClick={handleFindSimilar}
-                    disabled={isFindingSimilar}
-                    className="text-xs font-medium text-brand-accent hover:text-brand-secondary disabled:opacity-50"
-                  >
-                    {isFindingSimilar ? t('article.finding') : t('article.find')}
-                  </button>
-                </div>
-                <div className="space-y-3">
-                  {isFindingSimilar && <SkeletonLoader lines={2} />}
-                  {findError && <p className="text-red-400 text-sm">{t(findError)}</p>}
-                  {similarArticles?.map((similar) => (
-                    <div
-                      key={similar.pmid}
-                      className="bg-background/50 p-3 rounded-md border border-border"
-                    >
-                      <a
-                        href={legacyArticleKeyUrl(similar.pmid)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-sm font-medium text-text-primary hover:text-brand-accent block mb-1"
-                      >
-                        {similar.title}
-                      </a>
-                      <p className="text-xs text-text-secondary">
-                        <strong>{t('article.why')}</strong> {similar.reason}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="glass-panel p-4 rounded-lg shadow-none bg-surface/30 hover:bg-surface/50 transition-colors">
-                <div className="flex justify-between items-center mb-3">
-                  <h4 className="font-semibold text-text-primary flex items-center gap-2">
-                    <WebIcon className="h-4 w-4 text-accent-amber" /> {t('article.online')}
-                  </h4>
-                  <button
-                    type="button"
-                    onClick={handleFindOnline}
-                    disabled={isFindingOnline}
-                    className="text-xs font-medium text-brand-accent hover:text-brand-secondary disabled:opacity-50"
-                  >
-                    {isFindingOnline ? t('article.searching') : t('article.search')}
-                  </button>
-                </div>
-                <div>
-                  {isFindingOnline && <SkeletonLoader lines={1} />}
-                  {onlineError && <p className="text-red-400 text-sm">{t(onlineError)}</p>}
-                  {onlineFindings && (
-                    <div className="bg-background/50 p-3 rounded-md border border-border">
-                      <p className="text-sm text-text-secondary mb-3">{onlineFindings.summary}</p>
-                      <ul className="space-y-1">
-                        {onlineFindings.sources.map((source) => (
-                          <li key={source.uri}>
-                            <a
-                              href={source.uri}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-xs text-brand-accent hover:underline truncate block"
-                            >
-                              {source.title || source.uri}
-                            </a>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
+          <ArticleDetailDiscovery
+            enableTldr={Boolean(settings.ai.enableTldr)}
+            tldr={tldr}
+            isGeneratingTldr={isGeneratingTldr}
+            tldrError={tldrError}
+            onGenerateTldr={handleGenerateTldr}
+            similarArticles={similarArticles}
+            isFindingSimilar={isFindingSimilar}
+            findError={findError}
+            onFindSimilar={handleFindSimilar}
+            onlineFindings={onlineFindings}
+            isFindingOnline={isFindingOnline}
+            onlineError={onlineError}
+            onFindOnline={handleFindOnline}
+            t={t}
+          />
           {showGoToTop && (
             <button
               type="button"

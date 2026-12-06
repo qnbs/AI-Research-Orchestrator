@@ -13,6 +13,7 @@ import { Article, JournalCandidate, JournalProfile } from '../../types';
 import { useGetFeaturedJournalsQuery } from '../../store/slices/apiSlice';
 import type { TranslationKey } from '../../hooks/useTranslation';
 import { safeLogWarn } from '../../lib/safeLog';
+import { KnowledgeBasePersistError } from '../../lib/knowledgeBasePersistError';
 
 const journalPhaseKeys = [
   'journals.phase.disambiguate',
@@ -65,6 +66,9 @@ export const useJournalsViewLogic = (
     { name: string; description: string }[] | null
   >(null);
 
+  /** IndexedDB failed after analysis; profile stays visible — user can retry without re-running. */
+  const [persistSaveFailed, setPersistSaveFailed] = useState(false);
+
   const { settings } = useSettings();
   const { saveJournalProfile } = useKnowledgeBase();
   const { setNotification } = useUI();
@@ -86,10 +90,14 @@ export const useJournalsViewLogic = (
     };
   }, []);
 
+  const persistAttemptRef = useRef(0);
+
   // Restore a saved KB journal entry into the profile view.
   useEffect(() => {
     if (initialEntry) {
+      persistAttemptRef.current += 1;
       // eslint-disable-next-line react-hooks/set-state-in-effect -- consumes an external one-shot "restore this entry" signal, acknowledging via onViewedInitialEntry.
+      setPersistSaveFailed(false);
       setJournalProfile(initialEntry.profile);
       setFoundArticles(initialEntry.articles);
       setJournalName(initialEntry.profile.name);
@@ -126,7 +134,8 @@ export const useJournalsViewLogic = (
    * grounded on those articles (fixes the previous empty-articles heuristic path).
    */
   const runAnalysis = useCallback(
-    async (name: string) => {
+    async (name: string, attemptId: number) => {
+      setPersistSaveFailed(false);
       setLoadingPhase(t('journals.phase.articles'));
       let articles: Article[] = [];
       try {
@@ -137,21 +146,54 @@ export const useJournalsViewLogic = (
         safeLogWarn('Journal article fetch failed, continuing without articles:', fetchError);
       }
 
-      if (!isMounted.current) return;
+      if (!isMounted.current || persistAttemptRef.current !== attemptId) return;
 
       setLoadingPhase(t('journals.phase.profile'));
       const profile = await generateJournalProfileAnalysis(name, settings.ai, undefined, articles);
 
-      if (!isMounted.current) return;
+      if (!isMounted.current || persistAttemptRef.current !== attemptId) return;
 
       setLoadingPhase(t('journals.phase.finalize'));
       setJournalProfile(profile);
       setFoundArticles(articles);
       setView('profile');
-      await saveJournalProfile(profile, articles);
+      try {
+        await saveJournalProfile(profile, articles, { notifyOnError: false });
+        if (isMounted.current && persistAttemptRef.current === attemptId) {
+          setPersistSaveFailed(false);
+        }
+      } catch (err) {
+        if (!(err instanceof KnowledgeBasePersistError)) throw err;
+        if (!isMounted.current || persistAttemptRef.current !== attemptId) return;
+        setPersistSaveFailed(true);
+        setNotification({
+          id: Date.now(),
+          message: t('settings.kb.notification.save_failed'),
+          type: 'error',
+        });
+      }
     },
-    [topic, onlyOa, settings.ai, saveJournalProfile, t],
+    [topic, onlyOa, settings.ai, saveJournalProfile, setNotification, t],
   );
+
+  const retryPersistJournalProfile = useCallback(async () => {
+    if (!journalProfile || !foundArticles) return;
+    const attemptId = persistAttemptRef.current;
+    try {
+      await saveJournalProfile(journalProfile, foundArticles, { notifyOnError: false });
+      if (isMounted.current && persistAttemptRef.current === attemptId) {
+        setPersistSaveFailed(false);
+      }
+    } catch (err) {
+      if (!(err instanceof KnowledgeBasePersistError)) throw err;
+      if (!isMounted.current || persistAttemptRef.current !== attemptId) return;
+      setNotification({
+        id: Date.now(),
+        message: t('settings.kb.notification.save_failed'),
+        type: 'error',
+      });
+    }
+  }, [journalProfile, foundArticles, saveJournalProfile, setNotification, t]);
 
   /** Step 1: disambiguate the entered journal name, then analyze or ask. */
   const handleSearch = useCallback(
@@ -162,8 +204,10 @@ export const useJournalsViewLogic = (
         return;
       }
 
+      const attemptId = ++persistAttemptRef.current;
       setIsLoading(true);
       setError(null);
+      setPersistSaveFailed(false);
       setSuggestionError(null);
       setJournalProfile(null);
       setFoundArticles(null);
@@ -175,24 +219,24 @@ export const useJournalsViewLogic = (
         setLoadingPhase(t('journals.phase.disambiguate'));
         const found = await disambiguateJournal(trimmed, settings.ai);
 
-        if (!isMounted.current) return;
+        if (!isMounted.current || persistAttemptRef.current !== attemptId) return;
 
         if (found.length > 1) {
           setCandidates(found);
           setView('disambiguation');
         } else {
           // Exactly one confident candidate (or none — unknown journal): analyze directly.
-          await runAnalysis(found.length === 1 ? found[0].name : trimmed);
+          await runAnalysis(found.length === 1 ? found[0].name : trimmed, attemptId);
         }
       } catch (_err) {
-        if (isMounted.current) {
+        if (isMounted.current && persistAttemptRef.current === attemptId) {
           const errorMessage = t('journals.error.generic');
           setError(errorMessage);
           setNotification({ id: Date.now(), message: errorMessage, type: 'error' });
           setView('landing');
         }
       } finally {
-        if (isMounted.current) {
+        if (isMounted.current && persistAttemptRef.current === attemptId) {
           setIsLoading(false);
         }
       }
@@ -203,21 +247,23 @@ export const useJournalsViewLogic = (
   /** Step 2 (after disambiguation): user picked a candidate. */
   const handleSelectCandidate = useCallback(
     async (candidate: JournalCandidate) => {
+      const attemptId = ++persistAttemptRef.current;
       setIsLoading(true);
       setError(null);
+      setPersistSaveFailed(false);
       setCandidates(null);
       setJournalName(candidate.name);
       try {
-        await runAnalysis(candidate.name);
+        await runAnalysis(candidate.name, attemptId);
       } catch (_err) {
-        if (isMounted.current) {
+        if (isMounted.current && persistAttemptRef.current === attemptId) {
           const errorMessage = t('journals.error.generic');
           setError(errorMessage);
           setNotification({ id: Date.now(), message: errorMessage, type: 'error' });
           setView('landing');
         }
       } finally {
-        if (isMounted.current) {
+        if (isMounted.current && persistAttemptRef.current === attemptId) {
           setIsLoading(false);
         }
       }
@@ -267,8 +313,10 @@ export const useJournalsViewLogic = (
   );
 
   const handleReset = useCallback(() => {
+    persistAttemptRef.current += 1;
     setView('landing');
     setError(null);
+    setPersistSaveFailed(false);
     setCandidates(null);
     setJournalProfile(null);
     setFoundArticles(null);
@@ -355,6 +403,8 @@ export const useJournalsViewLogic = (
     loadingPhase,
     journalProfile,
     foundArticles,
+    persistSaveFailed,
+    retryPersistJournalProfile,
     candidates,
     error,
     isSuggesting,

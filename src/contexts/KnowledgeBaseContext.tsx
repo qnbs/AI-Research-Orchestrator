@@ -42,15 +42,28 @@ import {
   buildResearchPrunePlan,
   countDuplicateArticleGroups,
 } from '../lib/knowledgeBaseDedup';
+import { KnowledgeBasePersistError } from '../lib/knowledgeBasePersistError';
 
 interface KnowledgeBaseContextType {
   knowledgeBase: KnowledgeBaseEntry[];
   uniqueArticles: AggregatedArticle[];
   getArticles: (sourceType?: 'all' | 'research' | 'author' | 'journal') => AggregatedArticle[];
   getRecentResearchEntries: (count: number) => ResearchEntry[];
-  saveReport: (researchInput: ResearchInput, report: ResearchReport) => Promise<void>;
-  saveAuthorProfile: (input: AuthorProfileInput, profile: AuthorProfile) => Promise<void>;
-  saveJournalProfile: (profile: JournalProfile, articles: Article[]) => Promise<void>;
+  saveReport: (
+    researchInput: ResearchInput,
+    report: ResearchReport,
+    options?: { notifyOnError?: boolean },
+  ) => Promise<void>;
+  saveAuthorProfile: (
+    input: AuthorProfileInput,
+    profile: AuthorProfile,
+    options?: { notifyOnError?: boolean },
+  ) => Promise<void>;
+  saveJournalProfile: (
+    profile: JournalProfile,
+    articles: Article[],
+    options?: { notifyOnError?: boolean },
+  ) => Promise<void>;
   clearKnowledgeBase: () => Promise<void>;
   clearDemoData: () => Promise<void>;
   updateEntryTitle: (id: string, newTitle: string) => Promise<void>;
@@ -111,7 +124,12 @@ export const KnowledgeBaseProvider: React.FC<{ children: ReactNode }> = ({ child
   );
 
   const saveReport = useCallback(
-    async (researchInput: ResearchInput, report: ResearchReport): Promise<void> => {
+    async (
+      researchInput: ResearchInput,
+      report: ResearchReport,
+      options?: { notifyOnError?: boolean },
+    ): Promise<void> => {
+      const notifyOnError = options?.notifyOnError !== false;
       const timestamp = Date.now();
       const newEntry: ResearchEntry = {
         id: `${timestamp}-${Math.random()}`,
@@ -122,13 +140,25 @@ export const KnowledgeBaseProvider: React.FC<{ children: ReactNode }> = ({ child
         input: researchInput,
         report,
       };
-      await dispatch(addKbEntry(newEntry));
+      try {
+        await dispatch(addKbEntry(newEntry)).unwrap();
+      } catch {
+        if (notifyOnError) {
+          showNotification(t('settings.kb.notification.save_failed'), 'error');
+        }
+        throw new KnowledgeBasePersistError();
+      }
     },
-    [dispatch],
+    [dispatch, showNotification, t],
   );
 
   const saveAuthorProfile = useCallback(
-    async (input: AuthorProfileInput, profile: AuthorProfile): Promise<void> => {
+    async (
+      input: AuthorProfileInput,
+      profile: AuthorProfile,
+      options?: { notifyOnError?: boolean },
+    ): Promise<void> => {
+      const notifyOnError = options?.notifyOnError ?? true;
       const timestamp = Date.now();
       const newEntry: AuthorProfileEntry = {
         id: `${timestamp}-${Math.random()}`,
@@ -139,13 +169,25 @@ export const KnowledgeBaseProvider: React.FC<{ children: ReactNode }> = ({ child
         input,
         profile,
       };
-      await dispatch(addKbEntry(newEntry));
+      try {
+        await dispatch(addKbEntry(newEntry)).unwrap();
+      } catch {
+        if (notifyOnError) {
+          showNotification(t('settings.kb.notification.save_failed'), 'error');
+        }
+        throw new KnowledgeBasePersistError();
+      }
     },
-    [dispatch],
+    [dispatch, showNotification, t],
   );
 
   const saveJournalProfile = useCallback(
-    async (profile: JournalProfile, articles: Article[]): Promise<void> => {
+    async (
+      profile: JournalProfile,
+      articles: Article[],
+      options?: { notifyOnError?: boolean },
+    ): Promise<void> => {
+      const notifyOnError = options?.notifyOnError ?? true;
       const timestamp = Date.now();
       const newEntry: JournalEntry = {
         id: `${timestamp}-${Math.random()}`,
@@ -155,9 +197,16 @@ export const KnowledgeBaseProvider: React.FC<{ children: ReactNode }> = ({ child
         articles: articles,
         journalProfile: profile,
       };
-      await dispatch(addKbEntry(newEntry));
+      try {
+        await dispatch(addKbEntry(newEntry)).unwrap();
+      } catch {
+        if (notifyOnError) {
+          showNotification(t('settings.kb.notification.save_failed'), 'error');
+        }
+        throw new KnowledgeBasePersistError();
+      }
     },
-    [dispatch],
+    [dispatch, showNotification, t],
   );
 
   const clearKnowledgeBase = useCallback(async () => {
@@ -237,12 +286,16 @@ export const KnowledgeBaseProvider: React.FC<{ children: ReactNode }> = ({ child
       });
 
       if (updatedEntries.length > 0) {
-        await Promise.all(updatedEntries.map((e) => dispatch(updateKbEntry(e))));
-        // Redux state will update via fetchKnowledgeBase re-fetch or simpler optimistic update (here simplified)
+        try {
+          await dispatch(bulkUpdateKbEntries(updatedEntries)).unwrap();
+        } catch {
+          showNotification(t('settings.kb.notification.save_failed'), 'error');
+          throw new KnowledgeBasePersistError();
+        }
         dispatch(fetchKnowledgeBase());
       }
     },
-    [dispatch, knowledgeBase],
+    [dispatch, knowledgeBase, showNotification, t],
   );
 
   const deleteArticles = useCallback(
@@ -323,9 +376,14 @@ export const KnowledgeBaseProvider: React.FC<{ children: ReactNode }> = ({ child
 
   const addKnowledgeBaseEntries = useCallback(
     async (entries: KnowledgeBaseEntry[]) => {
-      await dispatch(importKbEntries(entries));
+      try {
+        await dispatch(importKbEntries(entries)).unwrap();
+      } catch {
+        showNotification(t('settings.kb.notification.import_failed'), 'error');
+        throw new KnowledgeBasePersistError();
+      }
     },
-    [dispatch],
+    [dispatch, showNotification, t],
   );
 
   const addSingleArticleReport = useCallback(

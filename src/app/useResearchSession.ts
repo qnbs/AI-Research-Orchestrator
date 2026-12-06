@@ -1,4 +1,11 @@
-import { useState, useCallback, useRef, type Dispatch, type SetStateAction } from 'react';
+import {
+  useState,
+  useCallback,
+  useRef,
+  useEffect,
+  type Dispatch,
+  type SetStateAction,
+} from 'react';
 import { useAppDispatch } from '../store/hooks';
 import {
   startNewTrace,
@@ -37,6 +44,7 @@ import {
 import type { PipelinePhaseId } from '../types/pipelineEvents';
 import { PIPELINE_PHASE_LABEL, PIPELINE_TIMELINE_INDEX } from '../types/pipelineEvents';
 import { safeLogError } from '../lib/safeLog';
+import { computeReportSaveFingerprint } from '../lib/reportSaveFingerprint';
 
 interface NotificationState {
   id: number;
@@ -48,7 +56,11 @@ export interface UseResearchSessionArgs {
   aiSettings: Settings['ai'];
   autoSaveReports: boolean;
   setCurrentView: (view: View) => void;
-  saveReport: (input: ResearchInput, report: ResearchReport) => Promise<void>;
+  saveReport: (
+    input: ResearchInput,
+    report: ResearchReport,
+    options?: { notifyOnError?: boolean },
+  ) => Promise<void>;
   setNotification: (n: NotificationState | null) => void;
   t: (key: TranslationKey | (string & {}), values?: Record<string, string | number>) => string;
   haptic: (kind?: HapticPreset) => void;
@@ -85,6 +97,46 @@ export function useResearchSession({
 
   const generationIdRef = useRef(0);
   const streamAbortRef = useRef<AbortController | null>(null);
+  const reportRef = useRef(report);
+  const localResearchInputRef = useRef(localResearchInput);
+
+  useEffect(() => {
+    reportRef.current = report;
+  }, [report]);
+
+  useEffect(() => {
+    localResearchInputRef.current = localResearchInput;
+  }, [localResearchInput]);
+
+  const invalidateAcknowledgedSave = useCallback(() => {
+    setIsCurrentReportSaved(false);
+  }, []);
+
+  const persistAutoSavedReport = useCallback(
+    async (data: ResearchInput, completeReport: ResearchReport, currentGenId: number) => {
+      const fpAtQueue = computeReportSaveFingerprint(data, completeReport);
+      try {
+        await saveReport(data, completeReport, { notifyOnError: false });
+      } catch {
+        if (generationIdRef.current !== currentGenId) return;
+        setNotification({
+          id: Date.now(),
+          type: 'error',
+          message: t('settings.kb.notification.save_failed'),
+        });
+        return;
+      }
+      if (generationIdRef.current !== currentGenId) return;
+      const fpNow = computeReportSaveFingerprint(
+        localResearchInputRef.current,
+        reportRef.current ?? completeReport,
+      );
+      if (fpAtQueue !== null && fpAtQueue === fpNow) {
+        setIsCurrentReportSaved(true);
+      }
+    },
+    [saveReport, setNotification, t],
+  );
 
   const notifyCheckpointDeleteFailure = useCallback(
     (err: unknown) => {
@@ -168,6 +220,7 @@ export function useResearchSession({
       setError(null);
       setReport(null);
       setLocalResearchInput(data);
+      localResearchInputRef.current = data;
       setCurrentView('orchestrator');
       setIsCurrentReportSaved(false);
       setCurrentPhase('');
@@ -296,6 +349,7 @@ export function useResearchSession({
           // (Non-AI emits full synthesis on the report and again as chunks).
           if (synthesisChunk) {
             finalSynthesis += synthesisChunk;
+            invalidateAcknowledgedSave();
             setReport((prev) => (prev ? { ...prev, synthesis: finalSynthesis } : null));
           }
         }
@@ -342,14 +396,23 @@ export function useResearchSession({
             'narrative-extracted',
           );
         }
+        // Partial → final transitions (and any late grounded fields) must not keep a
+        // prior fingerprint acknowledgement for an older snapshot (F-02).
+        invalidateAcknowledgedSave();
         setReport(completeReport);
+        // Keep ref in sync before the auto-save await — `useEffect` runs after commit,
+        // so fingerprint checks would otherwise compare against a stale snapshot.
+        reportRef.current = completeReport;
         setReportStatus('done');
 
         if (autoSaveReports) {
-          await saveReport(data, completeReport);
-          setIsCurrentReportSaved(true);
+          await persistAutoSavedReport(data, completeReport, currentGenId);
         }
       } catch (err) {
+        const setReportOnFailure: Dispatch<SetStateAction<ResearchReport | null>> = (next) => {
+          invalidateAcknowledgedSave();
+          setReport(next);
+        };
         await handleResearchStreamFailure({
           error: err,
           currentGenerationId: currentGenId,
@@ -360,7 +423,7 @@ export function useResearchSession({
           finalSynthesis,
           previousAgent: prevAgent,
           dispatch,
-          setReport,
+          setReport: setReportOnFailure,
           setReportStatus,
           setError,
           setNotification,
@@ -373,10 +436,11 @@ export function useResearchSession({
       aiSettings,
       autoSaveReports,
       setCurrentView,
-      saveReport,
+      persistAutoSavedReport,
       setNotification,
       t,
       onCheckpointsChanged,
+      invalidateAcknowledgedSave,
     ],
   );
 
@@ -392,11 +456,30 @@ export function useResearchSession({
 
   const handleSaveReport = useCallback(async () => {
     if (report && localResearchInput) {
-      await saveReport(localResearchInput, report);
-      setIsCurrentReportSaved(true);
-      haptic('success');
+      const inputSnap = localResearchInput;
+      const reportSnap = report;
+      const fpAtStart = computeReportSaveFingerprint(inputSnap, reportSnap);
+      if (!fpAtStart) return;
+      try {
+        await saveReport(inputSnap, reportSnap, { notifyOnError: false });
+        const fpAfter = computeReportSaveFingerprint(
+          localResearchInputRef.current,
+          reportRef.current,
+        );
+        if (fpAfter === fpAtStart) {
+          setIsCurrentReportSaved(true);
+          haptic('success');
+        }
+      } catch {
+        setNotification({
+          id: Date.now(),
+          type: 'error',
+          message: t('settings.kb.notification.save_failed'),
+        });
+        haptic('error');
+      }
     }
-  }, [report, localResearchInput, saveReport, haptic]);
+  }, [report, localResearchInput, saveReport, haptic, setNotification, t]);
 
   /**
    * Cancels the in-flight stream without superseding it (generationIdRef is left
@@ -442,9 +525,23 @@ export function useResearchSession({
 
   const handleTagsUpdate = useCallback(
     async (pmid: string, newTags: string[]) => {
-      await updateTags(pmid, newTags);
+      const genAtStart = generationIdRef.current;
+      const reportAtStart = reportRef.current;
+      const wasSaved = isCurrentReportSaved;
+      try {
+        await updateTags(pmid, newTags);
+      } catch {
+        return;
+      }
+      if (generationIdRef.current !== genAtStart || reportRef.current !== reportAtStart) {
+        return;
+      }
       setReport((prevReport) => {
-        if (!prevReport || !prevReport.rankedArticles.some((a) => a.pmid === pmid)) {
+        if (
+          prevReport !== reportAtStart ||
+          !prevReport ||
+          !prevReport.rankedArticles.some((a) => a.pmid === pmid)
+        ) {
           return prevReport;
         }
         return {
@@ -454,14 +551,18 @@ export function useResearchSession({
           ),
         };
       });
+      if (!wasSaved) {
+        setIsCurrentReportSaved(false);
+      }
     },
-    [updateTags],
+    [updateTags, isCurrentReportSaved],
   );
 
   return {
     localResearchInput,
     setLocalResearchInput,
     report,
+    setReport,
     reportStatus,
     error,
     currentPhase,
