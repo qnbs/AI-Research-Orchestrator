@@ -230,6 +230,7 @@ const SettingsViewLayout: React.FC = () => {
                 },
               )}`}
               confirmText={t('settings.modal.import.confirm')}
+              isConfirming={isProcessing}
               confirmButtonClass="bg-brand-accent hover:bg-opacity-90"
               titleClass="text-brand-accent"
               onConfirm={() =>

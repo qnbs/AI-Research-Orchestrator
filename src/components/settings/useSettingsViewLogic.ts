@@ -85,6 +85,12 @@ export const useSettingsViewLogic = (
   const tabsRef = useRef<(HTMLButtonElement | null)[]>([]);
   const isMounted = useRef(true);
   const importAttemptRef = useRef(0);
+  const isImportingRef = useRef(false);
+  const activeImportEntriesRef = useRef<KnowledgeBaseEntry[] | null>(null);
+
+  useEffect(() => {
+    activeImportEntriesRef.current = modalState?.type === 'import' ? modalState.data : null;
+  }, [modalState]);
 
   useEffect(() => {
     isMounted.current = true;
@@ -361,13 +367,27 @@ export const useSettingsViewLogic = (
 
   const handleConfirmKnowledgeBaseImport = useCallback(
     async (entries: KnowledgeBaseEntry[], quarantine: KnowledgeBaseImportQuarantine) => {
+      if (isImportingRef.current) return;
+      isImportingRef.current = true;
       const attemptId = ++importAttemptRef.current;
+      setIsProcessing(true);
       try {
         await addKnowledgeBaseEntries(entries);
       } catch {
         return;
+      } finally {
+        isImportingRef.current = false;
+        if (isMounted.current) {
+          setIsProcessing(false);
+        }
       }
-      if (!isMounted.current || importAttemptRef.current !== attemptId) return;
+      if (
+        !isMounted.current ||
+        importAttemptRef.current !== attemptId ||
+        activeImportEntriesRef.current !== entries
+      ) {
+        return;
+      }
       setModalState((current) =>
         current?.type === 'import' && current.data === entries ? null : current,
       );

@@ -22,6 +22,7 @@ import { ChevronUpIcon } from './icons/ChevronUpIcon';
 import { safeLogError } from '../lib/safeLog';
 import { isAbortError } from '../lib/errors';
 import { stableInsightKey } from '../lib/stableReactKeys';
+import { ArticleTagWriteQueue } from '../lib/articleTagQueue';
 import {
   articleExternalUrl,
   formatSourceIdentifierValue,
@@ -67,24 +68,6 @@ const SkeletonLoader: React.FC<{ lines?: number; className?: string }> = ({
   </div>
 );
 
-function persistTagUpdate(
-  updateTags: (pmid: string, newTags: string[]) => Promise<void>,
-  pmid: string,
-  nextTags: string[],
-  isMounted?: React.RefObject<boolean>,
-  onSuccess?: () => void,
-): void {
-  void updateTags(pmid, nextTags)
-    .then(() => {
-      if (!isMounted || isMounted.current) {
-        onSuccess?.();
-      }
-    })
-    .catch(() => {
-      // KnowledgeBaseContext surfaces the error notification.
-    });
-}
-
 export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
   article,
   onClose,
@@ -94,7 +77,11 @@ export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
   const { settings } = useSettings();
   const { updateTags } = useKnowledgeBase();
   const { t } = useTranslation();
-  const [tagInput, setTagInput] = useState('');
+  const [tagDraft, setTagDraft] = useState<{ pmid: string; value: string }>({
+    pmid: article.pmid,
+    value: '',
+  });
+  const tagInput = tagDraft.pmid === article.pmid ? tagDraft.value : '';
 
   const [similarArticles, setSimilarArticles] = useState<SimilarArticle[] | null>(null);
   const [isFindingSimilar, setIsFindingSimilar] = useState(false);
@@ -111,6 +98,8 @@ export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
   const contentRef = useRef<HTMLDivElement>(null);
   const [showGoToTop, setShowGoToTop] = useState(false);
   const isMounted = useRef(true);
+  const activePmidRef = useRef(article.pmid);
+  const tagQueueRef = useRef(new ArticleTagWriteQueue());
   const similarAbortRef = useRef<AbortController | null>(null);
   const onlineAbortRef = useRef<AbortController | null>(null);
   const tldrAbortRef = useRef<AbortController | null>(null);
@@ -127,6 +116,11 @@ export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
       tldrAbortRef.current?.abort();
     };
   }, []);
+
+  useEffect(() => {
+    activePmidRef.current = article.pmid;
+    tagQueueRef.current.syncCommittedTags(article.pmid, article.customTags || []);
+  }, [article.pmid, article.customTags]);
 
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
@@ -153,19 +147,33 @@ export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
     if (e.key !== 'Enter') return;
     e.preventDefault();
     const newTag = tagInput.trim();
-    const currentTags = article.customTags || [];
-    if (!newTag || currentTags.includes(newTag)) return;
-    persistTagUpdate(updateTags, article.pmid, [...currentTags, newTag], isMounted, () =>
-      setTagInput(''),
-    );
+    if (!newTag) return;
+    const submittedPmid = article.pmid;
+    void tagQueueRef.current.enqueue({
+      pmid: submittedPmid,
+      committedTags: article.customTags || [],
+      mutate: (tags) => (tags.includes(newTag) ? null : [...tags, newTag]),
+      updateTags,
+      isMounted,
+      activePmidRef,
+      onSuccess: () =>
+        setTagDraft((prev) =>
+          prev.pmid === submittedPmid && prev.value.trim() === newTag
+            ? { pmid: submittedPmid, value: '' }
+            : prev,
+        ),
+    });
   };
 
   const handleRemoveTag = (tagToRemove: string) => {
-    persistTagUpdate(
+    void tagQueueRef.current.enqueue({
+      pmid: article.pmid,
+      committedTags: article.customTags || [],
+      mutate: (tags) => tags.filter((tag) => tag !== tagToRemove),
       updateTags,
-      article.pmid,
-      (article.customTags || []).filter((tag) => tag !== tagToRemove),
-    );
+      isMounted,
+      activePmidRef,
+    });
   };
 
   const handleFindSimilar = async () => {
@@ -371,7 +379,7 @@ export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
               <input
                 type="text"
                 value={tagInput}
-                onChange={(e) => setTagInput(e.target.value)}
+                onChange={(e) => setTagDraft({ pmid: article.pmid, value: e.target.value })}
                 onKeyDown={handleTagInputKeyDown}
                 placeholder={t('article.add_tag')}
                 className="bg-transparent border border-border rounded-full py-0.5 px-3 text-sm focus-ring-aa focus:border-brand-accent text-text-primary w-24 focus:w-32 transition-all placeholder-text-secondary/50"
