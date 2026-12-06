@@ -34,7 +34,10 @@ function escapeCell(value) {
 function readPackageLicenseFile(pkgPaths) {
   for (const dir of pkgPaths ?? []) {
     if (!existsSync(dir)) continue;
-    const match = readdirSync(dir).find((name) => /^licen[cs]e(\.(md|txt))?$/i.test(name));
+    const match = readdirSync(dir)
+      .slice()
+      .sort((a, b) => a.localeCompare(b))
+      .find((name) => /^licen[cs]e(\.(md|txt))?$/i.test(name));
     if (match) {
       return readFileSync(join(dir, match), 'utf8');
     }

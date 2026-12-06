@@ -75,6 +75,23 @@ function assertNoticeHasPackage(noticesMd, entry, errors) {
   }
 }
 
+function assertDirectDependencyCoverage(text, pkgJson, errors) {
+  for (const depName of Object.keys(pkgJson?.dependencies ?? {})) {
+    if (!text.includes(`\`${depName}\``)) {
+      errors.push(`THIRD_PARTY_NOTICES.md missing direct runtime dependency: ${depName}`);
+    }
+  }
+}
+
+function assertTransitivePackageCoverage(text, prodLicenses, errors) {
+  const allEntries = Object.values(prodLicenses ?? {}).flatMap((list) =>
+    Array.isArray(list) ? list : [],
+  );
+  for (const entry of allEntries) {
+    assertNoticeHasPackage(text, entry, errors);
+  }
+}
+
 function assertThirdPartyNoticesCoverage(noticesMd, pkgJson, prodLicenses, errors) {
   const text = String(noticesMd ?? '');
   if (!text.includes('workbox-v7.4.1')) {
@@ -83,16 +100,8 @@ function assertThirdPartyNoticesCoverage(noticesMd, pkgJson, prodLicenses, error
   if (!text.includes('PubMed') || !text.includes('arXiv')) {
     errors.push('THIRD_PARTY_NOTICES.md must distinguish software license from PubMed/arXiv terms');
   }
-  for (const depName of Object.keys(pkgJson?.dependencies ?? {})) {
-    if (!text.includes(`\`${depName}\``)) {
-      errors.push(`THIRD_PARTY_NOTICES.md missing direct runtime dependency: ${depName}`);
-    }
-  }
-  for (const packages of Object.values(prodLicenses ?? {})) {
-    for (const entry of Array.isArray(packages) ? packages : []) {
-      assertNoticeHasPackage(text, entry, errors);
-    }
-  }
+  assertDirectDependencyCoverage(text, pkgJson, errors);
+  assertTransitivePackageCoverage(text, prodLicenses, errors);
 }
 
 function collectRuntimeLicenseViolations(prodLicenses, errors) {
@@ -123,7 +132,7 @@ export function evaluateDistLegalArtifacts(rootFiles, distFiles) {
       errors.push(`dist/${fileName} is missing from the production build artifact`);
       continue;
     }
-    if (normalizeNewlines(distContent) !== normalizeNewlines(rootFiles[fileName])) {
+    if (distContent !== rootFiles[fileName]) {
       errors.push(`dist/${fileName} differs from repository ${fileName}`);
     }
   }

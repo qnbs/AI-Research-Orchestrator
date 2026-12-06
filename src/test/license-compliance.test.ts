@@ -39,6 +39,20 @@ describe('Apache-2.0 license and third-party attribution compliance (#495)', () 
     expect(result.runtimePackageCount).toBe(3);
   });
 
+  it('rejects a modified LICENSE digest and a non-Apache-2.0 package.json license', () => {
+    const result = evaluateLicenseCompliance({
+      licenseText: `${LIVE_LICENSE}\nextra line`,
+      pkgJson: { ...LIVE_PKG, license: 'MIT' },
+      noticeText: LIVE_NOTICE,
+      dexieNoticeText: LIVE_DEXIE_NOTICE,
+      noticesMd: LIVE_NOTICES_MD,
+      prodLicenses: VALID_PROD_LICENSES,
+    });
+    expect(result.errors).toHaveLength(2);
+    expect(result.errors[0]).toContain('LICENSE SHA-256 mismatch');
+    expect(result.errors[1]).toContain('package.json "license" must be "Apache-2.0"');
+  });
+
   it('rejects a truncated Dexie NOTICE even when package and author names remain', () => {
     const result = evaluateLicenseCompliance({
       licenseText: LIVE_LICENSE,
