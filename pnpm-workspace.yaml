@@ -74,7 +74,13 @@ overrides:
   body-parser: 1.20.9
   # GHSA-mrhx-c7xc-m3w5: provider/eslint peer zod trees (runtime + dev tooling)
   zod: 4.6.6
-  ws: 8.21.1
+  # GHSA-37g9-w4hg-h9qr (HIGH, <8.23.0): Memory exhaustion DoS via unbounded
+  # automatic pong responses. Transitive via @google/genai, openai, and @lhci/cli.
+  ws: 8.23.1
+  # GHSA-ghv9-86vm-4v8m (CRITICAL, <7.1.0), GHSA-m6qr-m48x-3xhh (HIGH, <7.1.0),
+  # GHSA-w3gc-668g-rf8f (HIGH, <7.1.1): Windows command/argument injection.
+  # Transitive dev-only via eslint@9; pin patched 7.x line (7.1.2).
+  'cross-spawn@^7.0.0': 7.1.2
   # GHSA-mwp4-54f8-5fhr: Address4 decodes leading-zero octets as decimal while
   # resolvers decode them as octal (SSRF/trust-boundary bypass). Transitive via
   # @lhci/cli's puppeteer-core > proxy-agent > socks chain.
@@ -91,15 +97,18 @@ overrides:
   'brace-expansion@^1.1.7': 1.1.21
   'brace-expansion@^2.0.2': 2.1.7
   'brace-expansion@^5.0.0': 5.0.12
+  # GHSA-3g3m-2fjr-6pw4 (MODERATE, <13.0.7): AbortSignal cancellation bypass.
+  # Transitive dev-only via @lhci/cli → lighthouse → @sentry/node; keep 13.x line.
+  'glob@^13.0.0': 13.0.7
   # GHSA (jspdf): fflate <=0.8.2 — patch 0.8.3 (production PDF export path).
   'fflate@^0.8.0': 0.8.3
   # GHSA-w5hq-g745-h8pq: @lhci/cli pins uuid@8.3.2 directly
   uuid: 11.1.1
   # @lhci/cli pulls tmp@0.0.33 / 0.1.0 (GHSA-ph9p-34f9-6g65); pin patched release
   tmp: 0.2.7
-  # GHSA-c475-qrg2-pj4r (<=6.2.0): DoS in Client.list() RE_LINE backtracking.
+  # GHSA-c475-qrg2-pj4r (<=6.2.0), GHSA-r4jh-29pc-gfqr (<=6.2.2), GHSA-5pm8-86m8-9m6r (<=6.2.3).
   # Transitive via @lhci/cli → lighthouse/puppeteer → proxy-agent → get-uri → basic-ftp.
-  basic-ftp: 6.2.1
+  basic-ftp: 6.2.6
   # GHSA-5p4m-2wfm-xmqj, the same weakness tracked as CVE-2026-59870:
   # quadratic CPU consumption in !!omap resolution. Two independent major
   # lines in the tree need separate pins (js-yaml@3 via @lhci/utils,

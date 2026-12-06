@@ -1,5 +1,7 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import DOMPurify from 'dompurify';
 import { stripMarkdown } from './ReportDisplay';
+import { stripHtmlTags } from '../services/exportText';
 
 // marked wraps a single line in a block-level <p>, which DOMPurify's fragment
 // textContent carries through as a trailing newline - harmless for the
@@ -45,5 +47,46 @@ describe('stripMarkdown', () => {
     expect(result).not.toContain('alert(1)');
     expect(result).toContain('Before');
     expect(result).toContain('after');
+  });
+
+  it('strips inline event handlers from SVG and image tags through stripMarkdown and stripHtmlTags', () => {
+    const payload = 'Lead <img src="x" onerror="alert(1)"><svg onload="alert(2)"></svg> tail';
+    for (const output of [strip(payload), stripHtmlTags(payload)]) {
+      expect(output).not.toContain('<img');
+      expect(output).not.toContain('<svg');
+      expect(output).not.toContain('onerror');
+      expect(output).not.toContain('onload');
+      expect(output).not.toContain('alert(');
+      expect(output).toContain('Lead');
+      expect(output).toContain('tail');
+    }
+  });
+
+  it('strips nested <form> tags through stripMarkdown and stripHtmlTags', () => {
+    const payload = '<form><form>Safe text</form></form>';
+    expect(strip(payload)).toBe('Safe text');
+    expect(stripHtmlTags(payload)).toBe('Safe text');
+  });
+
+  it('returns empty string safely if DOMPurify.sanitize returns null for RETURN_DOM_FRAGMENT', () => {
+    const spy = vi
+      .spyOn(DOMPurify, 'sanitize')
+      .mockImplementation((() => null) as unknown as typeof DOMPurify.sanitize);
+    try {
+      expect(stripMarkdown('**Bold**')).toBe('');
+      expect(stripHtmlTags('<b>Bold</b>')).toBe('');
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});
+
+describe('DOMPurify 3.5.1 SAFE_FOR_TEMPLATES guard (GHSA-hrxw-jjj6-2g2j)', () => {
+  it('neutralizes nested <form> template-reassembly payloads', () => {
+    const payload = '<form><form>{</form>{alert(1)}}</form>';
+    const sanitized = DOMPurify.sanitize(payload, { SAFE_FOR_TEMPLATES: true });
+    expect(sanitized).not.toContain('{{');
+    expect(sanitized).not.toContain('}}');
+    expect(sanitized).not.toContain('alert(1)');
   });
 });
