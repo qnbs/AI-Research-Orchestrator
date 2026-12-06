@@ -10,7 +10,7 @@ Bump semver in `package.json` when shipping a **named release** (typically after
 - **Minor** — new features, Dexie migrations that preserve import compatibility, notable UX changes.
 - **Major** — breaking IndexedDB import/export shapes, removed provider support, or incompatible report schema.
 
-Between named releases, `main` may advance many commits while `package.json` stays at e.g. `0.4.0`.
+Between named releases, `main` may advance many commits while `package.json` stays at the latest tagged version (for example, `v0.4.7` is an immutable tag snapshot at `446b9f6`, while subsequent merges on `main` are tracked under `CHANGELOG.md` `[Unreleased]` and identified at runtime by `v{packageVersion} ({shortSha})`).
 
 ## Git tags and CHANGELOG
 
@@ -43,14 +43,14 @@ Legacy reports without provenance remain valid; exports still include current bu
 
 ## Schema compatibility
 
-- **Dexie:** bump `DEXIE_SCHEMA_VERSION` in `src/lib/appVersionConstants.ts` and add a migration in `databaseService.ts`. Must match the latest `db.version(N)` number.
+- **Dexie:** bump `DEXIE_SCHEMA_VERSION` in `src/lib/appVersionConstants.ts`, `release.dexieSchemaVersion` in `docs/project-facts.json`, and add a migration in `databaseService.ts`. Must match the latest `db.version(N)` number (`check:docs-drift` enforces parity).
 - **Imports:** KB JSON import uses `isKnowledgeBaseEntry`; breaking shape changes require a migration path or version gate in import UI.
 - **Reports:** optional fields (`generationProvenance`, `groundedSynthesis`, `articleId`) — older exports import when shapes match validators.
 
 ## Service worker / cache
 
 - Bump `CACHE_VERSION` in `public/sw.js` when runtime cache names or strategies change.
-- Keep `SW_CACHE_VERSION` in `appVersionConstants.ts` in sync (documented here; `sw-integrity.test.ts` guards naming).
+- Keep `SW_CACHE_VERSION` in `src/lib/appVersionConstants.ts` and `release.swCacheVersion` in `docs/project-facts.json` in sync (`check:docs-drift` enforces parity; `sw-integrity.test.ts` guards naming).
 - Asset hashes from Vite build provide JS/CSS cache busting on each deploy.
 
 ## Rollback

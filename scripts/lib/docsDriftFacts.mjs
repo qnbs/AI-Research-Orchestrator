@@ -601,6 +601,62 @@ function assertSourceIdentifiers(agents, facts, errors) {
   }
 }
 
+function parseMaxDbVersion(dbSource) {
+  let maxVersion = 0;
+  for (const match of dbSource.matchAll(/db\.version\(\s*(\d+)\s*\)/g)) {
+    const version = Number(match[1]);
+    if (version > maxVersion) maxVersion = version;
+  }
+  return maxVersion || null;
+}
+
+function assertSwCacheVersionAlignment(ctx, errors) {
+  const codeVersion = /SW_CACHE_VERSION\s*=\s*'([^']+)'/.exec(ctx.appConstants)?.[1] ?? null;
+  const swVersion = /CACHE_VERSION\s*=\s*'([^']+)'/.exec(ctx.swSource)?.[1] ?? null;
+  const factsVersion = ctx.facts.release?.swCacheVersion ?? null;
+  if (!codeVersion || !swVersion || !factsVersion) {
+    errors.push(
+      `Missing SW cache version metadata (constants=${codeVersion}, sw=${swVersion}, facts=${factsVersion})`,
+    );
+    return;
+  }
+  if (codeVersion !== swVersion || codeVersion !== factsVersion) {
+    errors.push(
+      `SW cache version drift: appVersionConstants=${codeVersion}, public/sw.js=${swVersion}, project-facts=${factsVersion}`,
+    );
+  }
+}
+
+function assertDexieVersionAlignment(ctx, errors) {
+  const codeVersion = Number(
+    /DEXIE_SCHEMA_VERSION\s*=\s*(\d+)/.exec(ctx.appConstants)?.[1] ?? NaN,
+  );
+  const dbVersion = parseMaxDbVersion(ctx.dbSource);
+  const factsVersion = ctx.facts.release?.dexieSchemaVersion ?? null;
+  if (!Number.isFinite(codeVersion) || !dbVersion || factsVersion === null) {
+    errors.push(
+      `Missing Dexie schema version metadata (constants=${codeVersion}, db=${dbVersion}, facts=${factsVersion})`,
+    );
+    return;
+  }
+  if (codeVersion !== dbVersion || codeVersion !== factsVersion) {
+    errors.push(
+      `Dexie schema version drift: appVersionConstants=${codeVersion}, databaseService=${dbVersion}, project-facts=${factsVersion}`,
+    );
+  }
+}
+
+/**
+ * Verifies SW cache version and Dexie schema version match across code,
+ * service worker, database migrations, and docs/project-facts.json (#411).
+ * @param {{ appConstants: string; swSource: string; dbSource: string; facts: Record<string, any> }} ctx
+ * @param {string[]} errors
+ */
+export function assertReleaseVersionConstants(ctx, errors) {
+  assertSwCacheVersionAlignment(ctx, errors);
+  assertDexieVersionAlignment(ctx, errors);
+}
+
 /**
  * @param {string[]} errors
  * @param {Record<string, unknown>} facts
@@ -613,6 +669,9 @@ export async function runProjectFactsChecks(errors, facts, io) {
   const deepsource = await read('.deepsource.toml');
   const vitestConfig = await read('vitest.config.ts');
   const coverageFloors = await read('scripts/check-coverage-floors.mjs');
+  const appConstants = await read('src/lib/appVersionConstants.ts');
+  const swSource = await read('public/sw.js');
+  const dbSource = await read('src/services/databaseService.ts');
 
   assertForbiddenPhrases(readme, facts.forbiddenReadmePhrases, 'README.md', errors);
   assertStaleAgentPhrases(agents, facts.forbiddenAgentsPhrases, errors);
@@ -633,18 +692,32 @@ export async function runProjectFactsChecks(errors, facts, io) {
   assertDefaultModel(agents, facts, errors);
   assertDeploymentDocs(readme, facts, errors);
   assertSourceIdentifiers(agents, facts, errors);
+  assertReleaseVersionConstants({ appConstants, swSource, dbSource, facts }, errors);
 }
 
 export function assertFactsAppVersion(facts, appVersion, errors) {
-  if (!facts.appVersion || facts.appVersion === appVersion) return;
-  errors.push(`docs/project-facts.json appVersion ${facts.appVersion} != package.json ${appVersion}`);
+  const releaseVersion = facts.release?.packageVersion;
+  if (!releaseVersion) {
+    errors.push(`docs/project-facts.json missing release.packageVersion (expected ${appVersion})`);
+    return;
+  }
+  if (releaseVersion !== appVersion) {
+    errors.push(
+      `docs/project-facts.json release.packageVersion ${releaseVersion} != package.json ${appVersion}`,
+    );
+  }
+  if (facts.appVersion && facts.appVersion !== appVersion) {
+    errors.push(`docs/project-facts.json appVersion ${facts.appVersion} != package.json ${appVersion}`);
+  }
 }
 
-/** README shields badge must track package.json (WS-16 / #411). */
+/** README shields badge must track package.json with strict version boundaries (WS-16 / #411). */
 export function assertReadmeVersionBadge(readme, appVersion, errors) {
-  const needle = `badge/Version-${appVersion}`;
-  if (!readme.includes(needle)) {
-    errors.push(`README.md Version badge must match package.json (expected ${needle})`);
+  const pattern = new RegExp(`badge/Version-${escapeRegExp(appVersion)}(?![0-9.]|--)`);
+  if (!pattern.test(readme)) {
+    errors.push(
+      `README.md Version badge must match package.json (expected badge/Version-${appVersion})`,
+    );
   }
 }
 

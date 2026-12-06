@@ -7,5 +7,5 @@
 /** Latest Dexie schema version declared in databaseService.ts. */
 export const DEXIE_SCHEMA_VERSION = 7;
 
-/** Runtime cache suffix in public/sw.js CACHE_VERSION — keep in sync manually. */
-export const SW_CACHE_VERSION = 'v1';
+/** Runtime cache suffix in public/sw.js CACHE_VERSION — guarded by check-docs-drift.mjs. */
+export const SW_CACHE_VERSION = 'v2';
