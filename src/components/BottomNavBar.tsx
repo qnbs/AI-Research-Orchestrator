@@ -265,7 +265,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
       {moreOpen && (
         <div
           id={MORE_MENU_ID}
-          className="absolute bottom-16 left-0 right-0 border-t border-border bg-surface/95 backdrop-blur-xl max-h-[50vh] overflow-y-auto"
+          className="absolute bottom-16 left-0 right-0 border-t border-border bg-background shadow-2xl max-h-[50vh] overflow-y-auto"
         >
           {moreItems.map((item) => (
             <button

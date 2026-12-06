@@ -183,7 +183,7 @@ const SettingsViewLayout: React.FC = () => {
           </div>
         </aside>
 
-        <main className="md:col-span-3">
+        <div className="md:col-span-3">
           <div
             key={contentKey}
             role="tabpanel"
@@ -193,7 +193,7 @@ const SettingsViewLayout: React.FC = () => {
           >
             {renderActiveTab()}
           </div>
-        </main>
+        </div>
       </div>
       {modalState && (
         <>
