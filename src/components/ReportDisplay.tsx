@@ -67,7 +67,7 @@ export const stripMarkdown = (markdown: string): string => {
     ALLOWED_ATTR: [],
     RETURN_DOM_FRAGMENT: true,
   });
-  return sanitizedFragment.textContent || '';
+  return sanitizedFragment?.textContent || '';
 };
 
 const AccordionSection: React.FC<{

@@ -14,7 +14,7 @@ export const stripHtmlTags = (text: string): string => {
     ALLOWED_ATTR: [],
     RETURN_DOM_FRAGMENT: true,
   });
-  return sanitizedFragment.textContent || '';
+  return sanitizedFragment?.textContent || '';
 };
 
 export const cleanText = (text: string) =>
