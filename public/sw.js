@@ -15,19 +15,23 @@ workbox.setConfig({
 
 // Bump on any change to what gets cached or how - activate-time cleanup
 // below removes every runtime cache from a previous version.
-const CACHE_VERSION = 'v2';
+const CACHE_VERSION = 'v3';
 const CACHE_NAMES = {
   pages: `pages-cache-${CACHE_VERSION}`,
   pubmedApi: `pubmed-api-cache-${CACHE_VERSION}`,
-  googleFontsStylesheets: `google-fonts-stylesheets-${CACHE_VERSION}`,
-  googleFontsWebfonts: `google-fonts-webfonts-${CACHE_VERSION}`,
   staticResources: `static-resources-${CACHE_VERSION}`,
   images: `image-cache-${CACHE_VERSION}`,
 };
+// Retired runtime cache base names whose historical versions (bare or -vN)
+// should be purged on activate after removing external Google Fonts CDN routes.
+const RETIRED_CACHE_BASE_NAMES = ['google-fonts-stylesheets', 'google-fonts-webfonts'];
 // Base names (without version) - used to recognize a previous version of one
 // of our own runtime caches without also touching Workbox's own precache
 // (versioned separately by workbox.precaching.cleanupOutdatedCaches()).
-const CACHE_BASE_NAMES = Object.keys(CACHE_NAMES).map((key) => CACHE_NAMES[key].replace(/-v[^-]*$/, ''));
+const CACHE_BASE_NAMES = [
+  ...Object.keys(CACHE_NAMES).map((key) => CACHE_NAMES[key].replace(/-v[^-]*$/, '')),
+  ...RETIRED_CACHE_BASE_NAMES,
+];
 
 // Exact-or-subdomain host match — a plain `.includes(domain)` also matches
 // `evil-ncbi.nlm.nih.gov.attacker.example`, since the substring can appear anywhere in the URL.
@@ -110,36 +114,7 @@ if (workbox) {
         new NetworkOnly(),
     );
 
-    // --- 3. Google Fonts ---
-    // Stylesheets: StaleWhileRevalidate
-    registerRoute(
-        ({ url }) => url.origin === 'https://fonts.googleapis.com',
-        new StaleWhileRevalidate({
-            cacheName: CACHE_NAMES.googleFontsStylesheets,
-        })
-    );
-
-    // Webfonts: CacheFirst (Immutable)
-    // statuses stays [0, 200] here (unlike the other routes above): Workbox's
-    // own Google Fonts recipe pairs [0, 200] specifically with this route,
-    // since @font-face resource fetches can legitimately come back opaque
-    // (status 0) in some browsers even on success - unlike fetch()-driven
-    // navigation/API calls, where opaque only ever masks a real failure.
-    registerRoute(
-        ({ url }) => url.origin === 'https://fonts.gstatic.com',
-        new CacheFirst({
-            cacheName: CACHE_NAMES.googleFontsWebfonts,
-            plugins: [
-                new CacheableResponsePlugin({ statuses: [0, 200] }),
-                new ExpirationPlugin({
-                    maxAgeSeconds: 60 * 60 * 24 * 365,
-                    maxEntries: 30,
-                }),
-            ],
-        })
-    );
-
-    // --- 4. Local Static Assets ---
+    // --- 3. Local Static Assets ---
     registerRoute(
         ({ request, url }) =>
             url.origin === self.location.origin &&

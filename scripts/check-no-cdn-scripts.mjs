@@ -8,7 +8,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const ALLOWED_HOSTS = new Set(['fonts.googleapis.com', 'fonts.gstatic.com']);
+/** No external CDN hosts are allowed in dist/index.html (Google Fonts removed in #495). */
+const ALLOWED_HOSTS = new Set();
 
 const distHtml = resolve(process.cwd(), 'dist/index.html');
 
@@ -106,4 +107,5 @@ if (violations.length > 0) {
   process.exit(1);
 }
 
-console.log(`check-no-cdn-scripts OK (allowlist: ${[...ALLOWED_HOSTS].join(', ')}).`);
+const allowlistLabel = ALLOWED_HOSTS.size > 0 ? [...ALLOWED_HOSTS].join(', ') : 'none';
+console.log(`check-no-cdn-scripts OK (allowlist: ${allowlistLabel}).`);

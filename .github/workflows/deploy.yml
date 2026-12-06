@@ -80,6 +80,9 @@ jobs:
       - name: Docs drift check
         run: pnpm run check:docs-drift
 
+      - name: License compliance check
+        run: pnpm run check:licenses
+
       - name: Tests with coverage
         run: pnpm run test:coverage
 
@@ -171,6 +174,9 @@ jobs:
 
       - name: No disallowed CDN scripts (ADR 0011)
         run: pnpm run check:no-cdn-scripts
+
+      - name: Distributed legal artifacts (Apache-2.0)
+        run: pnpm run check:licenses -- --dist
 
       - name: No self-hosted Workbox vendor drift (ADR 0004/WS-B)
         run: pnpm run check:workbox-vendor-drift

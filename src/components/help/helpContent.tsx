@@ -444,5 +444,35 @@ export const AboutSection: React.FC<{ t: Translator }> = ({ t }) => (
     </ul>
     <h4 className="font-semibold text-text-primary">{t('help.about.disclaimer.title')}</h4>
     <p>{t('help.about.disclaimer.desc')}</p>
+    <h4 className="font-semibold text-text-primary">{t('help.about.license.title')}</h4>
+    <p>{t('help.about.license.software')}</p>
+    <p>{t('help.about.license.third_party')}</p>
+    <p>{t('help.about.license.content_boundary')}</p>
+    <p className="flex flex-wrap gap-3 not-prose text-xs mt-2">
+      <a
+        href="./LICENSE"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-brand-accent underline hover:text-brand-secondary"
+      >
+        LICENSE (Apache-2.0)
+      </a>
+      <a
+        href="./NOTICE"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-brand-accent underline hover:text-brand-secondary"
+      >
+        NOTICE
+      </a>
+      <a
+        href="./THIRD_PARTY_NOTICES.md"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-brand-accent underline hover:text-brand-secondary"
+      >
+        THIRD_PARTY_NOTICES.md
+      </a>
+    </p>
   </div>
 );

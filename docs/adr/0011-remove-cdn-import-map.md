@@ -51,9 +51,20 @@ this app's own production URL and are never fetched by the browser), or if an
   origin that could serve malicious code if ever compromised or typosquatted.
 - `scripts/check-no-cdn-scripts.mjs` makes this a regression-guarded decision, not
   just a one-time cleanup: reintroducing a CDN script or an import map fails CI.
-- `public/sw.js`'s remaining route numbering shifted (`3. Google Fonts` through
-  `5. Images`) after removing the dead CDN-libraries route; no functional change.
-- Google Fonts stylesheets/webfonts remain the one legitimate external CDN
+- ~~`public/sw.js`'s remaining route numbering shifted (`3. Google Fonts` through
+  `5. Images`) after removing the dead CDN-libraries route; no functional change.~~
+  _(Superseded by the 2026-12-06 addendum below.)_
+- ~~Google Fonts stylesheets/webfonts remain the one legitimate external CDN
   dependency (`fonts.googleapis.com`/`fonts.gstatic.com`), explicitly allowlisted
   rather than removed — self-hosting fonts is a separate, unrelated decision, not
-  in scope here.
+  in scope here.~~ _(Superseded by the 2026-12-06 addendum below.)_
+
+## Addendum — 2026-12-06 (#495 / WS-29)
+
+External Google Fonts CDN references (`fonts.googleapis.com`, `fonts.gstatic.com`)
+were removed from `index.html` (including CSP `style-src`/`font-src`) and
+`public/sw.js` (`CACHE_VERSION` bumped to `v3` with retired font-cache eviction)
+in favor of native OS system font stacks. `scripts/check-no-cdn-scripts.mjs` now
+enforces an **empty** `ALLOWED_HOSTS` set for `<script>` sources and
+fetch-triggering `<link>` tags in `dist/index.html` (while CSP `font-src 'self' data:`
+and `style-src 'self' 'unsafe-inline'` block external font/stylesheet hosts at runtime).

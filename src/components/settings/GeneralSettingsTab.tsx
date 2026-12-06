@@ -231,8 +231,9 @@ const FontFamilyPicker: React.FC = () => {
       >
         <option value="Figtree">{t('settings.font.figtree')}</option>
         <option value="Sora">{t('settings.font.sora')}</option>
-        <option value="IBM Plex Sans">{t('settings.font.ibm_plex')}</option>
+        <option value="Editorial Serif">{t('settings.font.editorial_serif')}</option>
         <option value="JetBrains Mono">{t('settings.font.jetbrains')}</option>
+        <option value="IBM Plex Sans">{t('settings.font.ibm_plex')}</option>
         <option value="Inter">{t('settings.font.legacy_inter')}</option>
       </select>
     </div>

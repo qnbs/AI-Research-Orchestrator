@@ -4,10 +4,11 @@
  * Replaces placeholders in dist/index.html and dist/manifest.json using
  * VITE_BASE_PATH / VITE_SITE_ORIGIN — must run before patch-csp-hashes.mjs.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { loadEnv } from 'vite';
 import { resolveDeploymentConfig } from './lib/deploymentConfig.mjs';
+import { DISTRIBUTED_LEGAL_FILES } from './lib/licenseCompliance.mjs';
 
 const distDir = resolve(process.cwd(), 'dist');
 // Mirror vite.config.ts's own env resolution exactly (same loadEnv call) so a
@@ -53,6 +54,11 @@ if (!builtIndexHtml.includes(expectedBaseTag)) {
   );
 }
 
+// Ship Apache-2.0 LICENSE, NOTICE, and THIRD_PARTY_NOTICES.md inside dist/ (Apache-2.0 §4(a)/(d)).
+for (const legalFile of DISTRIBUTED_LEGAL_FILES) {
+  copyFileSync(resolve(process.cwd(), legalFile), resolve(distDir, legalFile));
+}
+
 console.log(
-  `generate-deployment-artifacts: base=${config.basePath} site=${config.siteUrl}`,
+  `generate-deployment-artifacts: base=${config.basePath} site=${config.siteUrl} legal=${DISTRIBUTED_LEGAL_FILES.join(',')}`,
 );
