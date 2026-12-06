@@ -69,12 +69,12 @@ const KnowledgeBaseViewLayout: React.FC = () => {
   return (
     <div className="flex gap-6 animate-fadeIn">
       <SidebarFilters />
-      <main className="flex-1 min-w-0">
+      <div className="flex-1 min-w-0" data-testid="kb-content">
         <HeaderControls />
         <BulkActionsToolbar />
         <ArticleList />
         <Pagination />
-      </main>
+      </div>
 
       {articleInDetail && (
         <ArticleDetailPanel
