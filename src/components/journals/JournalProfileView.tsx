@@ -153,7 +153,10 @@ export const JournalProfileView: React.FC<JournalProfileViewProps> = ({ onStartR
           {t('journals.profile.new_analysis')}
         </button>
         {persistSaveFailed ? (
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-text-primary max-w-full sm:max-w-xl">
+          <div
+            role="status"
+            className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-text-primary max-w-full sm:max-w-xl"
+          >
             <span className="flex-1">{t('journals.profile.save_failed_banner')}</span>
             <button
               ref={retryButtonRef}

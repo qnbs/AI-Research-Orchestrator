@@ -54,8 +54,16 @@ interface KnowledgeBaseContextType {
     report: ResearchReport,
     options?: { notifyOnError?: boolean },
   ) => Promise<void>;
-  saveAuthorProfile: (input: AuthorProfileInput, profile: AuthorProfile) => Promise<void>;
-  saveJournalProfile: (profile: JournalProfile, articles: Article[]) => Promise<void>;
+  saveAuthorProfile: (
+    input: AuthorProfileInput,
+    profile: AuthorProfile,
+    options?: { notifyOnError?: boolean },
+  ) => Promise<void>;
+  saveJournalProfile: (
+    profile: JournalProfile,
+    articles: Article[],
+    options?: { notifyOnError?: boolean },
+  ) => Promise<void>;
   clearKnowledgeBase: () => Promise<void>;
   clearDemoData: () => Promise<void>;
   updateEntryTitle: (id: string, newTitle: string) => Promise<void>;
@@ -145,7 +153,12 @@ export const KnowledgeBaseProvider: React.FC<{ children: ReactNode }> = ({ child
   );
 
   const saveAuthorProfile = useCallback(
-    async (input: AuthorProfileInput, profile: AuthorProfile): Promise<void> => {
+    async (
+      input: AuthorProfileInput,
+      profile: AuthorProfile,
+      options?: { notifyOnError?: boolean },
+    ): Promise<void> => {
+      const notifyOnError = options?.notifyOnError ?? true;
       const timestamp = Date.now();
       const newEntry: AuthorProfileEntry = {
         id: `${timestamp}-${Math.random()}`,
@@ -159,7 +172,9 @@ export const KnowledgeBaseProvider: React.FC<{ children: ReactNode }> = ({ child
       try {
         await dispatch(addKbEntry(newEntry)).unwrap();
       } catch {
-        showNotification(t('settings.kb.notification.save_failed'), 'error');
+        if (notifyOnError) {
+          showNotification(t('settings.kb.notification.save_failed'), 'error');
+        }
         throw new KnowledgeBasePersistError();
       }
     },
@@ -167,7 +182,12 @@ export const KnowledgeBaseProvider: React.FC<{ children: ReactNode }> = ({ child
   );
 
   const saveJournalProfile = useCallback(
-    async (profile: JournalProfile, articles: Article[]): Promise<void> => {
+    async (
+      profile: JournalProfile,
+      articles: Article[],
+      options?: { notifyOnError?: boolean },
+    ): Promise<void> => {
+      const notifyOnError = options?.notifyOnError ?? true;
       const timestamp = Date.now();
       const newEntry: JournalEntry = {
         id: `${timestamp}-${Math.random()}`,
@@ -180,7 +200,9 @@ export const KnowledgeBaseProvider: React.FC<{ children: ReactNode }> = ({ child
       try {
         await dispatch(addKbEntry(newEntry)).unwrap();
       } catch {
-        showNotification(t('settings.kb.notification.save_failed'), 'error');
+        if (notifyOnError) {
+          showNotification(t('settings.kb.notification.save_failed'), 'error');
+        }
         throw new KnowledgeBasePersistError();
       }
     },
@@ -265,7 +287,7 @@ export const KnowledgeBaseProvider: React.FC<{ children: ReactNode }> = ({ child
 
       if (updatedEntries.length > 0) {
         try {
-          await Promise.all(updatedEntries.map((e) => dispatch(updateKbEntry(e)).unwrap()));
+          await dispatch(bulkUpdateKbEntries(updatedEntries)).unwrap();
         } catch {
           showNotification(t('settings.kb.notification.save_failed'), 'error');
           throw new KnowledgeBasePersistError();

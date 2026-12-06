@@ -136,17 +136,22 @@ export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
       e.preventDefault();
       const newTag = tagInput.trim();
       if (newTag && !(article.customTags || []).includes(newTag)) {
-        updateTags(article.pmid, [...(article.customTags || []), newTag]);
-        setTagInput('');
+        void updateTags(article.pmid, [...(article.customTags || []), newTag])
+          .then(() => setTagInput(''))
+          .catch(() => {
+            // KnowledgeBaseContext surfaces the error notification.
+          });
       }
     }
   };
 
   const handleRemoveTag = (tagToRemove: string) => {
-    updateTags(
+    void updateTags(
       article.pmid,
       (article.customTags || []).filter((tag) => tag !== tagToRemove),
-    );
+    ).catch(() => {
+      // KnowledgeBaseContext surfaces the error notification.
+    });
   };
 
   const handleFindSimilar = async () => {

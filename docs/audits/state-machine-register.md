@@ -1,6 +1,6 @@
 # State machine register (WS-28 / #463)
 
-**Purpose:** Canonical living inventory of implicit state machines (`SM-01`–`SM-40`) and cross-component protocols.  
+**Purpose:** Canonical living inventory of implicit state machines (`SM-01`–`SM-42`) and cross-component protocols.  
 **Baseline default branch:** reconcile with latest `main` before each change.  
 **Issue:** [#463](https://github.com/qnbs/AI-Research-Orchestrator/issues/463).
 
@@ -13,7 +13,7 @@ This file is maintained alongside corrective PRs. Rows marked **TBD** are not ye
 | Research → finalize → KB persist | `useResearchSession`, `KnowledgeBaseContext`, `knowledgeBaseSlice` | Completed report + auto/manual save must not set “saved” until durable `addKbEntry` fulfills; RTK `dispatch` without `.unwrap()` can resolve on **rejected** actions — use `.unwrap()` and surface errors (F-01). Manual/auto session save uses `computeReportSaveFingerprint` (input + synthesis + per-article tags + completion) and defers context error toast via `saveReport(..., { notifyOnError: false })` so the session owns user-facing copy; authors/journals expose retry when only persistence fails. | `KnowledgeBaseContext.test.tsx`, `useResearchSession.test.tsx`, `reportSaveFingerprint.test.ts` |
 | KB bulk mutation / import        | `KnowledgeBaseContext`, `knowledgeBaseSlice`                       | Import and add paths must propagate DB failures (same invariant as F-01).                                                                                                                                                                                                                                                                                                                                                                                                                                          | Same                                                                                            |
 
-## Machine index (SM-01–SM-40)
+## Machine index (SM-01–SM-42)
 
 | ID    | Domain                  | Owner / primary module                                                     | Status                                                                                                                               |
 | ----- | ----------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |

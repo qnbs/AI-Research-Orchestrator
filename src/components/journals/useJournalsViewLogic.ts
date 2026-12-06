@@ -134,8 +134,7 @@ export const useJournalsViewLogic = (
    * grounded on those articles (fixes the previous empty-articles heuristic path).
    */
   const runAnalysis = useCallback(
-    async (name: string) => {
-      const attemptId = ++persistAttemptRef.current;
+    async (name: string, attemptId: number) => {
       setPersistSaveFailed(false);
       setLoadingPhase(t('journals.phase.articles'));
       let articles: Article[] = [];
@@ -159,7 +158,7 @@ export const useJournalsViewLogic = (
       setFoundArticles(articles);
       setView('profile');
       try {
-        await saveJournalProfile(profile, articles);
+        await saveJournalProfile(profile, articles, { notifyOnError: false });
         if (isMounted.current && persistAttemptRef.current === attemptId) {
           setPersistSaveFailed(false);
         }
@@ -167,30 +166,42 @@ export const useJournalsViewLogic = (
         if (err instanceof KnowledgeBasePersistError) {
           if (isMounted.current && persistAttemptRef.current === attemptId) {
             setPersistSaveFailed(true);
+            setNotification({
+              id: Date.now(),
+              message: t('settings.kb.notification.save_failed'),
+              type: 'error',
+            });
           }
           return;
         }
         throw err;
       }
     },
-    [topic, onlyOa, settings.ai, saveJournalProfile, t],
+    [topic, onlyOa, settings.ai, saveJournalProfile, setNotification, t],
   );
 
   const retryPersistJournalProfile = useCallback(async () => {
     if (!journalProfile || !foundArticles) return;
     const attemptId = persistAttemptRef.current;
     try {
-      await saveJournalProfile(journalProfile, foundArticles);
+      await saveJournalProfile(journalProfile, foundArticles, { notifyOnError: false });
       if (isMounted.current && persistAttemptRef.current === attemptId) {
         setPersistSaveFailed(false);
       }
     } catch (err) {
       if (err instanceof KnowledgeBasePersistError) {
+        if (isMounted.current && persistAttemptRef.current === attemptId) {
+          setNotification({
+            id: Date.now(),
+            message: t('settings.kb.notification.save_failed'),
+            type: 'error',
+          });
+        }
         return;
       }
       throw err;
     }
-  }, [journalProfile, foundArticles, saveJournalProfile]);
+  }, [journalProfile, foundArticles, saveJournalProfile, setNotification, t]);
 
   /** Step 1: disambiguate the entered journal name, then analyze or ask. */
   const handleSearch = useCallback(
@@ -201,7 +212,7 @@ export const useJournalsViewLogic = (
         return;
       }
 
-      persistAttemptRef.current += 1;
+      const attemptId = ++persistAttemptRef.current;
       setIsLoading(true);
       setError(null);
       setPersistSaveFailed(false);
@@ -216,24 +227,24 @@ export const useJournalsViewLogic = (
         setLoadingPhase(t('journals.phase.disambiguate'));
         const found = await disambiguateJournal(trimmed, settings.ai);
 
-        if (!isMounted.current) return;
+        if (!isMounted.current || persistAttemptRef.current !== attemptId) return;
 
         if (found.length > 1) {
           setCandidates(found);
           setView('disambiguation');
         } else {
           // Exactly one confident candidate (or none — unknown journal): analyze directly.
-          await runAnalysis(found.length === 1 ? found[0].name : trimmed);
+          await runAnalysis(found.length === 1 ? found[0].name : trimmed, attemptId);
         }
       } catch (_err) {
-        if (isMounted.current) {
+        if (isMounted.current && persistAttemptRef.current === attemptId) {
           const errorMessage = t('journals.error.generic');
           setError(errorMessage);
           setNotification({ id: Date.now(), message: errorMessage, type: 'error' });
           setView('landing');
         }
       } finally {
-        if (isMounted.current) {
+        if (isMounted.current && persistAttemptRef.current === attemptId) {
           setIsLoading(false);
         }
       }
@@ -244,23 +255,23 @@ export const useJournalsViewLogic = (
   /** Step 2 (after disambiguation): user picked a candidate. */
   const handleSelectCandidate = useCallback(
     async (candidate: JournalCandidate) => {
-      persistAttemptRef.current += 1;
+      const attemptId = ++persistAttemptRef.current;
       setIsLoading(true);
       setError(null);
       setPersistSaveFailed(false);
       setCandidates(null);
       setJournalName(candidate.name);
       try {
-        await runAnalysis(candidate.name);
+        await runAnalysis(candidate.name, attemptId);
       } catch (_err) {
-        if (isMounted.current) {
+        if (isMounted.current && persistAttemptRef.current === attemptId) {
           const errorMessage = t('journals.error.generic');
           setError(errorMessage);
           setNotification({ id: Date.now(), message: errorMessage, type: 'error' });
           setView('landing');
         }
       } finally {
-        if (isMounted.current) {
+        if (isMounted.current && persistAttemptRef.current === attemptId) {
           setIsLoading(false);
         }
       }

@@ -1,16 +1,20 @@
 import type { ResearchInput, ResearchReport } from '../types';
 
-function rankedArticleTagEntries(report: ResearchReport): [string, string[]][] {
-  return (report.rankedArticles ?? [])
-    .map((a): [string, string[]] => [a.pmid, [...(a.customTags ?? [])].sort()])
-    .sort(([pmidA], [pmidB]) => pmidA.localeCompare(pmidB));
+function canonicalizeReport(report: ResearchReport): ResearchReport {
+  return {
+    ...report,
+    rankedArticles: (report.rankedArticles ?? []).map((article) => ({
+      ...article,
+      customTags: article.customTags ? [...article.customTags].sort() : article.customTags,
+    })),
+  };
 }
 
 /**
- * Stable digest for “which report snapshot was persisted” — used so a late-finishing
- * save cannot mark a newer in-memory report as saved (CodeRabbit F-02 follow-up).
- * Includes full `ResearchInput`, full synthesis (not only length — catches same-length edits),
- * and structured per-article tag sets so delimiter-containing tags stay distinct.
+ * Stable snapshot key for “which report snapshot was persisted” — used so a late-finishing
+ * save cannot mark a newer or edited in-memory report as saved (CodeRabbit F-02 follow-up).
+ * Includes full `ResearchInput` and the complete `ResearchReport` with sorted per-article
+ * custom tag arrays so omitted fields and delimiter-containing tags remain distinct.
  */
 export function computeReportSaveFingerprint(
   input: ResearchInput | null,
@@ -19,10 +23,6 @@ export function computeReportSaveFingerprint(
   if (!input || !report) return null;
   return JSON.stringify({
     input,
-    synthesis: report.synthesis,
-    rankedPmids: (report.rankedArticles ?? []).map((a) => a.pmid),
-    tags: rankedArticleTagEntries(report),
-    completion: report.completionStatus ?? null,
-    cancelledAt: report.cancelledAt ?? null,
+    report: canonicalizeReport(report),
   });
 }

@@ -605,7 +605,7 @@ describe('useResearchSession handleTagsUpdate guards', () => {
     });
 
     await act(async () => {
-      await result.current.handleTagsUpdate('999', ['new-tag']);
+      await result.current.handleTagsUpdate('1', ['new-tag']);
     });
 
     expect(result.current.report?.rankedArticles[0]?.customTags).toEqual(['old']);
@@ -631,7 +631,7 @@ describe('useResearchSession handleTagsUpdate guards', () => {
 
     let tagPromise: Promise<void> | undefined;
     await act(async () => {
-      tagPromise = result.current.handleTagsUpdate('999', ['stale-from-a']);
+      tagPromise = result.current.handleTagsUpdate('1', ['stale-from-a']);
     });
 
     await act(async () => {

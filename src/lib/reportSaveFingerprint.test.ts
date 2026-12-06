@@ -98,16 +98,31 @@ describe('computeReportSaveFingerprint', () => {
   });
 
   it('keeps tag boundaries distinct when tags contain commas or pipes', () => {
-    const singleCommaTag = computeReportSaveFingerprint(
+    const cases: ReadonlyArray<[string[], string[]]> = [
+      [['a,b'], ['a', 'b']],
+      [['a|b'], ['a', 'b']],
+    ];
+    for (const [joined, split] of cases) {
+      const a = computeReportSaveFingerprint(
+        minimalInput,
+        reportWithFirstArticle({ customTags: joined }),
+      );
+      const b = computeReportSaveFingerprint(
+        minimalInput,
+        reportWithFirstArticle({ customTags: split }),
+      );
+      expect(a).not.toBeNull();
+      expect(b).not.toBeNull();
+      expect(a).not.toBe(b);
+    }
+  });
+
+  it('changes when non-synthesis report fields change', () => {
+    const base = computeReportSaveFingerprint(minimalInput, baseReport);
+    const withSummary = computeReportSaveFingerprint(
       minimalInput,
-      reportWithFirstArticle({ customTags: ['a,b'] }),
+      reportWithFirstArticle({ summary: 'updated' }),
     );
-    const twoTags = computeReportSaveFingerprint(
-      minimalInput,
-      reportWithFirstArticle({ customTags: ['a', 'b'] }),
-    );
-    expect(singleCommaTag).not.toBeNull();
-    expect(twoTags).not.toBeNull();
-    expect(singleCommaTag).not.toBe(twoTags);
+    expect(base).not.toBe(withSummary);
   });
 });

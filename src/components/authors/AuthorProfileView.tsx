@@ -131,7 +131,10 @@ export const AuthorProfileView: React.FC = () => {
           {t('authors.profile.back')}
         </button>
         {persistSaveFailed ? (
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-text-primary">
+          <div
+            role="alert"
+            className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-text-primary"
+          >
             <span className="flex-1">{t('authors.profile.save_failed_banner')}</span>
             <button
               type="button"

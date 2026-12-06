@@ -136,8 +136,8 @@ export const authorTranslations = {
     'authors.na': 'k. A.',
     'authors.profile.back': 'Zurück zur Suche',
     'authors.profile.save_failed_banner':
-      'Profil konnte nicht in der Wissensbasis (lokaler Speicher) gespeichert werden. Die Analyse bleibt sichtbar — bitte später erneut speichern.',
-    'authors.profile.retry_save': 'Erneut in Wissensbasis speichern',
+      'Profil konnte nicht in der Wissensdatenbank (lokaler Speicher) gespeichert werden. Die Analyse bleibt sichtbar — bitte später erneut speichern.',
+    'authors.profile.retry_save': 'Erneut in Wissensdatenbank speichern',
     'authors.profile.retrying_save': 'Speichern…',
     'authors.profile.affiliation_missing': 'Zugehörigkeit nicht verfügbar',
     'authors.profile.orcid': 'ORCID:',

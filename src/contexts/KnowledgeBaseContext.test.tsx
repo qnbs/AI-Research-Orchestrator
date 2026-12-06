@@ -57,6 +57,7 @@ vi.mock('../services/databaseService', async (importOriginal) => {
     addEntry: vi.fn().mockResolvedValue(undefined),
     updateEntry: vi.fn().mockResolvedValue(1),
     bulkAddEntries: vi.fn().mockResolvedValue(undefined),
+    bulkUpdateEntriesInTransaction: vi.fn().mockResolvedValue(undefined),
   };
 });
 
@@ -150,7 +151,7 @@ describe('KnowledgeBaseProvider', () => {
     vi.mocked(databaseService.bulkAddEntries).mockRejectedValueOnce(
       new Error('bulk import failed'),
     );
-    const { result } = await mountKnowledgeBase();
+    const { store, result } = await mountKnowledgeBase();
     const dummyEntry: KnowledgeBaseEntry = {
       id: 'e1',
       timestamp: 1,
@@ -165,6 +166,13 @@ describe('KnowledgeBaseProvider', () => {
       result.current.addKnowledgeBaseEntries([dummyEntry]),
     );
     expect(importErr).toBeInstanceOf(KnowledgeBasePersistError);
+
+    await waitFor(() => {
+      expect(store.getState().ui.notification?.type).toBe('error');
+      expect(store.getState().ui.notification?.message).toBe(
+        'settings.kb.notification.import_failed',
+      );
+    });
   });
 
   it('saveAuthorProfile succeeds without error notification when persistence succeeds', async () => {
@@ -204,47 +212,35 @@ describe('KnowledgeBaseProvider', () => {
     expect(caught).toBeInstanceOf(KnowledgeBasePersistError);
   });
 
-  it('updateTags rejects with KnowledgeBasePersistError when updateEntry fails', async () => {
+  it('updateTags rejects with KnowledgeBasePersistError when bulk update fails', async () => {
+    const seededArticle = {
+      pmid: '12345',
+      title: 'Article',
+      authors: 'A',
+      journal: 'J',
+      pubYear: '2026',
+      summary: 'S',
+      relevanceScore: 90,
+      relevanceExplanation: 'R',
+      keywords: [],
+      isOpenAccess: true,
+    };
     const seededEntry: KnowledgeBaseEntry = {
       id: 'entry-with-article',
       timestamp: 1,
       sourceType: 'research',
       title: 'Seeded',
-      articles: [
-        {
-          pmid: '12345',
-          title: 'Article',
-          authors: 'A',
-          journal: 'J',
-          pubYear: '2026',
-          summary: 'S',
-          relevanceScore: 90,
-          relevanceExplanation: 'R',
-          keywords: [],
-          isOpenAccess: true,
-        },
-      ],
+      articles: [seededArticle],
       input: minimalInput,
       report: {
         ...minimalReport,
-        rankedArticles: [
-          {
-            pmid: '12345',
-            title: 'Article',
-            authors: 'A',
-            journal: 'J',
-            pubYear: '2026',
-            summary: 'S',
-            relevanceScore: 90,
-            relevanceExplanation: 'R',
-            keywords: [],
-            isOpenAccess: true,
-          },
-        ],
+        rankedArticles: [seededArticle],
       },
     };
     vi.mocked(databaseService.getAllEntries).mockResolvedValueOnce([seededEntry]);
-    vi.mocked(databaseService.updateEntry).mockRejectedValueOnce(new Error('quota exceeded'));
+    vi.mocked(databaseService.bulkUpdateEntriesInTransaction).mockRejectedValueOnce(
+      new Error('quota exceeded'),
+    );
     const { store, result } = await mountKnowledgeBase();
 
     const caught = await captureRejection(() => result.current.updateTags('12345', ['priority']));

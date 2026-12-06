@@ -159,7 +159,7 @@ export const settingsTranslations = {
       'No research articles found with a score below {score}.',
     'settings.kb.notification.prune_failed': 'Failed to prune articles.',
     'settings.kb.notification.save_failed':
-      'Could not save to the Knowledge Base. Your report is still on screen; try again.',
+      'Could not save to the Knowledge Base. Your results are still visible; try again.',
     'settings.kb.notification.import_failed':
       'Could not save the imported entries to local browser storage. Check available storage space and try again.',
     'settings.kb.presets.title': 'Research Presets',
@@ -447,7 +447,7 @@ export const settingsTranslations = {
       'Keine Recherche-Artikel mit einem Score unter {score} gefunden.',
     'settings.kb.notification.prune_failed': 'Bereinigung der Artikel fehlgeschlagen.',
     'settings.kb.notification.save_failed':
-      'Speichern in der Wissensdatenbank fehlgeschlagen. Der Bericht bleibt sichtbar; versuchen Sie es erneut.',
+      'Speichern in der Wissensdatenbank fehlgeschlagen. Ihre Ergebnisse bleiben sichtbar; versuchen Sie es erneut.',
     'settings.kb.notification.import_failed':
       'Die importierten Einträge konnten nicht im lokalen Browserspeicher gespeichert werden. Prüfen Sie den verfügbaren Speicherplatz und versuchen Sie es erneut.',
     'settings.kb.presets.title': 'Recherche-Presets',

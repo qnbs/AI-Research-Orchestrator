@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { AuthorCluster, AuthorProfile, RankedArticle } from '../../types';
 import { useSettings } from '../../contexts/SettingsContext';
 import { useKnowledgeBase } from '../../contexts/KnowledgeBaseContext';
+import { useUI } from '../../contexts/UIContext';
 import { useTranslation } from '../../hooks/useTranslation';
 import type { TranslationKey } from '../../hooks/useTranslation';
 import {
@@ -51,6 +52,7 @@ export const useAuthorsViewLogic = (
 ) => {
   const { settings } = useSettings();
   const { saveAuthorProfile } = useKnowledgeBase();
+  const { setNotification } = useUI();
   const { t } = useTranslation();
   const [view, setView] = useState<'landing' | 'disambiguation' | 'profile'>('landing');
   const [authorQuery, setAuthorQuery] = useState('');
@@ -135,12 +137,19 @@ export const useAuthorsViewLogic = (
   const persistBuiltAuthorProfile = useCallback(
     async (builtProfile: AuthorProfile, signal: AbortSignal, attemptId: number) => {
       try {
-        await saveAuthorProfile({ authorName: builtProfile.name }, builtProfile);
+        await saveAuthorProfile({ authorName: builtProfile.name }, builtProfile, {
+          notifyOnError: false,
+        });
       } catch (err) {
         if (!(err instanceof KnowledgeBasePersistError)) throw err;
         safeLogError('Failed to persist author profile (analysis succeeded)', err);
         if (!isMounted.current || signal.aborted || persistAttemptRef.current !== attemptId) return;
         setPersistSaveFailed(true);
+        setNotification({
+          id: Date.now(),
+          message: t('settings.kb.notification.save_failed'),
+          type: 'error',
+        });
         setAuthorProfile(builtProfile);
         setView('profile');
         return;
@@ -150,7 +159,7 @@ export const useAuthorsViewLogic = (
       setAuthorProfile(builtProfile);
       setView('profile');
     },
-    [saveAuthorProfile],
+    [saveAuthorProfile, setNotification, t],
   );
 
   const handleSelectCluster = useCallback(
@@ -223,17 +232,24 @@ export const useAuthorsViewLogic = (
     if (!profile) return;
     const attemptId = persistAttemptRef.current;
     try {
-      await saveAuthorProfile({ authorName: profile.name }, profile);
+      await saveAuthorProfile({ authorName: profile.name }, profile, { notifyOnError: false });
       if (isMounted.current && persistAttemptRef.current === attemptId) {
         setPersistSaveFailed(false);
       }
     } catch (err) {
       if (err instanceof KnowledgeBasePersistError) {
+        if (isMounted.current && persistAttemptRef.current === attemptId) {
+          setNotification({
+            id: Date.now(),
+            message: t('settings.kb.notification.save_failed'),
+            type: 'error',
+          });
+        }
         return;
       }
       throw err;
     }
-  }, [authorProfile, saveAuthorProfile]);
+  }, [authorProfile, saveAuthorProfile, setNotification, t]);
 
   const handleSearch = useCallback(
     async (name: string) => {
