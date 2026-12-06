@@ -67,6 +67,24 @@ const SkeletonLoader: React.FC<{ lines?: number; className?: string }> = ({
   </div>
 );
 
+function persistTagUpdate(
+  updateTags: (pmid: string, newTags: string[]) => Promise<void>,
+  pmid: string,
+  nextTags: string[],
+  isMounted?: React.RefObject<boolean>,
+  onSuccess?: () => void,
+): void {
+  void updateTags(pmid, nextTags)
+    .then(() => {
+      if (!isMounted || isMounted.current) {
+        onSuccess?.();
+      }
+    })
+    .catch(() => {
+      // KnowledgeBaseContext surfaces the error notification.
+    });
+}
+
 export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
   article,
   onClose,
@@ -132,26 +150,22 @@ export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
   }, []);
 
   const handleTagInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      const newTag = tagInput.trim();
-      if (newTag && !(article.customTags || []).includes(newTag)) {
-        void updateTags(article.pmid, [...(article.customTags || []), newTag])
-          .then(() => setTagInput(''))
-          .catch(() => {
-            // KnowledgeBaseContext surfaces the error notification.
-          });
-      }
-    }
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const newTag = tagInput.trim();
+    const currentTags = article.customTags || [];
+    if (!newTag || currentTags.includes(newTag)) return;
+    persistTagUpdate(updateTags, article.pmid, [...currentTags, newTag], isMounted, () =>
+      setTagInput(''),
+    );
   };
 
   const handleRemoveTag = (tagToRemove: string) => {
-    void updateTags(
+    persistTagUpdate(
+      updateTags,
       article.pmid,
       (article.customTags || []).filter((tag) => tag !== tagToRemove),
-    ).catch(() => {
-      // KnowledgeBaseContext surfaces the error notification.
-    });
+    );
   };
 
   const handleFindSimilar = async () => {

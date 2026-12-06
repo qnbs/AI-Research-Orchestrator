@@ -237,17 +237,13 @@ export const useAuthorsViewLogic = (
         setPersistSaveFailed(false);
       }
     } catch (err) {
-      if (err instanceof KnowledgeBasePersistError) {
-        if (isMounted.current && persistAttemptRef.current === attemptId) {
-          setNotification({
-            id: Date.now(),
-            message: t('settings.kb.notification.save_failed'),
-            type: 'error',
-          });
-        }
-        return;
-      }
-      throw err;
+      if (!(err instanceof KnowledgeBasePersistError)) throw err;
+      if (!isMounted.current || persistAttemptRef.current !== attemptId) return;
+      setNotification({
+        id: Date.now(),
+        message: t('settings.kb.notification.save_failed'),
+        type: 'error',
+      });
     }
   }, [authorProfile, saveAuthorProfile, setNotification, t]);
 

@@ -163,18 +163,14 @@ export const useJournalsViewLogic = (
           setPersistSaveFailed(false);
         }
       } catch (err) {
-        if (err instanceof KnowledgeBasePersistError) {
-          if (isMounted.current && persistAttemptRef.current === attemptId) {
-            setPersistSaveFailed(true);
-            setNotification({
-              id: Date.now(),
-              message: t('settings.kb.notification.save_failed'),
-              type: 'error',
-            });
-          }
-          return;
-        }
-        throw err;
+        if (!(err instanceof KnowledgeBasePersistError)) throw err;
+        if (!isMounted.current || persistAttemptRef.current !== attemptId) return;
+        setPersistSaveFailed(true);
+        setNotification({
+          id: Date.now(),
+          message: t('settings.kb.notification.save_failed'),
+          type: 'error',
+        });
       }
     },
     [topic, onlyOa, settings.ai, saveJournalProfile, setNotification, t],
@@ -189,17 +185,13 @@ export const useJournalsViewLogic = (
         setPersistSaveFailed(false);
       }
     } catch (err) {
-      if (err instanceof KnowledgeBasePersistError) {
-        if (isMounted.current && persistAttemptRef.current === attemptId) {
-          setNotification({
-            id: Date.now(),
-            message: t('settings.kb.notification.save_failed'),
-            type: 'error',
-          });
-        }
-        return;
-      }
-      throw err;
+      if (!(err instanceof KnowledgeBasePersistError)) throw err;
+      if (!isMounted.current || persistAttemptRef.current !== attemptId) return;
+      setNotification({
+        id: Date.now(),
+        message: t('settings.kb.notification.save_failed'),
+        type: 'error',
+      });
     }
   }, [journalProfile, foundArticles, saveJournalProfile, setNotification, t]);
 
