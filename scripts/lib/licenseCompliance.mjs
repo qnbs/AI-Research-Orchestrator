@@ -1,11 +1,15 @@
 /**
- * Pure Apache-2.0 license, NOTICE, and runtime dependency compliance checks (#495).
+ * Pure Apache-2.0 license, NOTICE, third-party attribution, and dist/ artifact
+ * compliance checks (#495).
  */
 import { createHash } from 'node:crypto';
 
 /** SHA-256 of the canonical unmodified Apache License 2.0 text from apache.org. */
 export const CANONICAL_APACHE_2_SHA256 =
   'cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30';
+
+/** Legal documents that must be copied byte-for-byte into distributed builds (dist/). */
+export const DISTRIBUTED_LEGAL_FILES = ['LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md'];
 
 /** Permissive and Apache-2.0-compatible SPDX expressions approved for runtime distribution. */
 export const ALLOWED_RUNTIME_LICENSES = new Set([
@@ -29,9 +33,12 @@ export function computeSha256Hex(content) {
   return createHash('sha256').update(content).digest('hex');
 }
 
+function normalizeNewlines(value) {
+  return String(value ?? '').replace(/\r\n/g, '\n');
+}
+
 function assertCanonicalLicense(licenseText, errors) {
-  const normalized = String(licenseText ?? '').replace(/\r\n/g, '\n');
-  const digest = computeSha256Hex(normalized);
+  const digest = computeSha256Hex(normalizeNewlines(licenseText));
   if (digest !== CANONICAL_APACHE_2_SHA256) {
     errors.push(
       `LICENSE SHA-256 mismatch: expected canonical Apache-2.0 (${CANONICAL_APACHE_2_SHA256}), got ${digest}`,
@@ -45,17 +52,30 @@ function assertPackageLicense(pkgJson, errors) {
   }
 }
 
-function assertNoticeContents(noticeText, errors) {
-  const text = String(noticeText ?? '');
-  if (!text.includes('AI Research Orchestrator')) {
+function assertNoticeContents(noticeText, dexieNoticeText, errors) {
+  const normalizedNotice = normalizeNewlines(noticeText);
+  if (!normalizedNotice.includes('AI Research Orchestrator')) {
     errors.push('NOTICE must identify AI Research Orchestrator');
   }
-  if (!text.includes('Dexie.js') || !text.includes('David Fahlander')) {
-    errors.push('NOTICE must preserve upstream Dexie.js Apache-2.0 NOTICE (Section 4(d))');
+  const normalizedDexie = normalizeNewlines(dexieNoticeText).trim();
+  if (!normalizedDexie) {
+    errors.push('Upstream Dexie.js NOTICE text could not be loaded for Section 4(d) verification');
+    return;
+  }
+  if (!normalizedNotice.includes(normalizedDexie)) {
+    errors.push('NOTICE must preserve the complete verbatim upstream Dexie.js NOTICE (Section 4(d))');
   }
 }
 
-function assertThirdPartyNoticesCoverage(noticesMd, pkgJson, errors) {
+function assertNoticeHasPackage(noticesMd, entry, errors) {
+  const versions = Array.isArray(entry.versions) && entry.versions.length > 0 ? entry.versions : ['unknown'];
+  const versionStr = versions.join(', ');
+  if (!noticesMd.includes(`\`${entry.name}\``) || !noticesMd.includes(`\`${versionStr}\``)) {
+    errors.push(`THIRD_PARTY_NOTICES.md missing production package row: ${entry.name}@${versionStr}`);
+  }
+}
+
+function assertThirdPartyNoticesCoverage(noticesMd, pkgJson, prodLicenses, errors) {
   const text = String(noticesMd ?? '');
   if (!text.includes('workbox-v7.4.1')) {
     errors.push('THIRD_PARTY_NOTICES.md must document vendored workbox-v7.4.1 runtime modules');
@@ -66,6 +86,11 @@ function assertThirdPartyNoticesCoverage(noticesMd, pkgJson, errors) {
   for (const depName of Object.keys(pkgJson?.dependencies ?? {})) {
     if (!text.includes(`\`${depName}\``)) {
       errors.push(`THIRD_PARTY_NOTICES.md missing direct runtime dependency: ${depName}`);
+    }
+  }
+  for (const packages of Object.values(prodLicenses ?? {})) {
+    for (const entry of Array.isArray(packages) ? packages : []) {
+      assertNoticeHasPackage(text, entry, errors);
     }
   }
 }
@@ -86,13 +111,34 @@ function collectRuntimeLicenseViolations(prodLicenses, errors) {
 }
 
 /**
- * Validates canonical LICENSE, package.json SPDX, root NOTICE, THIRD_PARTY_NOTICES.md,
- * and every production dependency license against the Apache-2.0 compatibility policy.
+ * Verifies distributed legal artifacts in dist/ match root source files byte-for-byte.
+ * @param {Record<string, string>} rootFiles
+ * @param {Record<string, string | null>} distFiles
+ */
+export function evaluateDistLegalArtifacts(rootFiles, distFiles) {
+  const errors = [];
+  for (const fileName of DISTRIBUTED_LEGAL_FILES) {
+    const distContent = distFiles[fileName];
+    if (distContent === null || distContent === undefined) {
+      errors.push(`dist/${fileName} is missing from the production build artifact`);
+      continue;
+    }
+    if (normalizeNewlines(distContent) !== normalizeNewlines(rootFiles[fileName])) {
+      errors.push(`dist/${fileName} differs from repository ${fileName}`);
+    }
+  }
+  return errors;
+}
+
+/**
+ * Validates canonical LICENSE, package.json SPDX, root NOTICE (verbatim Dexie.js §4(d)),
+ * full transitive THIRD_PARTY_NOTICES.md coverage, and every production dependency license.
  *
  * @param {{
  *   licenseText: string;
  *   pkgJson: { license?: string; dependencies?: Record<string, string> };
  *   noticeText: string;
+ *   dexieNoticeText: string;
  *   noticesMd: string;
  *   prodLicenses: Record<string, Array<{ name: string; versions?: string[] }>>;
  * }} input
@@ -101,8 +147,8 @@ export function evaluateLicenseCompliance(input) {
   const errors = [];
   assertCanonicalLicense(input.licenseText, errors);
   assertPackageLicense(input.pkgJson, errors);
-  assertNoticeContents(input.noticeText, errors);
-  assertThirdPartyNoticesCoverage(input.noticesMd, input.pkgJson, errors);
+  assertNoticeContents(input.noticeText, input.dexieNoticeText, errors);
+  assertThirdPartyNoticesCoverage(input.noticesMd, input.pkgJson, input.prodLicenses, errors);
   const runtimePackageCount = collectRuntimeLicenseViolations(input.prodLicenses, errors);
   return { errors, runtimePackageCount };
 }

@@ -300,7 +300,8 @@ export interface Settings {
   appLanguage: AppLanguage;
   appearance: {
     density: 'comfortable' | 'compact';
-    fontFamily: 'Figtree' | 'Sora' | 'IBM Plex Sans' | 'JetBrains Mono' | 'Inter';
+    fontFamily:
+      'Figtree' | 'Sora' | 'Editorial Serif' | 'IBM Plex Sans' | 'JetBrains Mono' | 'Inter';
     customColors: {
       enabled: boolean;
       primary: string;

@@ -1,21 +1,24 @@
 #!/usr/bin/env node
 /**
- * CI compliance gate for Apache-2.0 LICENSE integrity, root NOTICE,
- * THIRD_PARTY_NOTICES.md coverage, and runtime SPDX allowlist (#495).
+ * CI compliance gate for Apache-2.0 LICENSE integrity, verbatim root NOTICE,
+ * exhaustive THIRD_PARTY_NOTICES.md coverage, runtime SPDX allowlist, and
+ * optional --dist artifact parity (#495).
  */
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { evaluateLicenseCompliance } from './lib/licenseCompliance.mjs';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  DISTRIBUTED_LEGAL_FILES,
+  evaluateDistLegalArtifacts,
+  evaluateLicenseCompliance,
+} from './lib/licenseCompliance.mjs';
 
-const ROOT = resolve(new URL('..', import.meta.url).pathname);
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-function readUtf8(relPath) {
-  try {
-    return readFileSync(resolve(ROOT, relPath), 'utf8');
-  } catch {
-    return '';
-  }
+function readUtf8OrNull(filePath) {
+  if (!existsSync(filePath)) return null;
+  return readFileSync(filePath, 'utf8');
 }
 
 function loadProdLicenses() {
@@ -27,14 +30,27 @@ function loadProdLicenses() {
   return JSON.parse(raw);
 }
 
-const pkgJson = JSON.parse(readUtf8('package.json'));
+const rootFiles = Object.fromEntries(
+  DISTRIBUTED_LEGAL_FILES.map((name) => [name, readUtf8OrNull(resolve(ROOT, name)) ?? '']),
+);
+const pkgJson = JSON.parse(readUtf8OrNull(resolve(ROOT, 'package.json')) ?? '{}');
+const dexieNoticeText = readUtf8OrNull(resolve(ROOT, 'node_modules/dexie/NOTICE')) ?? '';
+
 const { errors, runtimePackageCount } = evaluateLicenseCompliance({
-  licenseText: readUtf8('LICENSE'),
+  licenseText: rootFiles.LICENSE,
   pkgJson,
-  noticeText: readUtf8('NOTICE'),
-  noticesMd: readUtf8('THIRD_PARTY_NOTICES.md'),
+  noticeText: rootFiles.NOTICE,
+  dexieNoticeText,
+  noticesMd: rootFiles['THIRD_PARTY_NOTICES.md'],
   prodLicenses: loadProdLicenses(),
 });
+
+if (process.argv.includes('--dist')) {
+  const distFiles = Object.fromEntries(
+    DISTRIBUTED_LEGAL_FILES.map((name) => [name, readUtf8OrNull(resolve(ROOT, 'dist', name))]),
+  );
+  errors.push(...evaluateDistLegalArtifacts(rootFiles, distFiles));
+}
 
 if (errors.length > 0) {
   console.error('check-license-compliance FAILED:\n');
@@ -44,6 +60,7 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
+const distSuffix = process.argv.includes('--dist') ? ' + dist/ legal artifacts' : '';
 console.log(
-  `check-license-compliance OK (Apache-2.0 canonical LICENSE, NOTICE, THIRD_PARTY_NOTICES.md, ${runtimePackageCount} verified runtime packages).`,
+  `check-license-compliance OK (Apache-2.0 canonical LICENSE, verbatim Dexie NOTICE, ${runtimePackageCount} verified runtime packages${distSuffix}).`,
 );

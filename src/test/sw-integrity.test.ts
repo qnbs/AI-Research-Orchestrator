@@ -123,7 +123,7 @@ describe('service worker integrity', () => {
     expect(helperBody).toMatch(/\^\$\{/);
   });
 
-  it('only caches real HTTP 200 success responses on every route (no opaque status 0 exceptions)', () => {
+  it('only caches HTTP 200 responses in every CacheableResponsePlugin route and has no opaque status 0 exceptions', () => {
     const routeBlocks = swSource.split('registerRoute(').slice(1);
     expect(routeBlocks.length).toBeGreaterThan(0);
     let sawCacheableRoutes = 0;
@@ -135,12 +135,20 @@ describe('service worker integrity', () => {
       sawCacheableRoutes += 1;
     }
     expect(sawCacheableRoutes).toBeGreaterThan(0);
+    expect(swSource).not.toMatch(/statuses:\s*\[[^\]]*\b0\b[^\]]*\]/);
   });
 
-  it('never references external Google Fonts CDN hosts in sw.js or index.html', () => {
-    expect(swSource).not.toMatch(/fonts\.googleapis\.com|fonts\.gstatic\.com/);
-    expect(indexHtml).not.toMatch(/fonts\.googleapis\.com|fonts\.gstatic\.com/);
-    expect(swSource).toMatch(/RETIRED_CACHE_BASE_NAMES/);
+  it('never references external Google Fonts CDN hosts and retires legacy font caches on activate', () => {
+    expect(swSource).not.toContain('fonts.googleapis.com');
+    expect(swSource).not.toContain('fonts.gstatic.com');
+    expect(indexHtml).not.toContain('fonts.googleapis.com');
+    expect(indexHtml).not.toContain('fonts.gstatic.com');
+    expect(swSource).toContain(
+      "const RETIRED_CACHE_BASE_NAMES = ['google-fonts-stylesheets', 'google-fonts-webfonts'];",
+    );
+    expect(swSource).toContain('...RETIRED_CACHE_BASE_NAMES');
+    const activateBlock = swSource.slice(swSource.indexOf("addEventListener('activate'"));
+    expect(activateBlock).toContain('CACHE_BASE_NAMES.some((base) => isOwnedCacheName(key, base))');
   });
 
   it('has a message listener that only reacts to SKIP_WAITING', () => {

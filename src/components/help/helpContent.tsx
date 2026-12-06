@@ -450,7 +450,7 @@ export const AboutSection: React.FC<{ t: Translator }> = ({ t }) => (
     <p>{t('help.about.license.content_boundary')}</p>
     <p className="flex flex-wrap gap-3 not-prose text-xs mt-2">
       <a
-        href="https://github.com/qnbs/AI-Research-Orchestrator/blob/main/LICENSE"
+        href="./LICENSE"
         target="_blank"
         rel="noopener noreferrer"
         className="text-brand-accent underline hover:text-brand-secondary"
@@ -458,7 +458,7 @@ export const AboutSection: React.FC<{ t: Translator }> = ({ t }) => (
         LICENSE (Apache-2.0)
       </a>
       <a
-        href="https://github.com/qnbs/AI-Research-Orchestrator/blob/main/NOTICE"
+        href="./NOTICE"
         target="_blank"
         rel="noopener noreferrer"
         className="text-brand-accent underline hover:text-brand-secondary"
@@ -466,7 +466,7 @@ export const AboutSection: React.FC<{ t: Translator }> = ({ t }) => (
         NOTICE
       </a>
       <a
-        href="https://github.com/qnbs/AI-Research-Orchestrator/blob/main/THIRD_PARTY_NOTICES.md"
+        href="./THIRD_PARTY_NOTICES.md"
         target="_blank"
         rel="noopener noreferrer"
         className="text-brand-accent underline hover:text-brand-secondary"
