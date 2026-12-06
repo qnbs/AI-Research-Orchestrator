@@ -4,7 +4,7 @@
   <img src="public/icons/icon-512.png" alt="AI Research Orchestrator logo" width="128" height="128" />
 </p>
 
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/qnbs/AI-Research-Orchestrator)
+[![Ask DeepWiki](https://img.shields.io/badge/DeepWiki-AI_Research_Orchestrator-0f766e?style=flat-square)](https://deepwiki.com/qnbs/AI-Research-Orchestrator)
 
 ![Status](https://img.shields.io/badge/Status-Local--First_PWA-success?style=flat-square)
 ![Version](https://img.shields.io/badge/Version-0.4.7-blue?style=flat-square)

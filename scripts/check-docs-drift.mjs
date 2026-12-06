@@ -10,6 +10,7 @@ import {
   assertNoMatch,
   assertPnpmMajorMention,
   assertReadmeVersionBadge,
+  assertReleaseVersionConstants,
   escapeRegExp,
   extractTopLevelCancelInProgress,
   failIfErrors,
@@ -256,16 +257,76 @@ function runConcurrencyParserSelfTest() {
   console.log('check-docs-drift concurrency parser self-test OK');
 }
 
+function assertFixtureExpectation(label, errors, shouldFail) {
+  const failed = errors.length > 0;
+  if (failed !== shouldFail) {
+    throw new Error(
+      `version self-test "${label}": expected ${shouldFail ? 'failure' : 'pass'}, got ${failed ? errors.join('; ') : '0 errors'}`,
+    );
+  }
+}
+
+function runVersionBadgeSelfTest() {
+  const okErrors = [];
+  assertReadmeVersionBadge('![Version](https://img.shields.io/badge/Version-0.4.7-blue)', '0.4.7', okErrors);
+  assertFixtureExpectation('matching README Version badge passes', okErrors, false);
+
+  const staleBadgeErrors = [];
+  assertReadmeVersionBadge('![Version](https://img.shields.io/badge/Version-0.4.3-blue)', '0.4.7', staleBadgeErrors);
+  assertFixtureExpectation('stale README Version badge fails', staleBadgeErrors, true);
+
+  const okFactsErrors = [];
+  assertFactsAppVersion({ release: { packageVersion: '0.4.7' } }, '0.4.7', okFactsErrors);
+  assertFixtureExpectation('matching release.packageVersion passes', okFactsErrors, false);
+
+  const staleFactsErrors = [];
+  assertFactsAppVersion({ release: { packageVersion: '0.4.3' } }, '0.4.7', staleFactsErrors);
+  assertFixtureExpectation('stale release.packageVersion fails', staleFactsErrors, true);
+}
+
+function runReleaseConstantsSelfTest() {
+  const baseCtx = {
+    appConstants: "export const DEXIE_SCHEMA_VERSION = 7;\nexport const SW_CACHE_VERSION = 'v2';\n",
+    swSource: "const CACHE_VERSION = 'v2';\n",
+    dbSource: 'db.version(6);\ndb.version(7);\n',
+    facts: { release: { swCacheVersion: 'v2', dexieSchemaVersion: 7 } },
+  };
+  const okErrors = [];
+  assertReleaseVersionConstants(baseCtx, okErrors);
+  assertFixtureExpectation('aligned SW/Dexie constants pass', okErrors, false);
+
+  const staleSwErrors = [];
+  assertReleaseVersionConstants(
+    { ...baseCtx, appConstants: "export const DEXIE_SCHEMA_VERSION = 7;\nexport const SW_CACHE_VERSION = 'v1';\n" },
+    staleSwErrors,
+  );
+  assertFixtureExpectation('stale SW_CACHE_VERSION fails', staleSwErrors, true);
+
+  const staleDexieErrors = [];
+  assertReleaseVersionConstants(
+    { ...baseCtx, appConstants: "export const DEXIE_SCHEMA_VERSION = 6;\nexport const SW_CACHE_VERSION = 'v2';\n" },
+    staleDexieErrors,
+  );
+  assertFixtureExpectation('stale DEXIE_SCHEMA_VERSION fails', staleDexieErrors, true);
+}
+
+function runAllSelfTests() {
+  runConcurrencyParserSelfTest();
+  runVersionBadgeSelfTest();
+  runReleaseConstantsSelfTest();
+  console.log('check-docs-drift version metadata self-test OK');
+}
+
 if (process.argv.includes('--self-test')) {
   try {
-    runConcurrencyParserSelfTest();
+    runAllSelfTests();
   } catch (err) {
     console.error(err);
     process.exit(1);
   }
 } else {
   try {
-    runConcurrencyParserSelfTest();
+    runAllSelfTests();
   } catch (err) {
     console.error(err);
     process.exit(1);
