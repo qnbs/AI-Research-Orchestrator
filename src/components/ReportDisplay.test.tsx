@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import DOMPurify from 'dompurify';
 import { stripMarkdown } from './ReportDisplay';
 
 // marked wraps a single line in a block-level <p>, which DOMPurify's fragment
@@ -45,5 +46,22 @@ describe('stripMarkdown', () => {
     expect(result).not.toContain('alert(1)');
     expect(result).toContain('Before');
     expect(result).toContain('after');
+  });
+
+  it('neutralizes nested <form> SAFE_FOR_TEMPLATES bypass payloads (GHSA-hrxw-jjj6-2g2j)', () => {
+    const payload = '<form><form>{</form>{alert(1)}}</form>';
+    const sanitized = DOMPurify.sanitize(payload, { SAFE_FOR_TEMPLATES: true });
+    expect(sanitized).not.toContain('{{');
+    expect(sanitized).not.toContain('}}');
+    expect(sanitized).not.toContain('alert(1)');
+  });
+
+  it('strips inline event handlers from SVG and image tags', () => {
+    const sanitized = DOMPurify.sanitize(
+      '<img src="x" onerror="alert(1)"><svg onload="alert(2)"></svg>',
+    );
+    expect(sanitized).not.toContain('onerror');
+    expect(sanitized).not.toContain('onload');
+    expect(sanitized).not.toContain('alert(');
   });
 });

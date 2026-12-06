@@ -337,3 +337,18 @@ Nine routine `npm_and_yarn` Dependabot updater jobs on the same SHA also succeed
 | `minimatch@10.2.6`              | typescript-eslint / LHCI dev — within patched 10.x line          |
 
 **Disposition:** **#396 ready for maintainer close** — high gate green; minimatch deferral documented, not ignored.
+
+## 2026-12-06 — P0 security audit recovery (#396, supersedes #491)
+
+Live `pnpm audit --audit-level=high` on `main` (`3d087e8`) failed with **5 high/critical** advisories (14 total: 1 critical, 4 high, 9 moderate), blocking every open PR's `pnpm audit (high+)` check (including Dependabot **#491**).
+
+| Package / PR           | Change                       | Advisories remediated                                                                                                            | Scope & disposition                                                                                     |
+| ---------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `dompurify` (**#491**) | `^3.4.17` → `^3.5.1`         | **HIGH** `GHSA-hrxw-jjj6-2g2j` (`<3.5.0`), **MODERATE** `GHSA-qm7q-q8h9-jg8q` (`<3.4.18`)                                        | **Production runtime** (`dependencies` + `jspdf`). Supersedes **#491** (`3.5.0`); regression test added |
+| `ws`                   | override `8.21.1` → `8.23.1` | **HIGH** `GHSA-37g9-w4hg-h9qr` (`<8.23.0`, unbounded automatic pong DoS)                                                         | **Production + dev** (`@google/genai`, `openai`, `@lhci/cli`). Same 8.x major                           |
+| `cross-spawn@^7.0.0`   | override `7.0.6` → `7.1.2`   | **CRITICAL** `GHSA-ghv9-86vm-4v8m`, **HIGH** `GHSA-m6qr-m48x-3xhh`, **HIGH** `GHSA-w3gc-668g-rf8f` (`<7.1.1`)                    | **Dev-only** (`eslint@9` chain). Same 7.x major                                                         |
+| `basic-ftp`            | override `6.2.1` → `6.2.6`   | **MODERATE** `GHSA-5pm8-86m8-9m6r` (`<=6.2.3`), `GHSA-r4jh-29pc-gfqr` (`<=6.2.2`)                                                | **Dev-only** (`@lhci/cli` chain). Resolves 2026-12-06 Dependabot `security_update_not_possible` failure |
+| `terser`               | `^5.51.2` → `^5.51.4`        | **MODERATE** `GHSA-6jpm-p5cq-9q44` (`<5.51.3`)                                                                                   | **Dev-only** (`devDependencies` + `vite`)                                                               |
+| `glob@^13.0.0`         | override `13.0.6` → `13.0.7` | **MODERATE** `GHSA-3g3m-2fjr-6pw4` (`<13.0.7`)                                                                                   | **Dev-only** (`@lhci/cli` → `lighthouse` → `@sentry/node`). Keeps `glob@7` untouched                    |
+| `picomatch`            | `4.0.7` (unchanged)          | `GHSA-fc5q-39xc-vjpf` (`<=4.0.7`, no patched npm release as of 2026-12-06)                                                       | **Dev-only** temporary exception retained, guarded by `check:audit-ignore-paths`                        |
+| `minimatch` / `glob`   | `3.1.5`+`10.2.6` / `7`+`13`  | 4 remaining **moderate** advisories (`GHSA-g3hv-75wg-m249`, `GHSA-c859-jr93-m5j4`, `GHSA-qxr8-q827-836c`, `GHSA-c6wh-w8c3-cv3g`) | **Dev-only** cross-major (`eslint@9` / `@lhci/cli`); documented deferral without unsafe major overrides |
