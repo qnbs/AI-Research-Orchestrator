@@ -590,3 +590,72 @@ describe('useResearchSession openStoredResearchEntry', () => {
     expect(result.current.reportStatus).not.toBe('done');
   });
 });
+
+describe('useResearchSession handleTagsUpdate guards', () => {
+  it('does not mutate in-memory tags when updateTags rejects', async () => {
+    const updateTags = vi.fn().mockRejectedValueOnce(new Error('indexeddb write failed'));
+    const { result } = renderSession({ updateTags });
+
+    await act(async () => {
+      result.current.setLocalResearchInput(input);
+      result.current.setReport({
+        ...partialReport,
+        rankedArticles: [{ ...partialReport.rankedArticles[0], customTags: ['old'] }],
+      });
+    });
+
+    await act(async () => {
+      await result.current.handleTagsUpdate('999', ['new-tag']);
+    });
+
+    expect(result.current.report?.rankedArticles[0]?.customTags).toEqual(['old']);
+  });
+
+  it('ignores stale tag update completion after opening another stored report', async () => {
+    let resolveTags: (() => void) | undefined;
+    const updateTags = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveTags = resolve;
+        }),
+    );
+    const { result } = renderSession({ updateTags });
+
+    await act(async () => {
+      result.current.setLocalResearchInput(input);
+      result.current.setReport({
+        ...partialReport,
+        rankedArticles: [{ ...partialReport.rankedArticles[0], customTags: ['unsaved-a'] }],
+      });
+    });
+
+    let tagPromise: Promise<void> | undefined;
+    await act(async () => {
+      tagPromise = result.current.handleTagsUpdate('999', ['stale-from-a']);
+    });
+
+    await act(async () => {
+      result.current.openStoredResearchEntry({
+        sourceType: 'research',
+        id: 'stored-b',
+        timestamp: 2,
+        title: 'Stored B',
+        input,
+        articles: [],
+        report: {
+          ...partialReport,
+          rankedArticles: [{ ...partialReport.rankedArticles[0], customTags: ['stored-b'] }],
+        },
+      });
+    });
+    expect(result.current.isCurrentReportSaved).toBe(true);
+
+    await act(async () => {
+      resolveTags?.();
+      await tagPromise;
+    });
+
+    expect(result.current.isCurrentReportSaved).toBe(true);
+    expect(result.current.report?.rankedArticles[0]?.customTags).toEqual(['stored-b']);
+  });
+});

@@ -55,6 +55,7 @@ vi.mock('../services/databaseService', async (importOriginal) => {
     ...actual,
     getAllEntries: vi.fn().mockResolvedValue([]),
     addEntry: vi.fn().mockResolvedValue(undefined),
+    updateEntry: vi.fn().mockResolvedValue(1),
     bulkAddEntries: vi.fn().mockResolvedValue(undefined),
   };
 });
@@ -93,6 +94,29 @@ function createWrapper(store: ReturnType<typeof makeTestStore>) {
   };
 }
 
+async function mountKnowledgeBase() {
+  const store = makeTestStore();
+  const hook = renderHook(() => useKnowledgeBase(), {
+    wrapper: createWrapper(store),
+  });
+  await waitFor(() => {
+    expect(store.getState().knowledgeBase.isLoading).toBe(false);
+  });
+  return { store, result: hook.result };
+}
+
+async function captureRejection(action: () => Promise<unknown>): Promise<unknown> {
+  let caught: unknown;
+  await act(async () => {
+    try {
+      await action();
+    } catch (error) {
+      caught = error;
+    }
+  });
+  return caught;
+}
+
 describe('KnowledgeBaseProvider', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -100,6 +124,7 @@ describe('KnowledgeBaseProvider', () => {
     vi.mocked(databaseService.addEntry).mockImplementation(
       () => Promise.resolve('entry-id') as unknown as ReturnType<typeof databaseService.addEntry>,
     );
+    vi.mocked(databaseService.updateEntry).mockResolvedValue(1);
     vi.mocked(databaseService.bulkAddEntries).mockImplementation(
       () => Promise.resolve() as unknown as ReturnType<typeof databaseService.bulkAddEntries>,
     );
@@ -107,23 +132,11 @@ describe('KnowledgeBaseProvider', () => {
 
   it('saveReport rejects when addKbEntry fails and dispatches an error notification (F-01)', async () => {
     vi.mocked(databaseService.addEntry).mockRejectedValueOnce(new Error('indexeddb failed'));
-    const store = makeTestStore();
-    const { result } = renderHook(() => useKnowledgeBase(), {
-      wrapper: createWrapper(store),
-    });
+    const { store, result } = await mountKnowledgeBase();
 
-    await waitFor(() => {
-      expect(store.getState().knowledgeBase.isLoading).toBe(false);
-    });
-
-    let caught: unknown;
-    await act(async () => {
-      try {
-        await result.current.saveReport(minimalInput, minimalReport);
-      } catch (e) {
-        caught = e;
-      }
-    });
+    const caught = await captureRejection(() =>
+      result.current.saveReport(minimalInput, minimalReport),
+    );
     expect(caught).toBeInstanceOf(KnowledgeBasePersistError);
 
     await waitFor(() => {
@@ -137,15 +150,7 @@ describe('KnowledgeBaseProvider', () => {
     vi.mocked(databaseService.bulkAddEntries).mockRejectedValueOnce(
       new Error('bulk import failed'),
     );
-    const store = makeTestStore();
-    const { result } = renderHook(() => useKnowledgeBase(), {
-      wrapper: createWrapper(store),
-    });
-
-    await waitFor(() => {
-      expect(store.getState().knowledgeBase.isLoading).toBe(false);
-    });
-
+    const { result } = await mountKnowledgeBase();
     const dummyEntry: KnowledgeBaseEntry = {
       id: 'e1',
       timestamp: 1,
@@ -156,58 +161,32 @@ describe('KnowledgeBaseProvider', () => {
       report: minimalReport,
     };
 
-    let importErr: unknown;
-    await act(async () => {
-      try {
-        await result.current.addKnowledgeBaseEntries([dummyEntry]);
-      } catch (e) {
-        importErr = e;
-      }
-    });
+    const importErr = await captureRejection(() =>
+      result.current.addKnowledgeBaseEntries([dummyEntry]),
+    );
     expect(importErr).toBeInstanceOf(KnowledgeBasePersistError);
   });
 
   it('saveAuthorProfile succeeds without error notification when persistence succeeds', async () => {
-    const store = makeTestStore();
-    const { result } = renderHook(() => useKnowledgeBase(), {
-      wrapper: createWrapper(store),
-    });
-
-    await waitFor(() => {
-      expect(store.getState().knowledgeBase.isLoading).toBe(false);
-    });
+    const { store, result } = await mountKnowledgeBase();
 
     await act(async () => {
       const input: AuthorProfileInput = { authorName: 'Author' };
       await result.current.saveAuthorProfile(input, minimalAuthorProfile);
     });
 
-    const n = store.getState().ui.notification;
-    expect(n?.type).not.toBe('error');
+    expect(store.getState().ui.notification?.type).not.toBe('error');
   });
 
   it('saveAuthorProfile rejects with KnowledgeBasePersistError when addEntry fails', async () => {
     vi.mocked(databaseService.addEntry).mockRejectedValueOnce(new Error('indexeddb failed'));
-    const store = makeTestStore();
-    const { result } = renderHook(() => useKnowledgeBase(), {
-      wrapper: createWrapper(store),
-    });
+    const { store, result } = await mountKnowledgeBase();
 
-    await waitFor(() => {
-      expect(store.getState().knowledgeBase.isLoading).toBe(false);
-    });
-
-    let caught: unknown;
-    await act(async () => {
-      try {
-        const input: AuthorProfileInput = { authorName: 'Author' };
-        await result.current.saveAuthorProfile(input, minimalAuthorProfile);
-      } catch (e) {
-        caught = e;
-      }
-    });
-
+    const caught = await captureRejection(() =>
+      result.current.saveAuthorProfile({ authorName: 'Author' }, minimalAuthorProfile),
+    );
     expect(caught).toBeInstanceOf(KnowledgeBasePersistError);
+
     await waitFor(() => {
       expect(store.getState().ui.notification?.message).toBe(
         'settings.kb.notification.save_failed',
@@ -217,24 +196,64 @@ describe('KnowledgeBaseProvider', () => {
 
   it('saveJournalProfile rejects with KnowledgeBasePersistError when addEntry fails', async () => {
     vi.mocked(databaseService.addEntry).mockRejectedValueOnce(new Error('indexeddb failed'));
-    const store = makeTestStore();
-    const { result } = renderHook(() => useKnowledgeBase(), {
-      wrapper: createWrapper(store),
-    });
+    const { result } = await mountKnowledgeBase();
+
+    const caught = await captureRejection(() =>
+      result.current.saveJournalProfile(minimalJournalProfile, []),
+    );
+    expect(caught).toBeInstanceOf(KnowledgeBasePersistError);
+  });
+
+  it('updateTags rejects with KnowledgeBasePersistError when updateEntry fails', async () => {
+    const seededEntry: KnowledgeBaseEntry = {
+      id: 'entry-with-article',
+      timestamp: 1,
+      sourceType: 'research',
+      title: 'Seeded',
+      articles: [
+        {
+          pmid: '12345',
+          title: 'Article',
+          authors: 'A',
+          journal: 'J',
+          pubYear: '2026',
+          summary: 'S',
+          relevanceScore: 90,
+          relevanceExplanation: 'R',
+          keywords: [],
+          isOpenAccess: true,
+        },
+      ],
+      input: minimalInput,
+      report: {
+        ...minimalReport,
+        rankedArticles: [
+          {
+            pmid: '12345',
+            title: 'Article',
+            authors: 'A',
+            journal: 'J',
+            pubYear: '2026',
+            summary: 'S',
+            relevanceScore: 90,
+            relevanceExplanation: 'R',
+            keywords: [],
+            isOpenAccess: true,
+          },
+        ],
+      },
+    };
+    vi.mocked(databaseService.getAllEntries).mockResolvedValueOnce([seededEntry]);
+    vi.mocked(databaseService.updateEntry).mockRejectedValueOnce(new Error('quota exceeded'));
+    const { store, result } = await mountKnowledgeBase();
+
+    const caught = await captureRejection(() => result.current.updateTags('12345', ['priority']));
+    expect(caught).toBeInstanceOf(KnowledgeBasePersistError);
 
     await waitFor(() => {
-      expect(store.getState().knowledgeBase.isLoading).toBe(false);
+      expect(store.getState().ui.notification?.message).toBe(
+        'settings.kb.notification.save_failed',
+      );
     });
-
-    let caught: unknown;
-    await act(async () => {
-      try {
-        await result.current.saveJournalProfile(minimalJournalProfile, []);
-      } catch (e) {
-        caught = e;
-      }
-    });
-
-    expect(caught).toBeInstanceOf(KnowledgeBasePersistError);
   });
 });

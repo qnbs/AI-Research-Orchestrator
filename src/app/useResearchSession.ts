@@ -97,8 +97,6 @@ export function useResearchSession({
 
   const generationIdRef = useRef(0);
   const streamAbortRef = useRef<AbortController | null>(null);
-  /** Matches the in-memory report snapshot last acknowledged as durably saved (KB). */
-  const reportSaveFingerprintRef = useRef<string | null>(null);
   const reportRef = useRef(report);
   const localResearchInputRef = useRef(localResearchInput);
 
@@ -112,8 +110,33 @@ export function useResearchSession({
 
   const invalidateAcknowledgedSave = useCallback(() => {
     setIsCurrentReportSaved(false);
-    reportSaveFingerprintRef.current = null;
   }, []);
+
+  const persistAutoSavedReport = useCallback(
+    async (data: ResearchInput, completeReport: ResearchReport, currentGenId: number) => {
+      const fpAtQueue = computeReportSaveFingerprint(data, completeReport);
+      try {
+        await saveReport(data, completeReport, { notifyOnError: false });
+      } catch {
+        if (generationIdRef.current !== currentGenId) return;
+        setNotification({
+          id: Date.now(),
+          type: 'error',
+          message: t('settings.kb.notification.save_failed'),
+        });
+        return;
+      }
+      if (generationIdRef.current !== currentGenId) return;
+      const fpNow = computeReportSaveFingerprint(
+        localResearchInputRef.current,
+        reportRef.current ?? completeReport,
+      );
+      if (fpAtQueue !== null && fpAtQueue === fpNow) {
+        setIsCurrentReportSaved(true);
+      }
+    },
+    [saveReport, setNotification, t],
+  );
 
   const notifyCheckpointDeleteFailure = useCallback(
     (err: unknown) => {
@@ -177,7 +200,6 @@ export function useResearchSession({
       setError(ckpt.errorMessage ?? null);
       setCurrentPhase(ckpt.phase);
       setIsCurrentReportSaved(false);
-      reportSaveFingerprintRef.current = null;
       setCurrentView('orchestrator');
       setResumeCheckpoints((prev) => prev.filter((c) => c.id !== ckpt.id));
       setNotification({
@@ -198,9 +220,9 @@ export function useResearchSession({
       setError(null);
       setReport(null);
       setLocalResearchInput(data);
+      localResearchInputRef.current = data;
       setCurrentView('orchestrator');
       setIsCurrentReportSaved(false);
-      reportSaveFingerprintRef.current = null;
       setCurrentPhase('');
       setCurrentPhaseId(null);
       setTimelineIndex(0);
@@ -384,28 +406,13 @@ export function useResearchSession({
         setReportStatus('done');
 
         if (autoSaveReports) {
-          try {
-            const fpAtQueue = computeReportSaveFingerprint(data, completeReport);
-            await saveReport(data, completeReport, { notifyOnError: false });
-            // Await can let a newer run start (new search); only acknowledge save
-            // for this generation (F-02).
-            if (generationIdRef.current === currentGenId) {
-              const fpNow = computeReportSaveFingerprint(data, reportRef.current ?? completeReport);
-              if (fpAtQueue !== null && fpAtQueue === fpNow) {
-                setIsCurrentReportSaved(true);
-                reportSaveFingerprintRef.current = fpNow;
-              }
-            }
-          } catch {
-            if (generationIdRef.current !== currentGenId) return;
-            setNotification({
-              id: Date.now(),
-              type: 'error',
-              message: t('settings.kb.notification.save_failed'),
-            });
-          }
+          await persistAutoSavedReport(data, completeReport, currentGenId);
         }
       } catch (err) {
+        const setReportOnFailure: Dispatch<SetStateAction<ResearchReport | null>> = (next) => {
+          invalidateAcknowledgedSave();
+          setReport(next);
+        };
         await handleResearchStreamFailure({
           error: err,
           currentGenerationId: currentGenId,
@@ -416,7 +423,7 @@ export function useResearchSession({
           finalSynthesis,
           previousAgent: prevAgent,
           dispatch,
-          setReport,
+          setReport: setReportOnFailure,
           setReportStatus,
           setError,
           setNotification,
@@ -429,7 +436,7 @@ export function useResearchSession({
       aiSettings,
       autoSaveReports,
       setCurrentView,
-      saveReport,
+      persistAutoSavedReport,
       setNotification,
       t,
       onCheckpointsChanged,
@@ -461,7 +468,6 @@ export function useResearchSession({
         );
         if (fpAfter === fpAtStart) {
           setIsCurrentReportSaved(true);
-          reportSaveFingerprintRef.current = fpAfter;
           haptic('success');
         }
       } catch {
@@ -494,7 +500,6 @@ export function useResearchSession({
     setReportStatus('idle');
     setError(null);
     setIsCurrentReportSaved(false);
-    reportSaveFingerprintRef.current = null;
     setCurrentPhase('');
     setCurrentPhaseId(null);
     setTimelineIndex(0);
@@ -513,7 +518,6 @@ export function useResearchSession({
       setReportStatus(entry.report.completionStatus === 'partial' ? 'partial' : 'done');
       setError(null);
       setIsCurrentReportSaved(true);
-      reportSaveFingerprintRef.current = computeReportSaveFingerprint(entry.input, entry.report);
       setCurrentView('orchestrator');
     },
     [setCurrentView],
@@ -521,32 +525,37 @@ export function useResearchSession({
 
   const handleTagsUpdate = useCallback(
     async (pmid: string, newTags: string[]) => {
+      const genAtStart = generationIdRef.current;
+      const reportAtStart = reportRef.current;
       const wasSaved = isCurrentReportSaved;
-      await updateTags(pmid, newTags);
+      try {
+        await updateTags(pmid, newTags);
+      } catch {
+        return;
+      }
+      if (generationIdRef.current !== genAtStart || reportRef.current !== reportAtStart) {
+        return;
+      }
       setReport((prevReport) => {
-        if (!prevReport || !prevReport.rankedArticles.some((a) => a.pmid === pmid)) {
+        if (
+          prevReport !== reportAtStart ||
+          !prevReport ||
+          !prevReport.rankedArticles.some((a) => a.pmid === pmid)
+        ) {
           return prevReport;
         }
-        const nextReport = {
+        return {
           ...prevReport,
           rankedArticles: prevReport.rankedArticles.map((a) =>
             a.pmid === pmid ? { ...a, customTags: newTags } : a,
           ),
         };
-        if (wasSaved) {
-          reportSaveFingerprintRef.current = computeReportSaveFingerprint(
-            localResearchInput,
-            nextReport,
-          );
-        }
-        return nextReport;
       });
       if (!wasSaved) {
         setIsCurrentReportSaved(false);
-        reportSaveFingerprintRef.current = null;
       }
     },
-    [updateTags, isCurrentReportSaved, localResearchInput],
+    [updateTags, isCurrentReportSaved],
   );
 
   return {

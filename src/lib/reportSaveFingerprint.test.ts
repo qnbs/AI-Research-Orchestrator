@@ -95,4 +95,22 @@ describe('computeReportSaveFingerprint', () => {
     });
     expect(partial).not.toBe(done);
   });
+
+  it('keeps tag boundaries distinct when tags contain commas or pipes', () => {
+    const singleCommaTag = computeReportSaveFingerprint(minimalInput, {
+      ...baseReport,
+      rankedArticles: baseReport.rankedArticles.map((x) =>
+        x.pmid === '1' ? { ...x, customTags: ['a,b'] } : x,
+      ),
+    });
+    const twoTags = computeReportSaveFingerprint(minimalInput, {
+      ...baseReport,
+      rankedArticles: baseReport.rankedArticles.map((x) =>
+        x.pmid === '1' ? { ...x, customTags: ['a', 'b'] } : x,
+      ),
+    });
+    expect(singleCommaTag).not.toBeNull();
+    expect(twoTags).not.toBeNull();
+    expect(singleCommaTag).not.toBe(twoTags);
+  });
 });

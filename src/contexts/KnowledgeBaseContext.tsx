@@ -264,12 +264,16 @@ export const KnowledgeBaseProvider: React.FC<{ children: ReactNode }> = ({ child
       });
 
       if (updatedEntries.length > 0) {
-        await Promise.all(updatedEntries.map((e) => dispatch(updateKbEntry(e))));
-        // Redux state will update via fetchKnowledgeBase re-fetch or simpler optimistic update (here simplified)
+        try {
+          await Promise.all(updatedEntries.map((e) => dispatch(updateKbEntry(e)).unwrap()));
+        } catch {
+          showNotification(t('settings.kb.notification.save_failed'), 'error');
+          throw new KnowledgeBasePersistError();
+        }
         dispatch(fetchKnowledgeBase());
       }
     },
-    [dispatch, knowledgeBase],
+    [dispatch, knowledgeBase, showNotification, t],
   );
 
   const deleteArticles = useCallback(

@@ -1,4 +1,4 @@
-import React, { useId, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { useJournalsView } from './JournalsViewContext';
 import { useTranslation, type TranslationKey } from '../../hooks/useTranslation';
 import { Article, JournalMetrics } from '../../types';
@@ -124,6 +124,19 @@ export const JournalProfileView: React.FC<JournalProfileViewProps> = ({ onStartR
   const { t } = useTranslation();
 
   const [isRetryingSave, setIsRetryingSave] = useState(false);
+  const newAnalysisButtonRef = useRef<HTMLButtonElement>(null);
+  const retryButtonRef = useRef<HTMLButtonElement>(null);
+  const restoreFocusOnSuccessRef = useRef(false);
+
+  useEffect(() => {
+    if (!persistSaveFailed && restoreFocusOnSuccessRef.current) {
+      restoreFocusOnSuccessRef.current = false;
+      const active = document.activeElement;
+      if (!active || active === document.body || active === document.documentElement) {
+        newAnalysisButtonRef.current?.focus();
+      }
+    }
+  }, [persistSaveFailed]);
 
   if (!profile) return null;
 
@@ -131,6 +144,7 @@ export const JournalProfileView: React.FC<JournalProfileViewProps> = ({ onStartR
     <div className="space-y-6 animate-fadeIn pt-2">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <button
+          ref={newAnalysisButtonRef}
           type="button"
           onClick={handleReset}
           className="inline-flex items-center text-sm font-medium text-text-secondary hover:text-brand-accent transition-colors"
@@ -142,9 +156,12 @@ export const JournalProfileView: React.FC<JournalProfileViewProps> = ({ onStartR
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-text-primary max-w-full sm:max-w-xl">
             <span className="flex-1">{t('journals.profile.save_failed_banner')}</span>
             <button
+              ref={retryButtonRef}
               type="button"
               disabled={isRetryingSave}
               onClick={async () => {
+                restoreFocusOnSuccessRef.current =
+                  document.activeElement === retryButtonRef.current;
                 setIsRetryingSave(true);
                 try {
                   await retryPersistJournalProfile();

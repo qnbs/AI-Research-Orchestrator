@@ -161,7 +161,7 @@ export const settingsTranslations = {
     'settings.kb.notification.save_failed':
       'Could not save to the Knowledge Base. Your report is still on screen; try again.',
     'settings.kb.notification.import_failed':
-      'Could not import into the Knowledge Base. Your file was not applied; fix any issues and try again.',
+      'Could not save the imported entries to local browser storage. Check available storage space and try again.',
     'settings.kb.presets.title': 'Research Presets',
     'settings.kb.presets.desc': 'Manage your saved research form settings for quick access.',
     'settings.kb.presets.empty':
@@ -449,7 +449,7 @@ export const settingsTranslations = {
     'settings.kb.notification.save_failed':
       'Speichern in der Wissensdatenbank fehlgeschlagen. Der Bericht bleibt sichtbar; versuchen Sie es erneut.',
     'settings.kb.notification.import_failed':
-      'Import in die Wissensdatenbank fehlgeschlagen. Die Datei wurde nicht übernommen; prüfen Sie das Format und versuchen Sie es erneut.',
+      'Die importierten Einträge konnten nicht im lokalen Browserspeicher gespeichert werden. Prüfen Sie den verfügbaren Speicherplatz und versuchen Sie es erneut.',
     'settings.kb.presets.title': 'Recherche-Presets',
     'settings.kb.presets.desc':
       'Gespeicherte Rechercheformular-Einstellungen für schnellen Zugriff verwalten.',

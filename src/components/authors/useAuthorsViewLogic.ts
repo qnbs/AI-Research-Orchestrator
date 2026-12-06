@@ -119,24 +119,49 @@ export const useAuthorsViewLogic = (
     };
   }, []);
 
+  const persistAttemptRef = useRef(0);
+
   useEffect(() => {
     if (initialProfile) {
+      persistAttemptRef.current += 1;
       // eslint-disable-next-line react-hooks/set-state-in-effect -- consumes an external one-shot "restore this profile" signal, acknowledging via onViewedInitialProfile.
+      setPersistSaveFailed(false);
       setAuthorProfile(initialProfile);
       setView('profile');
       onViewedInitialProfile();
     }
   }, [initialProfile, onViewedInitialProfile]);
 
+  const persistBuiltAuthorProfile = useCallback(
+    async (builtProfile: AuthorProfile, signal: AbortSignal, attemptId: number) => {
+      try {
+        await saveAuthorProfile({ authorName: builtProfile.name }, builtProfile);
+      } catch (err) {
+        if (!(err instanceof KnowledgeBasePersistError)) throw err;
+        safeLogError('Failed to persist author profile (analysis succeeded)', err);
+        if (!isMounted.current || signal.aborted || persistAttemptRef.current !== attemptId) return;
+        setPersistSaveFailed(true);
+        setAuthorProfile(builtProfile);
+        setView('profile');
+        return;
+      }
+      if (!isMounted.current || signal.aborted || persistAttemptRef.current !== attemptId) return;
+      setPersistSaveFailed(false);
+      setAuthorProfile(builtProfile);
+      setView('profile');
+    },
+    [saveAuthorProfile],
+  );
+
   const handleSelectCluster = useCallback(
     async (cluster: AuthorCluster) => {
       const signal = beginProfileRequest();
+      const attemptId = ++persistAttemptRef.current;
       setIsLoading(true);
       setError(null);
       setPersistSaveFailed(false);
       setView('landing');
 
-      let builtProfile: AuthorProfile | undefined;
       try {
         setLoadingPhase(authorLoadingPhases[3]);
         const allArticleDetails = await triggerGetDetails({ pmids: cluster.pmids }).unwrap();
@@ -160,7 +185,7 @@ export const useAuthorsViewLogic = (
           cluster.publicationCount,
         );
 
-        builtProfile = {
+        const builtProfile: AuthorProfile = {
           name: cluster.nameVariant,
           affiliations: [cluster.primaryAffiliation],
           metrics,
@@ -169,24 +194,9 @@ export const useAuthorsViewLogic = (
           publications: allArticleDetails as RankedArticle[],
         };
 
-        await saveAuthorProfile({ authorName: builtProfile.name }, builtProfile);
-
-        if (isMounted.current && !signal.aborted) {
-          setPersistSaveFailed(false);
-          setAuthorProfile(builtProfile);
-          setView('profile');
-        }
+        await persistBuiltAuthorProfile(builtProfile, signal, attemptId);
       } catch (err) {
         if (signal.aborted) return;
-        if (err instanceof KnowledgeBasePersistError) {
-          safeLogError('Failed to persist author profile (analysis succeeded)', err);
-          if (isMounted.current && builtProfile) {
-            setPersistSaveFailed(true);
-            setAuthorProfile(builtProfile);
-            setView('profile');
-          }
-          return;
-        }
         safeLogError('Failed to build author profile', err);
         if (isMounted.current) {
           setError(t('authors.error.profile_build'));
@@ -200,7 +210,7 @@ export const useAuthorsViewLogic = (
     },
     [
       settings.ai,
-      saveAuthorProfile,
+      persistBuiltAuthorProfile,
       triggerGetDetails,
       authorLoadingPhases,
       t,
@@ -211,9 +221,10 @@ export const useAuthorsViewLogic = (
   const retryPersistAuthorProfile = useCallback(async () => {
     const profile = authorProfile;
     if (!profile) return;
+    const attemptId = persistAttemptRef.current;
     try {
       await saveAuthorProfile({ authorName: profile.name }, profile);
-      if (isMounted.current) {
+      if (isMounted.current && persistAttemptRef.current === attemptId) {
         setPersistSaveFailed(false);
       }
     } catch (err) {
@@ -228,6 +239,7 @@ export const useAuthorsViewLogic = (
     async (name: string) => {
       const signal = beginSearchRequest();
       profileAbortRef.current?.abort();
+      persistAttemptRef.current += 1;
       setIsLoading(true);
       setError(null);
       setPersistSaveFailed(false);
@@ -319,6 +331,7 @@ export const useAuthorsViewLogic = (
   );
 
   const handleReset = useCallback(() => {
+    persistAttemptRef.current += 1;
     setView('landing');
     setAuthorQuery('');
     setError(null);

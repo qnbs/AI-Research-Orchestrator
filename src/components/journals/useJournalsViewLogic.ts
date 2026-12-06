@@ -90,9 +90,12 @@ export const useJournalsViewLogic = (
     };
   }, []);
 
+  const persistAttemptRef = useRef(0);
+
   // Restore a saved KB journal entry into the profile view.
   useEffect(() => {
     if (initialEntry) {
+      persistAttemptRef.current += 1;
       // eslint-disable-next-line react-hooks/set-state-in-effect -- consumes an external one-shot "restore this entry" signal, acknowledging via onViewedInitialEntry.
       setPersistSaveFailed(false);
       setJournalProfile(initialEntry.profile);
@@ -132,6 +135,7 @@ export const useJournalsViewLogic = (
    */
   const runAnalysis = useCallback(
     async (name: string) => {
+      const attemptId = ++persistAttemptRef.current;
       setPersistSaveFailed(false);
       setLoadingPhase(t('journals.phase.articles'));
       let articles: Article[] = [];
@@ -143,12 +147,12 @@ export const useJournalsViewLogic = (
         safeLogWarn('Journal article fetch failed, continuing without articles:', fetchError);
       }
 
-      if (!isMounted.current) return;
+      if (!isMounted.current || persistAttemptRef.current !== attemptId) return;
 
       setLoadingPhase(t('journals.phase.profile'));
       const profile = await generateJournalProfileAnalysis(name, settings.ai, undefined, articles);
 
-      if (!isMounted.current) return;
+      if (!isMounted.current || persistAttemptRef.current !== attemptId) return;
 
       setLoadingPhase(t('journals.phase.finalize'));
       setJournalProfile(profile);
@@ -156,12 +160,12 @@ export const useJournalsViewLogic = (
       setView('profile');
       try {
         await saveJournalProfile(profile, articles);
-        if (isMounted.current) {
+        if (isMounted.current && persistAttemptRef.current === attemptId) {
           setPersistSaveFailed(false);
         }
       } catch (err) {
         if (err instanceof KnowledgeBasePersistError) {
-          if (isMounted.current) {
+          if (isMounted.current && persistAttemptRef.current === attemptId) {
             setPersistSaveFailed(true);
           }
           return;
@@ -174,9 +178,10 @@ export const useJournalsViewLogic = (
 
   const retryPersistJournalProfile = useCallback(async () => {
     if (!journalProfile || !foundArticles) return;
+    const attemptId = persistAttemptRef.current;
     try {
       await saveJournalProfile(journalProfile, foundArticles);
-      if (isMounted.current) {
+      if (isMounted.current && persistAttemptRef.current === attemptId) {
         setPersistSaveFailed(false);
       }
     } catch (err) {
@@ -196,6 +201,7 @@ export const useJournalsViewLogic = (
         return;
       }
 
+      persistAttemptRef.current += 1;
       setIsLoading(true);
       setError(null);
       setPersistSaveFailed(false);
@@ -238,6 +244,7 @@ export const useJournalsViewLogic = (
   /** Step 2 (after disambiguation): user picked a candidate. */
   const handleSelectCandidate = useCallback(
     async (candidate: JournalCandidate) => {
+      persistAttemptRef.current += 1;
       setIsLoading(true);
       setError(null);
       setPersistSaveFailed(false);
@@ -303,6 +310,7 @@ export const useJournalsViewLogic = (
   );
 
   const handleReset = useCallback(() => {
+    persistAttemptRef.current += 1;
     setView('landing');
     setError(null);
     setPersistSaveFailed(false);

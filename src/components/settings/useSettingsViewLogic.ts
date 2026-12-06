@@ -364,7 +364,10 @@ export const useSettingsViewLogic = (
       } catch {
         return;
       }
-      setModalState(null);
+      if (!isMounted.current) return;
+      setModalState((current) =>
+        current?.type === 'import' && current.data === entries ? null : current,
+      );
       let message = t('settings.toast.kb_imported', { count: entries.length });
       if (quarantine.trustDowngradedCount > 0) {
         message += ` ${t('settings.toast.import_trust_downgraded', {
