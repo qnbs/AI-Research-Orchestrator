@@ -68,6 +68,33 @@ const SkeletonLoader: React.FC<{ lines?: number; className?: string }> = ({
   </div>
 );
 
+interface AbortablePanelTaskOptions<T> {
+  abortRef: React.RefObject<AbortController | null>;
+  isMounted: React.RefObject<boolean>;
+  setLoading: (loading: boolean) => void;
+  clearError: () => void;
+  task: (signal: AbortSignal) => Promise<T>;
+  onSuccess: (result: T) => void;
+  onError: (err: unknown) => void;
+}
+
+async function runAbortablePanelTask<T>(options: AbortablePanelTaskOptions<T>): Promise<void> {
+  options.abortRef.current?.abort();
+  const abort = new AbortController();
+  options.abortRef.current = abort;
+  options.setLoading(true);
+  options.clearError();
+  try {
+    const result = await options.task(abort.signal);
+    if (options.isMounted.current && !abort.signal.aborted) options.onSuccess(result);
+  } catch (err) {
+    if (isAbortError(err) || abort.signal.aborted) return;
+    options.onError(err);
+  } finally {
+    if (options.isMounted.current && !abort.signal.aborted) options.setLoading(false);
+  }
+}
+
 export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
   article,
   onClose,
@@ -176,66 +203,55 @@ export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
     });
   };
 
-  const handleFindSimilar = async () => {
-    similarAbortRef.current?.abort();
-    const abort = new AbortController();
-    similarAbortRef.current = abort;
-    setIsFindingSimilar(true);
-    setFindError(null);
-    try {
-      const result = await findSimilarArticles(
-        { title: article.title, summary: article.summary },
-        settings.ai,
-        abort.signal,
-      );
-      if (isMounted.current && !abort.signal.aborted) setSimilarArticles(result);
-    } catch (err) {
-      if (isAbortError(err) || abort.signal.aborted) return;
-      safeLogError('Failed to find similar articles', err);
-      if (isMounted.current) setFindError('article.error.similar');
-    } finally {
-      if (isMounted.current && !abort.signal.aborted) setIsFindingSimilar(false);
-    }
-  };
+  const handleFindSimilar = () =>
+    runAbortablePanelTask({
+      abortRef: similarAbortRef,
+      isMounted,
+      setLoading: setIsFindingSimilar,
+      clearError: () => setFindError(null),
+      task: (signal) =>
+        findSimilarArticles(
+          { title: article.title, summary: article.summary },
+          settings.ai,
+          signal,
+        ),
+      onSuccess: setSimilarArticles,
+      onError: (err) => {
+        safeLogError('Failed to find similar articles', err);
+        if (isMounted.current) setFindError('article.error.similar');
+      },
+    });
 
-  const handleFindOnline = async () => {
-    onlineAbortRef.current?.abort();
-    const abort = new AbortController();
-    onlineAbortRef.current = abort;
-    setIsFindingOnline(true);
-    setOnlineError(null);
-    try {
-      const result = await findRelatedOnline(article.title, settings.ai, abort.signal);
-      if (isMounted.current && !abort.signal.aborted) setOnlineFindings(result);
-    } catch (err) {
-      if (isAbortError(err) || abort.signal.aborted) return;
-      safeLogError('Failed to find related online discussions', err);
-      if (isMounted.current) {
-        setOnlineFindings(null);
-        setOnlineError('article.error.online');
-      }
-    } finally {
-      if (isMounted.current && !abort.signal.aborted) setIsFindingOnline(false);
-    }
-  };
+  const handleFindOnline = () =>
+    runAbortablePanelTask({
+      abortRef: onlineAbortRef,
+      isMounted,
+      setLoading: setIsFindingOnline,
+      clearError: () => setOnlineError(null),
+      task: (signal) => findRelatedOnline(article.title, settings.ai, signal),
+      onSuccess: setOnlineFindings,
+      onError: (err) => {
+        safeLogError('Failed to find related online discussions', err);
+        if (isMounted.current) {
+          setOnlineFindings(null);
+          setOnlineError('article.error.online');
+        }
+      },
+    });
 
-  const handleGenerateTldr = async () => {
-    tldrAbortRef.current?.abort();
-    const abort = new AbortController();
-    tldrAbortRef.current = abort;
-    setIsGeneratingTldr(true);
-    setTldrError(null);
-    try {
-      const result = await generateTldrSummary(article.summary, settings.ai, abort.signal);
-      if (isMounted.current && !abort.signal.aborted) setTldr(result);
-    } catch (err) {
-      if (isAbortError(err) || abort.signal.aborted) return;
-      safeLogError('Failed to generate TL;DR summary', err);
-      if (isMounted.current) setTldrError('article.error.tldr');
-    } finally {
-      if (isMounted.current && !abort.signal.aborted) setIsGeneratingTldr(false);
-    }
-  };
+  const handleGenerateTldr = () =>
+    runAbortablePanelTask({
+      abortRef: tldrAbortRef,
+      isMounted,
+      setLoading: setIsGeneratingTldr,
+      clearError: () => setTldrError(null),
+      task: (signal) => generateTldrSummary(article.summary, settings.ai, signal),
+      onSuccess: setTldr,
+      onError: (err) => {
+        safeLogError('Failed to generate TL;DR summary', err);
+        if (isMounted.current) setTldrError('article.error.tldr');
+      },
+    });
 
   const scrollToTop = () => {
     contentRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
