@@ -136,11 +136,12 @@ export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
 
   useEffect(() => {
     isMounted.current = true;
+    const abortRefs = [similarAbortRef, onlineAbortRef, tldrAbortRef];
     return () => {
       isMounted.current = false;
-      similarAbortRef.current?.abort();
-      onlineAbortRef.current?.abort();
-      tldrAbortRef.current?.abort();
+      for (const ref of abortRefs) {
+        ref.current?.abort();
+      }
     };
   }, []);
 
