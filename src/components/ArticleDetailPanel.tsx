@@ -11,8 +11,6 @@ import { useFocusTrap } from '../hooks/useFocusTrap';
 import { XIcon } from './icons/XIcon';
 import { UnlockIcon } from './icons/UnlockIcon';
 import { TagIcon } from './icons/TagIcon';
-import { SparklesIcon } from './icons/SparklesIcon';
-import { WebIcon } from './icons/WebIcon';
 import { RelevanceScoreDisplay } from './RelevanceScoreDisplay';
 import { AcademicCapIcon } from './icons/AcademicCapIcon';
 import { useKnowledgeBase } from '../contexts/KnowledgeBaseContext';
@@ -23,13 +21,13 @@ import { safeLogError } from '../lib/safeLog';
 import { isAbortError } from '../lib/errors';
 import { stableInsightKey } from '../lib/stableReactKeys';
 import { ArticleTagWriteQueue } from '../lib/articleTagQueue';
+import { ArticleDetailDiscovery } from './ArticleDetailDiscovery';
 import {
   articleExternalUrl,
   formatSourceIdentifierValue,
   normalizePmcidValue,
   resolveArticleId,
   sourceIdentifierExternalUrl,
-  legacyArticleKeyUrl,
   sourceIdentifierLabelKey,
 } from '../lib/sourceIdentifier';
 
@@ -41,32 +39,6 @@ interface ArticleDetailPanelProps {
   ) => { question: string; answer: string; supportingArticles: string[] }[];
   onAnalyzeJournal?: (journalName: string) => void;
 }
-
-const SKELETON_LINE_KEYS = [
-  'sk-line-a',
-  'sk-line-b',
-  'sk-line-c',
-  'sk-line-d',
-  'sk-line-e',
-] as const;
-
-const SkeletonLoader: React.FC<{ lines?: number; className?: string }> = ({
-  lines = 3,
-  className = '',
-}) => (
-  <div className={`space-y-3 animate-pulse ${className}`}>
-    {Array.from({ length: lines }, (_, i) => (
-      <div
-        key={SKELETON_LINE_KEYS[i] ?? `sk-line-${lines}-${i}`}
-        className="p-3 rounded-md bg-surface/50 border border-border/70"
-      >
-        <div className="h-4 w-3/4 rounded bg-border/50"></div>
-        <div className="mt-2 h-2 w-1/4 rounded bg-border/50"></div>
-        <div className="mt-3 h-2 w-5/6 rounded bg-border/50"></div>
-      </div>
-    ))}
-  </div>
-);
 
 interface AbortablePanelTaskOptions<T> {
   abortRef: React.RefObject<AbortController | null>;
@@ -147,7 +119,10 @@ export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
 
   useEffect(() => {
     activePmidRef.current = article.pmid;
-    tagQueueRef.current.syncCommittedTags(article.pmid, article.customTags || []);
+    tagQueueRef.current.syncCommittedTags({
+      pmid: article.pmid,
+      committedTags: article.customTags || [],
+    });
   }, [article.pmid, article.customTags]);
 
   useEffect(() => {
@@ -425,108 +400,22 @@ export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
             </div>
           )}
 
-          <div className="pt-6 border-t border-border">
-            <h3 className="text-lg font-bold brand-gradient-text mb-6">{t('article.discovery')}</h3>
-            <div className="grid grid-cols-1 gap-6">
-              {settings.ai.enableTldr && (
-                <div className="glass-panel p-4 rounded-lg shadow-none bg-surface/30 hover:bg-surface/50 transition-colors">
-                  <div className="flex justify-between items-center mb-3">
-                    <h4 className="font-semibold text-text-primary">{t('article.tldr')}</h4>
-                    <button
-                      type="button"
-                      onClick={handleGenerateTldr}
-                      disabled={isGeneratingTldr}
-                      className="text-xs font-medium text-brand-accent hover:text-brand-secondary disabled:opacity-50"
-                    >
-                      {isGeneratingTldr ? t('article.generating') : t('article.generate')}
-                    </button>
-                  </div>
-                  {isGeneratingTldr && (
-                    <div className="h-4 w-3/4 rounded bg-border animate-pulse"></div>
-                  )}
-                  {tldrError && <p className="text-xs text-red-400">{t(tldrError)}</p>}
-                  {tldr && <p className="text-sm text-text-secondary italic">“{tldr}”</p>}
-                </div>
-              )}
-
-              <div className="glass-panel p-4 rounded-lg shadow-none bg-surface/30 hover:bg-surface/50 transition-colors">
-                <div className="flex justify-between items-center mb-3">
-                  <h4 className="font-semibold text-text-primary flex items-center gap-2">
-                    <SparklesIcon className="h-4 w-4 text-accent-cyan" /> {t('article.similar')}
-                  </h4>
-                  <button
-                    type="button"
-                    onClick={handleFindSimilar}
-                    disabled={isFindingSimilar}
-                    className="text-xs font-medium text-brand-accent hover:text-brand-secondary disabled:opacity-50"
-                  >
-                    {isFindingSimilar ? t('article.finding') : t('article.find')}
-                  </button>
-                </div>
-                <div className="space-y-3">
-                  {isFindingSimilar && <SkeletonLoader lines={2} />}
-                  {findError && <p className="text-red-400 text-sm">{t(findError)}</p>}
-                  {similarArticles?.map((similar) => (
-                    <div
-                      key={similar.pmid}
-                      className="bg-background/50 p-3 rounded-md border border-border"
-                    >
-                      <a
-                        href={legacyArticleKeyUrl(similar.pmid)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-sm font-medium text-text-primary hover:text-brand-accent block mb-1"
-                      >
-                        {similar.title}
-                      </a>
-                      <p className="text-xs text-text-secondary">
-                        <strong>{t('article.why')}</strong> {similar.reason}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="glass-panel p-4 rounded-lg shadow-none bg-surface/30 hover:bg-surface/50 transition-colors">
-                <div className="flex justify-between items-center mb-3">
-                  <h4 className="font-semibold text-text-primary flex items-center gap-2">
-                    <WebIcon className="h-4 w-4 text-accent-amber" /> {t('article.online')}
-                  </h4>
-                  <button
-                    type="button"
-                    onClick={handleFindOnline}
-                    disabled={isFindingOnline}
-                    className="text-xs font-medium text-brand-accent hover:text-brand-secondary disabled:opacity-50"
-                  >
-                    {isFindingOnline ? t('article.searching') : t('article.search')}
-                  </button>
-                </div>
-                <div>
-                  {isFindingOnline && <SkeletonLoader lines={1} />}
-                  {onlineError && <p className="text-red-400 text-sm">{t(onlineError)}</p>}
-                  {onlineFindings && (
-                    <div className="bg-background/50 p-3 rounded-md border border-border">
-                      <p className="text-sm text-text-secondary mb-3">{onlineFindings.summary}</p>
-                      <ul className="space-y-1">
-                        {onlineFindings.sources.map((source) => (
-                          <li key={source.uri}>
-                            <a
-                              href={source.uri}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-xs text-brand-accent hover:underline truncate block"
-                            >
-                              {source.title || source.uri}
-                            </a>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
+          <ArticleDetailDiscovery
+            enableTldr={Boolean(settings.ai.enableTldr)}
+            tldr={tldr}
+            isGeneratingTldr={isGeneratingTldr}
+            tldrError={tldrError}
+            onGenerateTldr={handleGenerateTldr}
+            similarArticles={similarArticles}
+            isFindingSimilar={isFindingSimilar}
+            findError={findError}
+            onFindSimilar={handleFindSimilar}
+            onlineFindings={onlineFindings}
+            isFindingOnline={isFindingOnline}
+            onlineError={onlineError}
+            onFindOnline={handleFindOnline}
+            t={t}
+          />
           {showGoToTop && (
             <button
               type="button"

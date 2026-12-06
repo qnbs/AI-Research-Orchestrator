@@ -1,8 +1,11 @@
 import type { RefObject } from 'react';
 
-export interface EnqueueTagMutationOptions {
+export interface ArticleTagSnapshot {
   pmid: string;
   committedTags: readonly string[];
+}
+
+export interface EnqueueTagMutationOptions extends ArticleTagSnapshot {
   mutate: (currentTags: string[]) => string[] | null;
   updateTags: (pmid: string, newTags: string[]) => Promise<void>;
   isMounted: RefObject<boolean>;
@@ -11,6 +14,7 @@ export interface EnqueueTagMutationOptions {
 }
 
 interface PmidQueueState {
+  pmid: string;
   tail: Promise<void>;
   inFlight: number;
   latestTags: string[];
@@ -24,26 +28,27 @@ interface PmidQueueState {
 export class ArticleTagWriteQueue {
   private readonly queues = new Map<string, PmidQueueState>();
 
-  syncCommittedTags(pmid: string, committedTags: readonly string[]): void {
-    const state = this.queues.get(pmid);
+  syncCommittedTags(snapshot: ArticleTagSnapshot): void {
+    const state = this.queues.get(snapshot.pmid);
     if (state && state.inFlight === 0) {
-      state.latestTags = [...committedTags];
+      state.latestTags = [...snapshot.committedTags];
     }
   }
 
-  private getOrCreateState(pmid: string, committedTags: readonly string[]): PmidQueueState {
-    const existing = this.queues.get(pmid);
+  private getOrCreateState(snapshot: ArticleTagSnapshot): PmidQueueState {
+    const existing = this.queues.get(snapshot.pmid);
     if (!existing) {
       const created: PmidQueueState = {
+        pmid: snapshot.pmid,
         tail: Promise.resolve(),
         inFlight: 0,
-        latestTags: [...committedTags],
+        latestTags: [...snapshot.committedTags],
       };
-      this.queues.set(pmid, created);
+      this.queues.set(snapshot.pmid, created);
       return created;
     }
     if (existing.inFlight === 0) {
-      existing.latestTags = [...committedTags];
+      existing.latestTags = [...snapshot.committedTags];
     }
     return existing;
   }
@@ -65,19 +70,19 @@ export class ArticleTagWriteQueue {
     }
   }
 
-  private releaseState(pmid: string, queueState: PmidQueueState): void {
+  private releaseState(queueState: PmidQueueState): void {
     queueState.inFlight -= 1;
-    if (queueState.inFlight === 0 && this.queues.get(pmid) === queueState) {
-      this.queues.delete(pmid);
+    if (queueState.inFlight === 0 && this.queues.get(queueState.pmid) === queueState) {
+      this.queues.delete(queueState.pmid);
     }
   }
 
   enqueue(options: EnqueueTagMutationOptions): Promise<void> {
-    const queueState = this.getOrCreateState(options.pmid, options.committedTags);
+    const queueState = this.getOrCreateState(options);
     queueState.inFlight += 1;
     const settled = queueState.tail
       .then(() => this.executeMutation(queueState, options))
-      .finally(() => this.releaseState(options.pmid, queueState));
+      .finally(() => this.releaseState(queueState));
     queueState.tail = settled;
     return settled;
   }
