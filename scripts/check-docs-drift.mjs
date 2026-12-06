@@ -268,12 +268,28 @@ function assertFixtureExpectation(label, errors, shouldFail) {
 
 function runVersionBadgeSelfTest() {
   const okErrors = [];
-  assertReadmeVersionBadge('![Version](https://img.shields.io/badge/Version-0.4.7-blue)', '0.4.7', okErrors);
+  assertReadmeVersionBadge(
+    '![Version](https://img.shields.io/badge/Version-0.4.7-blue)',
+    '0.4.7',
+    okErrors,
+  );
   assertFixtureExpectation('matching README Version badge passes', okErrors, false);
 
   const staleBadgeErrors = [];
-  assertReadmeVersionBadge('![Version](https://img.shields.io/badge/Version-0.4.3-blue)', '0.4.7', staleBadgeErrors);
+  assertReadmeVersionBadge(
+    '![Version](https://img.shields.io/badge/Version-0.4.3-blue)',
+    '0.4.7',
+    staleBadgeErrors,
+  );
   assertFixtureExpectation('stale README Version badge fails', staleBadgeErrors, true);
+
+  const prefixCollisionErrors = [];
+  assertReadmeVersionBadge(
+    '![Version](https://img.shields.io/badge/Version-0.4.70-blue)',
+    '0.4.7',
+    prefixCollisionErrors,
+  );
+  assertFixtureExpectation('prefix-colliding README Version badge fails', prefixCollisionErrors, true);
 
   const okFactsErrors = [];
   assertFactsAppVersion({ release: { packageVersion: '0.4.7' } }, '0.4.7', okFactsErrors);
@@ -282,6 +298,10 @@ function runVersionBadgeSelfTest() {
   const staleFactsErrors = [];
   assertFactsAppVersion({ release: { packageVersion: '0.4.3' } }, '0.4.7', staleFactsErrors);
   assertFixtureExpectation('stale release.packageVersion fails', staleFactsErrors, true);
+
+  const missingCanonicalErrors = [];
+  assertFactsAppVersion({ appVersion: '0.4.7' }, '0.4.7', missingCanonicalErrors);
+  assertFixtureExpectation('missing release.packageVersion fails', missingCanonicalErrors, true);
 }
 
 function runReleaseConstantsSelfTest() {

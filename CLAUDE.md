@@ -11,7 +11,7 @@ AI Research Orchestrator — a client-only React 19 PWA for agentic biomedical l
 ## Commands
 
 ```bash
-pnpm install --frozen-lockfile   # Node >=22, pnpm 11 — always frozen lockfile
+pnpm install --frozen-lockfile   # Node >=22.19.0, pnpm 11 — always frozen lockfile
 pnpm run dev                     # Vite dev server, port 3000
 pnpm run build                   # production build + CSP hash patch -> dist/
 pnpm run typecheck               # tsc --noEmit (strict)
@@ -30,7 +30,7 @@ pnpm exec vitest run -t "retries on 429"                # single test by name
 pnpm exec playwright install chromium   # one-time browser install
 pnpm exec playwright test src/test/e2e/smoke.spec.ts -g "loads home"   # single e2e test
 pnpm exec playwright test src/test/e2e/agent-flow.spec.ts              # one spec file
-# Do NOT run `pnpm run test:e2e` (full ten-spec suite) locally on constrained hardware —
+# Do NOT run `pnpm run test:e2e` (full suite, incl. the ten blocking specs) locally on constrained hardware —
 # see Testing notes. Read Chromium + cross-browser job logs from GitHub Actions instead.
 
 pnpm run bundle:budget   # gzip gate: chunk <=200kB, entry <=400kB, charts <=180kB

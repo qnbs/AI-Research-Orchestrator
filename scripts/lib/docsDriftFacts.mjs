@@ -696,23 +696,28 @@ export async function runProjectFactsChecks(errors, facts, io) {
 }
 
 export function assertFactsAppVersion(facts, appVersion, errors) {
-  const factsVersion = facts.release?.packageVersion ?? facts.appVersion;
-  if (!factsVersion) {
+  const releaseVersion = facts.release?.packageVersion;
+  if (!releaseVersion) {
     errors.push(`docs/project-facts.json missing release.packageVersion (expected ${appVersion})`);
     return;
   }
-  if (factsVersion !== appVersion) {
+  if (releaseVersion !== appVersion) {
     errors.push(
-      `docs/project-facts.json release.packageVersion ${factsVersion} != package.json ${appVersion}`,
+      `docs/project-facts.json release.packageVersion ${releaseVersion} != package.json ${appVersion}`,
     );
+  }
+  if (facts.appVersion && facts.appVersion !== appVersion) {
+    errors.push(`docs/project-facts.json appVersion ${facts.appVersion} != package.json ${appVersion}`);
   }
 }
 
-/** README shields badge must track package.json (WS-16 / #411). */
+/** README shields badge must track package.json with strict version boundaries (WS-16 / #411). */
 export function assertReadmeVersionBadge(readme, appVersion, errors) {
-  const needle = `badge/Version-${appVersion}`;
-  if (!readme.includes(needle)) {
-    errors.push(`README.md Version badge must match package.json (expected ${needle})`);
+  const pattern = new RegExp(`badge/Version-${escapeRegExp(appVersion)}(?![0-9.]|--)`);
+  if (!pattern.test(readme)) {
+    errors.push(
+      `README.md Version badge must match package.json (expected badge/Version-${appVersion})`,
+    );
   }
 }
 
