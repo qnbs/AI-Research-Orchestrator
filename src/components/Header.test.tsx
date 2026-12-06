@@ -83,4 +83,37 @@ describe('Header overflow disclosures', () => {
     expect(overflow).not.toHaveAttribute('aria-current');
     expect(overflow.className).toMatch(/text-brand-accent/);
   });
+
+  it('keeps the desktop More dropdown outside any overflow-x-auto container so it is never clipped', () => {
+    renderHeader(false);
+    const overflow = screen.getByRole('button', { name: 'More destinations' });
+    fireEvent.click(overflow);
+    const menu = document.getElementById('header-overflow-menu');
+    expect(menu).toBeInTheDocument();
+    expect(menu?.className).toContain('bg-background');
+
+    let ancestor: HTMLElement | null = menu?.parentElement ?? null;
+    while (ancestor) {
+      expect(ancestor.className).not.toContain('overflow-x-auto');
+      ancestor = ancestor.parentElement;
+    }
+  });
+
+  it('prevents mid-word wrapping on desktop nav buttons and inference mode badges', () => {
+    renderHeader(false);
+    const nav = screen.getByRole('navigation', { name: 'Main navigation' });
+    const navButtons = nav.querySelectorAll('button');
+    expect(navButtons.length).toBeGreaterThanOrEqual(6);
+    navButtons.forEach((button) => {
+      expect(button.className).toContain('whitespace-nowrap');
+      expect(button.className).toContain('shrink-0');
+    });
+
+    const statusBadges = screen.getAllByRole('status');
+    expect(statusBadges.length).toBeGreaterThan(0);
+    statusBadges.forEach((badge) => {
+      expect(badge.className).toContain('whitespace-nowrap');
+      expect(badge.className).toContain('shrink-0');
+    });
+  });
 });
