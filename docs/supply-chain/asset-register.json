@@ -1,0 +1,222 @@
+{
+  "schemaVersion": 1,
+  "description": "Supplementary machine-readable register of non-package static and runtime assets for AI Research Orchestrator (#496).",
+  "nonFileAssetPolicies": [
+    {
+      "id": "typography-system-stacks",
+      "category": "fonts",
+      "status": "first-party-system-stacks",
+      "notes": "External Google Fonts CDN removed in #495; native OS system font stacks only."
+    },
+    {
+      "id": "inline-react-svg-icons",
+      "category": "ui-icons",
+      "status": "first-party-original",
+      "notes": "All UI icons under src/components/icons/ are first-party inline SVG components."
+    },
+    {
+      "id": "pdf-standard-14-fonts",
+      "category": "export-fonts",
+      "status": "pdf-standard-14-builtin",
+      "notes": "PDF exports use built-in PDF Standard-14 Helvetica without embedded font binaries."
+    },
+    {
+      "id": "synthetic-demo-corpus",
+      "category": "example-fixtures",
+      "status": "first-party-synthetic",
+      "notes": "src/services/nonAi/sampleData.ts contains synthetic educational fixtures only (ADR 0016)."
+    }
+  ],
+  "assets": [
+    {
+      "path": "public/icons/app-icon.svg",
+      "category": "brand-icon-master",
+      "provenance": "first-party-original",
+      "license": "Apache-2.0",
+      "copyright": "Copyright 2024-2026 qnbs",
+      "source": "First-party original SVG",
+      "distributedInBuild": true,
+      "sha256": "e9c0ffd156a2e23ff6c972bb84fb7cb85eb048a22a93801cb443fc11b66090fa"
+    },
+    {
+      "path": "public/icons/apple-touch-icon.png",
+      "category": "pwa-icon-derivative",
+      "provenance": "first-party-derived",
+      "license": "Apache-2.0",
+      "copyright": "Copyright 2024-2026 qnbs",
+      "source": "Generated from public/icons/app-icon.svg via scripts/generate-pwa-icons.mjs",
+      "distributedInBuild": true,
+      "sha256": "43abc70ae2841fa954820959b335b08a513df8097b312ae433a284e681f91fc1"
+    },
+    {
+      "path": "public/icons/favicon-16.png",
+      "category": "pwa-icon-derivative",
+      "provenance": "first-party-derived",
+      "license": "Apache-2.0",
+      "copyright": "Copyright 2024-2026 qnbs",
+      "source": "Generated from public/icons/app-icon.svg via scripts/generate-pwa-icons.mjs",
+      "distributedInBuild": true,
+      "sha256": "8ee54d724c574f1c8f8ab7a98f48df97a16d1d94eaa75a3aedb63fc6bd7a8e00"
+    },
+    {
+      "path": "public/icons/favicon-32.png",
+      "category": "pwa-icon-derivative",
+      "provenance": "first-party-derived",
+      "license": "Apache-2.0",
+      "copyright": "Copyright 2024-2026 qnbs",
+      "source": "Generated from public/icons/app-icon.svg via scripts/generate-pwa-icons.mjs",
+      "distributedInBuild": true,
+      "sha256": "07804a21244d9a5168c40ebbcd1ca4ac78103fa5f9b1c0e74bf7896467016375"
+    },
+    {
+      "path": "public/icons/favicon.svg",
+      "category": "pwa-icon-derivative",
+      "provenance": "first-party-derived",
+      "license": "Apache-2.0",
+      "copyright": "Copyright 2024-2026 qnbs",
+      "source": "Generated from public/icons/app-icon.svg via scripts/generate-pwa-icons.mjs",
+      "distributedInBuild": true,
+      "sha256": "e9c0ffd156a2e23ff6c972bb84fb7cb85eb048a22a93801cb443fc11b66090fa"
+    },
+    {
+      "path": "public/icons/icon-192.png",
+      "category": "pwa-icon-derivative",
+      "provenance": "first-party-derived",
+      "license": "Apache-2.0",
+      "copyright": "Copyright 2024-2026 qnbs",
+      "source": "Generated from public/icons/app-icon.svg via scripts/generate-pwa-icons.mjs",
+      "distributedInBuild": true,
+      "sha256": "cbde158d2962d0ac806963e224ee678923a0473373606b001f619d97500242ab"
+    },
+    {
+      "path": "public/icons/icon-512.png",
+      "category": "pwa-icon-derivative",
+      "provenance": "first-party-derived",
+      "license": "Apache-2.0",
+      "copyright": "Copyright 2024-2026 qnbs",
+      "source": "Generated from public/icons/app-icon.svg via scripts/generate-pwa-icons.mjs",
+      "distributedInBuild": true,
+      "sha256": "4af91cf1233904e6ea4f68f7d56f38071609b8d8879ed5e21aa26fabb0b4f9f5"
+    },
+    {
+      "path": "public/icons/maskable-512.png",
+      "category": "pwa-icon-derivative",
+      "provenance": "first-party-derived",
+      "license": "Apache-2.0",
+      "copyright": "Copyright 2024-2026 qnbs",
+      "source": "Generated from public/icons/app-icon.svg via scripts/generate-pwa-icons.mjs",
+      "distributedInBuild": true,
+      "sha256": "0dc3467191e07d9d2af9b51b3741d51d4aec26a210a0239c6940cab3b03fc6c6"
+    },
+    {
+      "path": "public/manifest.json",
+      "category": "pwa-static-shell",
+      "provenance": "first-party-original",
+      "license": "Apache-2.0",
+      "copyright": "Copyright 2024-2026 qnbs",
+      "source": "First-party PWA static asset",
+      "distributedInBuild": true,
+      "sha256": "898f3eb2be8183b52e8fd2766ad6e15760d34cb2bcc202c8fe2502540513aab3"
+    },
+    {
+      "path": "public/register-sw.js",
+      "category": "pwa-static-shell",
+      "provenance": "first-party-original",
+      "license": "Apache-2.0",
+      "copyright": "Copyright 2024-2026 qnbs",
+      "source": "First-party PWA static asset",
+      "distributedInBuild": true,
+      "sha256": "31f1d7861379b50cd9a7e32e600ae385c604714235aa5eb2122d60648010f801"
+    },
+    {
+      "path": "public/sitemap.xml",
+      "category": "pwa-static-shell",
+      "provenance": "first-party-original",
+      "license": "Apache-2.0",
+      "copyright": "Copyright 2024-2026 qnbs",
+      "source": "First-party PWA static asset",
+      "distributedInBuild": true,
+      "sha256": "ae889e044b80ec2a3bae75c60b373657d1a804b947b135025a1b8503eb941fb4"
+    },
+    {
+      "path": "public/sw.js",
+      "category": "pwa-static-shell",
+      "provenance": "first-party-original",
+      "license": "Apache-2.0",
+      "copyright": "Copyright 2024-2026 qnbs",
+      "source": "First-party PWA static asset",
+      "distributedInBuild": true,
+      "sha256": "3124c5505aaee233c7d1620cbcbb258d0abd7b421a8192fd0a075802220cb67a"
+    },
+    {
+      "path": "public/workbox-v7.4.1/workbox-cacheable-response.prod.js",
+      "category": "vendored-service-worker-runtime",
+      "provenance": "third-party-vendored",
+      "license": "MIT",
+      "copyright": "Copyright 2018 Google LLC",
+      "source": "workbox-* npm packages copied via scripts/copy-workbox.mjs",
+      "distributedInBuild": true,
+      "sha256": "4fe7f3fa114140a2ef4090662acb3b4d4438bc26b90f770de16cdbc4b6e6171c"
+    },
+    {
+      "path": "public/workbox-v7.4.1/workbox-core.prod.js",
+      "category": "vendored-service-worker-runtime",
+      "provenance": "third-party-vendored",
+      "license": "MIT",
+      "copyright": "Copyright 2018 Google LLC",
+      "source": "workbox-* npm packages copied via scripts/copy-workbox.mjs",
+      "distributedInBuild": true,
+      "sha256": "dbf36a6257b149922cc1ea92a5cd40245c4ec1a6c748004dbafbf23939ee8cb3"
+    },
+    {
+      "path": "public/workbox-v7.4.1/workbox-expiration.prod.js",
+      "category": "vendored-service-worker-runtime",
+      "provenance": "third-party-vendored",
+      "license": "MIT",
+      "copyright": "Copyright 2018 Google LLC",
+      "source": "workbox-* npm packages copied via scripts/copy-workbox.mjs",
+      "distributedInBuild": true,
+      "sha256": "4809d376dd5140737017963401032a736ed9df87084a4041b8cac46257a11522"
+    },
+    {
+      "path": "public/workbox-v7.4.1/workbox-precaching.prod.js",
+      "category": "vendored-service-worker-runtime",
+      "provenance": "third-party-vendored",
+      "license": "MIT",
+      "copyright": "Copyright 2018 Google LLC",
+      "source": "workbox-* npm packages copied via scripts/copy-workbox.mjs",
+      "distributedInBuild": true,
+      "sha256": "dbea71bb91abaec257542e8a5297faf2dd21db4803cb7c15446f5250f2ee9a13"
+    },
+    {
+      "path": "public/workbox-v7.4.1/workbox-routing.prod.js",
+      "category": "vendored-service-worker-runtime",
+      "provenance": "third-party-vendored",
+      "license": "MIT",
+      "copyright": "Copyright 2018 Google LLC",
+      "source": "workbox-* npm packages copied via scripts/copy-workbox.mjs",
+      "distributedInBuild": true,
+      "sha256": "a01fdb98704600c1e2c07dbf779a3ee05f0358daa97964b054367ba646a91af2"
+    },
+    {
+      "path": "public/workbox-v7.4.1/workbox-strategies.prod.js",
+      "category": "vendored-service-worker-runtime",
+      "provenance": "third-party-vendored",
+      "license": "MIT",
+      "copyright": "Copyright 2018 Google LLC",
+      "source": "workbox-* npm packages copied via scripts/copy-workbox.mjs",
+      "distributedInBuild": true,
+      "sha256": "6607fb2343edac0cd0cb47b5c59f9085b1a5d215644395e6c5b1e061acecadb1"
+    },
+    {
+      "path": "public/workbox-v7.4.1/workbox-sw.js",
+      "category": "vendored-service-worker-runtime",
+      "provenance": "third-party-vendored",
+      "license": "MIT",
+      "copyright": "Copyright 2018 Google LLC",
+      "source": "workbox-* npm packages copied via scripts/copy-workbox.mjs",
+      "distributedInBuild": true,
+      "sha256": "659683a776854d49826443acb74ac044494a23dcebeb2add9e8b8052a7381a71"
+    }
+  ]
+}

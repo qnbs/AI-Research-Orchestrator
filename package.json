@@ -46,6 +46,8 @@
     "check:docs-drift": "node scripts/check-docs-drift.mjs",
     "check:licenses": "node scripts/check-license-compliance.mjs",
     "notices:generate": "node scripts/generate-third-party-notices.mjs",
+    "sbom:generate": "node scripts/generate-sbom.mjs",
+    "sbom:validate": "node scripts/validate-sbom.mjs",
     "check:coverage-floors": "node scripts/check-coverage-floors.mjs",
     "check:log-redaction": "node scripts/check-log-redaction.mjs",
     "check:audit-ignore-paths": "node --experimental-strip-types scripts/check-audit-ignore-paths.mjs",
