@@ -83,6 +83,9 @@ jobs:
       - name: License compliance check
         run: pnpm run check:licenses
 
+      - name: Supply-chain asset register validation
+        run: pnpm run sbom:validate
+
       - name: Tests with coverage
         run: pnpm run test:coverage
 
@@ -177,6 +180,20 @@ jobs:
 
       - name: Distributed legal artifacts (Apache-2.0)
         run: pnpm run check:licenses -- --dist
+
+      - name: Generate and validate CycloneDX 1.5 SBOMs & SHA-256 checksums
+        run: |
+          pnpm run sbom:generate -- --out-dir dist-sbom --require-dist
+          pnpm run sbom:validate -- --dir dist-sbom --require-dist
+
+      - name: Upload SBOM & supply-chain evidence
+        # actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: sbom-evidence
+          path: dist-sbom/
+          retention-days: 30
+          if-no-files-found: error
 
       - name: No self-hosted Workbox vendor drift (ADR 0004/WS-B)
         run: pnpm run check:workbox-vendor-drift

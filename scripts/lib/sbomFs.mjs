@@ -1,0 +1,94 @@
+/**
+ * Shared deterministic filesystem helpers for SBOM generation and validation (#496).
+ */
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { sha256Hex } from './sbomCore.mjs';
+
+export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+
+function toPosixPath(relPath) {
+  return relPath.split('\\').join('/');
+}
+
+/**
+ * Recursively collects sorted POSIX relative paths of all files under `dir`.
+ * @param {string} dir
+ * @param {string} baseDir
+ * @returns {string[]}
+ */
+export function listFilesSorted(dir, baseDir = dir) {
+  if (!existsSync(dir)) return [];
+  const results = [];
+  const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
+    a.name.localeCompare(b.name),
+  );
+  for (const entry of entries) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...listFilesSorted(full, baseDir));
+    } else if (entry.isFile()) {
+      results.push(toPosixPath(relative(baseDir, full)));
+    }
+  }
+  return results;
+}
+
+/**
+ * Computes `{ [posixRelPath]: sha256Hex }` for every file in a directory.
+ * Prefix `pathPrefix` (e.g. `'public'` or `'dist'`) is prepended to each key.
+ * @param {string} absDir
+ * @param {string} pathPrefix
+ * @returns {Record<string, string>}
+ */
+export function hashDirectoryFiles(absDir, pathPrefix) {
+  const files = listFilesSorted(absDir);
+  const hashes = {};
+  for (const rel of files) {
+    const key = pathPrefix ? `${pathPrefix}/${rel}` : rel;
+    hashes[key] = sha256Hex(readFileSync(join(absDir, rel)));
+  }
+  return hashes;
+}
+
+/**
+ * Classifies a tracked file under `public/` for the supplementary asset register.
+ * @param {string} relPath POSIX path starting with `public/`
+ */
+export function classifyPublicAsset(relPath) {
+  if (relPath.startsWith('public/workbox-v')) {
+    return {
+      category: 'vendored-service-worker-runtime',
+      provenance: 'third-party-vendored',
+      license: 'MIT',
+      copyright: 'Copyright 2018 Google LLC',
+      source: 'workbox-* npm packages copied via scripts/copy-workbox.mjs',
+    };
+  }
+  if (relPath === 'public/icons/app-icon.svg') {
+    return {
+      category: 'brand-icon-master',
+      provenance: 'first-party-original',
+      license: 'Apache-2.0',
+      copyright: 'Copyright 2024-2026 qnbs',
+      source: 'First-party original SVG',
+    };
+  }
+  if (relPath.startsWith('public/icons/')) {
+    return {
+      category: 'pwa-icon-derivative',
+      provenance: 'first-party-derived',
+      license: 'Apache-2.0',
+      copyright: 'Copyright 2024-2026 qnbs',
+      source: 'Generated from public/icons/app-icon.svg via scripts/generate-pwa-icons.mjs',
+    };
+  }
+  return {
+    category: 'pwa-static-shell',
+    provenance: 'first-party-original',
+    license: 'Apache-2.0',
+    copyright: 'Copyright 2024-2026 qnbs',
+    source: 'First-party PWA static asset',
+  };
+}

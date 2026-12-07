@@ -1,0 +1,165 @@
+/**
+ * Pure deterministic CycloneDX 1.5 SBOM, supplementary asset register, and
+ * SHA-256 checksum manifest builders (#496 / WS-30).
+ */
+import { createHash } from 'node:crypto';
+
+export const SBOM_SPEC_VERSION = '1.5';
+export const SBOM_GENERATOR_NAME = 'ai-research-orchestrator-sbom-generator';
+export const SBOM_GENERATOR_VERSION = '1.0.0';
+
+/** @param {string | Buffer} data */
+export function sha256Hex(data) {
+  return createHash('sha256').update(data).digest('hex');
+}
+
+/**
+ * Splits a pnpm-lock.yaml v9 package key (`@scope/pkg@1.2.3` or `pkg@1.2.3`)
+ * into `{ name, version }`. Strips any peer-dependency suffix `(react@...)`.
+ * @param {string} rawKey
+ */
+export function parsePnpmPackageKey(rawKey) {
+  const withoutPeers = String(rawKey).replace(/\(.*$/, '');
+  const trimmed = withoutPeers.startsWith('/') ? withoutPeers.slice(1) : withoutPeers;
+  const splitIdx = trimmed.lastIndexOf('@');
+  if (splitIdx <= 0) {
+    return { name: trimmed, version: '0.0.0' };
+  }
+  return {
+    name: trimmed.slice(0, splitIdx),
+    version: trimmed.slice(splitIdx + 1),
+  };
+}
+
+/**
+ * Builds a canonical Package URL (purl) for an npm package.
+ * @param {string} name
+ * @param {string} version
+ */
+export function buildNpmPurl(name, version) {
+  const encodedName = name.startsWith('@') ? `%40${name.slice(1)}` : name;
+  return `pkg:npm/${encodedName}@${encodeURIComponent(version)}`;
+}
+
+/**
+ * Converts an SRI integrity string (`sha512-...` or `sha256-...`) into
+ * CycloneDX hash objects (`[{ alg, content }]`).
+ * @param {string | undefined} integrity
+ */
+export function integrityToCdxHashes(integrity) {
+  if (!integrity || typeof integrity !== 'string') return [];
+  const match = /^(sha512|sha384|sha256)-([A-Za-z0-9+/=]+)$/.exec(integrity.trim());
+  if (!match) return [];
+  const algMap = { sha512: 'SHA-512', sha384: 'SHA-384', sha256: 'SHA-256' };
+  const hex = Buffer.from(match[2], 'base64').toString('hex');
+  return [{ alg: algMap[match[1]], content: hex }];
+}
+
+/**
+ * Derives a deterministic RFC-4122-shaped `urn:uuid:...` from content seed
+ * so identical lockfile/build inputs produce byte-for-byte reproducible SBOMs.
+ * @param {string} seed
+ */
+export function deterministicUrnUuid(seed) {
+  const hex = sha256Hex(seed).slice(0, 32);
+  const part3 = `5${hex.slice(13, 16)}`;
+  const variantNibble = ((parseInt(hex[16], 16) & 0x3) | 0x8).toString(16);
+  const part4 = `${variantNibble}${hex.slice(17, 20)}`;
+  return `urn:uuid:${hex.slice(0, 8)}-${hex.slice(8, 12)}-${part3}-${part4}-${hex.slice(20, 32)}`;
+}
+
+/**
+ * Normalizes an SPDX license expression into a CycloneDX 1.5 `licenses` array.
+ * Returns `[]` when unknown rather than fabricating a license claim.
+ * @param {string | undefined} spdx
+ */
+export function toCycloneDxLicenses(spdx) {
+  const trimmed = String(spdx ?? '').trim();
+  if (!trimmed || trimmed.toUpperCase() === 'UNKNOWN' || trimmed.toUpperCase() === 'NOASSERTION') {
+    return [];
+  }
+  if (/[() ]/.test(trimmed)) {
+    return [{ expression: trimmed }];
+  }
+  return [{ license: { id: trimmed } }];
+}
+
+/**
+ * Builds a deterministic CycloneDX 1.5 JSON BOM object.
+ * @param {{
+ *   scope: 'runtime' | 'development' | 'distributed';
+ *   appName: string;
+ *   appVersion: string;
+ *   appLicense: string;
+ *   gitSha: string;
+ *   lockfileSha256: string;
+ *   components: Array<Record<string, unknown>>;
+ *   dependencies: Array<{ ref: string; dependsOn: string[] }>;
+ * }} options
+ */
+export function buildCycloneDxBom(options) {
+  const sortedComponents = [...options.components].sort((a, b) =>
+    String(a['bom-ref'] ?? '').localeCompare(String(b['bom-ref'] ?? '')),
+  );
+  const sortedDeps = [...options.dependencies]
+    .map((entry) => ({
+      ref: entry.ref,
+      dependsOn: [...new Set(entry.dependsOn)].sort((a, b) => a.localeCompare(b)),
+    }))
+    .sort((a, b) => a.ref.localeCompare(b.ref));
+
+  const rootRef = `pkg:npm/${options.appName}@${options.appVersion}?scope=${options.scope}`;
+  const seedPayload = JSON.stringify({
+    scope: options.scope,
+    appName: options.appName,
+    appVersion: options.appVersion,
+    gitSha: options.gitSha,
+    lockfileSha256: options.lockfileSha256,
+    components: sortedComponents,
+  });
+
+  return {
+    bomFormat: 'CycloneDX',
+    specVersion: SBOM_SPEC_VERSION,
+    serialNumber: deterministicUrnUuid(seedPayload),
+    version: 1,
+    metadata: {
+      tools: {
+        components: [
+          {
+            type: 'application',
+            name: SBOM_GENERATOR_NAME,
+            version: SBOM_GENERATOR_VERSION,
+          },
+        ],
+      },
+      component: {
+        type: 'application',
+        'bom-ref': rootRef,
+        name: options.appName,
+        version: options.appVersion,
+        licenses: toCycloneDxLicenses(options.appLicense),
+      },
+      properties: [
+        { name: 'aro:scope', value: options.scope },
+        { name: 'aro:gitSha', value: options.gitSha },
+        { name: 'aro:lockfileSha256', value: options.lockfileSha256 },
+      ],
+    },
+    components: sortedComponents,
+    dependencies: sortedDeps,
+  };
+}
+
+/**
+ * Formats a sorted sha256sum-compatible manifest (`<sha256>  <relPath>`).
+ * @param {Array<{ path: string; sha256: string }>} entries
+ */
+export function formatSha256Checksums(entries) {
+  return (
+    [...entries]
+      .sort((a, b) => a.path.localeCompare(b.path))
+      .map((entry) => `${entry.sha256}  ${entry.path}`)
+      .join('\n') + '\n'
+  );
+}
