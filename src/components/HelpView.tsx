@@ -198,7 +198,7 @@ const HelpView: React.FC<HelpViewProps> = ({ initialTab, onTabConsumed }) => {
               key={tab.id}
               aria-pressed={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex min-w-0 items-center justify-center gap-2 rounded-md px-2 py-2.5 text-sm font-medium focus-ring-aa motion-safe:transition-colors ${activeTab === tab.id ? 'bg-brand-accent text-brand-text-on-accent' : 'text-text-secondary hover:bg-surface-hover'}`}
+              className={`touch-target-aa flex items-center justify-center gap-2 rounded-md px-2 py-2.5 text-sm font-medium focus-ring-aa motion-safe:transition-colors ${activeTab === tab.id ? 'bg-brand-accent text-brand-text-on-accent' : 'text-text-secondary hover:bg-surface-hover'}`}
             >
               <tab.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
               <span className="min-w-0 wrap-anywhere">{t(`help.tabs.${tab.id}`)}</span>

@@ -1,4 +1,35 @@
-import { test, expect } from '@playwright/test';
+import { readFileSync, readdirSync } from 'node:fs';
+import { basename, extname } from 'node:path';
+import ts from 'typescript';
+import { test, expect, type Page } from '@playwright/test';
+
+// Derive expected views independently of the worker, including nested
+// components whose export alias differs from the module name.
+function lazyViewFiles() {
+  const source = readFileSync('src/app/lazyViews.ts', 'utf8');
+  const imports = ts
+    .preProcessFile(source)
+    .importedFiles.filter(({ fileName }) => fileName.startsWith('.'));
+  expect(imports.length).toBeGreaterThan(0);
+  const chunks = readdirSync('dist/chunks');
+  return imports.map(({ fileName }) => {
+    const view = basename(fileName, extname(fileName));
+    const matches = chunks.filter((file) => file.startsWith(`${view}-`) && file.endsWith('.js'));
+    expect(matches, `Expected a built chunk for ${fileName}`).toHaveLength(1);
+    return `chunks/${matches[0]}`;
+  });
+}
+
+async function expectHelpTargets(page: Page) {
+  const sections = page
+    .getByRole('navigation', { name: /help & documentation/i })
+    .getByRole('button');
+  await expect(sections).toHaveCount(4);
+  const sizes = await sections.evaluateAll((buttons) =>
+    buttons.map((button) => Math.min(button.offsetWidth, button.offsetHeight)),
+  );
+  expect(Math.min(...sizes)).toBeGreaterThanOrEqual(44);
+}
 
 /**
  * Proves the production service-worker registration lifecycle against a real
@@ -62,24 +93,27 @@ test.describe('PWA service-worker registration on the deployed subpath', () => {
       if (!name) throw new Error('Missing Workbox precache for this scope');
       const cache = await caches.open(name);
       const keys = (await cache.keys()).map((request) => new URL(request.url));
-      const paths = keys.map((url) => url.pathname);
+      const paths = keys.filter((url) => url.origin === location.origin).map((url) => url.pathname);
       const urls = Array.from(
         document.querySelectorAll<HTMLScriptElement | HTMLLinkElement>(
           'script[src], link[rel="modulepreload"], link[rel="stylesheet"]',
         ),
         (node) => new URL('src' in node ? node.src : node.href).pathname,
       );
-      const index = keys.find((url) => url.pathname === new URL('index.html', scope).pathname);
-      return {
-        missing: urls.filter((url) => !paths.includes(url)),
-        revision: index?.searchParams.get('__WB_REVISION__'),
-        paths,
-      };
+      const revisions = ['index.html', 'manifest.json', 'register-sw.js'].map((file) => {
+        const url = new URL(file, scope);
+        const key = keys.find(
+          (entry) => entry.origin === url.origin && entry.pathname === url.pathname,
+        );
+        return key?.searchParams.get('__WB_REVISION__');
+      });
+      return { missing: urls.filter((url) => !paths.includes(url)), revisions, paths, scope };
     });
     expect(inventory.missing).toEqual([]);
-    expect(inventory.revision).toBeTruthy();
-    for (const view of ['OnboardingView', 'HistoryView', 'KnowledgeBaseView', 'HelpView']) {
-      expect(inventory.paths).toContainEqual(expect.stringContaining(`/chunks/${view}-`));
+    expect(inventory.revisions[0]).toMatch(/^[a-f0-9]{64}$/);
+    expect(new Set(inventory.revisions).size).toBe(1);
+    for (const file of lazyViewFiles()) {
+      expect(inventory.paths).toContain(new URL(file, inventory.scope).pathname);
     }
 
     await context.setOffline(true);
@@ -90,8 +124,10 @@ test.describe('PWA service-worker registration on the deployed subpath', () => {
       });
       await page.getByRole('button', { name: /start researching/i }).click();
       await page.getByRole('button', { name: /help/i }).first().click();
+      await expectHelpTargets(page);
       await page.getByRole('button', { name: /^FAQ/ }).click();
       await page.setViewportSize({ width: 320, height: 720 });
+      await expectHelpTargets(page);
       await page.getByRole('textbox', { name: /search documentation/i }).fill('blank page');
       const recovery = page.getByRole('button', { name: /blank page/i });
       await expect(recovery).toHaveAttribute('aria-expanded', 'true');
