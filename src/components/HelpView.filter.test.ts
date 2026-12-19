@@ -34,6 +34,10 @@ describe('filterHelpTopics', () => {
     expect(text).toContain(backup);
   });
 
+  it('includes numeric content and omits hidden values in search text', () => {
+    expect(getTextFromReactNode(['Study ', 0, false, null, 2n])).toBe('Study 02');
+  });
+
   it('matches guide topics case-insensitively by title, keywords, and content text', () => {
     expect(filterHelpTopics(topics, 'orchestrator')).toEqual([topics[0]]);
     expect(filterHelpTopics(topics, 'AGENTS')).toEqual([topics[0]]);

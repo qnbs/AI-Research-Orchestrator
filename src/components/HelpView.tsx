@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useMemo, useId } from 'react';
+import React, { useState, useEffect, useMemo, useId } from 'react';
 import { ChevronDownIcon } from './icons/ChevronDownIcon';
 import { BookOpenIcon } from './icons/BookOpenIcon';
 import { QuestionMarkCircleIcon } from './icons/QuestionMarkCircleIcon';
@@ -15,7 +15,14 @@ import {
   type HelpTopic,
 } from './help/helpContent';
 
-type HelpSection = 'guide' | 'faq' | 'glossary' | 'about';
+const sections = [
+  { id: 'guide', icon: BookOpenIcon },
+  { id: 'faq', icon: QuestionMarkCircleIcon },
+  { id: 'glossary', icon: BookmarkIcon },
+  { id: 'about', icon: InfoIcon },
+] as const;
+type HelpSection = (typeof sections)[number]['id'];
+const topicsBySection = { guide: getGuideTopics, faq: getFaqItems, glossary: getGlossaryItems };
 
 interface AccordionItemProps {
   title: string;
@@ -59,6 +66,7 @@ const AccordionItem: React.FC<AccordionItemProps> = ({ title, children, defaultO
       <div
         id={panelId}
         role="region"
+        inert={!isOpen}
         aria-labelledby={buttonId}
         className={`grid transition-all duration-300 ease-in-out ${isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
       >
@@ -96,9 +104,7 @@ const TopicSection: React.FC<{ items: HelpTopic[]; searchTerm: string; emptyMess
 /** Pure text extraction from a React node tree, used to search rendered help content. */
 export const getTextFromReactNode = (node: React.ReactNode): string => {
   if (node == null || typeof node === 'boolean') return '';
-  if (typeof node === 'string' || typeof node === 'number' || typeof node === 'bigint') {
-    return String(node);
-  }
+  if (typeof node !== 'object') return String(node);
   if (React.isValidElement<{ children?: React.ReactNode }>(node)) {
     return getTextFromReactNode(node.props.children);
   }
@@ -126,8 +132,6 @@ const HelpView: React.FC<HelpViewProps> = ({ initialTab, onTabConsumed }) => {
     initialTab === 'about' || initialTab === 'faq' ? initialTab : 'guide',
   );
   const [searchTerm, setSearchTerm] = useState('');
-  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const [indicatorStyle, setIndicatorStyle] = useState({});
   const [showGoToTop, setShowGoToTop] = useState(false);
 
   useEffect(() => {
@@ -152,98 +156,16 @@ const HelpView: React.FC<HelpViewProps> = ({ initialTab, onTabConsumed }) => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const guideTopics = useMemo(() => getGuideTopics(t), [t]);
-  const faqItems = useMemo(() => getFaqItems(t), [t]);
-  const glossaryItems = useMemo(() => getGlossaryItems(t), [t]);
-
-  const filteredGuideTopics = useMemo(
-    () => filterHelpTopics(guideTopics, searchTerm),
-    [searchTerm, guideTopics],
+  // Search only the open section. Building and walking all three React
+  // trees for each keystroke made the recovery search unnecessarily costly.
+  const topics = useMemo(
+    () => (activeTab === 'about' ? [] : topicsBySection[activeTab](t)),
+    [activeTab, t],
   );
-
-  const filteredFaqItems = useMemo(
-    () => filterHelpTopics(faqItems, searchTerm),
-    [searchTerm, faqItems],
-  );
-
-  const filteredGlossaryItems = useMemo(
-    () => filterHelpTopics(glossaryItems, searchTerm),
-    [searchTerm, glossaryItems],
-  );
-
-  const tabs = useMemo<
-    Array<{
-      id: HelpSection;
-      name: string;
-      icon: React.FC<React.SVGProps<SVGSVGElement>>;
-      component: React.ReactNode;
-    }>
-  >(
-    () => [
-      {
-        id: 'guide',
-        name: t('help.tabs.guide'),
-        icon: BookOpenIcon,
-        component: (
-          <TopicSection
-            items={filteredGuideTopics}
-            searchTerm={searchTerm}
-            emptyMessage={t('help.empty.guide')}
-          />
-        ),
-      },
-      {
-        id: 'faq',
-        name: t('help.tabs.faq'),
-        icon: QuestionMarkCircleIcon,
-        component: (
-          <TopicSection
-            items={filteredFaqItems}
-            searchTerm={searchTerm}
-            emptyMessage={t('help.empty.faq')}
-          />
-        ),
-      },
-      {
-        id: 'glossary',
-        name: t('help.tabs.glossary'),
-        icon: BookmarkIcon,
-        component: (
-          <TopicSection
-            items={filteredGlossaryItems}
-            searchTerm={searchTerm}
-            emptyMessage={t('help.empty.glossary')}
-          />
-        ),
-      },
-      {
-        id: 'about',
-        name: t('help.tabs.about'),
-        icon: InfoIcon,
-        component: <AboutSection t={t} />,
-      },
-    ],
-    [searchTerm, filteredGuideTopics, filteredFaqItems, filteredGlossaryItems, t],
-  );
-
-  useEffect(() => {
-    const activeTabIndex = tabs.findIndex((tab) => tab.id === activeTab);
-    const activeTabEl = tabRefs.current[activeTabIndex];
-    if (activeTabEl) {
-      setIndicatorStyle({
-        left: activeTabEl.offsetLeft,
-        width: activeTabEl.offsetWidth,
-        height: activeTabEl.offsetHeight,
-      });
-    }
-  }, [activeTab, tabs]);
-
-  const renderContent = () => {
-    return tabs.find((tab) => tab.id === activeTab)?.component;
-  };
+  const filteredTopics = useMemo(() => filterHelpTopics(topics, searchTerm), [topics, searchTerm]);
 
   return (
-    <div className="max-w-4xl mx-auto animate-fadeIn">
+    <div className="max-w-4xl mx-auto wrap-anywhere animate-fadeIn">
       <div className="text-center mb-12">
         <h1 className="text-4xl font-bold brand-gradient-text">{t('help.title')}</h1>
         <p className="mt-2 text-lg text-text-secondary">{t('help.subtitle')}</p>
@@ -257,6 +179,7 @@ const HelpView: React.FC<HelpViewProps> = ({ initialTab, onTabConsumed }) => {
           />
           <input
             type="text"
+            aria-label={t('help.search.placeholder')}
             placeholder={t('help.search.placeholder')}
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.target.value)}
@@ -266,28 +189,33 @@ const HelpView: React.FC<HelpViewProps> = ({ initialTab, onTabConsumed }) => {
       </div>
 
       <div className="bg-surface border border-border rounded-lg shadow-lg">
-        <nav className="border-b border-border p-2">
-          <div className="relative flex items-center">
-            {tabs.map((tab, index) => (
-              <button
-                key={tab.id}
-                ref={(el) => {
-                  tabRefs.current[index] = el;
-                }}
-                onClick={() => setActiveTab(tab.id)}
-                className={`relative flex-1 flex justify-center items-center gap-2 px-3 py-2.5 text-sm font-medium rounded-md transition-colors z-10 ${activeTab === tab.id ? 'text-brand-text-on-accent' : 'text-text-secondary hover:bg-surface-hover'}`}
-              >
-                <tab.icon className="h-5 w-5" aria-hidden="true" />
-                {tab.name}
-              </button>
-            ))}
-            <div
-              className="absolute bg-brand-accent rounded-md transition-all duration-300 ease-in-out"
-              style={indicatorStyle}
-            />
-          </div>
+        <nav
+          aria-label={t('help.title')}
+          className="grid grid-cols-2 sm:grid-cols-4 gap-1 border-b border-border p-2"
+        >
+          {sections.map((tab) => (
+            <button
+              key={tab.id}
+              aria-pressed={activeTab === tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex min-w-0 items-center justify-center gap-2 rounded-md px-2 py-2.5 text-sm font-medium focus-ring-aa motion-safe:transition-colors ${activeTab === tab.id ? 'bg-brand-accent text-brand-text-on-accent' : 'text-text-secondary hover:bg-surface-hover'}`}
+            >
+              <tab.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 wrap-anywhere">{t(`help.tabs.${tab.id}`)}</span>
+            </button>
+          ))}
         </nav>
-        <div className="p-4 sm:p-6">{renderContent()}</div>
+        <div className="p-4 sm:p-6">
+          {activeTab === 'about' ? (
+            <AboutSection t={t} />
+          ) : (
+            <TopicSection
+              items={filteredTopics}
+              searchTerm={searchTerm}
+              emptyMessage={t(`help.empty.${activeTab}`)}
+            />
+          )}
+        </div>
       </div>
       {showGoToTop && (
         <button

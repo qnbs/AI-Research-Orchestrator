@@ -54,20 +54,33 @@ test.describe('PWA service-worker registration on the deployed subpath', () => {
 
     // An online reload warms runtime caches and hides a broken first install.
     // Verify Cache Storage directly so an HTTP cache hit cannot mask missing files.
-    const missing = await page.evaluate(async () => {
+    const inventory = await page.evaluate(async () => {
+      const { scope } = await navigator.serviceWorker.ready;
+      const name = (await caches.keys()).find(
+        (key) => key.startsWith('workbox-precache-') && key.endsWith(`-${scope}`),
+      );
+      if (!name) throw new Error('Missing Workbox precache for this scope');
+      const cache = await caches.open(name);
+      const keys = (await cache.keys()).map((request) => new URL(request.url));
+      const paths = keys.map((url) => url.pathname);
       const urls = Array.from(
         document.querySelectorAll<HTMLScriptElement | HTMLLinkElement>(
           'script[src], link[rel="modulepreload"], link[rel="stylesheet"]',
         ),
-        (node) => ('src' in node ? node.src : node.href),
+        (node) => new URL('src' in node ? node.src : node.href).pathname,
       );
-      const absent = [];
-      for (const url of urls) {
-        if (!(await caches.match(url))) absent.push(new URL(url).pathname);
-      }
-      return absent;
+      const index = keys.find((url) => url.pathname === new URL('index.html', scope).pathname);
+      return {
+        missing: urls.filter((url) => !paths.includes(url)),
+        revision: index?.searchParams.get('__WB_REVISION__'),
+        paths,
+      };
     });
-    expect(missing).toEqual([]);
+    expect(inventory.missing).toEqual([]);
+    expect(inventory.revision).toBeTruthy();
+    for (const view of ['OnboardingView', 'HistoryView', 'KnowledgeBaseView', 'HelpView']) {
+      expect(inventory.paths).toContainEqual(expect.stringContaining(`/chunks/${view}-`));
+    }
 
     await context.setOffline(true);
     try {
@@ -75,6 +88,21 @@ test.describe('PWA service-worker registration on the deployed subpath', () => {
       await expect(page.getByRole('button', { name: /start researching/i })).toBeVisible({
         timeout: 10_000,
       });
+      await page.getByRole('button', { name: /start researching/i }).click();
+      await page.getByRole('button', { name: /help/i }).first().click();
+      await page.getByRole('button', { name: /^FAQ/ }).click();
+      await page.setViewportSize({ width: 320, height: 720 });
+      await page.getByRole('textbox', { name: /search documentation/i }).fill('blank page');
+      const recovery = page.getByRole('button', { name: /blank page/i });
+      await expect(recovery).toHaveAttribute('aria-expanded', 'true');
+      await recovery.press('Enter');
+      await expect(recovery).toHaveAttribute('aria-expanded', 'false');
+      await recovery.press('Enter');
+      await expect(recovery).toHaveAttribute('aria-expanded', 'true');
+      await expect(page.getByText(/Keep IndexedDB intact/)).toBeVisible();
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+        .toBeLessThanOrEqual(320);
     } finally {
       await context.setOffline(false);
     }
