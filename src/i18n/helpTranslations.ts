@@ -155,6 +155,12 @@ export const helpTranslations = {
     'help.guide.navigation.header.desc':
       'The main header provides quick access to all core workflows. The "More" dropdown contains secondary views like the Dashboard and History, which become active once you have saved your first report.',
     'help.guide.navigation.keywords': 'navigation command palette quick add header more',
+    'help.faq.recovery.title': 'How can I recover from a blank page?',
+    'help.faq.recovery.keywords': 'offline update reload service worker cache IndexedDB',
+    'help.faq.recovery.steps':
+      'Reconnect, save open work and hard reload. If the page stays blank, close other app tabs. In developer tools, unregister only this app’s service worker, then reopen the app online.',
+    'help.faq.recovery.warning':
+      'Keep IndexedDB intact. Clearing site data can erase reports, articles, settings and keys. Export and verify backups before any deliberate deletion. If you cannot back up your work, do not delete it.',
     'help.faq.privacy.title': 'Is my data private?',
     'help.faq.privacy.answer.label': 'Yes.',
     'help.faq.privacy.answer.start':
@@ -435,6 +441,12 @@ export const helpTranslations = {
     'help.guide.navigation.header.desc':
       'Der Haupt-Header bietet schnellen Zugriff auf alle zentralen Workflows. Das Dropdown "Mehr" enthält sekundäre Ansichten wie Dashboard und Verlauf, die aktiv werden, sobald Sie Ihren ersten Bericht gespeichert haben.',
     'help.guide.navigation.keywords': 'navigation befehlspalette schnell hinzufügen header mehr',
+    'help.faq.recovery.title': 'Was kann ich bei einer leeren Seite tun?',
+    'help.faq.recovery.keywords': 'offline Update neu laden Service Worker Cache IndexedDB',
+    'help.faq.recovery.steps':
+      'Stellen Sie die Internetverbindung her, speichern Sie offene Arbeiten und laden Sie die Seite ohne Browser-Cache neu. Bleibt sie leer, schließen Sie andere App-Tabs. Melden Sie in den Entwicklertools nur den Service Worker dieser App ab und öffnen Sie die App wieder online.',
+    'help.faq.recovery.warning':
+      'Behalten Sie IndexedDB bei. Das Löschen von Websitedaten kann Berichte, Artikel, Einstellungen und Schlüssel entfernen. Exportieren und prüfen Sie vor einer bewussten Löschung Ihre Sicherungskopien. Ist keine Sicherung möglich, löschen Sie nichts.',
     'help.faq.privacy.title': 'Sind meine Daten privat?',
     'help.faq.privacy.answer.label': 'Ja.',
     'help.faq.privacy.answer.start':

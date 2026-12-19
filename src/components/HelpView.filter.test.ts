@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { filterHelpTopics } from './HelpView';
-import type { HelpTopic } from './help/helpContent';
+import { resolveTranslation } from '../i18n/translate';
+import { filterHelpTopics, getTextFromReactNode } from './HelpView';
+import { getFaqItems, type HelpTopic } from './help/helpContent';
 
 const topics: HelpTopic[] = [
   {
@@ -21,6 +22,18 @@ const topics: HelpTopic[] = [
 ];
 
 describe('filterHelpTopics', () => {
+  it.each([
+    ['en', 'blank page', 'Keep IndexedDB intact', 'verify backups'],
+    ['de', 'leeren Seite', 'Behalten Sie IndexedDB bei', 'Sicherungskopien'],
+  ] as const)('finds safe recovery steps in %s', (lang, query, warning, backup) => {
+    const items = getFaqItems((key) => resolveTranslation(lang, key));
+    const [recovery] = filterHelpTopics(items, query);
+    expect(filterHelpTopics(items, 'service worker')).toContain(recovery);
+    const text = getTextFromReactNode(recovery.content);
+    expect(text).toContain(warning);
+    expect(text).toContain(backup);
+  });
+
   it('matches guide topics case-insensitively by title, keywords, and content text', () => {
     expect(filterHelpTopics(topics, 'orchestrator')).toEqual([topics[0]]);
     expect(filterHelpTopics(topics, 'AGENTS')).toEqual([topics[0]]);

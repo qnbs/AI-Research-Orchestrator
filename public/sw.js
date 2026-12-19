@@ -15,7 +15,7 @@ workbox.setConfig({
 
 // Bump on any change to what gets cached or how - activate-time cleanup
 // below removes every runtime cache from a previous version.
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = 'v4';
 const CACHE_NAMES = {
   pages: `pages-cache-${CACHE_VERSION}`,
   pubmedApi: `pubmed-api-cache-${CACHE_VERSION}`,
@@ -71,6 +71,14 @@ if (workbox) {
 
     // Cleanup old caches from previous versions
     workbox.precaching.cleanupOutdatedCaches();
+
+    // The first page downloads its scripts before this worker controls it.
+    // Vite injects content-hashed filenames into the production worker so a
+    // changed shell triggers an update and installation awaits every file.
+    const shellFiles = /* offline-shell */ [];
+    workbox.precaching.precacheAndRoute(
+        shellFiles.map((file) => ({ url: `${BASE_PATH}/${file}`, revision: null })),
+    );
 
     const { registerRoute, setCatchHandler } = workbox.routing;
     const { NetworkFirst, CacheFirst, StaleWhileRevalidate, NetworkOnly } = workbox.strategies;
@@ -146,10 +154,13 @@ if (workbox) {
     // If a navigation request fails completely (offline and no cache),
     // try to return index.html from cache if available.
     setCatchHandler(async ({ event }) => {
-        if (event.request.destination === 'document') {
-            const cachedResponse =
-                (await caches.match(`${BASE_PATH}/index.html`)) ||
-                (await caches.match('/index.html'));
+        const request = event.request;
+        const isDocument = request.destination === 'document';
+        const url = new URL(request.url);
+        if (isDocument || (url.origin === self.location.origin && url.pathname === `${BASE_PATH}/register-sw.js`)) {
+            const pages = await caches.open(CACHE_NAMES.pages);
+            const fallback = isDocument ? `${BASE_PATH}/index.html` : `${BASE_PATH}/register-sw.js`;
+            const cachedResponse = await pages.match(fallback);
             if (cachedResponse) return cachedResponse;
         }
         return Response.error();
@@ -239,7 +250,6 @@ if (workbox) {
         }
     });
 
-    // Warm hashed build assets (js/css under assets/ and chunks/) on first fetch via SWR above.
     // Dexie remains the offline source of truth for saved research reports (ADR 0004).
 
 } else {

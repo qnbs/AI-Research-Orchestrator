@@ -212,8 +212,14 @@ Serve `dist/` under the chosen base path; copy `dist/index.html` to `dist/404.ht
 | PubMed failures             | Check network; respect NCBI rate limits; optional NCBI API key in settings                                                                                                |
 | Ollama “unavailable”        | Ensure Ollama is running; check Base URL / loopback; see Settings health panel                                                                                            |
 | PWA install missing         | HTTPS + valid `manifest.json`; try a Chromium-based browser                                                                                                               |
-| Blank page after navigation | Hard reload; clear site data if a stale service worker is stuck                                                                                                           |
+| Blank page after navigation | Follow [safe recovery](#safe-recovery) to preserve saved research.                                                                                                        |
 | CI red                      | `pnpm run typecheck`, `pnpm run lint`, scoped `vitest` / Playwright; read job logs (cancelled ≠ suite failure — see [`docs/e2e-ci-backlog.md`](./docs/e2e-ci-backlog.md)) |
+
+#### Safe recovery
+
+Reconnect, save any open work, and hard reload the app. If the screen stays blank, close other app tabs. In browser developer tools, unregister only the service worker for the app's scope (on GitHub Pages, `/AI-Research-Orchestrator/`). Reopen the app online. If necessary, remove only Cache Storage entries you can identify as belonging to this app.
+
+**Keep IndexedDB intact.** Clearing site data can erase local reports, the Knowledge Base, settings, and stored keys. There is no server copy. Before deliberately deleting any data, export and verify backups of the work you need. If you cannot back it up, stop before deleting it.
 
 ### License
 
@@ -338,6 +344,12 @@ Push/PR gegen `main`: `deploy.yml`, blockierendes Chromium-E2E, blockierendes Cr
 ### Datenschutz & Sicherheit
 
 Local-First, kein App-Backend für Forschungsdaten; Live-Modus = Direkt-zu-API (Anbieter + NCBI/arXiv); Export jederzeit. Bedrohungsmodell: [SECURITY.md](./SECURITY.md).
+
+#### Leere Seite nach der Navigation
+
+Stellen Sie die Internetverbindung wieder her, speichern Sie offene Arbeiten und laden Sie die App ohne Browser-Cache neu. Bleibt die Seite leer, schließen Sie die anderen App-Tabs. Melden Sie in den Entwicklertools nur den Service Worker der App ab (auf GitHub Pages für `/AI-Research-Orchestrator/`). Öffnen Sie die App wieder online. Entfernen Sie bei Bedarf nur Einträge im Cache Storage, die eindeutig zu dieser App gehören.
+
+**Behalten Sie IndexedDB bei.** Das Löschen von Websitedaten kann lokale Berichte, Wissensdatenbank, Einstellungen und gespeicherte Schlüssel entfernen. Es gibt keine Serverkopie. Exportieren und prüfen Sie vor einer bewussten Löschung Sicherungskopien Ihrer Arbeit. Wenn keine Sicherung möglich ist, löschen Sie nichts.
 
 ### Deployment & Self-Hosting
 

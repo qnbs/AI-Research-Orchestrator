@@ -50,21 +50,31 @@ test.describe('PWA service-worker registration on the deployed subpath', () => {
     await page.goto('./');
     await page.waitForLoadState('load');
     await page.evaluate(() => navigator.serviceWorker.ready);
-    // Let precaching settle before going offline.
-    await page.reload();
-    await page.waitForLoadState('load');
+    await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
 
-    // Prove the worker - not the browser's ordinary HTTP cache - is what's
-    // about to serve this page offline; without this, the assertion below
-    // could pass purely from disk/memory HTTP caching with no working
-    // service-worker fetch handler at all.
-    const hasController = await page.evaluate(() => Boolean(navigator.serviceWorker.controller));
-    expect(hasController).toBe(true);
+    // An online reload warms runtime caches and hides a broken first install.
+    // Verify Cache Storage directly so an HTTP cache hit cannot mask missing files.
+    const missing = await page.evaluate(async () => {
+      const urls = Array.from(
+        document.querySelectorAll<HTMLScriptElement | HTMLLinkElement>(
+          'script[src], link[rel="modulepreload"], link[rel="stylesheet"]',
+        ),
+        (node) => ('src' in node ? node.src : node.href),
+      );
+      const absent = [];
+      for (const url of urls) {
+        if (!(await caches.match(url))) absent.push(new URL(url).pathname);
+      }
+      return absent;
+    });
+    expect(missing).toEqual([]);
 
     await context.setOffline(true);
     try {
       await page.reload();
-      await expect(page.locator('#root')).toBeVisible({ timeout: 10_000 });
+      await expect(page.getByRole('button', { name: /start researching/i })).toBeVisible({
+        timeout: 10_000,
+      });
     } finally {
       await context.setOffline(false);
     }

@@ -291,6 +291,18 @@ export const getFaqItems = (t: Translator): HelpTopic[] => [
     ),
   },
   {
+    title: t('help.faq.recovery.title'),
+    keywords: t('help.faq.recovery.keywords'),
+    content: (
+      <>
+        <p>{t('help.faq.recovery.steps')}</p>
+        <Note type="warning" title={t('help.note.back_up')}>
+          {t('help.faq.recovery.warning')}
+        </Note>
+      </>
+    ),
+  },
+  {
     title: t('help.faq.trust.title'),
     content: (
       <>
