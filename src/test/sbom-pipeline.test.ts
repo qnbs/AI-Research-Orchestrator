@@ -249,18 +249,6 @@ describe('CycloneDX 1.5 SBOM & supply-chain pipeline (#496)', () => {
       }),
     ],
     [
-      'wrong hash algorithm length',
-      (b: Record<string, unknown>) => ({
-        ...b,
-        components: [
-          {
-            ...makeNpmComponent('bad', '1.0.0'),
-            hashes: [{ alg: 'MD5', content: '0'.repeat(32) }],
-          },
-        ],
-      }),
-    ],
-    [
       'dangling dependency ref',
       (b: Record<string, unknown>) => ({
         ...b,
@@ -278,6 +266,24 @@ describe('CycloneDX 1.5 SBOM & supply-chain pipeline (#496)', () => {
       expect((await validateCycloneDxBom(mutated, 'runtime')).length).toBeGreaterThan(0);
     },
   );
+
+  it.each([
+    ['unsupported algorithm', { alg: 'MD5', content: '0'.repeat(32) }],
+    ['wrong algorithm length', { alg: 'SHA-256', content: '0'.repeat(96) }],
+  ])('rejects an otherwise valid BOM with a hash using %s', async (_label, hash) => {
+    const bom = makeValidBom('runtime');
+    expect(await validateCycloneDxBom(bom, 'runtime')).toEqual([]);
+
+    const [component, ...otherComponents] = bom.components;
+    const mutated = {
+      ...bom,
+      components: [{ ...component, hashes: [hash] }, ...otherComponents],
+    };
+
+    expect(await validateCycloneDxBom(mutated, 'runtime')).toEqual([
+      `SBOM (runtime) component ${component.name} has invalid hash entry`,
+    ]);
+  });
 
   it('rejects falsy/non-object BOMs, lockfile SHA drift, and distributed file drift', async () => {
     expect((await validateCycloneDxBom(null, 'runtime')).length).toBeGreaterThan(0);

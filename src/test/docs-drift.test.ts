@@ -1,12 +1,14 @@
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   assertFactsAppVersion,
   assertGeminiAdapter,
   assertReadmeVersionBadge,
   assertReleaseVersionConstants,
 } from '../../scripts/lib/docsDriftFacts.mjs';
+import { checkWorkspaceSkills } from '../../scripts/lib/docsDriftSkills.mjs';
 
 const ROOT = process.cwd();
 const PACKAGE_VERSION = (
@@ -134,5 +136,127 @@ describe('docs-drift version inventory guards (#411)', () => {
     const oversizedErrors: string[] = [];
     assertGeminiAdapter(`AGENTS.md docs/pr-merge-gate.md ${'x'.repeat(2500)}`, oversizedErrors);
     expect(oversizedErrors).toHaveLength(1);
+  });
+});
+
+describe('workspace skill drift', () => {
+  const skillName = 'aro-dual-merge-gate';
+  const skillsDir = '.agents/skills';
+  let sandbox: string;
+  let repo: string;
+  let entry: string;
+
+  function writeSkill(name: string, body = '# Workflow') {
+    const directory = join(repo, skillsDir, name);
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(
+      join(directory, 'SKILL.md'),
+      `---\nname: ${name}\ndescription: Check the workflow.\n---\n${body}\n`,
+    );
+  }
+
+  async function checkSkills() {
+    const errors: string[] = [];
+    await checkWorkspaceSkills(repo, errors);
+    return errors;
+  }
+
+  beforeEach(() => {
+    sandbox = mkdtempSync(join(tmpdir(), 'aro-docs-drift-'));
+    repo = join(sandbox, 'repo');
+    entry = join(repo, skillsDir, skillName, 'SKILL.md');
+    for (const name of [skillName, 'aro-offline-pwa-a11y', 'aro-supply-chain-sbom']) {
+      writeSkill(name);
+    }
+    writeFileSync(
+      join(repo, 'Policy guide.md'),
+      '# **Run** checks\n# `Run` checks\n<a id="manual"></a>\n',
+    );
+  });
+
+  afterEach(() => {
+    rmSync(sandbox, { recursive: true, force: true });
+  });
+
+  it('accepts relative Markdown links, in-repo symlinks, and external URLs', async () => {
+    symlinkSync('Policy guide.md', join(repo, 'guide.md'));
+    writeSkill(
+      skillName,
+      [
+        '# Local heading',
+        '[local](#local-heading) [explicit](../../../guide.md#manual)',
+        '[policy][guide] [heading](<../../../Policy guide.md#run-checks> "Policy")',
+        '[web](https://example.org/a%20b#external) [mail](mailto:docs@example.org)',
+        '',
+        '[guide]: ../../../Policy%20guide.md?mode=read#run-checks-1',
+        '',
+        '`[example](missing.md)`',
+      ].join('\n'),
+    );
+    expect(await checkSkills()).toEqual([]);
+  });
+
+  it.each([
+    ['missing', '# No frontmatter', 'expected YAML frontmatter'],
+    ['malformed', '---\nname: [\n---\n', 'invalid YAML frontmatter'],
+    ['duplicate key', '---\nname: a\nname: b\n---\n', 'invalid YAML frontmatter'],
+    ['empty', '---\n\n---\n', 'expected a nonempty skill description'],
+    [
+      'wrong name',
+      '---\nname: aro-offline-pwa-a11y\ndescription: Check the workflow.\n---\n',
+      'skill name must match its directory',
+    ],
+  ])('rejects %s skill frontmatter', async (_label, source, diagnostic) => {
+    writeFileSync(entry, source);
+    expect((await checkSkills()).join('\n')).toContain(diagnostic);
+  });
+
+  it('reports a duplicate skill identifier and a deleted required skill', async () => {
+    const duplicate = join(repo, skillsDir, 'z-copy');
+    mkdirSync(duplicate);
+    writeFileSync(join(duplicate, 'SKILL.md'), readFileSync(entry));
+    rmSync(join(repo, skillsDir, 'aro-offline-pwa-a11y'), { recursive: true });
+    const errors = (await checkSkills()).join('\n');
+    expect(errors).toContain(`duplicate skill name "${skillName}"`);
+    expect(errors).toContain('aro-offline-pwa-a11y/SKILL.md: required skill is missing');
+  });
+
+  it.each([
+    ['missing.md', 'target is missing or unreadable (ENOENT)'],
+    ['../../../Policy%20guide.md#absent', 'Markdown anchor does not exist'],
+    ['../../../Policy%20guide.md#%GG', 'invalid URL encoding'],
+    ['../../../../repo-other/policy.md', 'path escapes repository root'],
+    ['%2e%2e%2f../../../repo-other/policy.md', 'path escapes repository root'],
+    ['/etc/hosts', 'expected a relative repository path'],
+    ['%2fetc/hosts', 'expected a relative repository path'],
+    ['C:/docs/policy.md', 'expected a relative repository path'],
+    ['file:///etc/hosts', 'expected a relative repository path'],
+  ])('rejects the local link %s', async (href, reason) => {
+    writeSkill(skillName, `[policy](${href})`);
+    expect(await checkSkills()).toEqual([
+      `${skillsDir}/${skillName}/SKILL.md: invalid link "${href}": ${reason}`,
+    ]);
+  });
+
+  it('rejects symlinks outside the repository before reading targets or evaluating traversal', async () => {
+    const outside = join(sandbox, 'repo-other');
+    mkdirSync(outside);
+    const externalSkill = join(outside, 'SKILL.md');
+    writeFileSync(externalSkill, readFileSync(entry));
+    symlinkSync(outside, join(repo, 'outside'));
+    symlinkSync(externalSkill, join(repo, 'linked.md'));
+    writeSkill(
+      skillName,
+      '[traversal](../../../outside/../repo/guide.md) [file](../../../linked.md)',
+    );
+    const secondSkill = join(repo, skillsDir, 'aro-supply-chain-sbom', 'SKILL.md');
+    rmSync(secondSkill);
+    symlinkSync(externalSkill, secondSkill);
+
+    const errors = await checkSkills();
+    expect(errors).toHaveLength(3);
+    expect(
+      errors.every((error) => error.includes('path escapes repository root via symlink')),
+    ).toBe(true);
   });
 });

@@ -4,6 +4,7 @@
  * workflows, and docs/project-facts.json (P1-1).
  */
 import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import {
   assertFactsAppVersion,
   assertGeminiAdapter,
@@ -20,8 +21,9 @@ import {
   runProjectFactsChecks,
   workflowJobHasContinueOnError,
 } from './lib/docsDriftFacts.mjs';
+import { checkWorkspaceSkills } from './lib/docsDriftSkills.mjs';
 
-const ROOT = new URL('..', import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 async function read(relPath) {
   return readFile(`${ROOT}/${relPath}`, 'utf8');
@@ -169,6 +171,7 @@ async function runDocsDrift() {
   assertPnpmMajorMention(agents, pnpmVersion, errors);
   assertFactsAppVersion(facts, appVersion, errors);
   assertReadmeVersionBadge(await read('README.md'), appVersion, errors);
+  await checkWorkspaceSkills(ROOT, errors);
 
   await runProjectFactsChecks(errors, facts, {
     read,
