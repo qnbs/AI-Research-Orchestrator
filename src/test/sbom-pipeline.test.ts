@@ -18,6 +18,7 @@ import {
   classifyPublicAsset,
   hashDirectoryFiles,
   listFilesSorted,
+  readPathFlag,
 } from '../../scripts/lib/sbomFs.mjs';
 import {
   validateAssetRegister,
@@ -478,6 +479,13 @@ describe('CycloneDX 1.5 SBOM & supply-chain pipeline (#496)', () => {
         'a.txt',
         'a/b.txt',
       ]);
+      expect(readPathFlag(['--out-dir=--evidence'], '--out-dir')).toEqual({
+        present: true,
+        value: '--evidence',
+        error: null,
+      });
+      expect(readPathFlag(['--dir', '--require-dist'], '--dir').error).toContain('--dir requires');
+      expect(readPathFlag(['--dir='], '--dir').error).toContain('--dir requires');
 
       writeFileSync(join(tempDir, 'sbom-runtime.cdx.json'), 'null\n', 'utf8');
       writeFileSync(join(tempDir, 'sbom-development.cdx.json'), 'null\n', 'utf8');

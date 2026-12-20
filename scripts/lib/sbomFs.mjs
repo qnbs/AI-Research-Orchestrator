@@ -45,15 +45,19 @@ function toPosixPath(relPath) {
   return relPath.split('\\').join('/');
 }
 
-function makeFlagResult(value, flagName) {
-  if (!value || value.startsWith('--')) {
-    return { present: true, value: null, error: `${flagName} requires a directory path argument` };
+function makeFlagResult(value, flagName, rejectOptionPrefix) {
+  const missingMsg = `${flagName} requires a directory path argument`;
+  if (!value) return { present: true, value: null, error: missingMsg };
+  if (rejectOptionPrefix && value.startsWith('--')) {
+    return { present: true, value: null, error: missingMsg };
   }
   return { present: true, value, error: null };
 }
 
 /**
  * Reads a directory-path CLI option supporting both `--flag value` and `--flag=value`.
+ * Rejects option-like values after a space (`--dir --require-dist`) while allowing
+ * explicit equals-form operands (`--dir=--evidence`).
  * @param {string[]} argv
  * @param {string} flagName
  */
@@ -62,8 +66,9 @@ export function readPathFlag(argv, flagName) {
   const idx = argv.findIndex((arg) => arg === flagName || arg.startsWith(eqPrefix));
   if (idx < 0) return { present: false, value: null, error: null };
   const arg = argv[idx];
-  const raw = arg === flagName ? argv[idx + 1] : arg.slice(eqPrefix.length);
-  return makeFlagResult(raw, flagName);
+  const isSeparateArg = arg === flagName;
+  const raw = isSeparateArg ? argv[idx + 1] : arg.slice(eqPrefix.length);
+  return makeFlagResult(raw, flagName, isSeparateArg);
 }
 
 function safeStatSync(fullPath) {
