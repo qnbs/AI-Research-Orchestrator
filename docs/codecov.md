@@ -9,11 +9,11 @@ or in the repo.
 
 ## What CI uploads
 
-| Product             | How                                                                             | When                                         |
-| ------------------- | ------------------------------------------------------------------------------- | -------------------------------------------- |
-| **Coverage**        | Vitest `@vitest/coverage-v8` → `coverage/lcov.info` → `codecov/codecov-action`  | `deploy.yml` quality job after tests         |
-| **Test Analytics**  | Vitest JUnit reporter → `junit.xml` → `codecov/test-results-action`             | Same quality job (`if: ${{ !cancelled() }}`) |
-| **Bundle Analysis** | `@codecov/vite-plugin` during `vite build`, enabled when `CODECOV_TOKEN` is set | `deploy.yml` Production Build only           |
+| Product             | How                                                                                          | When                                         |
+| ------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| **Coverage**        | Vitest `@vitest/coverage-v8` → `coverage/lcov.info` → `codecov/codecov-action`               | `deploy.yml` quality job after tests         |
+| **Test Analytics**  | Vitest JUnit reporter → `junit.xml` → `codecov/codecov-action` (`report_type: test_results`) | Same quality job (`if: ${{ !cancelled() }}`) |
+| **Bundle Analysis** | `@codecov/vite-plugin` during `vite build`, enabled when `CODECOV_TOKEN` is set              | `deploy.yml` Production Build only           |
 
 Local `pnpm run test:coverage` still writes `coverage/` (gitignored). Local
 `pnpm run build` does **not** upload bundles unless you export `CODECOV_TOKEN`
