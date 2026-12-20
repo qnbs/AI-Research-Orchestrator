@@ -39,7 +39,7 @@ jobs:
 
       - name: Claude Code
         # anthropics/claude-code-action@v1 — SHA for v1.0.290 (supersedes Dependabot #488)
-        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # Interactive @claude mentions need read + edit tools (this job has contents: write).
