@@ -6,7 +6,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { isAbsolute, join, relative, resolve } from 'node:path';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import yaml from 'js-yaml';
 import {
   compareCodeUnits,
@@ -37,7 +37,7 @@ const GIT_SHA_RE = /^[0-9a-f]{40}$/i;
 
 function isSameOrInsideDir(candidate, parentDir) {
   const rel = relative(parentDir, candidate);
-  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
+  return rel === '' || (rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel));
 }
 
 function assertSafeOutDir(outDir) {
@@ -181,7 +181,13 @@ function buildInventoryComponents({ licenseMap, lockPackages, shouldIncludePurl,
   return [...byKey.values()];
 }
 
-function buildRuntimeAndDevComponents({ prodMap, allMap, runtimePurls, lockPackages, publicHashes }) {
+function buildRuntimeAndDevComponents({
+  prodMap,
+  allMap,
+  runtimePurls,
+  lockPackages,
+  publicHashes,
+}) {
   const runtimeNpm = buildInventoryComponents({
     licenseMap: prodMap,
     lockPackages,
@@ -318,7 +324,10 @@ function main() {
   if (options.updateRegister) {
     const registerDir = resolve(REPO_ROOT, 'docs/supply-chain');
     mkdirSync(registerDir, { recursive: true });
-    writeJson(resolve(registerDir, 'asset-register.json'), buildAssetRegisterDocument(publicHashes));
+    writeJson(
+      resolve(registerDir, 'asset-register.json'),
+      buildAssetRegisterDocument(publicHashes),
+    );
     console.log(
       `Updated docs/supply-chain/asset-register.json (${Object.keys(publicHashes).length} tracked public/ assets).`,
     );

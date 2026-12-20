@@ -54,7 +54,7 @@ function appendCollectedEntry(entry, full, baseDir, results) {
     results.push(toPosixPath(relative(baseDir, full)));
     return;
   }
-  if (entry.isSymbolicLink() && statSync(full).isFile()) {
+  if (entry.isSymbolicLink() && statSync(full, { throwIfNoEntry: false })?.isFile()) {
     results.push(toPosixPath(relative(baseDir, full)));
   }
 }

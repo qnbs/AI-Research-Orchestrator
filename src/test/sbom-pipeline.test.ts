@@ -318,6 +318,29 @@ describe('CycloneDX 1.5 SBOM & supply-chain pipeline (#496)', () => {
       ]),
     });
     expect(missingPkgErrors.some((e) => e.includes('omits expected lockfile library'))).toBe(true);
+
+    const unlinkedWorkboxBom = makeValidBom('runtime');
+    unlinkedWorkboxBom.components.push({
+      type: 'file',
+      'bom-ref': 'file:public/workbox-v7.4.1/workbox-sw.js',
+      name: 'public/workbox-v7.4.1/workbox-sw.js',
+      scope: 'required',
+      hashes: [{ alg: 'SHA-256', content: VALID_SHA256 }],
+      licenses: toCycloneDxLicenses('MIT'),
+    });
+    const unlinkedErrors = await validateCycloneDxBom(unlinkedWorkboxBom, 'runtime');
+    expect(unlinkedErrors.some((e) => e.includes('root dependency missing file ref'))).toBe(true);
+
+    for (const scope of ['runtime', 'distributed'] as const) {
+      const nonArrayComps = makeValidBom(scope) as Record<string, unknown>;
+      nonArrayComps.components = {};
+      (nonArrayComps.metadata as Record<string, unknown>).description = '/home/alice/leaked';
+      const malformedErrors = await validateCycloneDxBom(nonArrayComps, scope);
+      expect(malformedErrors.some((e) => e.includes('components list must not be empty'))).toBe(
+        true,
+      );
+      expect(malformedErrors.some((e) => e.includes('forbidden'))).toBe(true);
+    }
   });
 
   it.each([
@@ -416,6 +439,7 @@ describe('CycloneDX 1.5 SBOM & supply-chain pipeline (#496)', () => {
       writeFileSync(join(tempDir, 'a/b.txt'), 'b', 'utf8');
       writeFileSync(join(tempDir, 'a.txt'), 'a', 'utf8');
       symlinkSync(join(tempDir, 'a.txt'), join(tempDir, 'a-link.txt'));
+      symlinkSync(join(tempDir, 'does-not-exist.txt'), join(tempDir, 'broken-link.txt'));
       expect(listFilesSorted(tempDir)).toEqual(['a-link.txt', 'a.txt', 'a/b.txt']);
 
       writeFileSync(join(tempDir, 'sbom-runtime.cdx.json'), 'null\n', 'utf8');
@@ -449,6 +473,11 @@ describe('CycloneDX 1.5 SBOM & supply-chain pipeline (#496)', () => {
       'generate-sbom --out-dir inside dist/',
       'scripts/generate-sbom.mjs',
       ['--out-dir', 'dist/evidence'],
+    ],
+    [
+      'generate-sbom --out-dir inside dist/..hidden',
+      'scripts/generate-sbom.mjs',
+      ['--out-dir', 'dist/..hidden'],
     ],
     [
       'generate-sbom --out-dir inside public/',

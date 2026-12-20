@@ -2,16 +2,9 @@
  * Fail-closed structural, CycloneDX 1.5 schema, provenance, privacy/path-leak,
  * and digest validators for SBOMs, asset register, and checksum manifests (#496).
  */
-import {
-  SBOM_GENERATOR_NAME,
-  SBOM_GENERATOR_VERSION,
-  SBOM_SPEC_VERSION,
-} from './sbomCore.mjs';
+import { SBOM_GENERATOR_NAME, SBOM_GENERATOR_VERSION, SBOM_SPEC_VERSION } from './sbomCore.mjs';
 import { checkLeakedPathsOrSecrets } from './sbomLeakCheck.mjs';
-import {
-  validateAssetRegister,
-  validateChecksumsManifest,
-} from './sbomManifestValidator.mjs';
+import { validateAssetRegister, validateChecksumsManifest } from './sbomManifestValidator.mjs';
 import { validateCycloneDx15Schema } from './sbomSchemaValidator.mjs';
 
 export { validateAssetRegister, validateChecksumsManifest };
@@ -51,16 +44,26 @@ function getMetadataProp(bom, name) {
 }
 
 function validateBomHeader(bom, expectedScope, errors) {
-  assertRule(bom.bomFormat === 'CycloneDX', `SBOM (${expectedScope}) bomFormat must be "CycloneDX"`, errors);
-  assertRule(bom.specVersion === SBOM_SPEC_VERSION, `SBOM (${expectedScope}) specVersion must be "${SBOM_SPEC_VERSION}"`, errors);
-  assertRule(UUID_URN_RE.test(String(bom.serialNumber ?? '')), `SBOM (${expectedScope}) serialNumber must be a valid urn:uuid`, errors);
+  assertRule(
+    bom.bomFormat === 'CycloneDX',
+    `SBOM (${expectedScope}) bomFormat must be "CycloneDX"`,
+    errors,
+  );
+  assertRule(
+    bom.specVersion === SBOM_SPEC_VERSION,
+    `SBOM (${expectedScope}) specVersion must be "${SBOM_SPEC_VERSION}"`,
+    errors,
+  );
+  assertRule(
+    UUID_URN_RE.test(String(bom.serialNumber ?? '')),
+    `SBOM (${expectedScope}) serialNumber must be a valid urn:uuid`,
+    errors,
+  );
   assertRule(bom.version === 1, `SBOM (${expectedScope}) version must be integer 1`, errors);
 }
 
 function validateBomTools(bom, expectedScope, errors) {
-  const tools = Array.isArray(bom.metadata?.tools?.components)
-    ? bom.metadata.tools.components
-    : [];
+  const tools = Array.isArray(bom.metadata?.tools?.components) ? bom.metadata.tools.components : [];
   const hasGenerator = tools.some(
     (t) => t?.name === SBOM_GENERATOR_NAME && t?.version === SBOM_GENERATOR_VERSION,
   );
@@ -91,9 +94,17 @@ function validateBomMetadata(bom, expectedScope, expectedLockfileSha256, errors)
   assertRule(hasRoot, `SBOM (${expectedScope}) missing metadata.component name/version`, errors);
   validateBomTools(bom, expectedScope, errors);
   const scopeProp = getMetadataProp(bom, 'aro:scope');
-  assertRule(scopeProp === expectedScope, `SBOM expected aro:scope="${expectedScope}", got "${String(scopeProp)}"`, errors);
+  assertRule(
+    scopeProp === expectedScope,
+    `SBOM expected aro:scope="${expectedScope}", got "${String(scopeProp)}"`,
+    errors,
+  );
   const gitSha = String(getMetadataProp(bom, 'aro:gitSha') ?? '');
-  assertRule(GIT_SHA_RE.test(gitSha), `SBOM (${expectedScope}) missing valid 40-char hex aro:gitSha`, errors);
+  assertRule(
+    GIT_SHA_RE.test(gitSha),
+    `SBOM (${expectedScope}) missing valid 40-char hex aro:gitSha`,
+    errors,
+  );
   validateLockfileProperty(bom, expectedScope, expectedLockfileSha256, errors);
 }
 
@@ -115,20 +126,36 @@ function hasValidSha256(hashes) {
 function validateComponentHashes(comp, expectedScope, errors) {
   const hashes = Array.isArray(comp.hashes) ? comp.hashes : [];
   hashes.forEach((hash) => {
-    assertRule(isValidHashEntry(hash), `SBOM (${expectedScope}) component ${comp.name} has invalid hash entry`, errors);
+    assertRule(
+      isValidHashEntry(hash),
+      `SBOM (${expectedScope}) component ${comp.name} has invalid hash entry`,
+      errors,
+    );
   });
   const fileHashOk = comp.type !== 'file' || hasValidSha256(hashes);
-  assertRule(fileHashOk, `SBOM (${expectedScope}) file component ${comp.name} missing 64-hex SHA-256 hash`, errors);
+  assertRule(
+    fileHashOk,
+    `SBOM (${expectedScope}) file component ${comp.name} missing 64-hex SHA-256 hash`,
+    errors,
+  );
 }
 
 function validateComponentScopeAndType(comp, expectedScope, errors) {
   const allowedScopes = ALLOWED_COMPONENT_SCOPES[expectedScope];
   const scopeOk = !allowedScopes || allowedScopes.has(comp.scope);
-  assertRule(scopeOk, `SBOM (${expectedScope}) component ${comp.name} has invalid scope "${String(comp.scope)}"`, errors);
+  assertRule(
+    scopeOk,
+    `SBOM (${expectedScope}) component ${comp.name} has invalid scope "${String(comp.scope)}"`,
+    errors,
+  );
   const distTypeOk = expectedScope !== 'distributed' || comp.type === 'file';
   assertRule(distTypeOk, `SBOM (distributed) component ${comp.name} must have type "file"`, errors);
   const purlOk = comp.type !== 'library' || String(comp.purl ?? '').startsWith('pkg:npm/');
-  assertRule(purlOk, `SBOM (${expectedScope}) library ${comp.name} missing valid pkg:npm/ purl`, errors);
+  assertRule(
+    purlOk,
+    `SBOM (${expectedScope}) library ${comp.name} missing valid pkg:npm/ purl`,
+    errors,
+  );
 }
 
 function hasComponentIdentity(comp) {
@@ -164,7 +191,11 @@ function checkLiveDistEntry(relPath, liveHash, recorded, errors) {
     errors.push(`SBOM (distributed) omits live dist file: ${relPath}`);
     return;
   }
-  assertRule(recorded.get(relPath) === liveHash, `SBOM (distributed) SHA-256 drift for ${relPath}`, errors);
+  assertRule(
+    recorded.get(relPath) === liveHash,
+    `SBOM (distributed) SHA-256 drift for ${relPath}`,
+    errors,
+  );
 }
 
 function validateDistributedMatchesLive(components, expectedDistHashes, errors) {
@@ -173,7 +204,11 @@ function validateDistributedMatchesLive(components, expectedDistHashes, errors) 
     checkLiveDistEntry(relPath, liveHash, recorded, errors);
   });
   recorded.forEach((_hash, recordedPath) => {
-    assertRule(Object.hasOwn(expectedDistHashes, recordedPath), `SBOM (distributed) lists stale non-existent file: ${recordedPath}`, errors);
+    assertRule(
+      Object.hasOwn(expectedDistHashes, recordedPath),
+      `SBOM (distributed) lists stale non-existent file: ${recordedPath}`,
+      errors,
+    );
   });
 }
 
@@ -244,10 +279,13 @@ function validateDependencyEntry(entry, knownRefs, expectedScope, errors) {
   });
 }
 
-function validateDistributedRootDeps(bom, rootRef, errors) {
-  const rootEntry = bom.dependencies.find((d) => d?.ref === rootRef);
-  const rootDeps = new Set(Array.isArray(rootEntry?.dependsOn) ? rootEntry.dependsOn : []);
-  (bom.components ?? []).forEach((comp) => {
+function getRootDependsOnSet(dependencies, rootRef) {
+  const rootEntry = dependencies.find((d) => d?.ref === rootRef);
+  return new Set(Array.isArray(rootEntry?.dependsOn) ? rootEntry.dependsOn : []);
+}
+
+function validateDistributedRootDeps(components, rootDeps, errors) {
+  components.forEach((comp) => {
     if (!isPlainObject(comp)) return;
     assertRule(
       rootDeps.has(comp['bom-ref']),
@@ -257,26 +295,41 @@ function validateDistributedRootDeps(bom, rootRef, errors) {
   });
 }
 
-function validateLibraryDepEntries(components, declaredDepRefs, expectedScope, errors) {
-  components.forEach((comp) => {
-    if (!isPlainObject(comp) || comp.type !== 'library') return;
+function validateScopedComponentDep(comp, ctx) {
+  if (!isPlainObject(comp)) return;
+  if (comp.type === 'library') {
     assertRule(
-      declaredDepRefs.has(comp['bom-ref']),
-      `SBOM (${expectedScope}) dependencies missing library ref: ${String(comp['bom-ref'])}`,
-      errors,
+      ctx.declaredDepRefs.has(comp['bom-ref']),
+      `SBOM (${ctx.expectedScope}) dependencies missing library ref: ${String(comp['bom-ref'])}`,
+      ctx.errors,
     );
-  });
+    return;
+  }
+  if (comp.type === 'file') {
+    assertRule(
+      ctx.rootDeps.has(comp['bom-ref']),
+      `SBOM (${ctx.expectedScope}) root dependency missing file ref: ${String(comp['bom-ref'])}`,
+      ctx.errors,
+    );
+  }
 }
 
 function validateDependencyCompleteness(bom, declaredDepRefs, expectedScope, errors) {
   const rootRef = bom.metadata?.component?.['bom-ref'];
   const hasRoot = isNonEmptyString(rootRef) && declaredDepRefs.has(rootRef);
-  assertRule(hasRoot, `SBOM (${expectedScope}) dependencies must include root component ref`, errors);
+  assertRule(
+    hasRoot,
+    `SBOM (${expectedScope}) dependencies must include root component ref`,
+    errors,
+  );
+  const components = Array.isArray(bom.components) ? bom.components : [];
+  const rootDeps = getRootDependsOnSet(bom.dependencies, rootRef);
   if (expectedScope === 'distributed') {
-    validateDistributedRootDeps(bom, rootRef, errors);
+    validateDistributedRootDeps(components, rootDeps, errors);
     return;
   }
-  validateLibraryDepEntries(bom.components ?? [], declaredDepRefs, expectedScope, errors);
+  const ctx = { declaredDepRefs, rootDeps, expectedScope, errors };
+  components.forEach((comp) => validateScopedComponentDep(comp, ctx));
 }
 
 function validateBomDependencies(bom, expectedScope, errors) {
