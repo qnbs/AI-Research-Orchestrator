@@ -20,7 +20,7 @@ The Apache-2.0 license applies **only to the AI Research Orchestrator software**
 ## 3. First-Party Assets & Eliminated External Third-Party Assets
 
 - **App icons (`public/icons/*`):** First-party original SVG (`public/icons/app-icon.svg`) and raster derivatives generated via `scripts/generate-pwa-icons.mjs`.
-- **UI icons (`src/components/icons/*`):** First-party inline React SVG components (`lucide-react` was removed).
+- **UI icons (`src/components/icons/*`):** Inline React SVG components combining first-party icons and Heroicons v2 outline paths (`Copyright (c) Tailwind Labs, Inc.`, MIT License — full MIT text in Section 7; `lucide-react` was removed).
 - **Typography:** Native OS system font stacks (`system-ui`, `ui-sans-serif`, `ui-serif`, `ui-monospace`). External **Google Fonts CDN** links (`fonts.googleapis.com`, `fonts.gstatic.com`) were removed to eliminate third-party font runtime requests and licensing dependencies; enforced by `scripts/check-no-cdn-scripts.mjs` with an empty CDN allowlist.
 - **PDF exports (`src/services/exportPdf.ts`):** Uses PDF Standard-14 built-in `helvetica` (no embedded third-party font binaries).
 - **Educational demo corpus (`src/services/nonAi/sampleData.ts`):** First-party synthetic educational fixtures only (`demo:*` IDs; ADR 0016).

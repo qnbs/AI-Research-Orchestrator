@@ -5,10 +5,14 @@
  * vendored static runtime assets (#495).
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import prettier from 'prettier';
+import {
+  extractCopyrightLine,
+  readPackageLicenseFile,
+} from './lib/packageLicenseFiles.mjs';
 import { WORKBOX_VERSION, WORKBOX_MODULES } from './lib/workboxCopy.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -29,30 +33,6 @@ function escapeCell(value) {
     .replace(/\r?\n/g, ' ')
     .trim();
   return text || '—';
-}
-
-function readPackageLicenseFile(pkgPaths) {
-  for (const dir of pkgPaths ?? []) {
-    if (!existsSync(dir)) continue;
-    const match = readdirSync(dir)
-      .slice()
-      .sort((a, b) => a.localeCompare(b))
-      .find((name) => /^licen[cs]e(\.(md|txt))?$/i.test(name));
-    if (match) {
-      return readFileSync(join(dir, match), 'utf8');
-    }
-  }
-  return '';
-}
-
-function extractCopyrightLine(licenseText, fallbackAuthor) {
-  for (const rawLine of licenseText.split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (/^copyright\b/i.test(line)) {
-      return line.slice(0, 140);
-    }
-  }
-  return fallbackAuthor || 'See package metadata';
 }
 
 function flattenSortedPackages(prodLicenses) {
@@ -168,7 +148,7 @@ function buildNoticesDocument(prodLicenses, dexieNotice, workboxLicense) {
     '## 3. First-Party Assets & Eliminated External Third-Party Assets',
     '',
     '- **App icons (`public/icons/*`):** First-party original SVG (`public/icons/app-icon.svg`) and raster derivatives generated via `scripts/generate-pwa-icons.mjs`.',
-    '- **UI icons (`src/components/icons/*`):** First-party inline React SVG components (`lucide-react` was removed).',
+    '- **UI icons (`src/components/icons/*`):** Inline React SVG components combining first-party icons and Heroicons v2 outline paths (`Copyright (c) Tailwind Labs, Inc.`, MIT License — full MIT text in Section 7; `lucide-react` was removed).',
     '- **Typography:** Native OS system font stacks (`system-ui`, `ui-sans-serif`, `ui-serif`, `ui-monospace`). External **Google Fonts CDN** links (`fonts.googleapis.com`, `fonts.gstatic.com`) were removed to eliminate third-party font runtime requests and licensing dependencies; enforced by `scripts/check-no-cdn-scripts.mjs` with an empty CDN allowlist.',
     '- **PDF exports (`src/services/exportPdf.ts`):** Uses PDF Standard-14 built-in `helvetica` (no embedded third-party font binaries).',
     '- **Educational demo corpus (`src/services/nonAi/sampleData.ts`):** First-party synthetic educational fixtures only (`demo:*` IDs; ADR 0016).',
