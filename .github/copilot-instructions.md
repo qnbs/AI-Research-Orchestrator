@@ -47,7 +47,7 @@ You are an expert React 19 + TypeScript engineer working on **AI Research Orches
 ## Testing & CI
 
 - Unit: colocated `*.test.ts(x)`; mock network/AI/crypto; coverage gate on `store`/`services`/`hooks`/`lib`
-- E2E (blocking): seven Chromium specs in `e2e.yml`; same seven on Firefox/WebKit/mobile Chrome in `e2e-cross-browser.yml`; separate `a11y.yml`
+- E2E (blocking): ten Chromium specs in `e2e.yml`; same ten on Firefox/WebKit/mobile Chrome in `e2e-cross-browser.yml`; separate `a11y.yml`
 - **Core flows** (orchestration, Knowledge Base, `src/services`): run `typecheck`, `lint`, and `test:coverage` before push (or confirm the blocking CI coverage job on the PR)
 - For unrelated UI edits, scoped Playwright/`vitest` locally is fine; still read full coverage/E2E from CI logs before merge
 - **PR process gates (dual gate):** `docs/pr-merge-gate.md` — required CI green **and** review quiescence on the same head, including the arrival wait. Always `@deepsourcebot review` after open/fix push; resolve CodeRabbit/CodeAnt/Copilot/DeepSource/CodeScene/Greptile threads (rules `011`/`013`). Do not merge while a bot is still “Reviewing”. Do not `@sourcery-ai review` while the 250k / 7-day budget is exhausted. PR-only workflow `cancel-in-progress` (never cancel in-flight `main`)

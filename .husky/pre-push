@@ -1,11 +1,24 @@
-# Mirror deploy.yml fast gates before push — catches TS/lint/format issues missed when commit used --no-verify.
+#!/usr/bin/env sh
+# Mirror deploy.yml fast gates before push — standalone fail-closed commands
+# under `set -eu` (never `&&`-chained). Invalidates legacy `.last-verified-tree`.
 set -eu
-verified_tree_file="node_modules/.cache/.last-verified-tree"
-current_tree=$(git rev-parse HEAD^{tree} 2>/dev/null || true)
-if [ -n "$current_tree" ] && [ -f "$verified_tree_file" ] && [ "$(cat "$verified_tree_file")" = "$current_tree" ]; then
-  echo "pre-push: HEAD's tree was already verified by pre-commit (typecheck+lint+format) — skipping the redundant re-run."
-  exit 0
+
+verified_tree_file="node_modules/.cache/.last-verified-tree-v2"
+rm -f node_modules/.cache/.last-verified-tree
+
+current_tree=$(git rev-parse 'HEAD^{tree}')
+if [ -n "$current_tree" ] && [ -f "$verified_tree_file" ]; then
+  saved_tree=$(cat "$verified_tree_file")
+  if [ "$saved_tree" = "$current_tree" ]; then
+    echo "pre-push: HEAD's tree was already verified by pre-commit (typecheck+lint+format+conflict-markers) — skipping redundant re-run."
+    exit 0
+  fi
 fi
-pnpm run typecheck && pnpm run lint && pnpm run format:check
+
+pnpm run typecheck
+pnpm run lint
+pnpm run format:check
+pnpm run check:conflict-markers
+
 mkdir -p node_modules/.cache
-[ -n "$current_tree" ] && echo "$current_tree" > "$verified_tree_file" || true
+printf '%s\n' "$current_tree" > "$verified_tree_file"

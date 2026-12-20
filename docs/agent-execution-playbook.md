@@ -35,7 +35,7 @@ Machine-readable pointer: `docs/project-facts.json` → `ci.agentExecutionPlaybo
 | --------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------- |
 | **PR head**                 | Diff + lockfile + tests on commit SHA          | Required checks on PR (`docs/ci-branch-governance.md`)                          |
 | **Production build job**    | `pnpm run build`, bundle budget, Lighthouse CI | `deploy.yml` → Production Build                                                 |
-| **Browser UX (dev server)** | Seven blocking Playwright specs + axe + PWA SW | `e2e.yml`, `e2e-cross-browser.yml`, `a11y.yml`, `pwa-e2e.yml`                   |
+| **Browser UX (dev server)** | Ten blocking Playwright specs + axe + PWA SW   | `e2e.yml`, `e2e-cross-browser.yml`, `a11y.yml`, `pwa-e2e.yml`                   |
 | **`main` after merge**      | Ruleset + deploy/upload to Pages               | Push to `main` workflows (never cancel in-flight `main` validation)             |
 | **Live site**               | First boot on GitHub Pages base path           | Manual smoke on `https://qnbs.github.io/AI-Research-Orchestrator/` after deploy |
 

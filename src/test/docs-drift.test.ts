@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   assertFactsAppVersion,
+  assertGeminiAdapter,
   assertReadmeVersionBadge,
   assertReleaseVersionConstants,
 } from '../../scripts/lib/docsDriftFacts.mjs';
@@ -114,5 +115,24 @@ describe('docs-drift version inventory guards (#411)', () => {
       assertReleaseVersionConstants(ctx, errors);
       expect(errors, label).toHaveLength(1);
     }
+  });
+
+  it('validates the thin GEMINI.md adapter and rejects missing or oversized adapters', () => {
+    const liveGemini = readFileSync(join(ROOT, 'GEMINI.md'), 'utf8');
+    const okErrors: string[] = [];
+    assertGeminiAdapter(liveGemini, okErrors);
+    expect(okErrors).toEqual([]);
+
+    const missingErrors: string[] = [];
+    assertGeminiAdapter(null, missingErrors);
+    expect(missingErrors).toHaveLength(1);
+
+    const driftErrors: string[] = [];
+    assertGeminiAdapter('# GEMINI\nNo canonical pointers here.\n', driftErrors);
+    expect(driftErrors).toHaveLength(2);
+
+    const oversizedErrors: string[] = [];
+    assertGeminiAdapter(`AGENTS.md docs/pr-merge-gate.md ${'x'.repeat(2500)}`, oversizedErrors);
+    expect(oversizedErrors).toHaveLength(1);
   });
 });
