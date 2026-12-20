@@ -294,6 +294,20 @@ describe('CycloneDX 1.5 SBOM & supply-chain pipeline (#496)', () => {
         })
       ).length,
     ).toBeGreaterThan(0);
+
+    const dupNameDist = makeValidBom('distributed');
+    dupNameDist.components.unshift({
+      type: 'file',
+      'bom-ref': 'file:dist/index.html#shadow',
+      name: 'dist/index.html',
+      scope: 'required',
+      hashes: [{ alg: 'SHA-256', content: sha256Hex('shadow-tampered') }],
+    });
+    dupNameDist.dependencies[0].dependsOn.push('file:dist/index.html#shadow');
+    const dupDistErrors = await validateCycloneDxBom(dupNameDist, 'distributed', {
+      expectedDistHashes: { 'dist/404.html': VALID_SHA256, 'dist/index.html': VALID_SHA256 },
+    });
+    expect(dupDistErrors.some((e) => e.includes('duplicate file name'))).toBe(true);
   });
 
   it('fails closed specifically via CycloneDX 1.5 JSON Schema on invalid component type and handles null/non-array components without crashing', async () => {
@@ -461,6 +475,16 @@ describe('CycloneDX 1.5 SBOM & supply-chain pipeline (#496)', () => {
       const validateScript = join(ROOT, 'scripts/validate-sbom.mjs');
       expect(() =>
         execFileSync(process.execPath, [validateScript, '--dir', tempDir], {
+          cwd: ROOT,
+          stdio: 'pipe',
+        }),
+      ).toThrow();
+
+      const publicLink = join(tempDir, 'public-link');
+      symlinkSync(join(ROOT, 'public'), publicLink);
+      const generateScript = join(ROOT, 'scripts/generate-sbom.mjs');
+      expect(() =>
+        execFileSync(process.execPath, [generateScript, '--out-dir', join(publicLink, 'sub')], {
           cwd: ROOT,
           stdio: 'pipe',
         }),

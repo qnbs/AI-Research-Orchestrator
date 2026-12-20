@@ -5,8 +5,16 @@
  * docs/supply-chain/asset-register.json (#496 / WS-30).
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import yaml from 'js-yaml';
 import {
   compareCodeUnits,
@@ -36,18 +44,33 @@ import {
 
 const GIT_SHA_RE = /^[0-9a-f]{40}$/i;
 
+function canonicalizePath(targetPath) {
+  let current = resolve(targetPath);
+  const tail = [];
+  while (!existsSync(current)) {
+    const parent = dirname(current);
+    if (parent === current) break;
+    tail.unshift(basename(current));
+    current = parent;
+  }
+  const base = existsSync(current) ? realpathSync(current) : current;
+  return tail.length > 0 ? join(base, ...tail) : base;
+}
+
 function isSameOrInsideDir(candidate, parentDir) {
   const rel = relative(parentDir, candidate);
   return rel === '' || (rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel));
 }
 
 function assertSafeOutDir(outDir) {
+  const canonicalOut = canonicalizePath(outDir);
   const forbiddenInputs = [
     { label: 'dist/', dir: resolve(REPO_ROOT, 'dist') },
     { label: 'public/', dir: resolve(REPO_ROOT, 'public') },
   ];
   for (const { label, dir } of forbiddenInputs) {
-    if (isSameOrInsideDir(outDir, dir)) {
+    const canonicalDir = canonicalizePath(dir);
+    if (isSameOrInsideDir(outDir, dir) || isSameOrInsideDir(canonicalOut, canonicalDir)) {
       throw new Error(`--out-dir must lie outside inventoried input directory ${label}`);
     }
   }

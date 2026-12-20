@@ -175,10 +175,15 @@ function validateComponentEntry(comp, expectedScope, errors) {
   validateComponentHashes(comp, expectedScope, errors);
 }
 
-function indexDistributedHashes(components) {
+function indexDistributedHashes(components, errors) {
   const recorded = new Map();
   components.forEach((comp) => {
     if (!isPlainObject(comp) || !isNonEmptyString(comp.name)) return;
+    assertRule(
+      !recorded.has(comp.name),
+      `SBOM (distributed) declares duplicate file name: ${comp.name}`,
+      errors,
+    );
     const hashes = Array.isArray(comp.hashes) ? comp.hashes : [];
     const sha256 = hashes.find((h) => h?.alg === 'SHA-256')?.content;
     recorded.set(comp.name, sha256);
@@ -199,7 +204,7 @@ function checkLiveDistEntry(relPath, liveHash, recorded, errors) {
 }
 
 function validateDistributedMatchesLive(components, expectedDistHashes, errors) {
-  const recorded = indexDistributedHashes(components);
+  const recorded = indexDistributedHashes(components, errors);
   Object.entries(expectedDistHashes).forEach(([relPath, liveHash]) => {
     checkLiveDistEntry(relPath, liveHash, recorded, errors);
   });
@@ -216,7 +221,14 @@ function validateLibraryMembership(components, expectedScope, allowedLockfilePur
   const recordedPurls = new Set();
   components.forEach((comp) => {
     if (!isPlainObject(comp) || comp.type !== 'library') return;
-    if (isNonEmptyString(comp.purl)) recordedPurls.add(comp.purl);
+    if (isNonEmptyString(comp.purl)) {
+      assertRule(
+        !recordedPurls.has(comp.purl),
+        `SBOM (${expectedScope}) declares duplicate library purl: ${comp.purl}`,
+        errors,
+      );
+      recordedPurls.add(comp.purl);
+    }
     assertRule(
       allowedLockfilePurls.has(comp.purl),
       `SBOM (${expectedScope}) lists library absent from expected lockfile scope: ${String(comp.purl)}`,
