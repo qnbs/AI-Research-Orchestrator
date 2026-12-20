@@ -149,6 +149,58 @@ function collectSnapshotEdges(snapshots, includedPurls) {
 }
 
 /**
+ * Indexes every package declared in `pnpm-lock.yaml` `packages` by `name@version`.
+ * @param {Record<string, any>} lockObj
+ * @returns {Map<string, { name: string; version: string; purl: string; integrity: string | undefined }>}
+ */
+export function indexLockfilePackages(lockObj) {
+  const map = new Map();
+  for (const [pkgKey, meta] of Object.entries(lockObj?.packages ?? {})) {
+    const { name, version } = parsePnpmPackageKey(pkgKey);
+    const key = `${name}@${version}`;
+    if (!map.has(key)) {
+      map.set(key, {
+        name,
+        version,
+        purl: buildNpmPurl(name, version),
+        integrity: meta?.resolution?.integrity,
+      });
+    }
+  }
+  return map;
+}
+
+function enqueueUnvisited(purls, visited, queue) {
+  purls.forEach((purl) => {
+    if (!visited.has(purl)) {
+      visited.add(purl);
+      queue.push(purl);
+    }
+  });
+}
+
+/**
+ * Computes the set of npm purls reachable from `importers['.']` production
+ * `dependencies` and `optionalDependencies` across `pnpm-lock.yaml` snapshots.
+ * @param {Record<string, any>} lockObj
+ * @returns {Set<string>}
+ */
+export function collectReachableRuntimePurls(lockObj) {
+  const allPackages = indexLockfilePackages(lockObj);
+  const allPurls = new Set([...allPackages.values()].map((p) => p.purl));
+  const importer = lockObj?.importers?.['.'] ?? {};
+  const seeds = collectDirectRootDeps(importer, false, allPurls);
+  const edges = collectSnapshotEdges(lockObj?.snapshots, allPurls);
+  const visited = new Set(seeds);
+  const queue = [...seeds];
+  while (queue.length > 0) {
+    const current = queue.shift();
+    enqueueUnvisited(edges.get(current) ?? [], visited, queue);
+  }
+  return visited;
+}
+
+/**
  * Builds package-to-package CycloneDX `dependencies` entries from pnpm-lock.yaml
  * v9 `importers['.']` and `snapshots`, preserving the root edge plus any extra
  * root-attached file refs (such as vendored Workbox files).

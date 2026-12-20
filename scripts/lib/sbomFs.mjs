@@ -1,12 +1,30 @@
 /**
  * Shared deterministic filesystem helpers for SBOM generation and validation (#496).
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compareCodeUnits, sha256Hex } from './sbomCore.mjs';
+import { WORKBOX_MODULES, WORKBOX_VERSION } from './workboxCopy.mjs';
 
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+
+const WORKBOX_DIR_PREFIX = `public/workbox-v${WORKBOX_VERSION}`;
+
+export const KNOWN_VENDORED_WORKBOX_ASSETS = new Set([
+  `${WORKBOX_DIR_PREFIX}/workbox-sw.js`,
+  ...WORKBOX_MODULES.map((mod) => `${WORKBOX_DIR_PREFIX}/${mod}.prod.js`),
+]);
+
+export const KNOWN_PWA_ICON_DERIVATIVES = new Set([
+  'public/icons/icon-192.png',
+  'public/icons/icon-512.png',
+  'public/icons/apple-touch-icon.png',
+  'public/icons/favicon-32.png',
+  'public/icons/favicon-16.png',
+  'public/icons/maskable-512.png',
+  'public/icons/favicon.svg',
+]);
 
 const KNOWN_FIRST_PARTY_SHELL_ASSETS = new Set([
   'public/manifest.json',
@@ -18,8 +36,27 @@ const KNOWN_FIRST_PARTY_SHELL_ASSETS = new Set([
   'public/.nojekyll',
 ]);
 
+/** @param {string} relPath */
+export function isKnownVendoredWorkboxAsset(relPath) {
+  return KNOWN_VENDORED_WORKBOX_ASSETS.has(relPath);
+}
+
 function toPosixPath(relPath) {
   return relPath.split('\\').join('/');
+}
+
+function appendCollectedEntry(entry, full, baseDir, results) {
+  if (entry.isDirectory()) {
+    collectFiles(full, baseDir, results);
+    return;
+  }
+  if (entry.isFile()) {
+    results.push(toPosixPath(relative(baseDir, full)));
+    return;
+  }
+  if (entry.isSymbolicLink() && statSync(full).isFile()) {
+    results.push(toPosixPath(relative(baseDir, full)));
+  }
 }
 
 function collectFiles(dir, baseDir, results) {
@@ -27,14 +64,7 @@ function collectFiles(dir, baseDir, results) {
   const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
     compareCodeUnits(a.name, b.name),
   );
-  for (const entry of entries) {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      collectFiles(full, baseDir, results);
-    } else if (entry.isFile()) {
-      results.push(toPosixPath(relative(baseDir, full)));
-    }
-  }
+  entries.forEach((entry) => appendCollectedEntry(entry, join(dir, entry.name), baseDir, results));
 }
 
 /**
@@ -73,7 +103,7 @@ export function hashDirectoryFiles(absDir, pathPrefix) {
  * @param {string} relPath POSIX path starting with `public/`
  */
 export function classifyPublicAsset(relPath) {
-  if (relPath.startsWith('public/workbox-v')) {
+  if (KNOWN_VENDORED_WORKBOX_ASSETS.has(relPath)) {
     return {
       category: 'vendored-service-worker-runtime',
       provenance: 'third-party-vendored',
@@ -91,7 +121,7 @@ export function classifyPublicAsset(relPath) {
       source: 'First-party original SVG',
     };
   }
-  if (relPath.startsWith('public/icons/')) {
+  if (KNOWN_PWA_ICON_DERIVATIVES.has(relPath)) {
     return {
       category: 'pwa-icon-derivative',
       provenance: 'first-party-derived',

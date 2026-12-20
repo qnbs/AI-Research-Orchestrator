@@ -151,7 +151,9 @@ function validateComponentEntry(comp, expectedScope, errors) {
 function indexDistributedHashes(components) {
   const recorded = new Map();
   components.forEach((comp) => {
-    const sha256 = (comp.hashes ?? []).find((h) => h?.alg === 'SHA-256')?.content;
+    if (!isPlainObject(comp) || !isNonEmptyString(comp.name)) return;
+    const hashes = Array.isArray(comp.hashes) ? comp.hashes : [];
+    const sha256 = hashes.find((h) => h?.alg === 'SHA-256')?.content;
     recorded.set(comp.name, sha256);
   });
   return recorded;
@@ -176,9 +178,22 @@ function validateDistributedMatchesLive(components, expectedDistHashes, errors) 
 }
 
 function validateLibraryMembership(components, expectedScope, allowedLockfilePurls, errors) {
+  const recordedPurls = new Set();
   components.forEach((comp) => {
-    const ok = comp.type !== 'library' || allowedLockfilePurls.has(comp.purl);
-    assertRule(ok, `SBOM (${expectedScope}) lists library absent from pnpm-lock.yaml: ${comp.purl}`, errors);
+    if (!isPlainObject(comp) || comp.type !== 'library') return;
+    if (isNonEmptyString(comp.purl)) recordedPurls.add(comp.purl);
+    assertRule(
+      allowedLockfilePurls.has(comp.purl),
+      `SBOM (${expectedScope}) lists library absent from expected lockfile scope: ${String(comp.purl)}`,
+      errors,
+    );
+  });
+  allowedLockfilePurls.forEach((expectedPurl) => {
+    assertRule(
+      recordedPurls.has(expectedPurl),
+      `SBOM (${expectedScope}) omits expected lockfile library: ${expectedPurl}`,
+      errors,
+    );
   });
 }
 
@@ -197,13 +212,18 @@ function validateBomComponents(bom, expectedScope, options, errors) {
   }
 }
 
-function collectKnownBomRefs(bom) {
+function addUniqueBomRef(ref, refs, expectedScope, errors) {
+  if (!isNonEmptyString(ref)) return;
+  assertRule(!refs.has(ref), `SBOM (${expectedScope}) declares duplicate bom-ref: ${ref}`, errors);
+  refs.add(ref);
+}
+
+function collectKnownBomRefs(bom, expectedScope, errors) {
   const refs = new Set();
-  const rootRef = bom.metadata?.component?.['bom-ref'];
-  if (isNonEmptyString(rootRef)) refs.add(rootRef);
+  addUniqueBomRef(bom.metadata?.component?.['bom-ref'], refs, expectedScope, errors);
   const components = Array.isArray(bom.components) ? bom.components : [];
   components.forEach((comp) => {
-    if (isNonEmptyString(comp?.['bom-ref'])) refs.add(comp['bom-ref']);
+    if (isPlainObject(comp)) addUniqueBomRef(comp['bom-ref'], refs, expectedScope, errors);
   });
   return refs;
 }
@@ -224,15 +244,60 @@ function validateDependencyEntry(entry, knownRefs, expectedScope, errors) {
   });
 }
 
+function validateDistributedRootDeps(bom, rootRef, errors) {
+  const rootEntry = bom.dependencies.find((d) => d?.ref === rootRef);
+  const rootDeps = new Set(Array.isArray(rootEntry?.dependsOn) ? rootEntry.dependsOn : []);
+  (bom.components ?? []).forEach((comp) => {
+    if (!isPlainObject(comp)) return;
+    assertRule(
+      rootDeps.has(comp['bom-ref']),
+      `SBOM (distributed) root dependency missing file ref: ${String(comp['bom-ref'])}`,
+      errors,
+    );
+  });
+}
+
+function validateLibraryDepEntries(components, declaredDepRefs, expectedScope, errors) {
+  components.forEach((comp) => {
+    if (!isPlainObject(comp) || comp.type !== 'library') return;
+    assertRule(
+      declaredDepRefs.has(comp['bom-ref']),
+      `SBOM (${expectedScope}) dependencies missing library ref: ${String(comp['bom-ref'])}`,
+      errors,
+    );
+  });
+}
+
+function validateDependencyCompleteness(bom, declaredDepRefs, expectedScope, errors) {
+  const rootRef = bom.metadata?.component?.['bom-ref'];
+  const hasRoot = isNonEmptyString(rootRef) && declaredDepRefs.has(rootRef);
+  assertRule(hasRoot, `SBOM (${expectedScope}) dependencies must include root component ref`, errors);
+  if (expectedScope === 'distributed') {
+    validateDistributedRootDeps(bom, rootRef, errors);
+    return;
+  }
+  validateLibraryDepEntries(bom.components ?? [], declaredDepRefs, expectedScope, errors);
+}
+
 function validateBomDependencies(bom, expectedScope, errors) {
   if (!Array.isArray(bom.dependencies)) {
     errors.push(`SBOM (${expectedScope}) must include a dependencies array`);
     return;
   }
-  const knownRefs = collectKnownBomRefs(bom);
+  const knownRefs = collectKnownBomRefs(bom, expectedScope, errors);
+  const declaredDepRefs = new Set();
   bom.dependencies.forEach((entry) => {
+    if (isNonEmptyString(entry?.ref)) {
+      assertRule(
+        !declaredDepRefs.has(entry.ref),
+        `SBOM (${expectedScope}) duplicate dependency ref: ${entry.ref}`,
+        errors,
+      );
+      declaredDepRefs.add(entry.ref);
+    }
     validateDependencyEntry(entry, knownRefs, expectedScope, errors);
   });
+  validateDependencyCompleteness(bom, declaredDepRefs, expectedScope, errors);
 }
 
 /**

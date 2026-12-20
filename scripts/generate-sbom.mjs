@@ -6,7 +6,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { isAbsolute, join, relative, resolve } from 'node:path';
 import yaml from 'js-yaml';
 import {
   compareCodeUnits,
@@ -18,20 +18,39 @@ import {
   buildCycloneDxBom,
   buildLockfileDependencyGraph,
   buildNpmPurl,
+  collectReachableRuntimePurls,
   formatSha256Checksums,
+  indexLockfilePackages,
   integrityToCdxHashes,
-  parsePnpmPackageKey,
   sha256Hex,
   toCycloneDxLicenses,
 } from './lib/sbomCore.mjs';
 import {
   classifyPublicAsset,
   hashDirectoryFiles,
+  isKnownVendoredWorkboxAsset,
   listFilesSorted,
   REPO_ROOT,
 } from './lib/sbomFs.mjs';
 
 const GIT_SHA_RE = /^[0-9a-f]{40}$/i;
+
+function isSameOrInsideDir(candidate, parentDir) {
+  const rel = relative(parentDir, candidate);
+  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
+}
+
+function assertSafeOutDir(outDir) {
+  const forbiddenInputs = [
+    { label: 'dist/', dir: resolve(REPO_ROOT, 'dist') },
+    { label: 'public/', dir: resolve(REPO_ROOT, 'public') },
+  ];
+  for (const { label, dir } of forbiddenInputs) {
+    if (isSameOrInsideDir(outDir, dir)) {
+      throw new Error(`--out-dir must lie outside inventoried input directory ${label}`);
+    }
+  }
+}
 
 function parseCliOptions(argv) {
   const outIdx = argv.indexOf('--out-dir');
@@ -43,6 +62,7 @@ function parseCliOptions(argv) {
     }
     outDir = resolve(REPO_ROOT, rawOut);
   }
+  assertSafeOutDir(outDir);
   return {
     outDir,
     updateRegister: argv.includes('--update-register'),
@@ -98,17 +118,11 @@ function loadPnpmLicenseMap(prodOnly) {
   return byNameVersion;
 }
 
-function indexLockfileIntegrities(lockObj) {
-  const map = new Map();
-  for (const [pkgKey, meta] of Object.entries(lockObj?.packages ?? {})) {
-    const { name, version } = parsePnpmPackageKey(pkgKey);
-    const integrity = meta?.resolution?.integrity;
-    if (integrity && !map.has(`${name}@${version}`)) {
-      map.set(`${name}@${version}`, integrity);
-    }
-  }
-  return map;
-}
+const UNINSTALLED_LICENSE_INFO = Object.freeze({
+  spdx: 'NOASSERTION',
+  copyright: '',
+  licenseFileSha256: '',
+});
 
 function buildNpmComponent({ name, version, info, integrity, scope }) {
   const purl = buildNpmPurl(name, version);
@@ -135,7 +149,7 @@ function buildNpmComponent({ name, version, info, integrity, scope }) {
 
 function buildVendoredWorkboxComponents(publicHashes) {
   return Object.entries(publicHashes)
-    .filter(([relPath]) => relPath.startsWith('public/workbox-v'))
+    .filter(([relPath]) => isKnownVendoredWorkboxAsset(relPath))
     .sort(([a], [b]) => compareCodeUnits(a, b))
     .map(([relPath, digest]) => ({
       type: 'file',
@@ -147,25 +161,41 @@ function buildVendoredWorkboxComponents(publicHashes) {
     }));
 }
 
-function buildRuntimeAndDevComponents({ prodMap, allMap, integrities, publicHashes }) {
-  const runtimeNpm = [];
-  for (const [key, info] of prodMap.entries()) {
-    const { name, version } = parsePnpmPackageKey(key);
-    runtimeNpm.push(
-      buildNpmComponent({ name, version, info, integrity: integrities.get(key), scope: 'required' }),
-    );
+function buildScopedComponent(pkgMeta, info, scope) {
+  return buildNpmComponent({
+    name: pkgMeta.name,
+    version: pkgMeta.version,
+    info,
+    integrity: pkgMeta.integrity,
+    scope,
+  });
+}
+
+function buildInventoryComponents({ licenseMap, lockPackages, shouldIncludePurl, scopeForPurl }) {
+  const byKey = new Map();
+  for (const [key, pkgMeta] of lockPackages.entries()) {
+    if (!shouldIncludePurl(pkgMeta.purl)) continue;
+    const info = licenseMap.get(key) ?? UNINSTALLED_LICENSE_INFO;
+    byKey.set(key, buildScopedComponent(pkgMeta, info, scopeForPurl(pkgMeta.purl)));
   }
+  return [...byKey.values()];
+}
+
+function buildRuntimeAndDevComponents({ prodMap, allMap, runtimePurls, lockPackages, publicHashes }) {
+  const runtimeNpm = buildInventoryComponents({
+    licenseMap: prodMap,
+    lockPackages,
+    shouldIncludePurl: (purl) => runtimePurls.has(purl),
+    scopeForPurl: () => 'required',
+  });
   const vendoredWorkbox = buildVendoredWorkboxComponents(publicHashes);
   const runtimeComponents = [...runtimeNpm, ...vendoredWorkbox];
-
-  const devComponents = [];
-  for (const [key, info] of allMap.entries()) {
-    const { name, version } = parsePnpmPackageKey(key);
-    const scope = prodMap.has(key) ? 'required' : 'excluded';
-    devComponents.push(
-      buildNpmComponent({ name, version, info, integrity: integrities.get(key), scope }),
-    );
-  }
+  const devComponents = buildInventoryComponents({
+    licenseMap: allMap,
+    lockPackages,
+    shouldIncludePurl: () => true,
+    scopeForPurl: (purl) => (runtimePurls.has(purl) ? 'required' : 'excluded'),
+  });
   return { runtimeNpm, vendoredWorkbox, runtimeComponents, devComponents };
 }
 
@@ -279,7 +309,8 @@ function main() {
   const lockObj = yaml.load(lockRaw);
   const lockfileSha256 = sha256Hex(lockRaw);
   const gitSha = readGitSha();
-  const integrities = indexLockfileIntegrities(lockObj);
+  const lockPackages = indexLockfilePackages(lockObj);
+  const runtimePurls = collectReachableRuntimePurls(lockObj);
   const prodMap = loadPnpmLicenseMap(true);
   const allMap = loadPnpmLicenseMap(false);
   const publicHashes = hashDirectoryFiles(resolve(REPO_ROOT, 'public'), 'public');
@@ -295,7 +326,7 @@ function main() {
 
   mkdirSync(options.outDir, { recursive: true });
   const { runtimeNpm, vendoredWorkbox, runtimeComponents, devComponents } =
-    buildRuntimeAndDevComponents({ prodMap, allMap, integrities, publicHashes });
+    buildRuntimeAndDevComponents({ prodMap, allMap, runtimePurls, lockPackages, publicHashes });
 
   const baseMeta = {
     appName: pkg.name,

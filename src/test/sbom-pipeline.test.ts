@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -7,6 +7,7 @@ import {
   buildCycloneDxBom,
   buildLockfileDependencyGraph,
   buildNpmPurl,
+  collectReachableRuntimePurls,
   formatSha256Checksums,
   integrityToCdxHashes,
   parsePnpmPackageKey,
@@ -150,27 +151,48 @@ describe('CycloneDX 1.5 SBOM & supply-chain pipeline (#496)', () => {
       provenance: 'unknown',
       license: 'NOASSERTION',
     });
+    expect(classifyPublicAsset('public/icons/vendor-logo.svg')).toMatchObject({
+      provenance: 'unknown',
+      license: 'NOASSERTION',
+    });
+    expect(classifyPublicAsset('public/workbox-v7.4.1/vendor.txt')).toMatchObject({
+      provenance: 'unknown',
+      license: 'NOASSERTION',
+    });
   });
 
-  it('builds package-to-package dependency edges from pnpm lockfile snapshots', () => {
+  it('builds package-to-package dependency edges and runtime-only reachable purls from lockfile snapshots', () => {
     const purlA = buildNpmPurl('pkg-a', '1.0.0');
     const purlB = buildNpmPurl('pkg-b', '2.0.0');
-    const graph = buildLockfileDependencyGraph(
-      {
-        importers: { '.': { dependencies: { 'pkg-a': { version: '1.0.0' } } } },
-        snapshots: { 'pkg-a@1.0.0': { dependencies: { 'pkg-b': '2.0.0' } }, 'pkg-b@2.0.0': {} },
+    const purlDev = buildNpmPurl('dev-only', '3.0.0');
+    const lockObj = {
+      importers: {
+        '.': {
+          dependencies: { 'pkg-a': { version: '1.0.0' } },
+          devDependencies: { 'dev-only': { version: '3.0.0' } },
+        },
       },
-      {
-        rootRef: 'pkg:npm/app@1.0.0?scope=runtime',
-        includedPurls: new Set([purlA, purlB]),
-        includeDev: false,
+      packages: { 'pkg-a@1.0.0': {}, 'pkg-b@2.0.0': {}, 'dev-only@3.0.0': {} },
+      snapshots: {
+        'pkg-a@1.0.0': { dependencies: { 'pkg-b': '2.0.0' } },
+        'pkg-b@2.0.0': {},
+        'dev-only@3.0.0': {},
       },
-    );
+    };
+    const graph = buildLockfileDependencyGraph(lockObj, {
+      rootRef: 'pkg:npm/app@1.0.0?scope=runtime',
+      includedPurls: new Set([purlA, purlB]),
+      includeDev: false,
+    });
     expect(graph).toEqual([
       { ref: 'pkg:npm/app@1.0.0?scope=runtime', dependsOn: [purlA] },
       { ref: purlA, dependsOn: [purlB] },
       { ref: purlB, dependsOn: [] },
     ]);
+    const reachable = collectReachableRuntimePurls(lockObj);
+    expect(reachable.has(purlA)).toBe(true);
+    expect(reachable.has(purlB)).toBe(true);
+    expect(reachable.has(purlDev)).toBe(false);
   });
 
   it.each([
@@ -180,7 +202,20 @@ describe('CycloneDX 1.5 SBOM & supply-chain pipeline (#496)', () => {
       'invalid CycloneDX component type',
       (b: Record<string, unknown>) => ({
         ...b,
-        components: [{ type: 'not-a-cdx-type', 'bom-ref': 'x', name: 'x' }],
+        components: [
+          { ...(b.components as Record<string, unknown>[])[0], type: 'not-a-cdx-type' },
+          ...(b.components as Record<string, unknown>[]).slice(1),
+        ],
+      }),
+    ],
+    [
+      'duplicate bom-ref declaration',
+      (b: Record<string, unknown>) => ({
+        ...b,
+        components: [
+          ...(b.components as Record<string, unknown>[]),
+          { ...(b.components as Record<string, unknown>[])[0], description: 'duplicate' },
+        ],
       }),
     ],
     ['empty components', (b: Record<string, unknown>) => ({ ...b, components: [] })],
@@ -216,6 +251,10 @@ describe('CycloneDX 1.5 SBOM & supply-chain pipeline (#496)', () => {
         ...b,
         dependencies: [{ ref: 'pkg:npm/ghost@1.0.0', dependsOn: ['pkg:npm/also-ghost@1.0.0'] }],
       }),
+    ],
+    [
+      'empty dependencies missing root and components',
+      (b: Record<string, unknown>) => ({ ...b, dependencies: [] }),
     ],
   ])(
     'fails closed on %s via CycloneDX 1.5 schema + invariant validation',
@@ -257,6 +296,30 @@ describe('CycloneDX 1.5 SBOM & supply-chain pipeline (#496)', () => {
     ).toBeGreaterThan(0);
   });
 
+  it('fails closed specifically via CycloneDX 1.5 JSON Schema on invalid component type and handles null/non-array components without crashing', async () => {
+    const badTypeBom = makeValidBom('runtime');
+    badTypeBom.components[0] = { ...badTypeBom.components[0], type: 'not-a-cdx-type' };
+    const schemaErrors = await validateCycloneDxBom(badTypeBom, 'runtime');
+    expect(schemaErrors.some((e) => e.includes('schema error'))).toBe(true);
+
+    const nullCompDist = makeValidBom('distributed');
+    nullCompDist.components = [null as unknown as (typeof nullCompDist.components)[0]];
+    const distErrors = await validateCycloneDxBom(nullCompDist, 'distributed', {
+      expectedDistHashes: { 'dist/index.html': VALID_SHA256 },
+    });
+    expect(distErrors.length).toBeGreaterThan(0);
+
+    const runtimeBom = makeValidBom('runtime');
+    const missingPkgErrors = await validateCycloneDxBom(runtimeBom, 'runtime', {
+      allowedLockfilePurls: new Set([
+        buildNpmPurl('@google/genai', '2.32.0'),
+        buildNpmPurl('dexie', '4.4.6'),
+        buildNpmPurl('omitted-pkg', '1.0.0'),
+      ]),
+    });
+    expect(missingPkgErrors.some((e) => e.includes('omits expected lockfile library'))).toBe(true);
+  });
+
   it.each([
     ['Linux /home path', '/home/alice/secret/project'],
     ['Linux /tmp path', '/tmp/runner-work/build'],
@@ -265,7 +328,8 @@ describe('CycloneDX 1.5 SBOM & supply-chain pipeline (#496)', () => {
     ['Gemini API key', `AIza${'A'.repeat(35)}`],
     ['OpenAI API key', `sk-proj-${'B'.repeat(24)}`],
     ['Anthropic API key', `sk-ant-${'C'.repeat(24)}`],
-    ['GitHub token', `ghp_${'D'.repeat(32)}`],
+    ['GitHub classic token', `ghp_${'D'.repeat(32)}`],
+    ['GitHub fine-grained PAT', `github_pat_${'E'.repeat(24)}`],
   ])('rejects leaked %s in SBOMs and checksum manifests', async (_label, secretValue) => {
     const leakyBom = makeValidBom('runtime');
     leakyBom.components[0].description = secretValue;
@@ -351,7 +415,8 @@ describe('CycloneDX 1.5 SBOM & supply-chain pipeline (#496)', () => {
       mkdirSync(join(tempDir, 'a'), { recursive: true });
       writeFileSync(join(tempDir, 'a/b.txt'), 'b', 'utf8');
       writeFileSync(join(tempDir, 'a.txt'), 'a', 'utf8');
-      expect(listFilesSorted(tempDir)).toEqual(['a.txt', 'a/b.txt']);
+      symlinkSync(join(tempDir, 'a.txt'), join(tempDir, 'a-link.txt'));
+      expect(listFilesSorted(tempDir)).toEqual(['a-link.txt', 'a.txt', 'a/b.txt']);
 
       writeFileSync(join(tempDir, 'sbom-runtime.cdx.json'), 'null\n', 'utf8');
       writeFileSync(join(tempDir, 'sbom-development.cdx.json'), 'null\n', 'utf8');
@@ -361,18 +426,45 @@ describe('CycloneDX 1.5 SBOM & supply-chain pipeline (#496)', () => {
         'utf8',
       );
       const validateScript = join(ROOT, 'scripts/validate-sbom.mjs');
-      const generateScript = join(ROOT, 'scripts/generate-sbom.mjs');
-      const failingInvocations = [
-        [validateScript, '--require-dist'],
-        [validateScript, '--dir'],
-        [validateScript, '--dir', tempDir],
-        [generateScript, '--out-dir', '--require-dist'],
-      ];
-      for (const args of failingInvocations) {
-        expect(() => execFileSync(process.execPath, args, { cwd: ROOT, stdio: 'pipe' })).toThrow();
-      }
+      expect(() =>
+        execFileSync(process.execPath, [validateScript, '--dir', tempDir], {
+          cwd: ROOT,
+          stdio: 'pipe',
+        }),
+      ).toThrow();
     } finally {
       rmSync(tempDir, { recursive: true, force: true });
     }
-  });
+  }, 15_000);
+
+  it.each([
+    ['validate-sbom --require-dist without --dir', 'scripts/validate-sbom.mjs', ['--require-dist']],
+    ['validate-sbom --dir without value', 'scripts/validate-sbom.mjs', ['--dir']],
+    [
+      'generate-sbom --out-dir followed by flag',
+      'scripts/generate-sbom.mjs',
+      ['--out-dir', '--require-dist'],
+    ],
+    [
+      'generate-sbom --out-dir inside dist/',
+      'scripts/generate-sbom.mjs',
+      ['--out-dir', 'dist/evidence'],
+    ],
+    [
+      'generate-sbom --out-dir inside public/',
+      'scripts/generate-sbom.mjs',
+      ['--out-dir', 'public/evidence'],
+    ],
+  ])(
+    'rejects invalid CLI invocation: %s',
+    (_label, scriptRel, args) => {
+      expect(() =>
+        execFileSync(process.execPath, [join(ROOT, scriptRel), ...args], {
+          cwd: ROOT,
+          stdio: 'pipe',
+        }),
+      ).toThrow();
+    },
+    15_000,
+  );
 });

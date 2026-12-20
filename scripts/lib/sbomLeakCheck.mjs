@@ -16,6 +16,7 @@ export const FORBIDDEN_LEAK_PATTERNS = [
   /AIza[0-9A-Za-z_-]{35}/,
   /sk-(?:ant-|proj-)?[0-9A-Za-z_-]{20,}/,
   /gh[pousr]_[0-9A-Za-z]{30,}/,
+  /github_pat_[0-9A-Za-z_]{20,}/,
 ];
 
 function collectFromObject(obj, output) {

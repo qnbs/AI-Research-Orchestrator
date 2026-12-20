@@ -6,7 +6,11 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import yaml from 'js-yaml';
-import { buildNpmPurl, parsePnpmPackageKey, sha256Hex } from './lib/sbomCore.mjs';
+import {
+  collectReachableRuntimePurls,
+  indexLockfilePackages,
+  sha256Hex,
+} from './lib/sbomCore.mjs';
 import { hashDirectoryFiles, REPO_ROOT } from './lib/sbomFs.mjs';
 import {
   validateAssetRegister,
@@ -51,21 +55,14 @@ function readJsonChecked(filePath, label, errors) {
   }
 }
 
-function indexLockfilePurls(packagesObj) {
-  const allowedLockfilePurls = new Set();
-  Object.keys(packagesObj ?? {}).forEach((pkgKey) => {
-    const { name, version } = parsePnpmPackageKey(pkgKey);
-    allowedLockfilePurls.add(buildNpmPurl(name, version));
-  });
-  return allowedLockfilePurls;
-}
-
 function loadLiveLockfileContext() {
   const lockRaw = readFileSync(resolve(REPO_ROOT, 'pnpm-lock.yaml'), 'utf8');
   const lockObj = yaml.load(lockRaw);
+  const allPackages = indexLockfilePackages(lockObj);
   return {
     lockfileSha256: sha256Hex(lockRaw),
-    allowedLockfilePurls: indexLockfilePurls(lockObj?.packages),
+    allLockfilePurls: new Set([...allPackages.values()].map((p) => p.purl)),
+    runtimeLockfilePurls: collectReachableRuntimePurls(lockObj),
   };
 }
 
@@ -118,15 +115,14 @@ function validateManifestFile(sbomDir, actualHashes, errors) {
 }
 
 async function validateGeneratedSbomDir(sbomDir, requireDist, errors) {
-  const { lockfileSha256, allowedLockfilePurls } = loadLiveLockfileContext();
+  const { lockfileSha256, allLockfilePurls, runtimeLockfilePurls } = loadLiveLockfileContext();
   const actualHashes = { 'pnpm-lock.yaml': lockfileSha256 };
-  const pkgOptions = { expectedLockfileSha256: lockfileSha256, allowedLockfilePurls };
 
   await validateBomFile({
     sbomDir,
     fileName: 'sbom-runtime.cdx.json',
     scope: 'runtime',
-    options: pkgOptions,
+    options: { expectedLockfileSha256: lockfileSha256, allowedLockfilePurls: runtimeLockfilePurls },
     actualHashes,
     errors,
   });
@@ -134,7 +130,7 @@ async function validateGeneratedSbomDir(sbomDir, requireDist, errors) {
     sbomDir,
     fileName: 'sbom-development.cdx.json',
     scope: 'development',
-    options: pkgOptions,
+    options: { expectedLockfileSha256: lockfileSha256, allowedLockfilePurls: allLockfilePurls },
     actualHashes,
     errors,
   });
