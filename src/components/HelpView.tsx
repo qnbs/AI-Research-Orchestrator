@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useId } from 'react';
+import React, { useState, useEffect, useMemo, useId, useRef } from 'react';
 import { ChevronDownIcon } from './icons/ChevronDownIcon';
 import { BookOpenIcon } from './icons/BookOpenIcon';
 import { QuestionMarkCircleIcon } from './icons/QuestionMarkCircleIcon';
@@ -22,7 +22,21 @@ const sections = [
   { id: 'about', icon: InfoIcon },
 ] as const;
 type HelpSection = (typeof sections)[number]['id'];
-const topicsBySection = { guide: getGuideTopics, faq: getFaqItems, glossary: getGlossaryItems };
+type SearchableHelpSection = Exclude<HelpSection, 'about'>;
+const searchableSectionIds: readonly SearchableHelpSection[] = ['guide', 'faq', 'glossary'];
+const topicsBySection: Record<
+  SearchableHelpSection,
+  (t: ReturnType<typeof useTranslation>['t']) => HelpTopic[]
+> = {
+  guide: getGuideTopics,
+  faq: getFaqItems,
+  glossary: getGlossaryItems,
+};
+
+export interface HelpSectionGroup {
+  id: SearchableHelpSection;
+  items: HelpTopic[];
+}
 
 interface AccordionItemProps {
   title: string;
@@ -80,7 +94,7 @@ const AccordionItem: React.FC<AccordionItemProps> = ({ title, children, defaultO
   );
 };
 
-const TopicSection: React.FC<{ items: HelpTopic[]; searchTerm: string; emptyMessage: string }> = ({
+const TopicSection: React.FC<{ items: HelpTopic[]; searchTerm: string; emptyMessage?: string }> = ({
   items,
   searchTerm,
   emptyMessage,
@@ -92,11 +106,42 @@ const TopicSection: React.FC<{ items: HelpTopic[]; searchTerm: string; emptyMess
           {topic.content}
         </AccordionItem>
       ))}
-      {items.length === 0 && (
+      {items.length === 0 && emptyMessage && (
         <div className="text-center py-8">
           <p className="text-lg text-text-primary">{emptyMessage}</p>
         </div>
       )}
+    </div>
+  );
+};
+
+const SearchResultsSection: React.FC<{
+  groups: HelpSectionGroup[];
+  searchTerm: string;
+  getSectionLabel: (id: SearchableHelpSection) => string;
+  emptyMessage: string;
+}> = ({ groups, searchTerm, getSectionLabel, emptyMessage }) => {
+  if (groups.length === 0) {
+    return (
+      <div className="text-center py-8">
+        <p className="text-lg text-text-primary">{emptyMessage}</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {groups.map((group) => (
+        <section key={group.id} aria-labelledby={`help-search-group-${group.id}`}>
+          <h2
+            id={`help-search-group-${group.id}`}
+            className="text-sm font-semibold uppercase tracking-wide text-text-secondary mb-2"
+          >
+            {getSectionLabel(group.id)}
+          </h2>
+          <TopicSection items={group.items} searchTerm={searchTerm} />
+        </section>
+      ))}
     </div>
   );
 };
@@ -126,6 +171,30 @@ export const filterHelpTopics = (
   );
 };
 
+export const filterHelpSections = (
+  groups: readonly HelpSectionGroup[],
+  searchTerm: string,
+  getText: (node: React.ReactNode) => string = getTextFromReactNode,
+): HelpSectionGroup[] => {
+  const normalizedTerm = searchTerm.trim();
+  if (!normalizedTerm) return [...groups];
+
+  return groups
+    .map((group) => ({
+      id: group.id,
+      items: filterHelpTopics(group.items, normalizedTerm, getText),
+    }))
+    .filter((group) => group.items.length > 0);
+};
+
+const resolveNextTabIndex = (currentIndex: number, key: string, total: number): number | null => {
+  if (key === 'ArrowRight' || key === 'ArrowDown') return (currentIndex + 1) % total;
+  if (key === 'ArrowLeft' || key === 'ArrowUp') return (currentIndex - 1 + total) % total;
+  if (key === 'Home') return 0;
+  if (key === 'End') return total - 1;
+  return null;
+};
+
 const HelpView: React.FC<HelpViewProps> = ({ initialTab, onTabConsumed }) => {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<HelpSection>(
@@ -133,6 +202,7 @@ const HelpView: React.FC<HelpViewProps> = ({ initialTab, onTabConsumed }) => {
   );
   const [searchTerm, setSearchTerm] = useState('');
   const [showGoToTop, setShowGoToTop] = useState(false);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   useEffect(() => {
     if (initialTab) {
@@ -156,13 +226,32 @@ const HelpView: React.FC<HelpViewProps> = ({ initialTab, onTabConsumed }) => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Search only the open section. Building and walking all three React
-  // trees for each keystroke made the recovery search unnecessarily costly.
-  const topics = useMemo(
-    () => (activeTab === 'about' ? [] : topicsBySection[activeTab](t)),
-    [activeTab, t],
+  const trimmedSearch = searchTerm.trim();
+  const searchableSections = useMemo<HelpSectionGroup[]>(
+    () => searchableSectionIds.map((id) => ({ id, items: topicsBySection[id](t) })),
+    [t],
   );
-  const filteredTopics = useMemo(() => filterHelpTopics(topics, searchTerm), [topics, searchTerm]);
+  const searchResultGroups = useMemo(
+    () => (trimmedSearch ? filterHelpSections(searchableSections, trimmedSearch) : []),
+    [searchableSections, trimmedSearch],
+  );
+  const activeTopics = useMemo(
+    () => searchableSections.find((group) => group.id === activeTab)?.items ?? [],
+    [searchableSections, activeTab],
+  );
+
+  const selectTab = (tabId: HelpSection) => {
+    setActiveTab(tabId);
+    setSearchTerm('');
+  };
+
+  const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const nextIndex = resolveNextTabIndex(index, event.key, sections.length);
+    if (nextIndex === null) return;
+    event.preventDefault();
+    selectTab(sections[nextIndex].id);
+    tabRefs.current[nextIndex]?.focus();
+  };
 
   return (
     <div className="max-w-4xl mx-auto wrap-anywhere animate-fadeIn">
@@ -189,29 +278,51 @@ const HelpView: React.FC<HelpViewProps> = ({ initialTab, onTabConsumed }) => {
       </div>
 
       <div className="bg-surface border border-border rounded-lg shadow-lg">
-        <nav
+        <div
+          role="tablist"
           aria-label={t('help.title')}
           className="grid grid-cols-2 sm:grid-cols-4 gap-1 border-b border-border p-2"
         >
-          {sections.map((tab) => (
+          {sections.map((tab, index) => (
             <button
               key={tab.id}
-              aria-pressed={activeTab === tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              ref={(el) => {
+                tabRefs.current[index] = el;
+              }}
+              type="button"
+              id={`help-tab-${tab.id}`}
+              role="tab"
+              aria-selected={activeTab === tab.id}
+              aria-controls={`help-panel-${tab.id}`}
+              tabIndex={activeTab === tab.id ? 0 : -1}
+              onClick={() => selectTab(tab.id)}
+              onKeyDown={(event) => handleTabKeyDown(event, index)}
               className={`touch-target-aa flex items-center justify-center gap-2 rounded-md px-2 py-2.5 text-sm font-medium focus-ring-aa motion-safe:transition-colors ${activeTab === tab.id ? 'bg-brand-accent text-brand-text-on-accent' : 'text-text-secondary hover:bg-surface-hover'}`}
             >
               <tab.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
               <span className="min-w-0 wrap-anywhere">{t(`help.tabs.${tab.id}`)}</span>
             </button>
           ))}
-        </nav>
-        <div className="p-4 sm:p-6">
-          {activeTab === 'about' ? (
+        </div>
+        <div
+          id={`help-panel-${activeTab}`}
+          role="tabpanel"
+          aria-labelledby={`help-tab-${activeTab}`}
+          className="p-4 sm:p-6"
+        >
+          {trimmedSearch ? (
+            <SearchResultsSection
+              groups={searchResultGroups}
+              searchTerm={trimmedSearch}
+              getSectionLabel={(id) => t(`help.tabs.${id}`)}
+              emptyMessage={t('help.empty.search')}
+            />
+          ) : activeTab === 'about' ? (
             <AboutSection t={t} />
           ) : (
             <TopicSection
-              items={filteredTopics}
-              searchTerm={searchTerm}
+              items={activeTopics}
+              searchTerm=""
               emptyMessage={t(`help.empty.${activeTab}`)}
             />
           )}

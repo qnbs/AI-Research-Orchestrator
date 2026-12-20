@@ -21,12 +21,13 @@ function lazyViewFiles() {
 }
 
 async function expectHelpTargets(page: Page) {
-  const sections = page
-    .getByRole('navigation', { name: /help & documentation/i })
-    .getByRole('button');
+  const sections = page.getByRole('tablist', { name: /help & documentation/i }).getByRole('tab');
   await expect(sections).toHaveCount(4);
   const sizes = await sections.evaluateAll((buttons) =>
-    buttons.map((button) => Math.min(button.offsetWidth, button.offsetHeight)),
+    buttons.map((button) => {
+      const rect = button.getBoundingClientRect();
+      return Math.min(rect.width, rect.height);
+    }),
   );
   expect(Math.min(...sizes)).toBeGreaterThanOrEqual(44);
 }
@@ -125,9 +126,19 @@ test.describe('PWA service-worker registration on the deployed subpath', () => {
       await page.getByRole('button', { name: /start researching/i }).click();
       await page.getByRole('button', { name: /help/i }).first().click();
       await expectHelpTargets(page);
-      await page.getByRole('button', { name: /^FAQ/ }).click();
+      const guideTab = page.getByRole('tab', { name: /^User Guide/ });
+      const faqTab = page.getByRole('tab', { name: /^FAQ/ });
+      await expect(guideTab).toHaveAttribute('aria-selected', 'true');
+      await guideTab.focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(faqTab).toHaveAttribute('aria-selected', 'true');
+      await expect(faqTab).toBeFocused();
+      await page.keyboard.press('Home');
+      await expect(guideTab).toHaveAttribute('aria-selected', 'true');
+      await expect(guideTab).toBeFocused();
       await page.setViewportSize({ width: 320, height: 720 });
       await expectHelpTargets(page);
+      // Search from the default Guide tab and verify recovery steps in FAQ surface directly.
       await page.getByRole('textbox', { name: /search documentation/i }).fill('blank page');
       const recovery = page.getByRole('button', { name: /blank page/i });
       await expect(recovery).toHaveAttribute('aria-expanded', 'true');

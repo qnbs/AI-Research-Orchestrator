@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { resolveTranslation } from '../i18n/translate';
-import { filterHelpTopics, getTextFromReactNode } from './HelpView';
-import { getFaqItems, type HelpTopic } from './help/helpContent';
+import { filterHelpSections, filterHelpTopics, getTextFromReactNode } from './HelpView';
+import { getFaqItems, getGlossaryItems, getGuideTopics, type HelpTopic } from './help/helpContent';
 
 const topics: HelpTopic[] = [
   {
@@ -55,5 +55,32 @@ describe('filterHelpTopics', () => {
 
   it('returns all topics for an empty or whitespace-only search term', () => {
     expect(filterHelpTopics(topics, '   ')).toBe(topics);
+  });
+});
+
+describe('filterHelpSections', () => {
+  it.each([
+    ['en', 'blank page', 'Keep IndexedDB intact'],
+    ['de', 'leeren Seite', 'Behalten Sie IndexedDB bei'],
+  ] as const)('finds FAQ recovery across combined sections in %s', (lang, query, warning) => {
+    const t = (key: string) => resolveTranslation(lang, key);
+    const groups = [
+      { id: 'guide' as const, items: getGuideTopics(t) },
+      { id: 'faq' as const, items: getFaqItems(t) },
+      { id: 'glossary' as const, items: getGlossaryItems(t) },
+    ];
+    const results = filterHelpSections(groups, query);
+    expect(results.map((group) => group.id)).toEqual(['faq']);
+    expect(getTextFromReactNode(results[0].items[0].content)).toContain(warning);
+  });
+
+  it('returns an empty list when no section matches', () => {
+    const t = (key: string) => resolveTranslation('en', key);
+    const groups = [
+      { id: 'guide' as const, items: getGuideTopics(t) },
+      { id: 'faq' as const, items: getFaqItems(t) },
+      { id: 'glossary' as const, items: getGlossaryItems(t) },
+    ];
+    expect(filterHelpSections(groups, 'zzzz-nonexistent-query')).toEqual([]);
   });
 });
