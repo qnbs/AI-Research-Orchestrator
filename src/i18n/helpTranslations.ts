@@ -4,6 +4,7 @@ export const helpTranslations = {
     'help.title': 'Help & Documentation',
     'help.subtitle': 'Find answers and learn how to get the most out of the application.',
     'help.search.placeholder': 'Search documentation...',
+    'help.search.results_label': 'Documentation search results',
     'help.scroll_top': 'Scroll to top',
     'help.tabs.guide': 'User Guide',
     'help.tabs.faq': 'FAQ & Shortcuts',
@@ -159,7 +160,7 @@ export const helpTranslations = {
     'help.faq.recovery.title': 'How can I recover from a blank page?',
     'help.faq.recovery.keywords': 'offline update reload service worker cache IndexedDB',
     'help.faq.recovery.steps':
-      'Reconnect, save open work and hard reload. If the page stays blank, close other app tabs. In developer tools, unregister only this app’s service worker, then reopen the app online.',
+      'Reconnect, save open work and hard reload. If the page stays blank, close other app tabs. In developer tools, unregister only this app’s service worker, then reopen the app online. If necessary, remove only Cache Storage entries you can identify as belonging to this app.',
     'help.faq.recovery.warning':
       'Keep IndexedDB intact. Clearing site data can erase reports, articles, settings and keys. Export and verify backups before any deliberate deletion. If you cannot back up your work, do not delete it.',
     'help.faq.privacy.title': 'Is my data private?',
@@ -286,6 +287,7 @@ export const helpTranslations = {
     'help.title': 'Hilfe & Dokumentation',
     'help.subtitle': 'Finden Sie Antworten und erfahren Sie, wie Sie die Anwendung optimal nutzen.',
     'help.search.placeholder': 'Dokumentation durchsuchen...',
+    'help.search.results_label': 'Suchergebnisse der Dokumentation',
     'help.scroll_top': 'Nach oben scrollen',
     'help.tabs.guide': 'Benutzerhandbuch',
     'help.tabs.faq': 'FAQ & Tastenkürzel',
@@ -446,7 +448,7 @@ export const helpTranslations = {
     'help.faq.recovery.title': 'Was kann ich bei einer leeren Seite tun?',
     'help.faq.recovery.keywords': 'offline Update neu laden Service Worker Cache IndexedDB',
     'help.faq.recovery.steps':
-      'Stellen Sie die Internetverbindung her, speichern Sie offene Arbeiten und laden Sie die Seite ohne Browser-Cache neu. Bleibt sie leer, schließen Sie andere App-Tabs. Melden Sie in den Entwicklertools nur den Service Worker dieser App ab und öffnen Sie die App wieder online.',
+      'Stellen Sie die Internetverbindung her, speichern Sie offene Arbeiten und laden Sie die Seite ohne Browser-Cache neu. Bleibt sie leer, schließen Sie andere App-Tabs. Melden Sie in den Entwicklertools nur den Service Worker dieser App ab und öffnen Sie die App wieder online. Entfernen Sie bei Bedarf nur Cache-Storage-Einträge, die eindeutig zu dieser App gehören.',
     'help.faq.recovery.warning':
       'Behalten Sie IndexedDB bei. Das Löschen von Websitedaten kann Berichte, Artikel, Einstellungen und Schlüssel entfernen. Exportieren und prüfen Sie vor einer bewussten Löschung Ihre Sicherungskopien. Ist keine Sicherung möglich, löschen Sie nichts.',
     'help.faq.privacy.title': 'Sind meine Daten privat?',

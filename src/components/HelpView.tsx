@@ -188,8 +188,8 @@ export const filterHelpSections = (
 };
 
 const resolveNextTabIndex = (currentIndex: number, key: string, total: number): number | null => {
-  if (key === 'ArrowRight' || key === 'ArrowDown') return (currentIndex + 1) % total;
-  if (key === 'ArrowLeft' || key === 'ArrowUp') return (currentIndex - 1 + total) % total;
+  if (key === 'ArrowRight') return (currentIndex + 1) % total;
+  if (key === 'ArrowLeft') return (currentIndex - 1 + total) % total;
   if (key === 'Home') return 0;
   if (key === 'End') return total - 1;
   return null;
@@ -293,7 +293,7 @@ const HelpView: React.FC<HelpViewProps> = ({ initialTab, onTabConsumed }) => {
               id={`help-tab-${tab.id}`}
               role="tab"
               aria-selected={activeTab === tab.id}
-              aria-controls={`help-panel-${tab.id}`}
+              aria-controls={trimmedSearch ? undefined : `help-panel-${tab.id}`}
               tabIndex={activeTab === tab.id ? 0 : -1}
               onClick={() => selectTab(tab.id)}
               onKeyDown={(event) => handleTabKeyDown(event, index)}
@@ -304,29 +304,33 @@ const HelpView: React.FC<HelpViewProps> = ({ initialTab, onTabConsumed }) => {
             </button>
           ))}
         </div>
-        <div
-          id={`help-panel-${activeTab}`}
-          role="tabpanel"
-          aria-labelledby={`help-tab-${activeTab}`}
-          className="p-4 sm:p-6"
-        >
-          {trimmedSearch ? (
+        {trimmedSearch ? (
+          <div role="region" aria-label={t('help.search.results_label')} className="p-4 sm:p-6">
             <SearchResultsSection
               groups={searchResultGroups}
               searchTerm={trimmedSearch}
               getSectionLabel={(id) => t(`help.tabs.${id}`)}
               emptyMessage={t('help.empty.search')}
             />
-          ) : activeTab === 'about' ? (
-            <AboutSection t={t} />
-          ) : (
-            <TopicSection
-              items={activeTopics}
-              searchTerm=""
-              emptyMessage={t(`help.empty.${activeTab}`)}
-            />
-          )}
-        </div>
+          </div>
+        ) : (
+          <div
+            id={`help-panel-${activeTab}`}
+            role="tabpanel"
+            aria-labelledby={`help-tab-${activeTab}`}
+            className="p-4 sm:p-6"
+          >
+            {activeTab === 'about' ? (
+              <AboutSection t={t} />
+            ) : (
+              <TopicSection
+                items={activeTopics}
+                searchTerm=""
+                emptyMessage={t(`help.empty.${activeTab}`)}
+              />
+            )}
+          </div>
+        )}
       </div>
       {showGoToTop && (
         <button

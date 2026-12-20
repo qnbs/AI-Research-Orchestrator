@@ -23,15 +23,16 @@ const topics: HelpTopic[] = [
 
 describe('filterHelpTopics', () => {
   it.each([
-    ['en', 'blank page', 'Keep IndexedDB intact', 'verify backups'],
-    ['de', 'leeren Seite', 'Behalten Sie IndexedDB bei', 'Sicherungskopien'],
-  ] as const)('finds safe recovery steps in %s', (lang, query, warning, backup) => {
+    ['en', 'blank page', 'Keep IndexedDB intact', 'verify backups', 'Cache Storage'],
+    ['de', 'leeren Seite', 'Behalten Sie IndexedDB bei', 'Sicherungskopien', 'Cache-Storage'],
+  ] as const)('finds safe recovery steps in %s', (lang, query, warning, backup, cacheStep) => {
     const items = getFaqItems((key) => resolveTranslation(lang, key));
     const [recovery] = filterHelpTopics(items, query);
     expect(filterHelpTopics(items, 'service worker')).toContain(recovery);
     const text = getTextFromReactNode(recovery.content);
     expect(text).toContain(warning);
     expect(text).toContain(backup);
+    expect(text).toContain(cacheStep);
   });
 
   it('includes numeric content and omits hidden values in search text', () => {

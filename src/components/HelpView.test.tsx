@@ -34,6 +34,13 @@ describe('HelpView', () => {
     expect(guideTab).toHaveAttribute('aria-controls', panel.id);
 
     guideTab.focus();
+    const downNotPrevented = fireEvent.keyDown(guideTab, { key: 'ArrowDown' });
+    const upNotPrevented = fireEvent.keyDown(guideTab, { key: 'ArrowUp' });
+    expect(downNotPrevented).toBe(true);
+    expect(upNotPrevented).toBe(true);
+    expect(guideTab).toHaveAttribute('aria-selected', 'true');
+    expect(guideTab).toHaveFocus();
+
     fireEvent.keyDown(guideTab, { key: 'ArrowRight' });
     expect(faqTab).toHaveAttribute('aria-selected', 'true');
     expect(faqTab).toHaveFocus();
@@ -57,12 +64,17 @@ describe('HelpView', () => {
     const searchInput = screen.getByRole('textbox', { name: 'Search documentation...' });
     fireEvent.change(searchInput, { target: { value: 'blank page' } });
 
+    expect(
+      screen.getByRole('region', { name: 'Documentation search results' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('tabpanel')).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'FAQ & Shortcuts' })).toBeInTheDocument();
     const recoveryButton = screen.getByRole('button', {
       name: /How can I recover from a blank page/i,
     });
     expect(recoveryButton).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText(/Keep IndexedDB intact/)).toBeInTheDocument();
+    expect(screen.getByText(/Cache Storage entries/)).toBeInTheDocument();
 
     fireEvent.change(searchInput, { target: { value: 'zzzz-no-match' } });
     expect(screen.getByText('No documentation topics match your search.')).toBeInTheDocument();
