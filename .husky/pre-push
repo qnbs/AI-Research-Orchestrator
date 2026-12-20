@@ -20,5 +20,10 @@ pnpm run lint
 pnpm run format:check
 pnpm run check:conflict-markers
 
-mkdir -p node_modules/.cache
-printf '%s\n' "$current_tree" > "$verified_tree_file"
+# Record the verified HEAD tree only when the working tree has no staged,
+# unstaged, or untracked differences from HEAD.
+status_out=$(git status --porcelain)
+if [ -z "$status_out" ]; then
+  mkdir -p node_modules/.cache
+  printf '%s\n' "$current_tree" > "$verified_tree_file"
+fi

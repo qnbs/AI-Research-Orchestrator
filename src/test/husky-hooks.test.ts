@@ -13,13 +13,19 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 const ROOT = process.cwd();
+const LEGACY_MARKER = 'node_modules/.cache/.last-verified-tree';
+const V2_MARKER = 'node_modules/.cache/.last-verified-tree-v2';
 const tempDirs: string[] = [];
+
+type HookName = 'pre-commit' | 'pre-push';
 
 interface HookFixtureOptions {
   failStep?: string;
   unstaged?: string;
   untracked?: string;
+  statusPorcelain?: string;
   failGitDiff?: boolean;
+  failGitStatus?: boolean;
   headTree?: string;
   writeTree?: string;
 }
@@ -46,6 +52,9 @@ case "$1" in
   ls-files)
     printf '%s' "${options.untracked ?? ''}"
     ;;
+  status)
+    ${options.failGitStatus ? 'exit 21' : `printf '%s' "${options.statusPorcelain ?? ''}"`}
+    ;;
   write-tree)
     printf '%s\\n' "${options.writeTree ?? 'tree-abc123'}"
     ;;
@@ -66,7 +75,7 @@ exit 0
   return { dir, binDir, callsFile };
 }
 
-function runHook(hookName: 'pre-commit' | 'pre-push', dir: string, binDir: string) {
+function runHook(hookName: HookName, dir: string, binDir: string) {
   return spawnSync('sh', [join(ROOT, '.husky', hookName)], {
     cwd: dir,
     env: { ...process.env, PATH: `${binDir}:${process.env.PATH ?? ''}` },
@@ -82,47 +91,108 @@ afterEach(() => {
 });
 
 describe('.husky fail-closed hooks', () => {
-  it.each(['lint-staged', 'typecheck', 'lint', 'format:check', 'check:conflict-markers'])(
-    'pre-commit aborts with non-zero exit and writes no marker when %s fails',
-    (failStep) => {
-      const { dir, binDir } = createHookSandbox({ failStep });
-      const result = runHook('pre-commit', dir, binDir);
-      expect(result.status).toBe(23);
-      expect(existsSync(join(dir, 'node_modules/.cache/.last-verified-tree-v2'))).toBe(false);
-      expect(existsSync(join(dir, 'node_modules/.cache/.last-verified-tree'))).toBe(false);
+  const noMarkerCases: ReadonlyArray<{
+    label: string;
+    hook: HookName;
+    options: HookFixtureOptions;
+    expectedStatus: number;
+  }> = [
+    {
+      label: 'pre-commit lint-staged failure',
+      hook: 'pre-commit',
+      options: { failStep: 'lint-staged' },
+      expectedStatus: 23,
+    },
+    {
+      label: 'pre-commit typecheck failure',
+      hook: 'pre-commit',
+      options: { failStep: 'typecheck' },
+      expectedStatus: 23,
+    },
+    {
+      label: 'pre-commit lint failure',
+      hook: 'pre-commit',
+      options: { failStep: 'lint' },
+      expectedStatus: 23,
+    },
+    {
+      label: 'pre-commit format:check failure',
+      hook: 'pre-commit',
+      options: { failStep: 'format:check' },
+      expectedStatus: 23,
+    },
+    {
+      label: 'pre-commit conflict-markers failure',
+      hook: 'pre-commit',
+      options: { failStep: 'check:conflict-markers' },
+      expectedStatus: 23,
+    },
+    {
+      label: 'pre-push typecheck failure',
+      hook: 'pre-push',
+      options: { failStep: 'typecheck' },
+      expectedStatus: 23,
+    },
+    {
+      label: 'pre-push lint failure',
+      hook: 'pre-push',
+      options: { failStep: 'lint' },
+      expectedStatus: 23,
+    },
+    {
+      label: 'pre-push format:check failure',
+      hook: 'pre-push',
+      options: { failStep: 'format:check' },
+      expectedStatus: 23,
+    },
+    {
+      label: 'pre-push conflict-markers failure',
+      hook: 'pre-push',
+      options: { failStep: 'check:conflict-markers' },
+      expectedStatus: 23,
+    },
+    {
+      label: 'pre-commit git diff error',
+      hook: 'pre-commit',
+      options: { failGitDiff: true },
+      expectedStatus: 19,
+    },
+    {
+      label: 'pre-commit unstaged changes',
+      hook: 'pre-commit',
+      options: { unstaged: 'src/App.tsx' },
+      expectedStatus: 0,
+    },
+    {
+      label: 'pre-commit untracked files',
+      hook: 'pre-commit',
+      options: { untracked: 'scratch.tmp' },
+      expectedStatus: 0,
+    },
+    {
+      label: 'pre-push dirty working tree',
+      hook: 'pre-push',
+      options: { statusPorcelain: ' M src/App.tsx\n' },
+      expectedStatus: 0,
+    },
+    {
+      label: 'pre-push git status error',
+      hook: 'pre-push',
+      options: { failGitStatus: true },
+      expectedStatus: 21,
+    },
+  ];
+
+  it.each(noMarkerCases)(
+    'returns $expectedStatus and writes no marker on $label',
+    ({ hook, options, expectedStatus }) => {
+      const { dir, binDir } = createHookSandbox(options);
+      const result = runHook(hook, dir, binDir);
+      expect(result.status).toBe(expectedStatus);
+      expect(existsSync(join(dir, V2_MARKER))).toBe(false);
+      expect(existsSync(join(dir, LEGACY_MARKER))).toBe(false);
     },
   );
-
-  it.each(['typecheck', 'lint', 'format:check', 'check:conflict-markers'])(
-    'pre-push aborts with non-zero exit and writes no marker when %s fails',
-    (failStep) => {
-      const { dir, binDir } = createHookSandbox({ failStep });
-      const result = runHook('pre-push', dir, binDir);
-      expect(result.status).toBe(23);
-      expect(existsSync(join(dir, 'node_modules/.cache/.last-verified-tree-v2'))).toBe(false);
-    },
-  );
-
-  it('pre-commit fails closed when git diff fails and never records a marker', () => {
-    const { dir, binDir } = createHookSandbox({ failGitDiff: true });
-    const result = runHook('pre-commit', dir, binDir);
-    expect(result.status).toBe(19);
-    expect(existsSync(join(dir, 'node_modules/.cache/.last-verified-tree-v2'))).toBe(false);
-  });
-
-  it('pre-commit skips recording marker when unstaged or untracked files exist', () => {
-    const unstagedBox = createHookSandbox({ unstaged: 'src/App.tsx' });
-    expect(runHook('pre-commit', unstagedBox.dir, unstagedBox.binDir).status).toBe(0);
-    expect(existsSync(join(unstagedBox.dir, 'node_modules/.cache/.last-verified-tree-v2'))).toBe(
-      false,
-    );
-
-    const untrackedBox = createHookSandbox({ untracked: 'scratch.tmp' });
-    expect(runHook('pre-commit', untrackedBox.dir, untrackedBox.binDir).status).toBe(0);
-    expect(existsSync(join(untrackedBox.dir, 'node_modules/.cache/.last-verified-tree-v2'))).toBe(
-      false,
-    );
-  });
 
   it('records v2 marker on clean pre-commit, invalidates legacy marker, and skips matching pre-push', () => {
     const { dir, binDir, callsFile } = createHookSandbox({
@@ -130,14 +200,12 @@ describe('.husky fail-closed hooks', () => {
       headTree: 'tree-clean-42',
     });
     mkdirSync(join(dir, 'node_modules/.cache'), { recursive: true });
-    writeFileSync(join(dir, 'node_modules/.cache/.last-verified-tree'), 'tree-clean-42\n', 'utf8');
+    writeFileSync(join(dir, LEGACY_MARKER), 'tree-clean-42\n', 'utf8');
 
     const preCommit = runHook('pre-commit', dir, binDir);
     expect(preCommit.status).toBe(0);
-    expect(existsSync(join(dir, 'node_modules/.cache/.last-verified-tree'))).toBe(false);
-    expect(
-      readFileSync(join(dir, 'node_modules/.cache/.last-verified-tree-v2'), 'utf8').trim(),
-    ).toBe('tree-clean-42');
+    expect(existsSync(join(dir, LEGACY_MARKER))).toBe(false);
+    expect(readFileSync(join(dir, V2_MARKER), 'utf8').trim()).toBe('tree-clean-42');
 
     writeFileSync(callsFile, '', 'utf8');
     const prePush = runHook('pre-push', dir, binDir);
@@ -145,18 +213,26 @@ describe('.husky fail-closed hooks', () => {
     expect(readFileSync(callsFile, 'utf8')).toBe('');
   });
 
-  it('pre-push ignores legacy .last-verified-tree and runs all gates on mismatch', () => {
-    const { dir, binDir, callsFile } = createHookSandbox({ headTree: 'tree-new-99' });
-    mkdirSync(join(dir, 'node_modules/.cache'), { recursive: true });
-    writeFileSync(join(dir, 'node_modules/.cache/.last-verified-tree'), 'tree-new-99\n', 'utf8');
+  it.each([
+    { label: 'legacy v1 marker', seedPath: LEGACY_MARKER, seedValue: 'tree-new-99' },
+    { label: 'stale non-matching v2 marker', seedPath: V2_MARKER, seedValue: 'tree-old-11' },
+  ])(
+    'pre-push runs all four gates and refreshes v2 marker on $label',
+    ({ seedPath, seedValue }) => {
+      const { dir, binDir, callsFile } = createHookSandbox({ headTree: 'tree-new-99' });
+      mkdirSync(join(dir, 'node_modules/.cache'), { recursive: true });
+      writeFileSync(join(dir, seedPath), `${seedValue}\n`, 'utf8');
 
-    const prePush = runHook('pre-push', dir, binDir);
-    expect(prePush.status).toBe(0);
-    expect(existsSync(join(dir, 'node_modules/.cache/.last-verified-tree'))).toBe(false);
-    const calls = readFileSync(callsFile, 'utf8');
-    expect(calls).toContain('run typecheck');
-    expect(calls).toContain('run lint');
-    expect(calls).toContain('run format:check');
-    expect(calls).toContain('run check:conflict-markers');
-  });
+      const prePush = runHook('pre-push', dir, binDir);
+      expect(prePush.status).toBe(0);
+      expect(existsSync(join(dir, LEGACY_MARKER))).toBe(false);
+      expect(readFileSync(join(dir, V2_MARKER), 'utf8').trim()).toBe('tree-new-99');
+
+      const calls = readFileSync(callsFile, 'utf8');
+      expect(calls).toContain('run typecheck');
+      expect(calls).toContain('run lint');
+      expect(calls).toContain('run format:check');
+      expect(calls).toContain('run check:conflict-markers');
+    },
+  );
 });
