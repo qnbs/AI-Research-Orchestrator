@@ -22,27 +22,32 @@ function toPosixPath(relPath) {
   return relPath.split('\\').join('/');
 }
 
-/**
- * Recursively collects canonically sorted POSIX relative paths of all files under `dir`.
- * @param {string} dir
- * @param {string} baseDir
- * @returns {string[]}
- */
-export function listFilesSorted(dir, baseDir = dir) {
-  if (!existsSync(dir)) return [];
-  const results = [];
+function collectFiles(dir, baseDir, results) {
+  if (!existsSync(dir)) return;
   const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
     compareCodeUnits(a.name, b.name),
   );
   for (const entry of entries) {
     const full = join(dir, entry.name);
     if (entry.isDirectory()) {
-      results.push(...listFilesSorted(full, baseDir));
+      collectFiles(full, baseDir, results);
     } else if (entry.isFile()) {
       results.push(toPosixPath(relative(baseDir, full)));
     }
   }
-  return results;
+}
+
+/**
+ * Recursively collects canonically sorted POSIX relative paths of all files under `dir`.
+ * Sorts the final full relative paths in code-unit order so e.g. `a.txt` precedes `a/b`.
+ * @param {string} dir
+ * @param {string} baseDir
+ * @returns {string[]}
+ */
+export function listFilesSorted(dir, baseDir = dir) {
+  const results = [];
+  collectFiles(dir, baseDir, results);
+  return results.sort(compareCodeUnits);
 }
 
 /**

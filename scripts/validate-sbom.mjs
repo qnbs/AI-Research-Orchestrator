@@ -14,13 +14,28 @@ import {
   validateCycloneDxBom,
 } from './lib/sbomValidator.mjs';
 
-function parseArgs(argv) {
+function resolveDirOption(argv, errors) {
   const dirIdx = argv.indexOf('--dir');
-  const rawDir = dirIdx >= 0 ? argv[dirIdx + 1] : null;
-  return {
-    sbomDir: rawDir && !rawDir.startsWith('--') ? resolve(REPO_ROOT, rawDir) : null,
-    requireDist: argv.includes('--require-dist'),
-  };
+  if (dirIdx < 0) return null;
+  const rawDir = argv[dirIdx + 1];
+  if (!rawDir || rawDir.startsWith('--')) {
+    errors.push('--dir requires a directory path argument');
+    return null;
+  }
+  return resolve(REPO_ROOT, rawDir);
+}
+
+function parseArgs(argv, errors) {
+  const sbomDir = resolveDirOption(argv, errors);
+  const requireDist = argv.includes('--require-dist');
+  if (requireDist && !sbomDir) {
+    errors.push('--require-dist cannot be used without --dir <sbomDir>');
+  }
+  return { sbomDir, requireDist };
+}
+
+function formatErrorMessage(err) {
+  return err instanceof Error ? err.message : String(err);
 }
 
 function readJsonChecked(filePath, label, errors) {
@@ -31,20 +46,33 @@ function readJsonChecked(filePath, label, errors) {
   try {
     return { ok: true, value: JSON.parse(readFileSync(filePath, 'utf8')) };
   } catch (err) {
-    errors.push(`Invalid JSON in ${label}: ${err instanceof Error ? err.message : String(err)}`);
+    errors.push(`Invalid JSON in ${label}: ${formatErrorMessage(err)}`);
     return { ok: false, value: undefined };
   }
+}
+
+function indexLockfilePurls(packagesObj) {
+  const allowedLockfilePurls = new Set();
+  Object.keys(packagesObj ?? {}).forEach((pkgKey) => {
+    const { name, version } = parsePnpmPackageKey(pkgKey);
+    allowedLockfilePurls.add(buildNpmPurl(name, version));
+  });
+  return allowedLockfilePurls;
 }
 
 function loadLiveLockfileContext() {
   const lockRaw = readFileSync(resolve(REPO_ROOT, 'pnpm-lock.yaml'), 'utf8');
   const lockObj = yaml.load(lockRaw);
-  const allowedLockfilePurls = new Set();
-  for (const pkgKey of Object.keys(lockObj?.packages ?? {})) {
-    const { name, version } = parsePnpmPackageKey(pkgKey);
-    allowedLockfilePurls.add(buildNpmPurl(name, version));
+  return {
+    lockfileSha256: sha256Hex(lockRaw),
+    allowedLockfilePurls: indexLockfilePurls(lockObj?.packages),
+  };
+}
+
+function recordFileHashIfPresent(filePath, key, actualHashes) {
+  if (existsSync(filePath)) {
+    actualHashes[key] = sha256Hex(readFileSync(filePath));
   }
-  return { lockfileSha256: sha256Hex(lockRaw), allowedLockfilePurls };
 }
 
 async function validateBomFile({ sbomDir, fileName, scope, options, actualHashes, errors }) {
@@ -53,35 +81,40 @@ async function validateBomFile({ sbomDir, fileName, scope, options, actualHashes
   if (parsed.ok) {
     errors.push(...(await validateCycloneDxBom(parsed.value, scope, options)));
   }
-  if (existsSync(filePath)) {
-    actualHashes[fileName] = sha256Hex(readFileSync(filePath));
-  }
+  recordFileHashIfPresent(filePath, fileName, actualHashes);
 }
 
-async function validateDistributedSection({
-  sbomDir,
-  requireDist,
-  lockfileSha256,
-  actualHashes,
-  errors,
-}) {
-  const distBomPath = join(sbomDir, 'sbom-distributed.cdx.json');
-  if (!requireDist && !existsSync(distBomPath)) return;
-
+function readLiveDistHashes(errors) {
   const distDir = resolve(REPO_ROOT, 'dist');
   const distHashes = existsSync(distDir) ? hashDirectoryFiles(distDir, 'dist') : {};
   if (Object.keys(distHashes).length === 0) {
     errors.push('dist/ directory is missing or empty while validating distributed SBOM evidence');
   }
+  return distHashes;
+}
+
+async function validateDistributedSection(ctx) {
+  const distBomPath = join(ctx.sbomDir, 'sbom-distributed.cdx.json');
+  if (!ctx.requireDist && !existsSync(distBomPath)) return;
+  const distHashes = readLiveDistHashes(ctx.errors);
   await validateBomFile({
-    sbomDir,
+    sbomDir: ctx.sbomDir,
     fileName: 'sbom-distributed.cdx.json',
     scope: 'distributed',
-    options: { expectedLockfileSha256: lockfileSha256, expectedDistHashes: distHashes },
-    actualHashes,
-    errors,
+    options: { expectedLockfileSha256: ctx.lockfileSha256, expectedDistHashes: distHashes },
+    actualHashes: ctx.actualHashes,
+    errors: ctx.errors,
   });
-  Object.assign(actualHashes, distHashes);
+  Object.assign(ctx.actualHashes, distHashes);
+}
+
+function validateManifestFile(sbomDir, actualHashes, errors) {
+  const manifestPath = join(sbomDir, 'checksums-sha256.txt');
+  if (!existsSync(manifestPath)) {
+    errors.push('Missing required supply-chain file: checksums-sha256.txt');
+    return;
+  }
+  errors.push(...validateChecksumsManifest(readFileSync(manifestPath, 'utf8'), actualHashes));
 }
 
 async function validateGeneratedSbomDir(sbomDir, requireDist, errors) {
@@ -105,50 +138,38 @@ async function validateGeneratedSbomDir(sbomDir, requireDist, errors) {
     actualHashes,
     errors,
   });
-  await validateDistributedSection({
-    sbomDir,
-    requireDist,
-    lockfileSha256,
-    actualHashes,
-    errors,
-  });
+  await validateDistributedSection({ sbomDir, requireDist, lockfileSha256, actualHashes, errors });
+  validateManifestFile(sbomDir, actualHashes, errors);
+}
 
-  const manifestPath = join(sbomDir, 'checksums-sha256.txt');
-  if (!existsSync(manifestPath)) {
-    errors.push('Missing required supply-chain file: checksums-sha256.txt');
-    return;
+function validateCheckedInRegister(errors) {
+  const registerPath = resolve(REPO_ROOT, 'docs/supply-chain/asset-register.json');
+  const register = readJsonChecked(registerPath, 'docs/supply-chain/asset-register.json', errors);
+  if (!register.ok) return;
+  const publicHashes = hashDirectoryFiles(resolve(REPO_ROOT, 'public'), 'public');
+  errors.push(...validateAssetRegister(register.value, publicHashes));
+}
+
+function reportResult(sbomDir, errors) {
+  if (errors.length > 0) {
+    console.error('validate-sbom FAILED:\n');
+    errors.forEach((err) => console.error(`  - ${err}`));
+    process.exit(1);
   }
-  errors.push(...validateChecksumsManifest(readFileSync(manifestPath, 'utf8'), actualHashes));
+  const suffix = sbomDir
+    ? ` + CycloneDX 1.5 SBOMs & checksums in ${sbomDir.replace(REPO_ROOT, '.')}`
+    : '';
+  console.log(`validate-sbom OK (asset-register.json verified${suffix}).`);
 }
 
 async function main() {
-  const { sbomDir, requireDist } = parseArgs(process.argv.slice(2));
   const errors = [];
-
-  if (requireDist && !sbomDir) {
-    errors.push('--require-dist cannot be used without --dir <sbomDir>');
-  }
-
-  const registerPath = resolve(REPO_ROOT, 'docs/supply-chain/asset-register.json');
-  const register = readJsonChecked(registerPath, 'docs/supply-chain/asset-register.json', errors);
-  if (register.ok) {
-    const publicHashes = hashDirectoryFiles(resolve(REPO_ROOT, 'public'), 'public');
-    errors.push(...validateAssetRegister(register.value, publicHashes));
-  }
-
+  const { sbomDir, requireDist } = parseArgs(process.argv.slice(2), errors);
+  validateCheckedInRegister(errors);
   if (sbomDir) {
     await validateGeneratedSbomDir(sbomDir, requireDist, errors);
   }
-
-  if (errors.length > 0) {
-    console.error('validate-sbom FAILED:\n');
-    for (const err of errors) console.error(`  - ${err}`);
-    process.exit(1);
-  }
-
-  console.log(
-    `validate-sbom OK (asset-register.json verified${sbomDir ? ` + CycloneDX 1.5 SBOMs & checksums in ${sbomDir.replace(REPO_ROOT, '.')}` : ''}).`,
-  );
+  reportResult(sbomDir, errors);
 }
 
 await main();

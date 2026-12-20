@@ -197,6 +197,44 @@ function validateBomComponents(bom, expectedScope, options, errors) {
   }
 }
 
+function collectKnownBomRefs(bom) {
+  const refs = new Set();
+  const rootRef = bom.metadata?.component?.['bom-ref'];
+  if (isNonEmptyString(rootRef)) refs.add(rootRef);
+  const components = Array.isArray(bom.components) ? bom.components : [];
+  components.forEach((comp) => {
+    if (isNonEmptyString(comp?.['bom-ref'])) refs.add(comp['bom-ref']);
+  });
+  return refs;
+}
+
+function validateDependencyEntry(entry, knownRefs, expectedScope, errors) {
+  assertRule(
+    knownRefs.has(entry?.ref),
+    `SBOM (${expectedScope}) dependency ref not declared in BOM: ${String(entry?.ref)}`,
+    errors,
+  );
+  const targets = Array.isArray(entry?.dependsOn) ? entry.dependsOn : [];
+  targets.forEach((target) => {
+    assertRule(
+      knownRefs.has(target),
+      `SBOM (${expectedScope}) dependency dependsOn target not declared in BOM: ${String(target)}`,
+      errors,
+    );
+  });
+}
+
+function validateBomDependencies(bom, expectedScope, errors) {
+  if (!Array.isArray(bom.dependencies)) {
+    errors.push(`SBOM (${expectedScope}) must include a dependencies array`);
+    return;
+  }
+  const knownRefs = collectKnownBomRefs(bom);
+  bom.dependencies.forEach((entry) => {
+    validateDependencyEntry(entry, knownRefs, expectedScope, errors);
+  });
+}
+
 /**
  * Validates a CycloneDX 1.5 JSON BOM object fail-closed against the official
  * CycloneDX 1.5 JSON Schema and project supply-chain invariants.
@@ -217,7 +255,7 @@ export async function validateCycloneDxBom(bom, expectedScope, options = {}) {
   validateBomHeader(bom, expectedScope, errors);
   validateBomMetadata(bom, expectedScope, options.expectedLockfileSha256, errors);
   validateBomComponents(bom, expectedScope, options, errors);
-  assertRule(Array.isArray(bom.dependencies), `SBOM (${expectedScope}) must include a dependencies array`, errors);
+  validateBomDependencies(bom, expectedScope, errors);
   checkLeakedPathsOrSecrets(bom, `SBOM (${expectedScope})`, errors);
   return errors;
 }

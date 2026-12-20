@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -13,7 +13,11 @@ import {
   sha256Hex,
   toCycloneDxLicenses,
 } from '../../scripts/lib/sbomCore.mjs';
-import { classifyPublicAsset, hashDirectoryFiles } from '../../scripts/lib/sbomFs.mjs';
+import {
+  classifyPublicAsset,
+  hashDirectoryFiles,
+  listFilesSorted,
+} from '../../scripts/lib/sbomFs.mjs';
 import {
   validateAssetRegister,
   validateChecksumsManifest,
@@ -206,6 +210,13 @@ describe('CycloneDX 1.5 SBOM & supply-chain pipeline (#496)', () => {
         ],
       }),
     ],
+    [
+      'dangling dependency ref',
+      (b: Record<string, unknown>) => ({
+        ...b,
+        dependencies: [{ ref: 'pkg:npm/ghost@1.0.0', dependsOn: ['pkg:npm/also-ghost@1.0.0'] }],
+      }),
+    ],
   ])(
     'fails closed on %s via CycloneDX 1.5 schema + invariant validation',
     async (_label, mutate) => {
@@ -337,17 +348,29 @@ describe('CycloneDX 1.5 SBOM & supply-chain pipeline (#496)', () => {
 
     const tempDir = mkdtempSync(join(tmpdir(), 'aro-sbom-cli-'));
     try {
+      mkdirSync(join(tempDir, 'a'), { recursive: true });
+      writeFileSync(join(tempDir, 'a/b.txt'), 'b', 'utf8');
+      writeFileSync(join(tempDir, 'a.txt'), 'a', 'utf8');
+      expect(listFilesSorted(tempDir)).toEqual(['a.txt', 'a/b.txt']);
+
       writeFileSync(join(tempDir, 'sbom-runtime.cdx.json'), 'null\n', 'utf8');
-      expect(() =>
-        execFileSync(
-          process.execPath,
-          [join(ROOT, 'scripts/validate-sbom.mjs'), '--require-dist'],
-          {
-            cwd: ROOT,
-            stdio: 'pipe',
-          },
-        ),
-      ).toThrow();
+      writeFileSync(join(tempDir, 'sbom-development.cdx.json'), 'null\n', 'utf8');
+      writeFileSync(
+        join(tempDir, 'checksums-sha256.txt'),
+        `${VALID_SHA256}  pnpm-lock.yaml\n`,
+        'utf8',
+      );
+      const validateScript = join(ROOT, 'scripts/validate-sbom.mjs');
+      const generateScript = join(ROOT, 'scripts/generate-sbom.mjs');
+      const failingInvocations = [
+        [validateScript, '--require-dist'],
+        [validateScript, '--dir'],
+        [validateScript, '--dir', tempDir],
+        [generateScript, '--out-dir', '--require-dist'],
+      ];
+      for (const args of failingInvocations) {
+        expect(() => execFileSync(process.execPath, args, { cwd: ROOT, stdio: 'pipe' })).toThrow();
+      }
     } finally {
       rmSync(tempDir, { recursive: true, force: true });
     }

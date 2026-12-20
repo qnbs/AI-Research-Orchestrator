@@ -35,10 +35,14 @@ const GIT_SHA_RE = /^[0-9a-f]{40}$/i;
 
 function parseCliOptions(argv) {
   const outIdx = argv.indexOf('--out-dir');
-  const outDir =
-    outIdx >= 0 && argv[outIdx + 1]
-      ? resolve(REPO_ROOT, argv[outIdx + 1])
-      : resolve(REPO_ROOT, 'dist-sbom');
+  let outDir = resolve(REPO_ROOT, 'dist-sbom');
+  if (outIdx >= 0) {
+    const rawOut = argv[outIdx + 1];
+    if (!rawOut || rawOut.startsWith('--')) {
+      throw new Error('--out-dir requires a directory path argument');
+    }
+    outDir = resolve(REPO_ROOT, rawOut);
+  }
   return {
     outDir,
     updateRegister: argv.includes('--update-register'),
@@ -59,6 +63,24 @@ function readGitSha() {
   return gitSha.toLowerCase();
 }
 
+function resolvePathsForVersion(paths, idx) {
+  if (!Array.isArray(paths) || paths.length === 0) return [];
+  if (idx < paths.length) return [paths[idx]];
+  return paths;
+}
+
+function recordEntryVersions(spdx, entry, byNameVersion) {
+  const versions = entry.versions ?? [];
+  versions.forEach((version, idx) => {
+    const licenseText = readPackageLicenseFile(resolvePathsForVersion(entry.paths, idx));
+    byNameVersion.set(`${entry.name}@${version}`, {
+      spdx,
+      copyright: extractCopyrightLine(licenseText, entry.author),
+      licenseFileSha256: hashLicenseFileText(licenseText),
+    });
+  });
+}
+
 function loadPnpmLicenseMap(prodOnly) {
   const args = prodOnly ? ['licenses', 'list', '--prod', '--json'] : ['licenses', 'list', '--json'];
   const raw = execFileSync('pnpm', args, {
@@ -70,16 +92,7 @@ function loadPnpmLicenseMap(prodOnly) {
   const byNameVersion = new Map();
   for (const [spdx, entries] of Object.entries(parsed)) {
     for (const entry of entries) {
-      const licenseText = readPackageLicenseFile(entry.paths);
-      const copyright = extractCopyrightLine(licenseText, entry.author);
-      const licenseFileSha256 = hashLicenseFileText(licenseText);
-      for (const version of entry.versions ?? []) {
-        byNameVersion.set(`${entry.name}@${version}`, {
-          spdx,
-          copyright,
-          licenseFileSha256,
-        });
-      }
+      recordEntryVersions(spdx, entry, byNameVersion);
     }
   }
   return byNameVersion;
@@ -226,19 +239,21 @@ function writeJson(filePath, data) {
   writeFileSync(filePath, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
 }
 
+function handleAbsentDistArtifacts(distBomPath, requireDist, detail) {
+  if (requireDist) {
+    throw new Error(`--require-dist set but ${detail}. Run pnpm run build first.`);
+  }
+  rmSync(distBomPath, { force: true });
+}
+
 function writeDistributedArtifacts({ baseMeta, outDir, requireDist, checksumEntries }) {
   const distDir = resolve(REPO_ROOT, 'dist');
   const distBomPath = join(outDir, 'sbom-distributed.cdx.json');
-  if (!existsSync(distDir)) {
-    if (requireDist) {
-      throw new Error('--require-dist set but dist/ does not exist. Run pnpm run build first.');
-    }
-    rmSync(distBomPath, { force: true });
+  const distComponents = existsSync(distDir) ? buildDistributedComponents(distDir) : [];
+  if (distComponents.length === 0) {
+    const detail = existsSync(distDir) ? 'dist/ contains no files' : 'dist/ does not exist';
+    handleAbsentDistArtifacts(distBomPath, requireDist, detail);
     return;
-  }
-  const distComponents = buildDistributedComponents(distDir);
-  if (requireDist && distComponents.length === 0) {
-    throw new Error('--require-dist set but dist/ contains no files. Run pnpm run build first.');
   }
   const distRootRef = `pkg:npm/${baseMeta.appName}@${baseMeta.appVersion}?scope=distributed`;
   const distBom = buildCycloneDxBom({
@@ -252,9 +267,9 @@ function writeDistributedArtifacts({ baseMeta, outDir, requireDist, checksumEntr
     path: 'sbom-distributed.cdx.json',
     sha256: sha256Hex(readFileSync(distBomPath)),
   });
-  for (const comp of distComponents) {
+  distComponents.forEach((comp) => {
     checksumEntries.push({ path: comp.name, sha256: comp.hashes[0].content });
-  }
+  });
 }
 
 function main() {
