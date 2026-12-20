@@ -11,8 +11,8 @@
     {
       "id": "inline-react-svg-icons",
       "category": "ui-icons",
-      "status": "first-party-original",
-      "notes": "All UI icons under src/components/icons/ are first-party inline SVG components."
+      "status": "mixed-first-party-and-heroicons-mit",
+      "notes": "UI icons under src/components/icons/ combine first-party SVG components with MIT-licensed Heroicons v2 outline paths (Copyright (c) Tailwind Labs, Inc.; e.g., AcademicCapIcon, BeakerIcon), attributed in THIRD_PARTY_NOTICES.md."
     },
     {
       "id": "pdf-standard-14-fonts",
@@ -146,7 +146,7 @@
       "copyright": "Copyright 2024-2026 qnbs",
       "source": "First-party PWA static asset",
       "distributedInBuild": true,
-      "sha256": "3124c5505aaee233c7d1620cbcbb258d0abd7b421a8192fd0a075802220cb67a"
+      "sha256": "d2d265d617fb1a6a2d77adb8c8ba8c9a3ba2dc3110a5d4efe3aa2cd56df99424"
     },
     {
       "path": "public/workbox-v7.4.1/workbox-cacheable-response.prod.js",

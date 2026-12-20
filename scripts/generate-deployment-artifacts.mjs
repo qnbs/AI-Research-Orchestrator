@@ -4,6 +4,7 @@
  * Replaces placeholders in dist/index.html and dist/manifest.json using
  * VITE_BASE_PATH / VITE_SITE_ORIGIN — must run before patch-csp-hashes.mjs.
  */
+import { createHash } from 'node:crypto';
 import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { loadEnv } from 'vite';
@@ -53,6 +54,17 @@ if (!builtIndexHtml.includes(expectedBaseTag)) {
       'service-worker registration would silently fail on this deployment base path.',
   );
 }
+
+// Workbox uses this revision as a cache key. Include the patched deployment
+// metadata and hashed file graph even when the runtime cache version is stable.
+const worker = readFileSync(resolve(distDir, 'sw.js'), 'utf8');
+const revision = createHash('sha256')
+  .update(worker)
+  .update(builtIndexHtml)
+  .update(readFileSync(resolve(distDir, 'manifest.json')))
+  .update(readFileSync(resolve(distDir, 'register-sw.js')))
+  .digest('hex');
+patchFile('sw.js', [['__SHELL_REVISION__', revision]]);
 
 // Ship Apache-2.0 LICENSE, NOTICE, and THIRD_PARTY_NOTICES.md inside dist/ (Apache-2.0 §4(a)/(d)).
 for (const legalFile of DISTRIBUTED_LEGAL_FILES) {

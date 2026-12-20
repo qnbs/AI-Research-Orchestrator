@@ -1,16 +1,22 @@
+#!/usr/bin/env sh
+# Fail-closed pre-commit gate: every step runs as a standalone command under
+# `set -eu` (never `&&`-chained, which suppresses POSIX `set -e` exit on
+# non-final failures and previously allowed false verified-tree markers).
 set -eu
-# Full `lint` (not just lint-staged) so the verified-tree marker below means the
-# same thing pre-push checks - lint-staged only auto-fixes staged files, it
-# doesn't verify the whole repo the way pre-push's `pnpm run lint` does. This
-# is fast in practice: eslint's own --cache skips unchanged files.
-pnpm exec lint-staged && pnpm run typecheck && pnpm run lint && pnpm run format:check && pnpm run check:conflict-markers
 
-# The checks above ran against the working directory, not the staged index -
-# only record the tree as verified when the two are identical (no unstaged
-# modifications, no untracked files). Otherwise the marker could bless a tree
-# whose content was never actually checked, and a later commit reproducing
-# that same tree hash would wrongly skip pre-push verification.
-if [ -z "$(git status --porcelain | cut -c2 | tr -d ' \n')" ]; then
+pnpm exec lint-staged
+pnpm run typecheck
+pnpm run lint
+pnpm run format:check
+pnpm run check:conflict-markers
+
+# Record the verified tree only when the working tree matches the staged index
+# (no unstaged modifications and no untracked files).
+unstaged=$(git diff --name-only)
+untracked=$(git ls-files --others --exclude-standard)
+if [ -z "$unstaged" ] && [ -z "$untracked" ]; then
   mkdir -p node_modules/.cache
-  git write-tree > node_modules/.cache/.last-verified-tree
+  rm -f node_modules/.cache/.last-verified-tree
+  tree_hash=$(git write-tree)
+  printf '%s\n' "$tree_hash" > node_modules/.cache/.last-verified-tree-v2
 fi

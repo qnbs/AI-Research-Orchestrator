@@ -4,16 +4,26 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { sha256Hex } from './sbomCore.mjs';
+import { compareCodeUnits, sha256Hex } from './sbomCore.mjs';
 
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+
+const KNOWN_FIRST_PARTY_SHELL_ASSETS = new Set([
+  'public/manifest.json',
+  'public/sw.js',
+  'public/register-sw.js',
+  'public/offline.html',
+  'public/robots.txt',
+  'public/sitemap.xml',
+  'public/.nojekyll',
+]);
 
 function toPosixPath(relPath) {
   return relPath.split('\\').join('/');
 }
 
 /**
- * Recursively collects sorted POSIX relative paths of all files under `dir`.
+ * Recursively collects canonically sorted POSIX relative paths of all files under `dir`.
  * @param {string} dir
  * @param {string} baseDir
  * @returns {string[]}
@@ -22,7 +32,7 @@ export function listFilesSorted(dir, baseDir = dir) {
   if (!existsSync(dir)) return [];
   const results = [];
   const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
-    a.name.localeCompare(b.name),
+    compareCodeUnits(a.name, b.name),
   );
   for (const entry of entries) {
     const full = join(dir, entry.name);
@@ -54,6 +64,7 @@ export function hashDirectoryFiles(absDir, pathPrefix) {
 
 /**
  * Classifies a tracked file under `public/` for the supplementary asset register.
+ * Unrecognized files emit `NOASSERTION` rather than fabricating first-party ownership.
  * @param {string} relPath POSIX path starting with `public/`
  */
 export function classifyPublicAsset(relPath) {
@@ -84,11 +95,20 @@ export function classifyPublicAsset(relPath) {
       source: 'Generated from public/icons/app-icon.svg via scripts/generate-pwa-icons.mjs',
     };
   }
+  if (KNOWN_FIRST_PARTY_SHELL_ASSETS.has(relPath)) {
+    return {
+      category: 'pwa-static-shell',
+      provenance: 'first-party-original',
+      license: 'Apache-2.0',
+      copyright: 'Copyright 2024-2026 qnbs',
+      source: 'First-party PWA static asset',
+    };
+  }
   return {
-    category: 'pwa-static-shell',
-    provenance: 'first-party-original',
-    license: 'Apache-2.0',
-    copyright: 'Copyright 2024-2026 qnbs',
-    source: 'First-party PWA static asset',
+    category: 'unclassified-static-asset',
+    provenance: 'unknown',
+    license: 'NOASSERTION',
+    copyright: '',
+    source: 'Unclassified public asset',
   };
 }

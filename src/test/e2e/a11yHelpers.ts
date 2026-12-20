@@ -60,11 +60,36 @@ export const waitForResearchBriefSummary = async (page: Page, topic: string): Pr
 };
 
 /**
+ * Wait for finite CSS animations/transitions inside `#root` (such as the 350ms
+ * `.animate-fadeIn` mount fade on `ReportDisplay`) to settle before axe measures
+ * computed colors. Infinite animations (spinners/pulses) are ignored and the
+ * wait is bounded so a stuck animation cannot hang the suite.
+ */
+const waitForFiniteAnimationsToSettle = async (page: Page): Promise<void> => {
+  await page.evaluate(async () => {
+    const root = document.getElementById('root');
+    if (!root || typeof root.getAnimations !== 'function') return;
+    const finite = root.getAnimations({ subtree: true }).filter((anim) => {
+      const timing = anim.effect?.getComputedTiming();
+      return timing !== undefined && Number.isFinite(timing.endTime);
+    });
+    if (finite.length === 0) return;
+    await Promise.race([
+      Promise.allSettled(finite.map((anim) => anim.finished)),
+      new Promise<void>((resolve) => {
+        window.setTimeout(resolve, 2_000);
+      }),
+    ]);
+  });
+};
+
+/**
  * Fail on critical/serious axe findings inside `#root` (WCAG 2 A/AA tags only).
  * Moderate/minor noise is intentionally ignored — see meeting notes / P1-5.
  */
 export const expectNoCriticalAxeViolations = async (page: Page): Promise<void> => {
   await expect(page.locator('#root')).toBeVisible();
+  await waitForFiniteAnimationsToSettle(page);
   const results = await new AxeBuilder({ page })
     .include('#root')
     .withTags(['wcag2a', 'wcag2aa'])

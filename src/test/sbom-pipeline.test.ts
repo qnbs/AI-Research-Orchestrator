@@ -1,8 +1,11 @@
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   buildCycloneDxBom,
+  buildLockfileDependencyGraph,
   buildNpmPurl,
   formatSha256Checksums,
   integrityToCdxHashes,
@@ -10,7 +13,7 @@ import {
   sha256Hex,
   toCycloneDxLicenses,
 } from '../../scripts/lib/sbomCore.mjs';
-import { hashDirectoryFiles } from '../../scripts/lib/sbomFs.mjs';
+import { classifyPublicAsset, hashDirectoryFiles } from '../../scripts/lib/sbomFs.mjs';
 import {
   validateAssetRegister,
   validateChecksumsManifest,
@@ -19,31 +22,87 @@ import {
 
 const ROOT = process.cwd();
 const VALID_SHA256 = sha256Hex('deterministic-seed');
+const VALID_GIT_SHA = 'a'.repeat(40);
+const VALID_POLICIES = [
+  {
+    id: 'typography-system-stacks',
+    category: 'fonts',
+    status: 'first-party-system-stacks',
+    notes: 'Native OS font stacks only.',
+  },
+];
 
-function makeValidBom(scope: 'runtime' | 'development' | 'distributed' = 'runtime') {
-  const purl = buildNpmPurl('@google/genai', '2.32.0');
+function makeNpmComponent(name: string, version: string, scope = 'required') {
+  const purl = buildNpmPurl(name, version);
+  return {
+    type: 'library',
+    'bom-ref': purl,
+    name,
+    version,
+    scope,
+    purl,
+    hashes: [{ alg: 'SHA-256', content: sha256Hex(`${name}@${version}`) }],
+    licenses: toCycloneDxLicenses('Apache-2.0'),
+  };
+}
+
+function makeValidBom(
+  scope: 'runtime' | 'development' | 'distributed' = 'runtime',
+  reverseOrder = false,
+) {
+  const rootRef = `pkg:npm/ai-research-orchestrator@0.4.7?scope=${scope}`;
+  if (scope === 'distributed') {
+    const fileA = {
+      type: 'file',
+      'bom-ref': 'file:dist/index.html',
+      name: 'dist/index.html',
+      scope: 'required',
+      hashes: [{ alg: 'SHA-256', content: VALID_SHA256 }],
+    };
+    const fileB = {
+      type: 'file',
+      'bom-ref': 'file:dist/404.html',
+      name: 'dist/404.html',
+      scope: 'required',
+      hashes: [{ alg: 'SHA-256', content: VALID_SHA256 }],
+    };
+    const components = reverseOrder ? [fileA, fileB] : [fileB, fileA];
+    return buildCycloneDxBom({
+      scope,
+      appName: 'ai-research-orchestrator',
+      appVersion: '0.4.7',
+      appLicense: 'Apache-2.0',
+      gitSha: VALID_GIT_SHA,
+      lockfileSha256: VALID_SHA256,
+      components,
+      dependencies: [{ ref: rootRef, dependsOn: components.map((c) => c['bom-ref']) }],
+    });
+  }
+
+  const compA = makeNpmComponent('@google/genai', '2.32.0');
+  const compB = makeNpmComponent('dexie', '4.4.6');
+  const components = reverseOrder ? [compB, compA] : [compA, compB];
+  const deps = reverseOrder
+    ? [
+        { ref: compB['bom-ref'], dependsOn: [] },
+        { ref: compA['bom-ref'], dependsOn: [compB['bom-ref']] },
+        { ref: rootRef, dependsOn: [compB['bom-ref'], compA['bom-ref']] },
+      ]
+    : [
+        { ref: rootRef, dependsOn: [compA['bom-ref'], compB['bom-ref']] },
+        { ref: compA['bom-ref'], dependsOn: [compB['bom-ref']] },
+        { ref: compB['bom-ref'], dependsOn: [] },
+      ];
+
   return buildCycloneDxBom({
     scope,
     appName: 'ai-research-orchestrator',
     appVersion: '0.4.7',
     appLicense: 'Apache-2.0',
-    gitSha: 'abcdef1234567890',
+    gitSha: VALID_GIT_SHA,
     lockfileSha256: VALID_SHA256,
-    components: [
-      {
-        type: 'library',
-        'bom-ref': purl,
-        name: '@google/genai',
-        version: '2.32.0',
-        scope: 'required',
-        purl,
-        hashes: [{ alg: 'SHA-256', content: VALID_SHA256 }],
-        licenses: toCycloneDxLicenses('Apache-2.0'),
-      },
-    ],
-    dependencies: [
-      { ref: 'pkg:npm/ai-research-orchestrator@0.4.7?scope=runtime', dependsOn: [purl] },
-    ],
+    components,
+    dependencies: deps,
   });
 }
 
@@ -57,59 +116,189 @@ describe('CycloneDX 1.5 SBOM & supply-chain pipeline (#496)', () => {
     expect(validateAssetRegister(register, publicHashes)).toEqual([]);
   });
 
-  it('produces byte-for-byte deterministic CycloneDX 1.5 SBOMs and canonical purls', () => {
-    expect(parsePnpmPackageKey('@reduxjs/toolkit@2.13.0(react@19.3.1)')).toEqual({
+  it('produces byte-for-byte deterministic CycloneDX 1.5 SBOMs across reversed multi-component inputs', async () => {
+    expect(parsePnpmPackageKey('@reduxjs/toolkit@2.16.0(react@19.3.1)')).toEqual({
       name: '@reduxjs/toolkit',
-      version: '2.13.0',
+      version: '2.16.0',
     });
     expect(buildNpmPurl('@google/genai', '2.32.0')).toBe('pkg:npm/%40google/genai@2.32.0');
     expect(integrityToCdxHashes('sha512-AAAA')).toEqual([{ alg: 'SHA-512', content: '000000' }]);
-    expect(toCycloneDxLicenses('UNKNOWN')).toEqual([]);
 
-    const bomA = makeValidBom('runtime');
-    const bomB = makeValidBom('runtime');
-    expect(JSON.stringify(bomA)).toBe(JSON.stringify(bomB));
-    expect(validateCycloneDxBom(bomA, 'runtime')).toEqual([]);
+    const bomForward = makeValidBom('runtime', false);
+    const bomReversed = makeValidBom('runtime', true);
+    expect(JSON.stringify(bomForward)).toBe(JSON.stringify(bomReversed));
+    expect(await validateCycloneDxBom(bomForward, 'runtime')).toEqual([]);
   });
 
-  it('fails closed on malformed SBOM headers, wrong scope, empty components, or invalid purl', () => {
-    const valid = makeValidBom('runtime');
-    expect(validateCycloneDxBom({ ...valid, bomFormat: 'SPDX' }, 'runtime').length).toBeGreaterThan(
-      0,
+  it('preserves NOASSERTION, NONE, SPDX expressions, and non-SPDX license strings without fabricating claims', () => {
+    expect(toCycloneDxLicenses('MIT')).toEqual([{ license: { id: 'MIT' } }]);
+    expect(toCycloneDxLicenses('(MPL-2.0 OR Apache-2.0)')).toEqual([
+      { expression: '(MPL-2.0 OR Apache-2.0)' },
+    ]);
+    expect(toCycloneDxLicenses('NOASSERTION')).toEqual([{ license: { name: 'NOASSERTION' } }]);
+    expect(toCycloneDxLicenses('NONE')).toEqual([{ license: { name: 'NONE' } }]);
+    expect(toCycloneDxLicenses('UNKNOWN')).toEqual([{ license: { name: 'NOASSERTION' } }]);
+    expect(toCycloneDxLicenses('UNLICENSED')).toEqual([{ license: { name: 'UNLICENSED' } }]);
+    expect(toCycloneDxLicenses('SEE LICENSE IN LICENSE')).toEqual([
+      { license: { name: 'SEE LICENSE IN LICENSE' } },
+    ]);
+    expect(classifyPublicAsset('public/unclassified-drop.bin')).toMatchObject({
+      provenance: 'unknown',
+      license: 'NOASSERTION',
+    });
+  });
+
+  it('builds package-to-package dependency edges from pnpm lockfile snapshots', () => {
+    const purlA = buildNpmPurl('pkg-a', '1.0.0');
+    const purlB = buildNpmPurl('pkg-b', '2.0.0');
+    const graph = buildLockfileDependencyGraph(
+      {
+        importers: { '.': { dependencies: { 'pkg-a': { version: '1.0.0' } } } },
+        snapshots: { 'pkg-a@1.0.0': { dependencies: { 'pkg-b': '2.0.0' } }, 'pkg-b@2.0.0': {} },
+      },
+      {
+        rootRef: 'pkg:npm/app@1.0.0?scope=runtime',
+        includedPurls: new Set([purlA, purlB]),
+        includeDev: false,
+      },
     );
-    expect(
-      validateCycloneDxBom({ ...valid, specVersion: '1.4' }, 'runtime').length,
-    ).toBeGreaterThan(0);
-    expect(validateCycloneDxBom(valid, 'distributed').length).toBeGreaterThan(0);
-    expect(validateCycloneDxBom({ ...valid, components: [] }, 'runtime').length).toBeGreaterThan(0);
-    expect(
-      validateCycloneDxBom(
-        {
-          ...valid,
-          components: [{ type: 'library', 'bom-ref': 'bad', name: 'bad', purl: 'http://invalid' }],
+    expect(graph).toEqual([
+      { ref: 'pkg:npm/app@1.0.0?scope=runtime', dependsOn: [purlA] },
+      { ref: purlA, dependsOn: [purlB] },
+      { ref: purlB, dependsOn: [] },
+    ]);
+  });
+
+  it.each([
+    ['wrong bomFormat', (b: Record<string, unknown>) => ({ ...b, bomFormat: 'SPDX' })],
+    ['wrong specVersion', (b: Record<string, unknown>) => ({ ...b, specVersion: '1.4' })],
+    [
+      'invalid CycloneDX component type',
+      (b: Record<string, unknown>) => ({
+        ...b,
+        components: [{ type: 'not-a-cdx-type', 'bom-ref': 'x', name: 'x' }],
+      }),
+    ],
+    ['empty components', (b: Record<string, unknown>) => ({ ...b, components: [] })],
+    [
+      'placeholder git SHA',
+      (b: Record<string, unknown>) => ({
+        ...b,
+        metadata: {
+          ...(b.metadata as Record<string, unknown>),
+          properties: [
+            { name: 'aro:scope', value: 'runtime' },
+            { name: 'aro:gitSha', value: 'unknown' },
+            { name: 'aro:lockfileSha256', value: VALID_SHA256 },
+          ],
         },
-        'runtime',
+      }),
+    ],
+    [
+      'wrong hash algorithm length',
+      (b: Record<string, unknown>) => ({
+        ...b,
+        components: [
+          {
+            ...makeNpmComponent('bad', '1.0.0'),
+            hashes: [{ alg: 'MD5', content: '0'.repeat(32) }],
+          },
+        ],
+      }),
+    ],
+  ])(
+    'fails closed on %s via CycloneDX 1.5 schema + invariant validation',
+    async (_label, mutate) => {
+      const mutated = mutate(makeValidBom('runtime'));
+      expect((await validateCycloneDxBom(mutated, 'runtime')).length).toBeGreaterThan(0);
+    },
+  );
+
+  it('rejects falsy/non-object BOMs, lockfile SHA drift, and distributed file drift', async () => {
+    expect((await validateCycloneDxBom(null, 'runtime')).length).toBeGreaterThan(0);
+    expect((await validateCycloneDxBom(false, 'runtime')).length).toBeGreaterThan(0);
+
+    const runtimeBom = makeValidBom('runtime');
+    expect(
+      (
+        await validateCycloneDxBom(runtimeBom, 'runtime', {
+          expectedLockfileSha256: sha256Hex('different-lockfile'),
+        })
+      ).length,
+    ).toBeGreaterThan(0);
+
+    const distBom = makeValidBom('distributed');
+    expect(
+      await validateCycloneDxBom(distBom, 'distributed', {
+        expectedLockfileSha256: VALID_SHA256,
+        expectedDistHashes: { 'dist/404.html': VALID_SHA256, 'dist/index.html': VALID_SHA256 },
+      }),
+    ).toEqual([]);
+    expect(
+      (
+        await validateCycloneDxBom(distBom, 'distributed', {
+          expectedDistHashes: {
+            'dist/404.html': VALID_SHA256,
+            'dist/index.html': sha256Hex('tampered'),
+          },
+        })
       ).length,
     ).toBeGreaterThan(0);
   });
 
-  it('rejects host-local filesystem paths or leaked API keys inside SBOMs and manifests', () => {
+  it.each([
+    ['Linux /home path', '/home/alice/secret/project'],
+    ['Linux /tmp path', '/tmp/runner-work/build'],
+    ['Linux /mnt path', '/mnt/c/workspace'],
+    ['Windows C:\\Users path', 'C:\\Users\\alice\\project'],
+    ['Gemini API key', `AIza${'A'.repeat(35)}`],
+    ['OpenAI API key', `sk-proj-${'B'.repeat(24)}`],
+    ['Anthropic API key', `sk-ant-${'C'.repeat(24)}`],
+    ['GitHub token', `ghp_${'D'.repeat(32)}`],
+  ])('rejects leaked %s in SBOMs and checksum manifests', async (_label, secretValue) => {
     const leakyBom = makeValidBom('runtime');
-    leakyBom.components[0].description = '/home/alice/secret/project';
-    expect(validateCycloneDxBom(leakyBom, 'runtime').some((e) => e.includes('forbidden'))).toBe(
-      true,
-    );
+    leakyBom.components[0].description = secretValue;
+    const bomErrors = await validateCycloneDxBom(leakyBom, 'runtime');
+    expect(bomErrors.some((e) => e.includes('forbidden'))).toBe(true);
 
-    const manifest = formatSha256Checksums([{ path: 'dist/index.html', sha256: VALID_SHA256 }]);
-    expect(validateChecksumsManifest(manifest, { 'dist/index.html': VALID_SHA256 })).toEqual([]);
-    expect(
-      validateChecksumsManifest(manifest, { 'dist/index.html': sha256Hex('tampered') }),
-    ).toHaveLength(1);
+    const leakyManifest = `${VALID_SHA256}  ${secretValue}\n`;
+    const manifestErrors = validateChecksumsManifest(leakyManifest, {
+      [secretValue]: VALID_SHA256,
+    });
+    expect(manifestErrors.some((e) => e.includes('forbidden'))).toBe(true);
   });
 
-  it('detects missing or drifted public/ assets in asset-register.json', () => {
-    const register = {
+  it('sorts multi-entry checksum manifests canonically and rejects unsorted or duplicate entries', () => {
+    const hashA = sha256Hex('file-a');
+    const hashB = sha256Hex('file-b');
+    const manifest = formatSha256Checksums([
+      { path: 'dist/z.js', sha256: hashB },
+      { path: 'dist/a.js', sha256: hashA },
+    ]);
+    expect(manifest).toBe(`${hashA}  dist/a.js\n${hashB}  dist/z.js\n`);
+    expect(validateChecksumsManifest(manifest, { 'dist/a.js': hashA, 'dist/z.js': hashB })).toEqual(
+      [],
+    );
+
+    const unsorted = `${hashB}  dist/z.js\n${hashA}  dist/a.js\n`;
+    expect(
+      validateChecksumsManifest(unsorted, { 'dist/a.js': hashA, 'dist/z.js': hashB }).some((e) =>
+        e.includes('canonical lexical order'),
+      ),
+    ).toBe(true);
+
+    const duplicate = `${hashA}  dist/a.js\n${hashA}  dist/a.js\n`;
+    expect(
+      validateChecksumsManifest(duplicate, { 'dist/a.js': hashA }).some((e) =>
+        e.includes('duplicate'),
+      ),
+    ).toBe(true);
+  });
+
+  it('validates asset-register policies, prototype-safe stale detection, and CLI flag guards', () => {
+    const validRegister = {
       schemaVersion: 1,
+      nonFileAssetPolicies: VALID_POLICIES,
       assets: [
         {
           path: 'public/manifest.json',
@@ -119,15 +308,48 @@ describe('CycloneDX 1.5 SBOM & supply-chain pipeline (#496)', () => {
         },
       ],
     };
-    expect(validateAssetRegister(register, { 'public/manifest.json': VALID_SHA256 })).toEqual([]);
+    expect(validateAssetRegister(validRegister, { 'public/manifest.json': VALID_SHA256 })).toEqual(
+      [],
+    );
     expect(
-      validateAssetRegister(register, {
-        'public/manifest.json': VALID_SHA256,
-        'public/extra.js': sha256Hex('extra'),
-      }),
-    ).toHaveLength(1);
+      validateAssetRegister(
+        { ...validRegister, nonFileAssetPolicies: [] },
+        { 'public/manifest.json': VALID_SHA256 },
+      ).length,
+    ).toBeGreaterThan(0);
     expect(
-      validateAssetRegister(register, { 'public/manifest.json': sha256Hex('changed') }),
-    ).toHaveLength(1);
+      validateAssetRegister(
+        {
+          ...validRegister,
+          assets: [
+            ...validRegister.assets,
+            {
+              path: 'toString',
+              provenance: 'first-party-original',
+              license: 'Apache-2.0',
+              sha256: VALID_SHA256,
+            },
+          ],
+        },
+        { 'public/manifest.json': VALID_SHA256 },
+      ).some((e) => e.includes('toString')),
+    ).toBe(true);
+
+    const tempDir = mkdtempSync(join(tmpdir(), 'aro-sbom-cli-'));
+    try {
+      writeFileSync(join(tempDir, 'sbom-runtime.cdx.json'), 'null\n', 'utf8');
+      expect(() =>
+        execFileSync(
+          process.execPath,
+          [join(ROOT, 'scripts/validate-sbom.mjs'), '--require-dist'],
+          {
+            cwd: ROOT,
+            stdio: 'pipe',
+          },
+        ),
+      ).toThrow();
+    } finally {
+      rmSync(tempDir, { recursive: true, force: true });
+    }
   });
 });

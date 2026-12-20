@@ -1,205 +1,223 @@
 /**
- * Fail-closed structural, privacy/path-leak, and hash validators for
- * CycloneDX 1.5 SBOMs, supplementary asset register, and checksum manifests (#496).
+ * Fail-closed structural, CycloneDX 1.5 schema, provenance, privacy/path-leak,
+ * and digest validators for SBOMs, asset register, and checksum manifests (#496).
  */
-import { SBOM_SPEC_VERSION } from './sbomCore.mjs';
+import {
+  SBOM_GENERATOR_NAME,
+  SBOM_GENERATOR_VERSION,
+  SBOM_SPEC_VERSION,
+} from './sbomCore.mjs';
+import { checkLeakedPathsOrSecrets } from './sbomLeakCheck.mjs';
+import {
+  validateAssetRegister,
+  validateChecksumsManifest,
+} from './sbomManifestValidator.mjs';
+import { validateCycloneDx15Schema } from './sbomSchemaValidator.mjs';
+
+export { validateAssetRegister, validateChecksumsManifest };
 
 const UUID_URN_RE = /^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const GIT_SHA_RE = /^[0-9a-f]{40}$/i;
 const SHA256_RE = /^[0-9a-f]{64}$/;
-const HEX_HASH_RE = /^[0-9a-f]{64,128}$/;
+const LOWER_HEX_RE = /^[0-9a-f]+$/;
 
-/** Patterns that indicate host-local paths or secret leaks inside published supply-chain metadata. */
-const FORBIDDEN_LEAK_PATTERNS = [
-  /\/home\/[^/\s"']+/i,
-  /\/Users\/[^/\s"']+/i,
-  /[A-Za-z]:\\Users\\/i,
-  /file:\/\//i,
-  /AIza[0-9A-Za-z_-]{35}/,
-  /sk-ant-[0-9A-Za-z_-]{20,}/,
-  /ghp_[0-9A-Za-z]{30,}/,
-];
+const SUPPORTED_HASH_LENGTHS = Object.freeze({
+  'SHA-256': 64,
+  'SHA-384': 96,
+  'SHA-512': 128,
+});
 
-function checkLeakedPathsOrSecrets(serialized, label, errors) {
-  for (const pattern of FORBIDDEN_LEAK_PATTERNS) {
-    if (pattern.test(serialized)) {
-      errors.push(`${label} contains forbidden local path or secret pattern (${pattern})`);
-    }
-  }
+const ALLOWED_COMPONENT_SCOPES = Object.freeze({
+  runtime: new Set(['required']),
+  development: new Set(['required', 'excluded']),
+  distributed: new Set(['required']),
+});
+
+function isPlainObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isNonEmptyString(value) {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+function assertRule(ok, message, errors) {
+  if (!ok) errors.push(message);
+}
+
+function getMetadataProp(bom, name) {
+  const props = Array.isArray(bom.metadata?.properties) ? bom.metadata.properties : [];
+  return props.find((p) => p?.name === name)?.value;
 }
 
 function validateBomHeader(bom, expectedScope, errors) {
-  if (bom.bomFormat !== 'CycloneDX') {
-    errors.push(`SBOM (${expectedScope}) bomFormat must be "CycloneDX"`);
-  }
-  if (bom.specVersion !== SBOM_SPEC_VERSION) {
-    errors.push(`SBOM (${expectedScope}) specVersion must be "${SBOM_SPEC_VERSION}"`);
-  }
-  if (!UUID_URN_RE.test(String(bom.serialNumber ?? ''))) {
-    errors.push(`SBOM (${expectedScope}) serialNumber must be a valid urn:uuid`);
-  }
+  assertRule(bom.bomFormat === 'CycloneDX', `SBOM (${expectedScope}) bomFormat must be "CycloneDX"`, errors);
+  assertRule(bom.specVersion === SBOM_SPEC_VERSION, `SBOM (${expectedScope}) specVersion must be "${SBOM_SPEC_VERSION}"`, errors);
+  assertRule(UUID_URN_RE.test(String(bom.serialNumber ?? '')), `SBOM (${expectedScope}) serialNumber must be a valid urn:uuid`, errors);
+  assertRule(bom.version === 1, `SBOM (${expectedScope}) version must be integer 1`, errors);
 }
 
-function validateBomMetadata(bom, expectedScope, errors) {
-  const root = bom.metadata?.component;
-  if (!root?.name || !root?.version) {
-    errors.push(`SBOM (${expectedScope}) missing metadata.component name/version`);
-  }
-  const props = Array.isArray(bom.metadata?.properties) ? bom.metadata.properties : [];
-  const scopeProp = props.find((p) => p?.name === 'aro:scope')?.value;
-  if (scopeProp !== expectedScope) {
-    errors.push(`SBOM expected aro:scope="${expectedScope}", got "${String(scopeProp)}"`);
-  }
-  const lockHash = props.find((p) => p?.name === 'aro:lockfileSha256')?.value;
-  if (!SHA256_RE.test(String(lockHash ?? ''))) {
+function validateBomTools(bom, expectedScope, errors) {
+  const tools = Array.isArray(bom.metadata?.tools?.components)
+    ? bom.metadata.tools.components
+    : [];
+  const hasGenerator = tools.some(
+    (t) => t?.name === SBOM_GENERATOR_NAME && t?.version === SBOM_GENERATOR_VERSION,
+  );
+  assertRule(
+    hasGenerator,
+    `SBOM (${expectedScope}) metadata.tools must declare ${SBOM_GENERATOR_NAME}@${SBOM_GENERATOR_VERSION}`,
+    errors,
+  );
+}
+
+function validateLockfileProperty(bom, expectedScope, expectedLockfileSha256, errors) {
+  const lockHash = String(getMetadataProp(bom, 'aro:lockfileSha256') ?? '');
+  if (!SHA256_RE.test(lockHash)) {
     errors.push(`SBOM (${expectedScope}) missing valid aro:lockfileSha256 digest`);
+    return;
   }
+  const matches = !expectedLockfileSha256 || lockHash === expectedLockfileSha256;
+  assertRule(
+    matches,
+    `SBOM (${expectedScope}) aro:lockfileSha256 does not match live pnpm-lock.yaml`,
+    errors,
+  );
+}
+
+function validateBomMetadata(bom, expectedScope, expectedLockfileSha256, errors) {
+  const root = bom.metadata?.component;
+  const hasRoot = isNonEmptyString(root?.name) && isNonEmptyString(root?.version);
+  assertRule(hasRoot, `SBOM (${expectedScope}) missing metadata.component name/version`, errors);
+  validateBomTools(bom, expectedScope, errors);
+  const scopeProp = getMetadataProp(bom, 'aro:scope');
+  assertRule(scopeProp === expectedScope, `SBOM expected aro:scope="${expectedScope}", got "${String(scopeProp)}"`, errors);
+  const gitSha = String(getMetadataProp(bom, 'aro:gitSha') ?? '');
+  assertRule(GIT_SHA_RE.test(gitSha), `SBOM (${expectedScope}) missing valid 40-char hex aro:gitSha`, errors);
+  validateLockfileProperty(bom, expectedScope, expectedLockfileSha256, errors);
+}
+
+function isValidHashEntry(hash) {
+  if (!isPlainObject(hash)) return false;
+  const expectedLen = Object.hasOwn(SUPPORTED_HASH_LENGTHS, hash.alg)
+    ? SUPPORTED_HASH_LENGTHS[hash.alg]
+    : 0;
+  const content = String(hash.content ?? '');
+  return expectedLen > 0 && content.length === expectedLen && LOWER_HEX_RE.test(content);
+}
+
+function hasValidSha256(hashes) {
+  return hashes.some(
+    (hash) => hash?.alg === 'SHA-256' && SHA256_RE.test(String(hash?.content ?? '')),
+  );
 }
 
 function validateComponentHashes(comp, expectedScope, errors) {
   const hashes = Array.isArray(comp.hashes) ? comp.hashes : [];
-  if (comp.type === 'file' && hashes.length === 0) {
-    errors.push(`SBOM (${expectedScope}) file component ${comp.name} missing SHA-256 hash`);
-  }
-  for (const hash of hashes) {
-    if (!hash?.alg || !HEX_HASH_RE.test(String(hash?.content ?? ''))) {
-      errors.push(`SBOM (${expectedScope}) component ${comp.name} has invalid hash entry`);
-    }
-  }
+  hashes.forEach((hash) => {
+    assertRule(isValidHashEntry(hash), `SBOM (${expectedScope}) component ${comp.name} has invalid hash entry`, errors);
+  });
+  const fileHashOk = comp.type !== 'file' || hasValidSha256(hashes);
+  assertRule(fileHashOk, `SBOM (${expectedScope}) file component ${comp.name} missing 64-hex SHA-256 hash`, errors);
+}
+
+function validateComponentScopeAndType(comp, expectedScope, errors) {
+  const allowedScopes = ALLOWED_COMPONENT_SCOPES[expectedScope];
+  const scopeOk = !allowedScopes || allowedScopes.has(comp.scope);
+  assertRule(scopeOk, `SBOM (${expectedScope}) component ${comp.name} has invalid scope "${String(comp.scope)}"`, errors);
+  const distTypeOk = expectedScope !== 'distributed' || comp.type === 'file';
+  assertRule(distTypeOk, `SBOM (distributed) component ${comp.name} must have type "file"`, errors);
+  const purlOk = comp.type !== 'library' || String(comp.purl ?? '').startsWith('pkg:npm/');
+  assertRule(purlOk, `SBOM (${expectedScope}) library ${comp.name} missing valid pkg:npm/ purl`, errors);
+}
+
+function hasComponentIdentity(comp) {
+  return (
+    isNonEmptyString(comp?.['bom-ref']) &&
+    isNonEmptyString(comp?.name) &&
+    isNonEmptyString(comp?.type)
+  );
 }
 
 function validateComponentEntry(comp, expectedScope, errors) {
-  if (!comp?.['bom-ref'] || !comp?.name || !comp?.type) {
+  if (!hasComponentIdentity(comp)) {
     errors.push(`SBOM (${expectedScope}) component missing bom-ref/name/type`);
     return;
   }
-  if (comp.type === 'library' && !String(comp.purl ?? '').startsWith('pkg:npm/')) {
-    errors.push(`SBOM (${expectedScope}) library ${comp.name} missing valid pkg:npm/ purl`);
-  }
+  validateComponentScopeAndType(comp, expectedScope, errors);
   validateComponentHashes(comp, expectedScope, errors);
 }
 
-function validateBomComponents(bom, expectedScope, errors) {
+function indexDistributedHashes(components) {
+  const recorded = new Map();
+  components.forEach((comp) => {
+    const sha256 = (comp.hashes ?? []).find((h) => h?.alg === 'SHA-256')?.content;
+    recorded.set(comp.name, sha256);
+  });
+  return recorded;
+}
+
+function checkLiveDistEntry(relPath, liveHash, recorded, errors) {
+  if (!recorded.has(relPath)) {
+    errors.push(`SBOM (distributed) omits live dist file: ${relPath}`);
+    return;
+  }
+  assertRule(recorded.get(relPath) === liveHash, `SBOM (distributed) SHA-256 drift for ${relPath}`, errors);
+}
+
+function validateDistributedMatchesLive(components, expectedDistHashes, errors) {
+  const recorded = indexDistributedHashes(components);
+  Object.entries(expectedDistHashes).forEach(([relPath, liveHash]) => {
+    checkLiveDistEntry(relPath, liveHash, recorded, errors);
+  });
+  recorded.forEach((_hash, recordedPath) => {
+    assertRule(Object.hasOwn(expectedDistHashes, recordedPath), `SBOM (distributed) lists stale non-existent file: ${recordedPath}`, errors);
+  });
+}
+
+function validateLibraryMembership(components, expectedScope, allowedLockfilePurls, errors) {
+  components.forEach((comp) => {
+    const ok = comp.type !== 'library' || allowedLockfilePurls.has(comp.purl);
+    assertRule(ok, `SBOM (${expectedScope}) lists library absent from pnpm-lock.yaml: ${comp.purl}`, errors);
+  });
+}
+
+function validateBomComponents(bom, expectedScope, options, errors) {
   const components = Array.isArray(bom.components) ? bom.components : [];
   if (components.length === 0) {
     errors.push(`SBOM (${expectedScope}) components list must not be empty`);
     return;
   }
-  for (const comp of components) {
-    validateComponentEntry(comp, expectedScope, errors);
+  components.forEach((comp) => validateComponentEntry(comp, expectedScope, errors));
+  if (options.expectedDistHashes) {
+    validateDistributedMatchesLive(components, options.expectedDistHashes, errors);
+  }
+  if (options.allowedLockfilePurls) {
+    validateLibraryMembership(components, expectedScope, options.allowedLockfilePurls, errors);
   }
 }
 
 /**
- * Validates a CycloneDX 1.5 JSON BOM object fail-closed.
- * @param {Record<string, any>} bom
+ * Validates a CycloneDX 1.5 JSON BOM object fail-closed against the official
+ * CycloneDX 1.5 JSON Schema and project supply-chain invariants.
+ * @param {unknown} bom
  * @param {'runtime' | 'development' | 'distributed'} expectedScope
+ * @param {{
+ *   expectedLockfileSha256?: string;
+ *   expectedDistHashes?: Record<string, string>;
+ *   allowedLockfilePurls?: Set<string>;
+ * }} [options]
+ * @returns {Promise<string[]>}
  */
-export function validateCycloneDxBom(bom, expectedScope) {
-  if (!bom || typeof bom !== 'object') {
+export async function validateCycloneDxBom(bom, expectedScope, options = {}) {
+  if (!isPlainObject(bom)) {
     return [`SBOM (${expectedScope}) is not a valid JSON object`];
   }
-  const errors = [];
+  const errors = await validateCycloneDx15Schema(bom, expectedScope);
   validateBomHeader(bom, expectedScope, errors);
-  validateBomMetadata(bom, expectedScope, errors);
-  validateBomComponents(bom, expectedScope, errors);
-  if (!Array.isArray(bom.dependencies)) {
-    errors.push(`SBOM (${expectedScope}) must include a dependencies array`);
-  }
-  checkLeakedPathsOrSecrets(JSON.stringify(bom), `SBOM (${expectedScope})`, errors);
-  return errors;
-}
-
-function indexRegisterAssets(assets, errors) {
-  const byPath = new Map();
-  for (const asset of assets) {
-    const valid =
-      Boolean(asset?.path) &&
-      Boolean(asset?.license) &&
-      Boolean(asset?.provenance) &&
-      SHA256_RE.test(String(asset?.sha256 ?? ''));
-    if (!valid) {
-      errors.push(`asset-register.json entry malformed: ${String(asset?.path)}`);
-      continue;
-    }
-    byPath.set(asset.path, asset);
-  }
-  return byPath;
-}
-
-function compareRecordedAssets(byPath, actualPublicHashes, errors) {
-  for (const [relPath, liveHash] of Object.entries(actualPublicHashes)) {
-    const recorded = byPath.get(relPath);
-    if (!recorded) {
-      errors.push(`asset-register.json missing tracked asset: ${relPath}`);
-    } else if (recorded.sha256 !== liveHash) {
-      errors.push(`asset-register.json SHA-256 drift for ${relPath}`);
-    }
-  }
-}
-
-function detectStaleRegisterAssets(byPath, actualPublicHashes, errors) {
-  for (const recordedPath of byPath.keys()) {
-    if (!(recordedPath in actualPublicHashes)) {
-      errors.push(`asset-register.json references non-existent asset: ${recordedPath}`);
-    }
-  }
-}
-
-/**
- * Validates docs/supply-chain/asset-register.json against actual public/ files.
- * @param {Record<string, any>} register
- * @param {Record<string, string>} actualPublicHashes Map of POSIX relative path -> SHA-256 hex
- */
-export function validateAssetRegister(register, actualPublicHashes) {
-  if (!register || register.schemaVersion !== 1 || !Array.isArray(register.assets)) {
-    return ['asset-register.json must declare schemaVersion: 1 and an assets array'];
-  }
-  const errors = [];
-  const byPath = indexRegisterAssets(register.assets, errors);
-  compareRecordedAssets(byPath, actualPublicHashes, errors);
-  detectStaleRegisterAssets(byPath, actualPublicHashes, errors);
-  checkLeakedPathsOrSecrets(JSON.stringify(register), 'asset-register.json', errors);
-  return errors;
-}
-
-function parseChecksumLines(lines, actualHashes, errors) {
-  const seen = new Set();
-  for (const line of lines) {
-    const match = /^([0-9a-f]{64}) {2}(.+)$/.exec(line);
-    if (!match) {
-      errors.push(`Malformed checksum line: ${line}`);
-      continue;
-    }
-    const [, digest, relPath] = match;
-    seen.add(relPath);
-    if (!(relPath in actualHashes)) {
-      errors.push(`checksums-sha256.txt lists missing file: ${relPath}`);
-    } else if (actualHashes[relPath] !== digest) {
-      errors.push(`checksums-sha256.txt digest mismatch for ${relPath}`);
-    }
-  }
-  return seen;
-}
-
-/**
- * Validates a sha256sum manifest against actual file digests.
- * @param {string} manifestText
- * @param {Record<string, string>} actualHashes
- */
-export function validateChecksumsManifest(manifestText, actualHashes) {
-  const lines = String(manifestText ?? '')
-    .split(/\r?\n/)
-    .filter((line) => line.trim().length > 0);
-  if (lines.length === 0) {
-    return ['checksums-sha256.txt must not be empty'];
-  }
-  const errors = [];
-  const seen = parseChecksumLines(lines, actualHashes, errors);
-  for (const expectedPath of Object.keys(actualHashes)) {
-    if (!seen.has(expectedPath)) {
-      errors.push(`checksums-sha256.txt omits file: ${expectedPath}`);
-    }
-  }
-  checkLeakedPathsOrSecrets(manifestText, 'checksums-sha256.txt', errors);
+  validateBomMetadata(bom, expectedScope, options.expectedLockfileSha256, errors);
+  validateBomComponents(bom, expectedScope, options, errors);
+  assertRule(Array.isArray(bom.dependencies), `SBOM (${expectedScope}) must include a dependencies array`, errors);
+  checkLeakedPathsOrSecrets(bom, `SBOM (${expectedScope})`, errors);
   return errors;
 }

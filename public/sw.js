@@ -15,9 +15,8 @@ workbox.setConfig({
 
 // Bump on any change to what gets cached or how - activate-time cleanup
 // below removes every runtime cache from a previous version.
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = 'v4';
 const CACHE_NAMES = {
-  pages: `pages-cache-${CACHE_VERSION}`,
   pubmedApi: `pubmed-api-cache-${CACHE_VERSION}`,
   staticResources: `static-resources-${CACHE_VERSION}`,
   images: `image-cache-${CACHE_VERSION}`,
@@ -30,6 +29,7 @@ const RETIRED_CACHE_BASE_NAMES = ['google-fonts-stylesheets', 'google-fonts-webf
 // (versioned separately by workbox.precaching.cleanupOutdatedCaches()).
 const CACHE_BASE_NAMES = [
   ...Object.keys(CACHE_NAMES).map((key) => CACHE_NAMES[key].replace(/-v[^-]*$/, '')),
+  'pages-cache',
   ...RETIRED_CACHE_BASE_NAMES,
 ];
 
@@ -77,18 +77,21 @@ if (workbox) {
     const { CacheableResponsePlugin } = workbox.cacheableResponse;
     const { ExpirationPlugin } = workbox.expiration;
 
-    // --- 1. Navigation (App Shell) ---
-    // Strategy: Network First -> Cache Fallback.
-    // Optimized: Ensure HTML serves 200 OK before caching.
-    registerRoute(
-        ({ request }) => request.mode === 'navigate',
-        new NetworkFirst({
-            cacheName: CACHE_NAMES.pages,
-            plugins: [
-                new CacheableResponsePlugin({ statuses: [200] }),
-            ],
-        })
-    );
+    // Prefer live navigation. Only the active worker's revision of index.html
+    // may boot offline, even while the next deployment is waiting to activate.
+    registerRoute(({ request }) => request.mode === 'navigate', new NetworkOnly());
+
+    // Vite supplies hashed assets. The deployment step versions the remaining
+    // files so Workbox retains the old shell until the new worker activates.
+    const shellFiles = /* offline-shell */ [];
+    const revision = '__SHELL_REVISION__';
+    workbox.precaching.precacheAndRoute([
+        ...shellFiles.map((file) => ({ url: `${BASE_PATH}/${file}`, revision: null })),
+        ...['index.html', 'manifest.json', 'register-sw.js'].map((file) => ({
+            url: `${BASE_PATH}/${file}`,
+            revision,
+        })),
+    ]);
 
     // --- 2. Critical Data (PubMed API) ---
     // Credential-free requests: NetworkFirst cache for offline resilience.
@@ -142,44 +145,22 @@ if (workbox) {
         })
     );
 
-    // --- Offline Fallback ---
-    // If a navigation request fails completely (offline and no cache),
-    // try to return index.html from cache if available.
     setCatchHandler(async ({ event }) => {
-        if (event.request.destination === 'document') {
-            const cachedResponse =
-                (await caches.match(`${BASE_PATH}/index.html`)) ||
-                (await caches.match('/index.html'));
-            if (cachedResponse) return cachedResponse;
+        if (event.request.mode === 'navigate') {
+            const cached = await workbox.precaching.matchPrecache(`${BASE_PATH}/index.html`);
+            if (cached) return cached;
         }
         return Response.error();
     });
 
-    // --- Precache App Shell + icons (saved reports live in Dexie; shell must boot offline) ---
+    // An unavailable optional icon must not prevent shell installation.
     self.addEventListener('install', (event) => {
-        // Required: any failure rejects waitUntil → install fails (do not catch).
-        const requiredUrls = [`${BASE_PATH}/`, `${BASE_PATH}/index.html`, `${BASE_PATH}/manifest.json`];
-        // Optional: icons / register script may 404 in odd hosts; warn only.
-        const optionalUrls = [
-            `${BASE_PATH}/register-sw.js`,
-            `${BASE_PATH}/icons/icon-192.png`,
-            `${BASE_PATH}/icons/icon-512.png`,
-            `${BASE_PATH}/icons/maskable-512.png`,
-            `${BASE_PATH}/icons/apple-touch-icon.png`,
-            `${BASE_PATH}/icons/favicon.svg`,
-            `${BASE_PATH}/icons/app-icon.svg`,
-        ];
+        const icons = ['icon-192.png', 'icon-512.png', 'maskable-512.png',
+            'apple-touch-icon.png', 'favicon.svg', 'app-icon.svg'];
         event.waitUntil(
-            caches.open(CACHE_NAMES.pages).then(async (cache) => {
-                await Promise.all(requiredUrls.map((url) => cache.add(url)));
-                await Promise.all(
-                    optionalUrls.map((url) =>
-                        cache.add(url).catch((err) => {
-                            console.warn('Precache skipped (optional):', url, err);
-                        }),
-                    ),
-                );
-            }),
+            caches.open(CACHE_NAMES.images).then((cache) =>
+                Promise.allSettled(icons.map((icon) => cache.add(`${BASE_PATH}/icons/${icon}`))),
+            ),
         );
     });
 
@@ -239,7 +220,6 @@ if (workbox) {
         }
     });
 
-    // Warm hashed build assets (js/css under assets/ and chunks/) on first fetch via SWR above.
     // Dexie remains the offline source of truth for saved research reports (ADR 0004).
 
 } else {

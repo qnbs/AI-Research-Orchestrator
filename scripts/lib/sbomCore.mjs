@@ -1,12 +1,17 @@
 /**
- * Pure deterministic CycloneDX 1.5 SBOM, supplementary asset register, and
+ * Pure deterministic CycloneDX 1.5 SBOM, lockfile dependency graph, and
  * SHA-256 checksum manifest builders (#496 / WS-30).
  */
 import { createHash } from 'node:crypto';
+import parseSpdx from 'spdx-expression-parse';
+import { compareCodeUnits } from './packageLicenseFiles.mjs';
 
+export { compareCodeUnits };
 export const SBOM_SPEC_VERSION = '1.5';
 export const SBOM_GENERATOR_NAME = 'ai-research-orchestrator-sbom-generator';
-export const SBOM_GENERATOR_VERSION = '1.0.0';
+export const SBOM_GENERATOR_VERSION = '1.1.0';
+
+const SENTINEL_LICENSES = new Set(['NOASSERTION', 'NONE']);
 
 /** @param {string | Buffer} data */
 export function sha256Hex(data) {
@@ -42,8 +47,8 @@ export function buildNpmPurl(name, version) {
 }
 
 /**
- * Converts an SRI integrity string (`sha512-...` or `sha256-...`) into
- * CycloneDX hash objects (`[{ alg, content }]`).
+ * Converts an SRI integrity string (`sha512-...`, `sha384-...`, or `sha256-...`)
+ * into CycloneDX hash objects (`[{ alg, content }]`).
  * @param {string | undefined} integrity
  */
 export function integrityToCdxHashes(integrity) {
@@ -68,24 +73,105 @@ export function deterministicUrnUuid(seed) {
   return `urn:uuid:${hex.slice(0, 8)}-${hex.slice(8, 12)}-${part3}-${part4}-${hex.slice(20, 32)}`;
 }
 
+function classifyValidSpdx(trimmed) {
+  try {
+    const parsed = parseSpdx(trimmed);
+    const isSimpleId = Boolean(parsed.license) && !parsed.plus && !parsed.exception;
+    return isSimpleId ? [{ license: { id: trimmed } }] : [{ expression: trimmed }];
+  } catch {
+    return [{ license: { name: trimmed } }];
+  }
+}
+
 /**
- * Normalizes an SPDX license expression into a CycloneDX 1.5 `licenses` array.
- * Returns `[]` when unknown rather than fabricating a license claim.
+ * Normalizes a license string into a schema-valid CycloneDX 1.5 `licenses`
+ * array without fabricating SPDX claims.
+ * Preserves explicit `NOASSERTION` vs `NONE` sentinels and routes non-SPDX
+ * strings (e.g. `UNLICENSED`, `SEE LICENSE IN LICENSE`) to `license.name`.
  * @param {string | undefined} spdx
  */
 export function toCycloneDxLicenses(spdx) {
   const trimmed = String(spdx ?? '').trim();
-  if (!trimmed || trimmed.toUpperCase() === 'UNKNOWN' || trimmed.toUpperCase() === 'NOASSERTION') {
-    return [];
+  const upper = trimmed.toUpperCase();
+  if (!trimmed || upper === 'UNKNOWN') {
+    return [{ license: { name: 'NOASSERTION' } }];
   }
-  if (/[() ]/.test(trimmed)) {
-    return [{ expression: trimmed }];
+  if (SENTINEL_LICENSES.has(upper)) {
+    return [{ license: { name: upper } }];
   }
-  return [{ license: { id: trimmed } }];
+  return classifyValidSpdx(trimmed);
+}
+
+function resolveSnapshotDepPurl(depName, depVersionSpec, includedPurls) {
+  const cleanVersion = String(depVersionSpec).replace(/\(.*$/, '');
+  const candidate = buildNpmPurl(depName, cleanVersion);
+  return includedPurls.has(candidate) ? candidate : null;
+}
+
+function extractDepVersion(meta) {
+  return typeof meta === 'string' ? meta : meta?.version;
+}
+
+function addResolvedDepsFromSection(section, includedPurls, targetSet, excludePurl = '') {
+  if (!section) return;
+  for (const [depName, meta] of Object.entries(section)) {
+    const version = extractDepVersion(meta);
+    if (!version) continue;
+    const purl = resolveSnapshotDepPurl(depName, version, includedPurls);
+    if (purl && purl !== excludePurl) targetSet.add(purl);
+  }
+}
+
+function collectDirectRootDeps(importer, includeDev, includedPurls) {
+  const deps = new Set();
+  const sections = [importer?.dependencies, importer?.optionalDependencies];
+  if (includeDev) sections.push(importer?.devDependencies);
+  sections.forEach((sec) => addResolvedDepsFromSection(sec, includedPurls, deps));
+  return [...deps].sort(compareCodeUnits);
+}
+
+function addSnapshotNodeEdges(snapKey, snapMeta, includedPurls, edges) {
+  const { name, version } = parsePnpmPackageKey(snapKey);
+  const sourcePurl = buildNpmPurl(name, version);
+  const targetSet = edges.get(sourcePurl);
+  if (!targetSet) return;
+  addResolvedDepsFromSection(snapMeta?.dependencies, includedPurls, targetSet, sourcePurl);
+  addResolvedDepsFromSection(snapMeta?.optionalDependencies, includedPurls, targetSet, sourcePurl);
+}
+
+function collectSnapshotEdges(snapshots, includedPurls) {
+  const edges = new Map();
+  includedPurls.forEach((purl) => edges.set(purl, new Set()));
+  for (const [snapKey, snapMeta] of Object.entries(snapshots ?? {})) {
+    addSnapshotNodeEdges(snapKey, snapMeta, includedPurls, edges);
+  }
+  return edges;
 }
 
 /**
- * Builds a deterministic CycloneDX 1.5 JSON BOM object.
+ * Builds package-to-package CycloneDX `dependencies` entries from pnpm-lock.yaml
+ * v9 `importers['.']` and `snapshots`, preserving the root edge plus any extra
+ * root-attached file refs (such as vendored Workbox files).
+ * @param {Record<string, any>} lockObj
+ * @param {{ rootRef: string; includedPurls: Set<string>; extraRootRefs?: string[]; includeDev: boolean }} options
+ */
+export function buildLockfileDependencyGraph(lockObj, options) {
+  const importer = lockObj?.importers?.['.'] ?? {};
+  const rootDeps = new Set([
+    ...collectDirectRootDeps(importer, options.includeDev, options.includedPurls),
+    ...(options.extraRootRefs ?? []),
+  ]);
+  const edges = collectSnapshotEdges(lockObj?.snapshots, options.includedPurls);
+  const result = [{ ref: options.rootRef, dependsOn: [...rootDeps].sort(compareCodeUnits) }];
+  for (const [ref, targets] of edges.entries()) {
+    result.push({ ref, dependsOn: [...targets].sort(compareCodeUnits) });
+  }
+  return result.sort((a, b) => compareCodeUnits(a.ref, b.ref));
+}
+
+/**
+ * Builds a deterministic CycloneDX 1.5 JSON BOM object using locale-independent
+ * code-unit sorting.
  * @param {{
  *   scope: 'runtime' | 'development' | 'distributed';
  *   appName: string;
@@ -99,14 +185,14 @@ export function toCycloneDxLicenses(spdx) {
  */
 export function buildCycloneDxBom(options) {
   const sortedComponents = [...options.components].sort((a, b) =>
-    String(a['bom-ref'] ?? '').localeCompare(String(b['bom-ref'] ?? '')),
+    compareCodeUnits(String(a['bom-ref'] ?? ''), String(b['bom-ref'] ?? '')),
   );
   const sortedDeps = [...options.dependencies]
     .map((entry) => ({
       ref: entry.ref,
-      dependsOn: [...new Set(entry.dependsOn)].sort((a, b) => a.localeCompare(b)),
+      dependsOn: [...new Set(entry.dependsOn)].sort(compareCodeUnits),
     }))
-    .sort((a, b) => a.ref.localeCompare(b.ref));
+    .sort((a, b) => compareCodeUnits(a.ref, b.ref));
 
   const rootRef = `pkg:npm/${options.appName}@${options.appVersion}?scope=${options.scope}`;
   const seedPayload = JSON.stringify({
@@ -116,6 +202,7 @@ export function buildCycloneDxBom(options) {
     gitSha: options.gitSha,
     lockfileSha256: options.lockfileSha256,
     components: sortedComponents,
+    dependencies: sortedDeps,
   });
 
   return {
@@ -152,13 +239,13 @@ export function buildCycloneDxBom(options) {
 }
 
 /**
- * Formats a sorted sha256sum-compatible manifest (`<sha256>  <relPath>`).
+ * Formats a canonically sorted sha256sum-compatible manifest (`<sha256>  <relPath>`).
  * @param {Array<{ path: string; sha256: string }>} entries
  */
 export function formatSha256Checksums(entries) {
   return (
     [...entries]
-      .sort((a, b) => a.path.localeCompare(b.path))
+      .sort((a, b) => compareCodeUnits(a.path, b.path))
       .map((entry) => `${entry.sha256}  ${entry.path}`)
       .join('\n') + '\n'
   );

@@ -88,9 +88,11 @@ overrides:
   # GHSA-6g55-p6wh-862q (incomplete fix, <=8.5.22): attacker-controlled
   # sourceMappingURL reads arbitrary .map files when `from` is unset.
   postcss: 8.5.25
-  # GHSA-f38q-mgvj-vph7 (<=7.6.2) + GHSA-j3f2-48v5-ccww (<=7.6.4); @google/genai's own
-  # range is ^7.5.4, satisfied by 7.6.5
-  protobufjs: 7.6.5
+  # GHSA-f38q-mgvj-vph7 (<=7.6.2), GHSA-j3f2-48v5-ccww (<=7.6.4),
+  # GHSA-vr58-973w-rrxh (MEDIUM, <=7.6.5, unbounded recursion in Any.fromObject),
+  # GHSA-85hq-9rm8-3w8q (LOW, <=7.6.5, malformed protobuf boundary decoding).
+  # Runtime transitive via @google/genai (^7.5.4), satisfied by patched 7.6.6.
+  protobufjs: 7.6.6
   # GHSA-mh99-v99m-4gvg: DoS via unbounded expansion — separate pins per major line.
   # GHSA-q2hr-2g5m-vwhr (MODERATE): fixed in 1.1.21, 2.1.7, 5.0.12 (not cross-major).
   # minimatch@3 → ^1.1.7; minimatch@9 → ^2.0.2; minimatch@10 → ^5.0.0 (typescript-eslint / Vitest).

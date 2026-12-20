@@ -5,11 +5,18 @@
  * docs/supply-chain/asset-register.json (#496 / WS-30).
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import yaml from 'js-yaml';
 import {
+  compareCodeUnits,
+  extractCopyrightLine,
+  hashLicenseFileText,
+  readPackageLicenseFile,
+} from './lib/packageLicenseFiles.mjs';
+import {
   buildCycloneDxBom,
+  buildLockfileDependencyGraph,
   buildNpmPurl,
   formatSha256Checksums,
   integrityToCdxHashes,
@@ -17,11 +24,21 @@ import {
   sha256Hex,
   toCycloneDxLicenses,
 } from './lib/sbomCore.mjs';
-import { classifyPublicAsset, hashDirectoryFiles, listFilesSorted, REPO_ROOT } from './lib/sbomFs.mjs';
+import {
+  classifyPublicAsset,
+  hashDirectoryFiles,
+  listFilesSorted,
+  REPO_ROOT,
+} from './lib/sbomFs.mjs';
+
+const GIT_SHA_RE = /^[0-9a-f]{40}$/i;
 
 function parseCliOptions(argv) {
   const outIdx = argv.indexOf('--out-dir');
-  const outDir = outIdx >= 0 && argv[outIdx + 1] ? resolve(REPO_ROOT, argv[outIdx + 1]) : resolve(REPO_ROOT, 'dist-sbom');
+  const outDir =
+    outIdx >= 0 && argv[outIdx + 1]
+      ? resolve(REPO_ROOT, argv[outIdx + 1])
+      : resolve(REPO_ROOT, 'dist-sbom');
   return {
     outDir,
     updateRegister: argv.includes('--update-register'),
@@ -30,12 +47,16 @@ function parseCliOptions(argv) {
 }
 
 function readGitSha() {
-  if (process.env.GITHUB_SHA) return process.env.GITHUB_SHA.trim();
-  try {
-    return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: REPO_ROOT, encoding: 'utf8' }).trim();
-  } catch {
-    return 'unknown';
+  const envSha = (process.env.GITHUB_SHA ?? '').trim();
+  if (GIT_SHA_RE.test(envSha)) return envSha.toLowerCase();
+  const gitSha = execFileSync('git', ['rev-parse', 'HEAD'], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+  }).trim();
+  if (!GIT_SHA_RE.test(gitSha)) {
+    throw new Error(`Unable to determine valid 40-char git SHA (got "${gitSha}")`);
   }
+  return gitSha.toLowerCase();
 }
 
 function loadPnpmLicenseMap(prodOnly) {
@@ -49,11 +70,14 @@ function loadPnpmLicenseMap(prodOnly) {
   const byNameVersion = new Map();
   for (const [spdx, entries] of Object.entries(parsed)) {
     for (const entry of entries) {
+      const licenseText = readPackageLicenseFile(entry.paths);
+      const copyright = extractCopyrightLine(licenseText, entry.author);
+      const licenseFileSha256 = hashLicenseFileText(licenseText);
       for (const version of entry.versions ?? []) {
         byNameVersion.set(`${entry.name}@${version}`, {
           spdx,
-          author: entry.author || '',
-          homepage: entry.homepage || '',
+          copyright,
+          licenseFileSha256,
         });
       }
     }
@@ -73,10 +97,13 @@ function indexLockfileIntegrities(lockObj) {
   return map;
 }
 
-function buildNpmComponent({ name, version, spdx, integrity, scope }) {
+function buildNpmComponent({ name, version, info, integrity, scope }) {
   const purl = buildNpmPurl(name, version);
   const hashes = integrityToCdxHashes(integrity);
-  const licenses = toCycloneDxLicenses(spdx);
+  const licenses = toCycloneDxLicenses(info.spdx);
+  const properties = info.licenseFileSha256
+    ? [{ name: 'aro:licenseFileSha256', value: info.licenseFileSha256 }]
+    : [];
   return {
     type: 'library',
     'bom-ref': purl,
@@ -84,15 +111,19 @@ function buildNpmComponent({ name, version, spdx, integrity, scope }) {
     version,
     scope,
     purl,
+    ...(info.copyright && info.copyright !== 'See package metadata'
+      ? { copyright: info.copyright }
+      : {}),
     ...(hashes.length > 0 ? { hashes } : {}),
     ...(licenses.length > 0 ? { licenses } : {}),
+    ...(properties.length > 0 ? { properties } : {}),
   };
 }
 
 function buildVendoredWorkboxComponents(publicHashes) {
   return Object.entries(publicHashes)
     .filter(([relPath]) => relPath.startsWith('public/workbox-v'))
-    .sort(([a], [b]) => a.localeCompare(b))
+    .sort(([a], [b]) => compareCodeUnits(a, b))
     .map(([relPath, digest]) => ({
       type: 'file',
       'bom-ref': `file:${relPath}`,
@@ -104,24 +135,25 @@ function buildVendoredWorkboxComponents(publicHashes) {
 }
 
 function buildRuntimeAndDevComponents({ prodMap, allMap, integrities, publicHashes }) {
-  const runtimeComponents = [];
+  const runtimeNpm = [];
   for (const [key, info] of prodMap.entries()) {
     const { name, version } = parsePnpmPackageKey(key);
-    runtimeComponents.push(
-      buildNpmComponent({ name, version, spdx: info.spdx, integrity: integrities.get(key), scope: 'required' }),
+    runtimeNpm.push(
+      buildNpmComponent({ name, version, info, integrity: integrities.get(key), scope: 'required' }),
     );
   }
-  runtimeComponents.push(...buildVendoredWorkboxComponents(publicHashes));
+  const vendoredWorkbox = buildVendoredWorkboxComponents(publicHashes);
+  const runtimeComponents = [...runtimeNpm, ...vendoredWorkbox];
 
   const devComponents = [];
   for (const [key, info] of allMap.entries()) {
     const { name, version } = parsePnpmPackageKey(key);
     const scope = prodMap.has(key) ? 'required' : 'excluded';
     devComponents.push(
-      buildNpmComponent({ name, version, spdx: info.spdx, integrity: integrities.get(key), scope }),
+      buildNpmComponent({ name, version, info, integrity: integrities.get(key), scope }),
     );
   }
-  return { runtimeComponents, devComponents };
+  return { runtimeNpm, vendoredWorkbox, runtimeComponents, devComponents };
 }
 
 function buildDistributedComponents(distDir) {
@@ -141,9 +173,40 @@ function buildDistributedComponents(distDir) {
   });
 }
 
+function buildNonFileAssetPolicies() {
+  return [
+    {
+      id: 'typography-system-stacks',
+      category: 'fonts',
+      status: 'first-party-system-stacks',
+      notes: 'External Google Fonts CDN removed in #495; native OS system font stacks only.',
+    },
+    {
+      id: 'inline-react-svg-icons',
+      category: 'ui-icons',
+      status: 'mixed-first-party-and-heroicons-mit',
+      notes:
+        'UI icons under src/components/icons/ combine first-party SVG components with MIT-licensed Heroicons v2 outline paths (Copyright (c) Tailwind Labs, Inc.; e.g., AcademicCapIcon, BeakerIcon), attributed in THIRD_PARTY_NOTICES.md.',
+    },
+    {
+      id: 'pdf-standard-14-fonts',
+      category: 'export-fonts',
+      status: 'pdf-standard-14-builtin',
+      notes: 'PDF exports use built-in PDF Standard-14 Helvetica without embedded font binaries.',
+    },
+    {
+      id: 'synthetic-demo-corpus',
+      category: 'example-fixtures',
+      status: 'first-party-synthetic',
+      notes:
+        'src/services/nonAi/sampleData.ts contains synthetic educational fixtures only (ADR 0016).',
+    },
+  ];
+}
+
 function buildAssetRegisterDocument(publicHashes) {
   const assets = Object.entries(publicHashes)
-    .sort(([a], [b]) => a.localeCompare(b))
+    .sort(([a], [b]) => compareCodeUnits(a, b))
     .map(([relPath, digest]) => ({
       path: relPath,
       ...classifyPublicAsset(relPath),
@@ -154,32 +217,7 @@ function buildAssetRegisterDocument(publicHashes) {
     schemaVersion: 1,
     description:
       'Supplementary machine-readable register of non-package static and runtime assets for AI Research Orchestrator (#496).',
-    nonFileAssetPolicies: [
-      {
-        id: 'typography-system-stacks',
-        category: 'fonts',
-        status: 'first-party-system-stacks',
-        notes: 'External Google Fonts CDN removed in #495; native OS system font stacks only.',
-      },
-      {
-        id: 'inline-react-svg-icons',
-        category: 'ui-icons',
-        status: 'first-party-original',
-        notes: 'All UI icons under src/components/icons/ are first-party inline SVG components.',
-      },
-      {
-        id: 'pdf-standard-14-fonts',
-        category: 'export-fonts',
-        status: 'pdf-standard-14-builtin',
-        notes: 'PDF exports use built-in PDF Standard-14 Helvetica without embedded font binaries.',
-      },
-      {
-        id: 'synthetic-demo-corpus',
-        category: 'example-fixtures',
-        status: 'first-party-synthetic',
-        notes: 'src/services/nonAi/sampleData.ts contains synthetic educational fixtures only (ADR 0016).',
-      },
-    ],
+    nonFileAssetPolicies: buildNonFileAssetPolicies(),
     assets,
   };
 }
@@ -188,85 +226,125 @@ function writeJson(filePath, data) {
   writeFileSync(filePath, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
 }
 
-const options = parseCliOptions(process.argv.slice(2));
-const pkg = JSON.parse(readFileSync(resolve(REPO_ROOT, 'package.json'), 'utf8'));
-const lockRaw = readFileSync(resolve(REPO_ROOT, 'pnpm-lock.yaml'), 'utf8');
-const lockfileSha256 = sha256Hex(lockRaw);
-const gitSha = readGitSha();
-const integrities = indexLockfileIntegrities(yaml.load(lockRaw));
-const prodMap = loadPnpmLicenseMap(true);
-const allMap = loadPnpmLicenseMap(false);
-const publicHashes = hashDirectoryFiles(resolve(REPO_ROOT, 'public'), 'public');
-
-if (options.updateRegister) {
-  const registerDir = resolve(REPO_ROOT, 'docs/supply-chain');
-  mkdirSync(registerDir, { recursive: true });
-  writeJson(resolve(registerDir, 'asset-register.json'), buildAssetRegisterDocument(publicHashes));
-  console.log(`Updated docs/supply-chain/asset-register.json (${Object.keys(publicHashes).length} tracked public/ assets).`);
-}
-
-mkdirSync(options.outDir, { recursive: true });
-const { runtimeComponents, devComponents } = buildRuntimeAndDevComponents({
-  prodMap,
-  allMap,
-  integrities,
-  publicHashes,
-});
-
-const baseMeta = {
-  appName: pkg.name,
-  appVersion: pkg.version,
-  appLicense: pkg.license ?? 'Apache-2.0',
-  gitSha,
-  lockfileSha256,
-};
-
-const runtimeRootRef = `pkg:npm/${pkg.name}@${pkg.version}?scope=runtime`;
-const runtimeBom = buildCycloneDxBom({
-  ...baseMeta,
-  scope: 'runtime',
-  components: runtimeComponents,
-  dependencies: [{ ref: runtimeRootRef, dependsOn: runtimeComponents.map((c) => c['bom-ref']) }],
-});
-writeJson(join(options.outDir, 'sbom-runtime.cdx.json'), runtimeBom);
-
-const devRootRef = `pkg:npm/${pkg.name}@${pkg.version}?scope=development`;
-const devBom = buildCycloneDxBom({
-  ...baseMeta,
-  scope: 'development',
-  components: devComponents,
-  dependencies: [{ ref: devRootRef, dependsOn: devComponents.map((c) => c['bom-ref']) }],
-});
-writeJson(join(options.outDir, 'sbom-development.cdx.json'), devBom);
-
-const checksumEntries = [
-  { path: 'pnpm-lock.yaml', sha256: lockfileSha256 },
-  { path: 'sbom-runtime.cdx.json', sha256: sha256Hex(readFileSync(join(options.outDir, 'sbom-runtime.cdx.json'))) },
-  { path: 'sbom-development.cdx.json', sha256: sha256Hex(readFileSync(join(options.outDir, 'sbom-development.cdx.json'))) },
-];
-
-const distDir = resolve(REPO_ROOT, 'dist');
-if (existsSync(distDir)) {
+function writeDistributedArtifacts({ baseMeta, outDir, requireDist, checksumEntries }) {
+  const distDir = resolve(REPO_ROOT, 'dist');
+  const distBomPath = join(outDir, 'sbom-distributed.cdx.json');
+  if (!existsSync(distDir)) {
+    if (requireDist) {
+      throw new Error('--require-dist set but dist/ does not exist. Run pnpm run build first.');
+    }
+    rmSync(distBomPath, { force: true });
+    return;
+  }
   const distComponents = buildDistributedComponents(distDir);
-  const distRootRef = `pkg:npm/${pkg.name}@${pkg.version}?scope=distributed`;
+  if (requireDist && distComponents.length === 0) {
+    throw new Error('--require-dist set but dist/ contains no files. Run pnpm run build first.');
+  }
+  const distRootRef = `pkg:npm/${baseMeta.appName}@${baseMeta.appVersion}?scope=distributed`;
   const distBom = buildCycloneDxBom({
     ...baseMeta,
     scope: 'distributed',
     components: distComponents,
     dependencies: [{ ref: distRootRef, dependsOn: distComponents.map((c) => c['bom-ref']) }],
   });
-  const distBomPath = join(options.outDir, 'sbom-distributed.cdx.json');
   writeJson(distBomPath, distBom);
-  checksumEntries.push({ path: 'sbom-distributed.cdx.json', sha256: sha256Hex(readFileSync(distBomPath)) });
+  checksumEntries.push({
+    path: 'sbom-distributed.cdx.json',
+    sha256: sha256Hex(readFileSync(distBomPath)),
+  });
   for (const comp of distComponents) {
     checksumEntries.push({ path: comp.name, sha256: comp.hashes[0].content });
   }
-} else if (options.requireDist) {
-  console.error('generate-sbom FAILED: --require-dist set but dist/ does not exist. Run pnpm run build first.');
-  process.exit(1);
 }
 
-writeFileSync(join(options.outDir, 'checksums-sha256.txt'), formatSha256Checksums(checksumEntries), 'utf8');
-console.log(
-  `generate-sbom OK (runtime=${runtimeComponents.length}, development=${devComponents.length}, checksums=${checksumEntries.length}).`,
-);
+function main() {
+  const options = parseCliOptions(process.argv.slice(2));
+  const pkg = JSON.parse(readFileSync(resolve(REPO_ROOT, 'package.json'), 'utf8'));
+  const lockRaw = readFileSync(resolve(REPO_ROOT, 'pnpm-lock.yaml'), 'utf8');
+  const lockObj = yaml.load(lockRaw);
+  const lockfileSha256 = sha256Hex(lockRaw);
+  const gitSha = readGitSha();
+  const integrities = indexLockfileIntegrities(lockObj);
+  const prodMap = loadPnpmLicenseMap(true);
+  const allMap = loadPnpmLicenseMap(false);
+  const publicHashes = hashDirectoryFiles(resolve(REPO_ROOT, 'public'), 'public');
+
+  if (options.updateRegister) {
+    const registerDir = resolve(REPO_ROOT, 'docs/supply-chain');
+    mkdirSync(registerDir, { recursive: true });
+    writeJson(resolve(registerDir, 'asset-register.json'), buildAssetRegisterDocument(publicHashes));
+    console.log(
+      `Updated docs/supply-chain/asset-register.json (${Object.keys(publicHashes).length} tracked public/ assets).`,
+    );
+  }
+
+  mkdirSync(options.outDir, { recursive: true });
+  const { runtimeNpm, vendoredWorkbox, runtimeComponents, devComponents } =
+    buildRuntimeAndDevComponents({ prodMap, allMap, integrities, publicHashes });
+
+  const baseMeta = {
+    appName: pkg.name,
+    appVersion: pkg.version,
+    appLicense: pkg.license ?? 'Apache-2.0',
+    gitSha,
+    lockfileSha256,
+  };
+
+  const runtimeRootRef = `pkg:npm/${pkg.name}@${pkg.version}?scope=runtime`;
+  const runtimeBom = buildCycloneDxBom({
+    ...baseMeta,
+    scope: 'runtime',
+    components: runtimeComponents,
+    dependencies: buildLockfileDependencyGraph(lockObj, {
+      rootRef: runtimeRootRef,
+      includedPurls: new Set(runtimeNpm.map((c) => c['bom-ref'])),
+      extraRootRefs: vendoredWorkbox.map((c) => c['bom-ref']),
+      includeDev: false,
+    }),
+  });
+  const runtimePath = join(options.outDir, 'sbom-runtime.cdx.json');
+  writeJson(runtimePath, runtimeBom);
+
+  const devRootRef = `pkg:npm/${pkg.name}@${pkg.version}?scope=development`;
+  const devBom = buildCycloneDxBom({
+    ...baseMeta,
+    scope: 'development',
+    components: devComponents,
+    dependencies: buildLockfileDependencyGraph(lockObj, {
+      rootRef: devRootRef,
+      includedPurls: new Set(devComponents.map((c) => c['bom-ref'])),
+      includeDev: true,
+    }),
+  });
+  const devPath = join(options.outDir, 'sbom-development.cdx.json');
+  writeJson(devPath, devBom);
+
+  const checksumEntries = [
+    { path: 'pnpm-lock.yaml', sha256: lockfileSha256 },
+    { path: 'sbom-runtime.cdx.json', sha256: sha256Hex(readFileSync(runtimePath)) },
+    { path: 'sbom-development.cdx.json', sha256: sha256Hex(readFileSync(devPath)) },
+  ];
+
+  writeDistributedArtifacts({
+    baseMeta,
+    outDir: options.outDir,
+    requireDist: options.requireDist,
+    checksumEntries,
+  });
+
+  writeFileSync(
+    join(options.outDir, 'checksums-sha256.txt'),
+    formatSha256Checksums(checksumEntries),
+    'utf8',
+  );
+  console.log(
+    `generate-sbom OK (runtime=${runtimeComponents.length}, development=${devComponents.length}, checksums=${checksumEntries.length}).`,
+  );
+}
+
+try {
+  main();
+} catch (err) {
+  console.error(`generate-sbom FAILED: ${err instanceof Error ? err.message : String(err)}`);
+  process.exit(1);
+}

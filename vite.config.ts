@@ -1,3 +1,4 @@
+import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'path';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -8,6 +9,7 @@ import {
   DEFAULT_GH_PAGES_BASE,
   normalizeBasePath,
 } from './src/lib/deploymentConfig';
+import { offlineShellFiles } from './scripts/lib/offlineShell.mjs';
 import { buildDefineConstants } from './scripts/build-meta.mjs';
 
 // Vendor chunk assignment by package name. Rolldown (Vite 8's default bundler) only supports
@@ -67,6 +69,21 @@ export default defineConfig(({ mode }) => {
         // subpath), so the two can never drift apart again (see ADR 0004).
         transformIndexHtml() {
           return [buildBaseHrefTag(basePath)];
+        },
+      },
+      {
+        name: 'precache-offline-shell',
+        apply: 'build',
+        writeBundle({ dir }, bundle) {
+          if (!dir) throw new Error('Missing build directory for offline shell');
+          const worker = readFileSync('public/sw.js', 'utf8');
+          const marker = '/* offline-shell */ []';
+          if (!worker.includes(marker)) throw new Error('Missing offline shell marker');
+          const files = offlineShellFiles(bundle);
+          writeFileSync(
+            path.join(dir, 'sw.js'),
+            worker.replace(marker, () => JSON.stringify(files)),
+          );
         },
       },
       ...(enableBundleReport
