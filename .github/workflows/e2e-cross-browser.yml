@@ -1,7 +1,7 @@
 # ==============================================================================
 # Cross-browser Playwright suite (audit P1-6 → blocking 2026-08-03)
 #
-# Blocking: Firefox, WebKit, and mobile Chrome run the same seven-spec list as
+# Blocking: Firefox, WebKit, and mobile Chrome run the same ten-spec list as
 # Chromium e2e.yml. fail-fast is false so all browsers still report. A green
 # check means every matrix leg passed (no continue-on-error mask).
 # History / streak notes: docs/e2e-ci-backlog.md
@@ -35,7 +35,7 @@ jobs:
     name: "Cross-browser (${{ matrix.browser }})"
     runs-on: ubuntu-24.04
     # WebKit --with-deps can spend 20+ minutes on slow apt mirrors; leave headroom
-    # for the seven-spec suite after a cold install.
+    # for the ten-spec suite after a cold install.
     timeout-minutes: 45
     strategy:
       fail-fast: false

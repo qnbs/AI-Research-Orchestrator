@@ -1,6 +1,6 @@
 # AI Research Orchestrator — Agent Guide
 
-Guidance for AI coding agents (Kimi, Cursor, Copilot) working in this repository. Assumes no prior project knowledge. Follow it together with the required reading listed below.
+Guidance for AI coding agents (Cursor, Copilot, Claude Code, Antigravity/Gemini CLI, Codex) working in this repository. Assumes no prior project knowledge. Follow it together with the required reading listed below.
 
 ## Project Overview
 
@@ -91,9 +91,8 @@ pnpm run format                  # Prettier write (src + root md/json)
 ```
 
 - **Coverage gate** (`vitest.config.ts`): scoped to logic layers (`src/store`, `src/services`, `src/hooks`, `src/lib`) — **80% lines, 80% statements, 55% branches, 55% functions**.
-- **Pre-commit**: husky runs `lint-staged` (eslint --fix + prettier).
-- **Pre-commit / pre-push**: Husky runs `typecheck` on commit and `check:fast` (`typecheck` + `lint` + `format:check`) on push — do not use `--no-verify` except for documented hook failures.
-- **Before touching the core flow** (orchestration, KB, services), run: `typecheck`, `lint`, `test:coverage` — same as CI.
+- **Pre-commit / pre-push**: Husky pre-commit runs fail-closed standalone `lint-staged`, `typecheck`, `lint`, `format:check`, and `check:conflict-markers`; pre-push mirrors `typecheck`, `lint`, `format:check`, and `check:conflict-markers` (skipping redundant re-runs only when `HEAD^{tree}` matches the verified marker `.last-verified-tree-v2`). Do not use `--no-verify` except for documented hook failures.
+- **Before touching the core flow** (orchestration, KB, services): run `typecheck`, `lint`, and scoped `pnpm exec vitest run <touched>.test.ts` locally; on constrained local hosts (~3.7 GB RAM), read the authoritative full `test:coverage` gate from blocking `deploy.yml` ("Typecheck, Lint & Tests") rather than running full coverage locally on every push (run `pnpm run test:coverage` locally only when iterating directly on a coverage-threshold failure or coverage table).
 
 ## CI / CD
 

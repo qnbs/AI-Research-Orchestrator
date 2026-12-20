@@ -31,7 +31,7 @@ ignore the file list and run the entire `testDir` (including `a11y.spec.ts`).
 
 ## Cross-browser matrix — **blocking** (promoted 2026-08-03)
 
-`.github/workflows/e2e-cross-browser.yml` runs the **same seven-spec list** as blocking
+`.github/workflows/e2e-cross-browser.yml` runs the **same ten-spec list** as blocking
 Chromium on **Firefox**, **WebKit (Safari)**, and **mobile Chrome (Pixel 5)** in parallel.
 `continue-on-error` was removed so a failed matrix leg fails the workflow check (PR and `main`
 parity). `fail-fast: false` keeps all browsers reporting.

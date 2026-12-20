@@ -6,6 +6,7 @@
 import { readFile } from 'node:fs/promises';
 import {
   assertFactsAppVersion,
+  assertGeminiAdapter,
   assertMatch,
   assertNoMatch,
   assertPnpmMajorMention,
@@ -164,6 +165,7 @@ async function runDocsDrift() {
   const appVersion = pkg.version;
 
   assertAgentGuideVersions(agents, claude, indexMdc, security, appVersion, viteMajor, viteSpec, errors);
+  assertGeminiAdapter(await readOptional('GEMINI.md'), errors);
   assertPnpmMajorMention(agents, pnpmVersion, errors);
   assertFactsAppVersion(facts, appVersion, errors);
   assertReadmeVersionBadge(await read('README.md'), appVersion, errors);

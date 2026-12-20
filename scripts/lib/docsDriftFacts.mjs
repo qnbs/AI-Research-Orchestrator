@@ -731,6 +731,33 @@ export function assertPnpmMajorMention(agents, pnpmVersion, errors) {
   );
 }
 
+const MAX_GEMINI_ADAPTER_BYTES = 2400;
+
+/**
+ * Ensures the minimal root GEMINI.md adapter stays compact and points to
+ * canonical AGENTS.md + docs/pr-merge-gate.md without duplicating policies.
+ * @param {string | null} geminiMd
+ * @param {string[]} errors
+ */
+export function assertGeminiAdapter(geminiMd, errors) {
+  if (!geminiMd) {
+    errors.push('Missing root GEMINI.md adapter pointing to canonical AGENTS.md');
+    return;
+  }
+  if (Buffer.byteLength(geminiMd, 'utf8') > MAX_GEMINI_ADAPTER_BYTES) {
+    errors.push(
+      `GEMINI.md exceeds ${MAX_GEMINI_ADAPTER_BYTES} bytes — keep it a thin adapter pointing to AGENTS.md`,
+    );
+  }
+  assertMatch(geminiMd, /AGENTS\.md/, 'GEMINI.md must reference canonical AGENTS.md', errors);
+  assertMatch(
+    geminiMd,
+    /docs\/pr-merge-gate\.md/,
+    'GEMINI.md must reference docs/pr-merge-gate.md',
+    errors,
+  );
+}
+
 export function failIfErrors(errors, label) {
   if (errors.length === 0) return false;
   console.error(`${label} FAILED:\n`);

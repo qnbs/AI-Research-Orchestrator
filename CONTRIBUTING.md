@@ -37,10 +37,10 @@ pnpm run build        # Production build
 
 ### Git hooks (Husky)
 
-| Hook           | Runs                                                                              |
-| -------------- | --------------------------------------------------------------------------------- |
-| **pre-commit** | `lint-staged`, full-project `typecheck`, `format:check`, `check:conflict-markers` |
-| **pre-push**   | `check:fast` (typecheck, lint, format:check, conflict markers)                    |
+| Hook           | Runs                                                                                                      |
+| -------------- | --------------------------------------------------------------------------------------------------------- |
+| **pre-commit** | Standalone `lint-staged`, `typecheck`, `lint`, `format:check`, `check:conflict-markers`                   |
+| **pre-push**   | Standalone `typecheck`, `lint`, `format:check`, `check:conflict-markers` (`.last-verified-tree-v2` cache) |
 
 Do **not** use `git commit --no-verify` or `git push --no-verify` to bypass hooks unless a hook is broken and you document the reason in the PR. Bypassing hooks is how TypeScript errors (e.g. incomplete test types) reach CI after push.
 
