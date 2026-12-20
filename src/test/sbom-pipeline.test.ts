@@ -164,6 +164,7 @@ describe('CycloneDX 1.5 SBOM & supply-chain pipeline (#496)', () => {
   it('builds package-to-package dependency edges and runtime-only reachable purls from lockfile snapshots', () => {
     const purlA = buildNpmPurl('pkg-a', '1.0.0');
     const purlB = buildNpmPurl('pkg-b', '2.0.0');
+    const purlAliasTarget = buildNpmPurl('@scope/real-pkg', '4.2.3');
     const purlDev = buildNpmPurl('dev-only', '3.0.0');
     const lockObj = {
       importers: {
@@ -172,26 +173,39 @@ describe('CycloneDX 1.5 SBOM & supply-chain pipeline (#496)', () => {
           devDependencies: { 'dev-only': { version: '3.0.0' } },
         },
       },
-      packages: { 'pkg-a@1.0.0': {}, 'pkg-b@2.0.0': {}, 'dev-only@3.0.0': {} },
-      snapshots: {
-        'pkg-a@1.0.0': { dependencies: { 'pkg-b': '2.0.0' } },
+      packages: {
+        'pkg-a@1.0.0': {},
         'pkg-b@2.0.0': {},
+        '@scope/real-pkg@4.2.3': {},
+        'dev-only@3.0.0': {},
+      },
+      snapshots: {
+        'pkg-a@1.0.0': {
+          dependencies: {
+            'pkg-b': '2.0.0',
+            'real-pkg-alias': '@scope/real-pkg@4.2.3(pkg-b@2.0.0)',
+          },
+        },
+        'pkg-b@2.0.0': {},
+        '@scope/real-pkg@4.2.3(pkg-b@2.0.0)': {},
         'dev-only@3.0.0': {},
       },
     };
     const graph = buildLockfileDependencyGraph(lockObj, {
       rootRef: 'pkg:npm/app@1.0.0?scope=runtime',
-      includedPurls: new Set([purlA, purlB]),
+      includedPurls: new Set([purlA, purlB, purlAliasTarget]),
       includeDev: false,
     });
     expect(graph).toEqual([
+      { ref: purlAliasTarget, dependsOn: [] },
       { ref: 'pkg:npm/app@1.0.0?scope=runtime', dependsOn: [purlA] },
-      { ref: purlA, dependsOn: [purlB] },
+      { ref: purlA, dependsOn: [purlAliasTarget, purlB] },
       { ref: purlB, dependsOn: [] },
     ]);
     const reachable = collectReachableRuntimePurls(lockObj);
     expect(reachable.has(purlA)).toBe(true);
     expect(reachable.has(purlB)).toBe(true);
+    expect(reachable.has(purlAliasTarget)).toBe(true);
     expect(reachable.has(purlDev)).toBe(false);
   });
 

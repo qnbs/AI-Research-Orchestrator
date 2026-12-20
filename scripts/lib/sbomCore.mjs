@@ -103,8 +103,12 @@ export function toCycloneDxLicenses(spdx) {
 }
 
 function resolveSnapshotDepPurl(depName, depVersionSpec, includedPurls) {
-  const cleanVersion = String(depVersionSpec).replace(/\(.*$/, '');
-  const candidate = buildNpmPurl(depName, cleanVersion);
+  const cleanSpec = String(depVersionSpec).replace(/\(.*$/, '').replace(/^npm:/, '');
+  const atIdx = cleanSpec.lastIndexOf('@');
+  const candidate =
+    atIdx > 0
+      ? buildNpmPurl(cleanSpec.slice(0, atIdx), cleanSpec.slice(atIdx + 1))
+      : buildNpmPurl(depName, cleanSpec);
   return includedPurls.has(candidate) ? candidate : null;
 }
 
