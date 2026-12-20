@@ -44,8 +44,8 @@ jobs:
           run_install: false
 
       - name: Setup Node.js
-        # actions/setup-node@v6
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        # actions/setup-node@v7 (v7.2.0)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: "24"
           cache: "pnpm"
@@ -100,7 +100,7 @@ jobs:
 
       - name: Upload coverage artifact
         if: always()
-        # actions/upload-artifact@v4
+        # actions/upload-artifact@v7
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: coverage-report
@@ -122,12 +122,15 @@ jobs:
 
       - name: Upload test results to Codecov
         if: ${{ !cancelled() }}
-        # codecov/test-results-action@v1.2.1 (commit behind annotated tag v1.2.1)
-        uses: codecov/test-results-action@0fa95f0e1eeaafde2c782583b36b28ad0d8c77d3
+        # codecov/codecov-action@v7.1.1 (replaces deprecated codecov/test-results-action)
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
+          report_type: test_results
           files: junit.xml
           flags: unit
+          slug: qnbs/AI-Research-Orchestrator
+          disable_search: true
           fail_ci_if_error: false
 
   build:
@@ -150,8 +153,8 @@ jobs:
           run_install: false
 
       - name: Setup Node.js
-        # actions/setup-node@v6
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        # actions/setup-node@v7 (v7.2.0)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: "24"
           cache: "pnpm"
