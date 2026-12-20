@@ -6,12 +6,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import yaml from 'js-yaml';
-import {
-  collectReachableRuntimePurls,
-  indexLockfilePackages,
-  sha256Hex,
-} from './lib/sbomCore.mjs';
-import { hashDirectoryFiles, REPO_ROOT } from './lib/sbomFs.mjs';
+import { collectReachableRuntimePurls, indexLockfilePackages, sha256Hex } from './lib/sbomCore.mjs';
+import { hashDirectoryFiles, readPathFlag, REPO_ROOT } from './lib/sbomFs.mjs';
 import {
   validateAssetRegister,
   validateChecksumsManifest,
@@ -19,14 +15,12 @@ import {
 } from './lib/sbomValidator.mjs';
 
 function resolveDirOption(argv, errors) {
-  const dirIdx = argv.indexOf('--dir');
-  if (dirIdx < 0) return null;
-  const rawDir = argv[dirIdx + 1];
-  if (!rawDir || rawDir.startsWith('--')) {
-    errors.push('--dir requires a directory path argument');
+  const dirFlag = readPathFlag(argv, '--dir');
+  if (dirFlag.error) {
+    errors.push(dirFlag.error);
     return null;
   }
-  return resolve(REPO_ROOT, rawDir);
+  return dirFlag.present ? resolve(REPO_ROOT, dirFlag.value) : null;
 }
 
 function parseArgs(argv, errors) {

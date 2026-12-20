@@ -393,7 +393,7 @@ describe('CycloneDX 1.5 SBOM & supply-chain pipeline (#496)', () => {
     ).toBe(true);
   });
 
-  it('validates asset-register policies, prototype-safe stale detection, and CLI flag guards', () => {
+  it('validates asset-register policies and prototype-safe stale detection', () => {
     const validRegister = {
       schemaVersion: 1,
       nonFileAssetPolicies: VALID_POLICIES,
@@ -432,7 +432,9 @@ describe('CycloneDX 1.5 SBOM & supply-chain pipeline (#496)', () => {
         { 'public/manifest.json': VALID_SHA256 },
       ).some((e) => e.includes('toString')),
     ).toBe(true);
+  });
 
+  it('traverses symlinked files and directories safely while rejecting falsy BOM CLI input', () => {
     const tempDir = mkdtempSync(join(tmpdir(), 'aro-sbom-cli-'));
     try {
       mkdirSync(join(tempDir, 'a'), { recursive: true });
@@ -440,7 +442,14 @@ describe('CycloneDX 1.5 SBOM & supply-chain pipeline (#496)', () => {
       writeFileSync(join(tempDir, 'a.txt'), 'a', 'utf8');
       symlinkSync(join(tempDir, 'a.txt'), join(tempDir, 'a-link.txt'));
       symlinkSync(join(tempDir, 'does-not-exist.txt'), join(tempDir, 'broken-link.txt'));
-      expect(listFilesSorted(tempDir)).toEqual(['a-link.txt', 'a.txt', 'a/b.txt']);
+      symlinkSync(join(tempDir, 'a'), join(tempDir, 'a-dir-link'));
+      symlinkSync(tempDir, join(tempDir, 'a/cycle-link'));
+      expect(listFilesSorted(tempDir)).toEqual([
+        'a-dir-link/b.txt',
+        'a-link.txt',
+        'a.txt',
+        'a/b.txt',
+      ]);
 
       writeFileSync(join(tempDir, 'sbom-runtime.cdx.json'), 'null\n', 'utf8');
       writeFileSync(join(tempDir, 'sbom-development.cdx.json'), 'null\n', 'utf8');
@@ -464,10 +473,22 @@ describe('CycloneDX 1.5 SBOM & supply-chain pipeline (#496)', () => {
   it.each([
     ['validate-sbom --require-dist without --dir', 'scripts/validate-sbom.mjs', ['--require-dist']],
     ['validate-sbom --dir without value', 'scripts/validate-sbom.mjs', ['--dir']],
+    ['validate-sbom --dir= empty value', 'scripts/validate-sbom.mjs', ['--dir=']],
+    [
+      'validate-sbom --dir=nonexistent-dir',
+      'scripts/validate-sbom.mjs',
+      ['--dir=nonexistent-sbom-dir'],
+    ],
     [
       'generate-sbom --out-dir followed by flag',
       'scripts/generate-sbom.mjs',
       ['--out-dir', '--require-dist'],
+    ],
+    ['generate-sbom --out-dir= empty value', 'scripts/generate-sbom.mjs', ['--out-dir=']],
+    [
+      'generate-sbom --out-dir=dist/..hidden',
+      'scripts/generate-sbom.mjs',
+      ['--out-dir=dist/..hidden'],
     ],
     [
       'generate-sbom --out-dir inside dist/',

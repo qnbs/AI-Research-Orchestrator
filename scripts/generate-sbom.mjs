@@ -30,6 +30,7 @@ import {
   hashDirectoryFiles,
   isKnownVendoredWorkboxAsset,
   listFilesSorted,
+  readPathFlag,
   REPO_ROOT,
 } from './lib/sbomFs.mjs';
 
@@ -53,15 +54,11 @@ function assertSafeOutDir(outDir) {
 }
 
 function parseCliOptions(argv) {
-  const outIdx = argv.indexOf('--out-dir');
-  let outDir = resolve(REPO_ROOT, 'dist-sbom');
-  if (outIdx >= 0) {
-    const rawOut = argv[outIdx + 1];
-    if (!rawOut || rawOut.startsWith('--')) {
-      throw new Error('--out-dir requires a directory path argument');
-    }
-    outDir = resolve(REPO_ROOT, rawOut);
-  }
+  const outFlag = readPathFlag(argv, '--out-dir');
+  if (outFlag.error) throw new Error(outFlag.error);
+  const outDir = outFlag.present
+    ? resolve(REPO_ROOT, outFlag.value)
+    : resolve(REPO_ROOT, 'dist-sbom');
   assertSafeOutDir(outDir);
   return {
     outDir,
@@ -84,9 +81,7 @@ function readGitSha() {
 }
 
 function resolvePathsForVersion(paths, idx) {
-  if (!Array.isArray(paths) || paths.length === 0) return [];
-  if (idx < paths.length) return [paths[idx]];
-  return paths;
+  return Array.isArray(paths) && idx < paths.length ? [paths[idx]] : [];
 }
 
 function recordEntryVersions(spdx, entry, byNameVersion) {

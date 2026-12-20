@@ -1,7 +1,7 @@
 /**
  * Shared deterministic filesystem helpers for SBOM generation and validation (#496).
  */
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compareCodeUnits, sha256Hex } from './sbomCore.mjs';
@@ -45,39 +45,79 @@ function toPosixPath(relPath) {
   return relPath.split('\\').join('/');
 }
 
-function appendCollectedEntry(entry, full, baseDir, results) {
-  if (entry.isDirectory()) {
-    collectFiles(full, baseDir, results);
-    return;
+function makeFlagResult(value, flagName) {
+  if (!value || value.startsWith('--')) {
+    return { present: true, value: null, error: `${flagName} requires a directory path argument` };
   }
-  if (entry.isFile()) {
-    results.push(toPosixPath(relative(baseDir, full)));
-    return;
-  }
-  if (entry.isSymbolicLink() && statSync(full, { throwIfNoEntry: false })?.isFile()) {
-    results.push(toPosixPath(relative(baseDir, full)));
+  return { present: true, value, error: null };
+}
+
+/**
+ * Reads a directory-path CLI option supporting both `--flag value` and `--flag=value`.
+ * @param {string[]} argv
+ * @param {string} flagName
+ */
+export function readPathFlag(argv, flagName) {
+  const eqPrefix = `${flagName}=`;
+  const idx = argv.findIndex((arg) => arg === flagName || arg.startsWith(eqPrefix));
+  if (idx < 0) return { present: false, value: null, error: null };
+  const arg = argv[idx];
+  const raw = arg === flagName ? argv[idx + 1] : arg.slice(eqPrefix.length);
+  return makeFlagResult(raw, flagName);
+}
+
+function safeStatSync(fullPath) {
+  try {
+    return statSync(fullPath);
+  } catch (err) {
+    const code = err && typeof err === 'object' ? err.code : undefined;
+    if (code === 'ENOENT' || code === 'ELOOP') return null;
+    throw err;
   }
 }
 
-function collectFiles(dir, baseDir, results) {
-  if (!existsSync(dir)) return;
-  const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
-    compareCodeUnits(a.name, b.name),
-  );
-  entries.forEach((entry) => appendCollectedEntry(entry, join(dir, entry.name), baseDir, results));
+function collectDirectory(dir, walkCtx) {
+  const real = realpathSync(dir);
+  if (walkCtx.activeDirs.has(real)) return;
+  walkCtx.activeDirs.add(real);
+  try {
+    const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
+      compareCodeUnits(a.name, b.name),
+    );
+    entries.forEach((entry) => appendCollectedEntry(entry, join(dir, entry.name), walkCtx));
+  } finally {
+    walkCtx.activeDirs.delete(real);
+  }
+}
+
+function appendCollectedEntry(entry, full, walkCtx) {
+  if (entry.isDirectory()) {
+    collectDirectory(full, walkCtx);
+    return;
+  }
+  if (entry.isFile()) {
+    walkCtx.results.push(toPosixPath(relative(walkCtx.baseDir, full)));
+    return;
+  }
+  if (!entry.isSymbolicLink()) return;
+  const target = safeStatSync(full);
+  if (target?.isFile()) walkCtx.results.push(toPosixPath(relative(walkCtx.baseDir, full)));
+  else if (target?.isDirectory()) collectDirectory(full, walkCtx);
 }
 
 /**
  * Recursively collects canonically sorted POSIX relative paths of all files under `dir`.
  * Sorts the final full relative paths in code-unit order so e.g. `a.txt` precedes `a/b`.
+ * Follows symlinked files and directories while skipping dangling links and symlink cycles.
  * @param {string} dir
  * @param {string} baseDir
  * @returns {string[]}
  */
 export function listFilesSorted(dir, baseDir = dir) {
-  const results = [];
-  collectFiles(dir, baseDir, results);
-  return results.sort(compareCodeUnits);
+  if (!existsSync(dir)) return [];
+  const walkCtx = { baseDir, results: [], activeDirs: new Set() };
+  collectDirectory(dir, walkCtx);
+  return walkCtx.results.sort(compareCodeUnits);
 }
 
 /**
