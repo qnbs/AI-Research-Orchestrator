@@ -4,6 +4,7 @@ export const helpTranslations = {
     'help.title': 'Help & Documentation',
     'help.subtitle': 'Find answers and learn how to get the most out of the application.',
     'help.search.placeholder': 'Search documentation...',
+    'help.search.results_label': 'Documentation search results',
     'help.scroll_top': 'Scroll to top',
     'help.tabs.guide': 'User Guide',
     'help.tabs.faq': 'FAQ & Shortcuts',
@@ -12,6 +13,7 @@ export const helpTranslations = {
     'help.empty.guide': 'No help topics match your search.',
     'help.empty.faq': 'No FAQs match your search.',
     'help.empty.glossary': 'No glossary terms match your search.',
+    'help.empty.search': 'No documentation topics match your search.',
     'help.note.pro_tip_advanced': 'Pro-Tip: Advanced Topics',
     'help.note.author_disambiguation': 'What is Author Disambiguation?',
     'help.note.unique_articles': "What does 'Unique Articles' mean?",
@@ -155,6 +157,12 @@ export const helpTranslations = {
     'help.guide.navigation.header.desc':
       'The main header provides quick access to all core workflows. The "More" dropdown contains secondary views like the Dashboard and History, which become active once you have saved your first report.',
     'help.guide.navigation.keywords': 'navigation command palette quick add header more',
+    'help.faq.recovery.title': 'How can I recover from a blank page?',
+    'help.faq.recovery.keywords': 'offline update reload service worker cache IndexedDB',
+    'help.faq.recovery.steps':
+      'Reconnect, save open work and hard reload. If the page stays blank, close other app tabs. In developer tools, unregister only this app’s service worker, then reopen the app online. If necessary, remove only Cache Storage entries you can identify as belonging to this app.',
+    'help.faq.recovery.warning':
+      'Keep IndexedDB intact. Clearing site data can erase reports, articles, settings and keys. Export and verify backups before any deliberate deletion. If you cannot back up your work, do not delete it.',
     'help.faq.privacy.title': 'Is my data private?',
     'help.faq.privacy.answer.label': 'Yes.',
     'help.faq.privacy.answer.start':
@@ -279,6 +287,7 @@ export const helpTranslations = {
     'help.title': 'Hilfe & Dokumentation',
     'help.subtitle': 'Finden Sie Antworten und erfahren Sie, wie Sie die Anwendung optimal nutzen.',
     'help.search.placeholder': 'Dokumentation durchsuchen...',
+    'help.search.results_label': 'Suchergebnisse der Dokumentation',
     'help.scroll_top': 'Nach oben scrollen',
     'help.tabs.guide': 'Benutzerhandbuch',
     'help.tabs.faq': 'FAQ & Tastenkürzel',
@@ -287,6 +296,7 @@ export const helpTranslations = {
     'help.empty.guide': 'Keine Hilfethemen passen zu Ihrer Suche.',
     'help.empty.faq': 'Keine FAQs passen zu Ihrer Suche.',
     'help.empty.glossary': 'Keine Glossarbegriffe passen zu Ihrer Suche.',
+    'help.empty.search': 'Keine Dokumentationsthemen passen zu Ihrer Suche.',
     'help.note.pro_tip_advanced': 'Profi-Tipp: Erweiterte Themen',
     'help.note.author_disambiguation': 'Was ist Autorendisambiguierung?',
     'help.note.unique_articles': "Was bedeutet 'Eindeutige Artikel'?",
@@ -435,6 +445,12 @@ export const helpTranslations = {
     'help.guide.navigation.header.desc':
       'Der Haupt-Header bietet schnellen Zugriff auf alle zentralen Workflows. Das Dropdown "Mehr" enthält sekundäre Ansichten wie Dashboard und Verlauf, die aktiv werden, sobald Sie Ihren ersten Bericht gespeichert haben.',
     'help.guide.navigation.keywords': 'navigation befehlspalette schnell hinzufügen header mehr',
+    'help.faq.recovery.title': 'Was kann ich bei einer leeren Seite tun?',
+    'help.faq.recovery.keywords': 'offline Update neu laden Service Worker Cache IndexedDB',
+    'help.faq.recovery.steps':
+      'Stellen Sie die Internetverbindung her, speichern Sie offene Arbeiten und laden Sie die Seite ohne Browser-Cache neu. Bleibt sie leer, schließen Sie andere App-Tabs. Melden Sie in den Entwicklertools nur den Service Worker dieser App ab und öffnen Sie die App wieder online. Entfernen Sie bei Bedarf nur Cache-Storage-Einträge, die eindeutig zu dieser App gehören.',
+    'help.faq.recovery.warning':
+      'Behalten Sie IndexedDB bei. Das Löschen von Websitedaten kann Berichte, Artikel, Einstellungen und Schlüssel entfernen. Exportieren und prüfen Sie vor einer bewussten Löschung Ihre Sicherungskopien. Ist keine Sicherung möglich, löschen Sie nichts.',
     'help.faq.privacy.title': 'Sind meine Daten privat?',
     'help.faq.privacy.answer.label': 'Ja.',
     'help.faq.privacy.answer.start':

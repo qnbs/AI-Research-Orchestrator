@@ -17,18 +17,10 @@ export interface HelpTopic {
 
 type NoteType = 'info' | 'tip' | 'warning';
 
-const NOTE_STYLES: Record<NoteType, { base: string; icon: string; title: string }> = {
-  info: { base: 'bg-sky-500/10 border-sky-500/20', icon: 'text-sky-400', title: 'text-sky-300' },
-  tip: {
-    base: 'bg-green-500/10 border-green-500/20',
-    icon: 'text-green-400',
-    title: 'text-green-300',
-  },
-  warning: {
-    base: 'bg-red-500/10 border-red-500/20',
-    icon: 'text-red-400',
-    title: 'text-red-300',
-  },
+const NOTE_STYLES: Record<NoteType, string> = {
+  info: 'bg-info/10 border-info/30 text-info',
+  tip: 'bg-success/10 border-success/30 text-success',
+  warning: 'bg-warning/10 border-warning/30 text-warning',
 };
 
 const Note: React.FC<{
@@ -39,14 +31,11 @@ const Note: React.FC<{
   const selectedStyle = NOTE_STYLES[type];
 
   return (
-    <div className={`p-4 my-4 rounded-lg border not-prose flex gap-3 ${selectedStyle.base}`}>
-      <InfoIcon
-        className={`mt-0.5 h-5 w-5 flex-shrink-0 ${selectedStyle.icon}`}
-        aria-hidden="true"
-      />
-      <div>
-        {title && <h4 className={`text-sm font-bold mb-1 ${selectedStyle.title}`}>{title}</h4>}
-        <div className="text-sm text-text-secondary">{children}</div>
+    <div className={`p-4 my-4 rounded-lg border not-prose flex gap-3 ${selectedStyle}`}>
+      <InfoIcon className="mt-0.5 h-5 w-5 flex-shrink-0" aria-hidden="true" />
+      <div className="min-w-0 wrap-anywhere">
+        {title && <h4 className="text-sm font-bold mb-1">{title}</h4>}
+        <div className="text-sm text-text-primary">{children}</div>
       </div>
     </div>
   );
@@ -286,6 +275,18 @@ export const getFaqItems = (t: Translator): HelpTopic[] => [
         <Note type="warning" title={t('help.note.back_up')}>
           {t('help.faq.privacy.backup.start')} <code>{t('help.faq.privacy.backup.settings')}</code>{' '}
           {t('help.faq.privacy.backup.end')}
+        </Note>
+      </>
+    ),
+  },
+  {
+    title: t('help.faq.recovery.title'),
+    keywords: t('help.faq.recovery.keywords'),
+    content: (
+      <>
+        <p>{t('help.faq.recovery.steps')}</p>
+        <Note type="warning" title={t('help.note.back_up')}>
+          {t('help.faq.recovery.warning')}
         </Note>
       </>
     ),
