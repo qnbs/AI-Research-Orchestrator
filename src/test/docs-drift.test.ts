@@ -17,6 +17,13 @@ const PACKAGE_VERSION = (
 ).version;
 
 describe('Node runtime baseline drift', () => {
+  const readmeSetup = (english: string, german: string) =>
+    `## English Documentation\n${english}\n## Deutsche Dokumentation\n${german}`;
+  const validCorepackSetup = [
+    'npm install --global corepack@0.37.0',
+    'corepack enable',
+    'pnpm install --frozen-lockfile',
+  ].join('\n');
   const validInput = () => ({
     nodeVersion: '26.15.1',
     packageJson: {
@@ -35,8 +42,10 @@ describe('Node runtime baseline drift', () => {
       { path: 'AGENTS.md', source: 'Node baseline 26.15.1' },
       {
         path: 'README.md',
-        source:
-          'Node baseline 26.15.1; npm install --global corepack@0.37.0; corepack enable; pnpm install --frozen-lockfile',
+        source: readmeSetup(
+          'CI/local baseline 26.15.1 LTS\n' + validCorepackSetup,
+          'CI/local baseline 26.15.1 LTS\n' + validCorepackSetup,
+        ),
       },
       { path: '.github/copilot-instructions.md', source: 'Node baseline 26.15.1' },
     ],
@@ -83,30 +92,53 @@ describe('Node runtime baseline drift', () => {
 
   it('rejects README install commands that run before Corepack setup', () => {
     const input = validInput();
-    input.documents[1]!.source = [
-      'Node baseline 26.15.1',
-      'pnpm install --frozen-lockfile',
-      'npm install --global corepack@0.37.0',
-      'corepack enable',
-    ].join('\n');
+    input.documents[1]!.source = readmeSetup(
+      'CI/local baseline 26.15.1 LTS\necho prepare && pnpm install --frozen-lockfile\nnpm install --global corepack@0.37.0\ncorepack enable',
+      'CI/local baseline 26.15.1 LTS\n' + validCorepackSetup,
+    );
     const errors: string[] = [];
 
     assertNodeBaseline(input, errors);
 
     expect(errors).toEqual([
-      'Node baseline: README.md must install and enable Corepack before each frozen pnpm install command.',
+      'Node baseline: English README.md must install and enable Corepack before each frozen pnpm install command.',
     ]);
+  });
+
+  it('rejects German quick-start ordering independently from the valid English section', () => {
+    const input = validInput();
+    input.documents[1]!.source = readmeSetup(
+      'CI/local baseline 26.15.1 LTS\n' + validCorepackSetup,
+      'CI/local baseline 26.15.1 LTS\npnpm install --frozen-lockfile\nnpm install --global corepack@0.37.0\ncorepack enable',
+    );
+    const errors: string[] = [];
+
+    assertNodeBaseline(input, errors);
+
+    expect(errors).toEqual([
+      'Node baseline: German README.md must install and enable Corepack before each frozen pnpm install command.',
+    ]);
+  });
+
+  it('accepts inline pnpm commands and later Corepack mentions after an earlier valid setup', () => {
+    const input = validInput();
+    input.documents[1]!.source = readmeSetup(
+      'CI/local baseline 26.15.1 LTS\nnpm install --global corepack@0.37.0 && corepack enable && pnpm install --frozen-lockfile\nThe Corepack package version is corepack@0.37.0.',
+      'CI/local baseline 26.15.1 LTS\n' + validCorepackSetup,
+    );
+    const errors: string[] = [];
+
+    assertNodeBaseline(input, errors);
+
+    expect(errors).toEqual([]);
   });
 
   it('rejects contradictory baseline declarations even when one declaration matches', () => {
     const input = validInput();
-    input.documents[1]!.source = [
-      'CI/local baseline 26.15.1 LTS',
-      'Node baseline 24.24.0',
-      'npm install --global corepack@0.37.0',
-      'corepack enable',
-      'pnpm install --frozen-lockfile',
-    ].join('\n');
+    input.documents[1]!.source = readmeSetup(
+      'CI/local baseline 26.15.1 LTS\nNode baseline 24.24.0\n' + validCorepackSetup,
+      'CI/local baseline 26.15.1 LTS\n' + validCorepackSetup,
+    );
     const errors: string[] = [];
 
     assertNodeBaseline(input, errors);

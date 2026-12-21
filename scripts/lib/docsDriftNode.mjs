@@ -1,6 +1,5 @@
 function compareVersions(left, right) {
-  const parse = (value) =>
-    /^(\d+)\.(\d+)\.(\d+)$/.exec(value)?.slice(1).map(Number) ?? null;
+  const parse = (value) => /^(\d+)\.(\d+)\.(\d+)$/.exec(value)?.slice(1).map(Number) ?? null;
   const a = parse(left);
   const b = parse(right);
   if (!a || !b) return null;
@@ -37,6 +36,10 @@ function assertPackageNodeBaseline(packageJson, nodeVersion, errors) {
   );
 }
 
+function staleNodeVersions(versions, expectedVersion) {
+  return [...new Set(versions.filter((version) => version !== expectedVersion))];
+}
+
 function assertWorkflowNodeBaseline({ path, source }, nodeVersion, errors) {
   const versions = [
     ...source.matchAll(/^\s*node-version:\s*["']?(\d+\.\d+\.\d+)["']?\s*(?:#.*)?$/gm),
@@ -44,10 +47,11 @@ function assertWorkflowNodeBaseline({ path, source }, nodeVersion, errors) {
   if (versions.length === 0) {
     errors.push(`Node baseline: ${path} has no actions/setup-node version.`);
   }
-  for (const version of versions) {
-    if (version !== nodeVersion) {
-      errors.push(`Node baseline: ${path} uses ${version}; .nvmrc pins ${nodeVersion}.`);
-    }
+  const staleVersions = staleNodeVersions(versions, nodeVersion);
+  if (staleVersions.length > 0) {
+    errors.push(
+      `Node baseline: ${path} uses ${staleVersions.join(', ')}; .nvmrc pins ${nodeVersion}.`,
+    );
   }
 }
 
@@ -75,29 +79,50 @@ function assertDocumentNodeBaseline({ path, source }, nodeVersion, errors) {
     errors.push(`Node baseline: ${path} does not document the .nvmrc version ${nodeVersion}.`);
     return;
   }
-  for (const documentedVersion of baselineVersions) {
-    if (documentedVersion !== nodeVersion) {
-      errors.push(
-        `Node baseline: ${path} documents ${documentedVersion}; .nvmrc pins ${nodeVersion}.`,
-      );
-    }
+  const staleVersions = staleNodeVersions(baselineVersions, nodeVersion);
+  if (staleVersions.length > 0) {
+    errors.push(
+      `Node baseline: ${path} documents ${staleVersions.join(', ')}; .nvmrc pins ${nodeVersion}.`,
+    );
   }
   if (path === 'README.md') assertCorepackOrder(source, errors);
 }
 
-function assertCorepackOrder(source, errors) {
-  const installOffsets = [...source.matchAll(/^\s*pnpm install --frozen-lockfile\b/gm)].map(
-    (match) => match.index,
+function readmeSetupSections(source, errors) {
+  const englishHeading = '## English Documentation';
+  const germanHeading = '## Deutsche Dokumentation';
+  const englishStart = source.indexOf(englishHeading);
+  const germanStart = source.indexOf(germanHeading);
+  if (englishStart < 0 || germanStart <= englishStart) {
+    errors.push(
+      'Node baseline: README.md must retain its English and German documentation sections.',
+    );
+    return [];
+  }
+  return [
+    { language: 'English', source: source.slice(englishStart, germanStart) },
+    { language: 'German', source: source.slice(germanStart) },
+  ];
+}
+
+function hasCorepackSequenceBefore(source, installOffset) {
+  const precedingText = source.slice(0, installOffset);
+  const installOffsetInPrefix = precedingText.indexOf('npm install --global corepack@0.37.0');
+  return (
+    installOffsetInPrefix >= 0 &&
+    precedingText.indexOf('corepack enable', installOffsetInPrefix) >= 0
   );
-  for (const installOffset of installOffsets) {
-    const precedingText = source.slice(0, installOffset);
-    const installCorepack = precedingText.lastIndexOf('corepack@0.37.0');
-    const enableCorepack = precedingText.lastIndexOf('corepack enable');
-    if (installCorepack < 0 || enableCorepack < installCorepack) {
+}
+
+function assertCorepackOrder(source, errors) {
+  for (const section of readmeSetupSections(source, errors)) {
+    const installOffsets = [...section.source.matchAll(/\bpnpm install --frozen-lockfile\b/g)].map(
+      (match) => match.index,
+    );
+    if (installOffsets.some((offset) => !hasCorepackSequenceBefore(section.source, offset))) {
       errors.push(
-        'Node baseline: README.md must install and enable Corepack before each frozen pnpm install command.',
+        `Node baseline: ${section.language} README.md must install and enable Corepack before each frozen pnpm install command.`,
       );
-      return;
     }
   }
 }
