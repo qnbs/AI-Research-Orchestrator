@@ -9,11 +9,155 @@ import {
   assertReleaseVersionConstants,
 } from '../../scripts/lib/docsDriftFacts.mjs';
 import { checkWorkspaceSkills } from '../../scripts/lib/docsDriftSkills.mjs';
+import { assertNodeBaseline } from '../../scripts/lib/docsDriftNode.mjs';
 
 const ROOT = process.cwd();
 const PACKAGE_VERSION = (
   JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { version: string }
 ).version;
+
+describe('Node runtime baseline drift', () => {
+  const readmeSetup = (english: string, german: string) =>
+    `## English Documentation\n${english}\n## Deutsche Dokumentation\n${german}`;
+  const validCorepackSetup = [
+    'npm install --global corepack@0.37.0',
+    'corepack enable',
+    'pnpm install --frozen-lockfile',
+  ].join('\n');
+  const validInput = () => ({
+    nodeVersion: '26.15.1',
+    packageJson: {
+      engines: { node: '>=22.19.0' },
+      devEngines: { runtime: { version: '>=22.19.0' } },
+    },
+    workflowSources: [
+      {
+        path: '.github/workflows/deploy.yml',
+        source: 'node-version: "26.15.1"\nnode-version: "26.15.1"',
+      },
+      { path: '.github/workflows/security.yml', source: 'node-version: "26.15.1"' },
+    ],
+    dockerfile: 'FROM node:26.15.1-bookworm-slim',
+    documents: [
+      { path: 'AGENTS.md', source: 'Node baseline 26.15.1' },
+      {
+        path: 'README.md',
+        source: readmeSetup(
+          'CI/local baseline 26.15.1 LTS\n' + validCorepackSetup,
+          'CI/local baseline 26.15.1 LTS\n' + validCorepackSetup,
+        ),
+      },
+      { path: '.github/copilot-instructions.md', source: 'Node baseline 26.15.1' },
+    ],
+  });
+
+  it('accepts a pinned runtime aligned across package engines, workflows, container and docs', () => {
+    const errors: string[] = [];
+
+    assertNodeBaseline(validInput(), errors);
+
+    expect(errors).toEqual([]);
+  });
+
+  it('reports stale workflow, container and documentation versions with a fail-closed diagnostic', () => {
+    const input = validInput();
+    input.workflowSources[1]!.source =
+      'node-version: "26.15.1"\nnode-version: "24.24.0" # stale Node baseline';
+    input.dockerfile = 'FROM node:26.15.1-bookworm-slim\nFROM node:24.24.0-bookworm-slim AS build';
+    input.documents[0]!.source = 'Node baseline 26.15.10';
+    const errors: string[] = [];
+
+    assertNodeBaseline(input, errors);
+
+    expect(errors).toEqual([
+      'Node baseline: .github/workflows/security.yml uses 24.24.0; .nvmrc pins 26.15.1.',
+      'Node baseline: .devcontainer/Dockerfile must use node:26.15.1 with an optional image suffix.',
+      'Node baseline: AGENTS.md documents 26.15.10; .nvmrc pins 26.15.1.',
+    ]);
+  });
+
+  it('rejects a package engine floor above the pinned runtime and a missing workflow version', () => {
+    const input = validInput();
+    input.packageJson.engines.node = '>=27.0.0';
+    input.workflowSources[1]!.source = 'name: Node 26 checks';
+    const errors: string[] = [];
+
+    assertNodeBaseline(input, errors);
+
+    expect(errors).toEqual([
+      'Node baseline: package.json engines.node must permit .nvmrc version 26.15.1; received >=27.0.0.',
+      'Node baseline: .github/workflows/security.yml has no actions/setup-node version.',
+    ]);
+  });
+
+  it('rejects README install commands that run before Corepack setup', () => {
+    const input = validInput();
+    input.documents[1]!.source = readmeSetup(
+      'CI/local baseline 26.15.1 LTS\necho prepare && pnpm install --frozen-lockfile\nnpm install --global corepack@0.37.0\ncorepack enable',
+      'CI/local baseline 26.15.1 LTS\n' + validCorepackSetup,
+    );
+    const errors: string[] = [];
+
+    assertNodeBaseline(input, errors);
+
+    expect(errors).toEqual([
+      'Node baseline: English README.md must install and enable Corepack before each frozen pnpm install command.',
+    ]);
+  });
+
+  it('rejects German quick-start ordering independently from the valid English section', () => {
+    const input = validInput();
+    input.documents[1]!.source = readmeSetup(
+      'CI/local baseline 26.15.1 LTS\n' + validCorepackSetup,
+      'CI/local baseline 26.15.1 LTS\npnpm install --frozen-lockfile\nnpm install --global corepack@0.37.0\ncorepack enable',
+    );
+    const errors: string[] = [];
+
+    assertNodeBaseline(input, errors);
+
+    expect(errors).toEqual([
+      'Node baseline: German README.md must install and enable Corepack before each frozen pnpm install command.',
+    ]);
+  });
+
+  it('accepts inline pnpm commands and later Corepack mentions after an earlier valid setup', () => {
+    const input = validInput();
+    input.documents[1]!.source = readmeSetup(
+      'CI/local baseline 26.15.1 LTS\nnpm install --global corepack@0.37.0 && corepack enable && pnpm install --frozen-lockfile\nThe Corepack package version is corepack@0.37.0.',
+      'CI/local baseline 26.15.1 LTS\n' + validCorepackSetup,
+    );
+    const errors: string[] = [];
+
+    assertNodeBaseline(input, errors);
+
+    expect(errors).toEqual([]);
+  });
+
+  it('rejects contradictory baseline declarations even when one declaration matches', () => {
+    const input = validInput();
+    input.documents[1]!.source = readmeSetup(
+      'CI/local baseline 26.15.1 LTS\nNode baseline 24.24.0\n' + validCorepackSetup,
+      'CI/local baseline 26.15.1 LTS\n' + validCorepackSetup,
+    );
+    const errors: string[] = [];
+
+    assertNodeBaseline(input, errors);
+
+    expect(errors).toEqual(['Node baseline: README.md documents 24.24.0; .nvmrc pins 26.15.1.']);
+  });
+
+  it('rejects prerelease baseline tokens that share the pinned release prefix', () => {
+    const input = validInput();
+    input.documents[0]!.source = 'Node baseline 26.15.1-rc.1';
+    const errors: string[] = [];
+
+    assertNodeBaseline(input, errors);
+
+    expect(errors).toEqual([
+      'Node baseline: AGENTS.md documents 26.15.1-rc.1; .nvmrc pins 26.15.1.',
+    ]);
+  });
+});
 
 describe('docs-drift version inventory guards (#411)', () => {
   it('fails against the standalone tracked stale README badge fixture', () => {

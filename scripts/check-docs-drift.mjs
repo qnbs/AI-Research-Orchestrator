@@ -22,6 +22,7 @@ import {
   workflowJobHasContinueOnError,
 } from './lib/docsDriftFacts.mjs';
 import { checkWorkspaceSkills } from './lib/docsDriftSkills.mjs';
+import { assertNodeBaseline } from './lib/docsDriftNode.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -94,7 +95,16 @@ async function runCspEndpointOnly() {
   exitCspEndpoint(errors);
 }
 
-function assertAgentGuideVersions(agents, claude, indexMdc, security, appVersion, viteMajor, viteSpec, errors) {
+function assertAgentGuideVersions(
+  agents,
+  claude,
+  indexMdc,
+  security,
+  appVersion,
+  viteMajor,
+  viteSpec,
+  errors,
+) {
   assertMatch(
     agents,
     new RegExp(`v${escapeRegExp(appVersion)}(?![0-9A-Za-z.+-])`),
@@ -165,10 +175,45 @@ async function runDocsDrift() {
   const viteMajor = majorOf(viteSpec);
   const pnpmVersion = String(pkg.packageManager ?? '').replace(/^pnpm@/, '');
   const appVersion = pkg.version;
+  const nodeVersion = (await read('.nvmrc')).trim();
+  const nodeWorkflowPaths = [
+    '.github/workflows/deploy.yml',
+    '.github/workflows/security.yml',
+    '.github/workflows/e2e.yml',
+    '.github/workflows/e2e-cross-browser.yml',
+    '.github/workflows/a11y.yml',
+    '.github/workflows/pwa-e2e.yml',
+  ];
+  const nodeWorkflowSources = await Promise.all(
+    nodeWorkflowPaths.map(async (path) => ({ path, source: await read(path) })),
+  );
+  const nodeDocs = ['AGENTS.md', 'CONTRIBUTING.md', 'README.md', '.github/copilot-instructions.md'];
+  const nodeDocumentSources = await Promise.all(
+    nodeDocs.map(async (path) => ({ path, source: await read(path) })),
+  );
 
-  assertAgentGuideVersions(agents, claude, indexMdc, security, appVersion, viteMajor, viteSpec, errors);
+  assertAgentGuideVersions(
+    agents,
+    claude,
+    indexMdc,
+    security,
+    appVersion,
+    viteMajor,
+    viteSpec,
+    errors,
+  );
   assertGeminiAdapter(await readOptional('GEMINI.md'), errors);
   assertPnpmMajorMention(agents, pnpmVersion, errors);
+  assertNodeBaseline(
+    {
+      nodeVersion,
+      packageJson: pkg,
+      workflowSources: nodeWorkflowSources,
+      dockerfile: await read('.devcontainer/Dockerfile'),
+      documents: nodeDocumentSources,
+    },
+    errors,
+  );
   assertFactsAppVersion(facts, appVersion, errors);
   assertReadmeVersionBadge(await read('README.md'), appVersion, errors);
   await checkWorkspaceSkills(ROOT, errors);
@@ -182,7 +227,7 @@ async function runDocsDrift() {
 
   if (failIfErrors(errors, 'check-docs-drift')) process.exit(1);
   console.log(
-    `check-docs-drift OK (v${appVersion}, Vite ${viteMajor}, pnpm ${pnpmVersion || 'n/a'}, facts v${facts.adr?.minNumberedRecords ?? '?'})`,
+    `check-docs-drift OK (v${appVersion}, Node ${nodeVersion}, Vite ${viteMajor}, pnpm ${pnpmVersion || 'n/a'}, facts v${facts.adr?.minNumberedRecords ?? '?'})`,
   );
 }
 
@@ -294,7 +339,11 @@ function runVersionBadgeSelfTest() {
     '0.4.7',
     prefixCollisionErrors,
   );
-  assertFixtureExpectation('prefix-colliding README Version badge fails', prefixCollisionErrors, true);
+  assertFixtureExpectation(
+    'prefix-colliding README Version badge fails',
+    prefixCollisionErrors,
+    true,
+  );
 
   const okFactsErrors = [];
   assertFactsAppVersion({ release: { packageVersion: '0.4.7' } }, '0.4.7', okFactsErrors);
@@ -322,14 +371,22 @@ function runReleaseConstantsSelfTest() {
 
   const staleSwErrors = [];
   assertReleaseVersionConstants(
-    { ...baseCtx, appConstants: "export const DEXIE_SCHEMA_VERSION = 7;\nexport const SW_CACHE_VERSION = 'v1';\n" },
+    {
+      ...baseCtx,
+      appConstants:
+        "export const DEXIE_SCHEMA_VERSION = 7;\nexport const SW_CACHE_VERSION = 'v1';\n",
+    },
     staleSwErrors,
   );
   assertFixtureExpectation('stale SW_CACHE_VERSION fails', staleSwErrors, true);
 
   const staleDexieErrors = [];
   assertReleaseVersionConstants(
-    { ...baseCtx, appConstants: "export const DEXIE_SCHEMA_VERSION = 6;\nexport const SW_CACHE_VERSION = 'v2';\n" },
+    {
+      ...baseCtx,
+      appConstants:
+        "export const DEXIE_SCHEMA_VERSION = 6;\nexport const SW_CACHE_VERSION = 'v2';\n",
+    },
     staleDexieErrors,
   );
   assertFixtureExpectation('stale DEXIE_SCHEMA_VERSION fails', staleDexieErrors, true);

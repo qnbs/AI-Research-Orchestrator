@@ -4,8 +4,9 @@ Thank you for improving this project. This document describes how to work on the
 
 ## Prerequisites
 
-- Node.js **≥22.19.0** (CI uses **Node 24** LTS on GitHub Actions — no in-CI Node 22 matrix; validate older supported minors locally before relying on them)
-- pnpm 12
+- Node.js **≥22.19.0** (CI and local baseline **26.15.1 LTS**)
+- pnpm **12.30.1** (the version pinned in `package.json`)
+- Node.js 25+ does not bundle Corepack; run `npm install --global corepack@0.37.0` and `corepack enable` before using pnpm.
 
 ## Getting started
 
