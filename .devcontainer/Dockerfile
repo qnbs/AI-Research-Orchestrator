@@ -47,7 +47,7 @@ ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 
 RUN corepack enable \
-    && corepack prepare pnpm@11.29.1 --activate
+    && corepack prepare pnpm@12.30.1 --activate
 
 RUN pnpm config set fund false \
     && pnpm config set audit-level moderate \

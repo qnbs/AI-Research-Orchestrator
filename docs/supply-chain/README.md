@@ -28,6 +28,8 @@ pnpm run sbom:validate -- --dir dist-sbom --require-dist
 pnpm run sbom:generate -- --update-register
 ```
 
+pnpm 12 records the pinned package manager in a separate YAML document in `pnpm-lock.yaml`. The shared lockfile reader conflict-checks and merges that document with the application dependency graph. The development SBOM includes package-manager and workspace configuration dependencies; the runtime SBOM starts only from the application's production dependencies.
+
 ## Security & Privacy Guarantees
 
 - **Official CycloneDX 1.5 schema validation:** Every generated SBOM is validated offline against the pinned OWASP CycloneDX 1.5 strict JSON Schema (`@cyclonedx/cyclonedx-library` + `ajv`) before project-specific invariant checks.

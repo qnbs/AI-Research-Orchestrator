@@ -5,7 +5,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { load } from 'js-yaml';
+import { parsePnpmLockfile } from './lib/pnpmLockfile.mjs';
 import { collectReachableRuntimePurls, indexLockfilePackages, sha256Hex } from './lib/sbomCore.mjs';
 import { hashDirectoryFiles, readPathFlag, REPO_ROOT } from './lib/sbomFs.mjs';
 import {
@@ -51,7 +51,7 @@ function readJsonChecked(filePath, label, errors) {
 
 function loadLiveLockfileContext() {
   const lockRaw = readFileSync(resolve(REPO_ROOT, 'pnpm-lock.yaml'), 'utf8');
-  const lockObj = load(lockRaw);
+  const lockObj = parsePnpmLockfile(lockRaw);
   const allPackages = indexLockfilePackages(lockObj);
   return {
     lockfileSha256: sha256Hex(lockRaw),
