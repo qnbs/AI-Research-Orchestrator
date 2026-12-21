@@ -15,7 +15,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
-import * as yaml from 'js-yaml';
+import { load } from 'js-yaml';
 import {
   compareCodeUnits,
   extractCopyrightLine,
@@ -330,7 +330,7 @@ function main() {
   const options = parseCliOptions(process.argv.slice(2));
   const pkg = JSON.parse(readFileSync(resolve(REPO_ROOT, 'package.json'), 'utf8'));
   const lockRaw = readFileSync(resolve(REPO_ROOT, 'pnpm-lock.yaml'), 'utf8');
-  const lockObj = yaml.load(lockRaw);
+  const lockObj = load(lockRaw);
   const lockfileSha256 = sha256Hex(lockRaw);
   const gitSha = readGitSha();
   const lockPackages = indexLockfilePackages(lockObj);
