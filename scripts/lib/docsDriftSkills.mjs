@@ -72,9 +72,11 @@ function markdownAnchors(source) {
   const anchors = new Set();
   const headings = new Set();
   const parser = new Parser();
+  parser.textRenderer.html = () => '';
   marked.walkTokens(marked.lexer(source), (token) => {
     if (token.type === 'html') {
-      for (const match of token.raw.matchAll(/<a\b[^>]*?\s(?:name|id)=(["'])(.*?)\1/gi)) {
+      const html = token.raw.replace(/<!--[\s\S]*?(?:-->|$)/g, '');
+      for (const match of html.matchAll(/<a\b[^>]*?\s(?:name|id)=(["'])(.*?)\1/gi)) {
         anchors.add(match[2]);
       }
     }

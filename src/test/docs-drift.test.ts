@@ -170,7 +170,13 @@ describe('workspace skill drift', () => {
     }
     writeFileSync(
       join(repo, 'Policy guide.md'),
-      '# **Run** checks\n# `Run` checks\n<a id="manual"></a>\n',
+      [
+        '# **Run** checks',
+        '# `Run` checks',
+        '# <ins>Inline</ins> HTML',
+        '<a id="manual"></a>',
+        '<!-- <a id="retired"></a> -->',
+      ].join('\n'),
     );
   });
 
@@ -186,6 +192,7 @@ describe('workspace skill drift', () => {
         '# Local heading',
         '[local](#local-heading) [explicit](../../../guide.md#manual)',
         '[policy][guide] [heading](<../../../Policy guide.md#run-checks> "Policy")',
+        '[HTML heading](../../../guide.md#inline-html)',
         '[web](https://example.org/a%20b#external) [mail](mailto:docs@example.org)',
         '',
         '[guide]: ../../../Policy%20guide.md?mode=read#run-checks-1',
@@ -224,6 +231,7 @@ describe('workspace skill drift', () => {
   it.each([
     ['missing.md', 'target is missing or unreadable (ENOENT)'],
     ['../../../Policy%20guide.md#absent', 'Markdown anchor does not exist'],
+    ['../../../Policy%20guide.md#retired', 'Markdown anchor does not exist'],
     ['../../../Policy%20guide.md#%GG', 'invalid URL encoding'],
     ['../../../../repo-other/policy.md', 'path escapes repository root'],
     ['%2e%2e%2f../../../repo-other/policy.md', 'path escapes repository root'],
