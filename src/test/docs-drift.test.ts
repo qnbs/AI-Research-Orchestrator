@@ -209,6 +209,11 @@ describe('workspace skill drift', () => {
     ['duplicate key', '---\nname: a\nname: b\n---\n', 'invalid YAML frontmatter'],
     ['empty', '---\n\n---\n', 'expected a nonempty skill description'],
     [
+      'comment only',
+      '---\n# intentionally empty metadata\n---\n',
+      'expected a nonempty skill description',
+    ],
+    [
       'wrong name',
       '---\nname: aro-offline-pwa-a11y\ndescription: Check the workflow.\n---\n',
       'skill name must match its directory',

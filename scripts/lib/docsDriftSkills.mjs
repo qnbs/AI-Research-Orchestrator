@@ -34,11 +34,20 @@ async function resolveWithinRoot(root, base, path) {
   return target;
 }
 
+function hasYamlContent(source) {
+  return source.split(/\r?\n/).some((line) => {
+    const trimmed = line.trim();
+    return trimmed.length > 0 && !trimmed.startsWith('#');
+  });
+}
+
 function parseSkill(source) {
   const frontmatter = FRONTMATTER.exec(source);
   if (!frontmatter) throw new Error('expected YAML frontmatter at the start of the skill');
   return {
-    metadata: load(frontmatter[1], { schema: JSON_SCHEMA }),
+    metadata: hasYamlContent(frontmatter[1])
+      ? load(frontmatter[1], { schema: JSON_SCHEMA })
+      : undefined,
     body: source.slice(frontmatter[0].length),
   };
 }
