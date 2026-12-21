@@ -5,7 +5,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import yaml from 'js-yaml';
+import * as yaml from 'js-yaml';
 import { collectReachableRuntimePurls, indexLockfilePackages, sha256Hex } from './lib/sbomCore.mjs';
 import { hashDirectoryFiles, readPathFlag, REPO_ROOT } from './lib/sbomFs.mjs';
 import {

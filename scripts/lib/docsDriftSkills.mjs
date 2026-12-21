@@ -38,7 +38,9 @@ function parseSkill(source) {
   const frontmatter = FRONTMATTER.exec(source);
   if (!frontmatter) throw new Error('expected YAML frontmatter at the start of the skill');
   return {
-    metadata: load(frontmatter[1], { schema: JSON_SCHEMA }),
+    metadata: frontmatter[1].trim()
+      ? load(frontmatter[1], { schema: JSON_SCHEMA })
+      : undefined,
     body: source.slice(frontmatter[0].length),
   };
 }

@@ -24,7 +24,7 @@ describe('parseIgnoreGhsasFromWorkspaceYaml', () => {
     const yaml = `auditConfig:
   ignoreGhsas: [
     GHSA-test-aaaa-bbbb
-  ]
+    ]
 `;
     expect(parseIgnoreGhsasFromWorkspaceYaml(yaml)).toEqual(['GHSA-test-aaaa-bbbb']);
   });
@@ -57,7 +57,7 @@ describe('parseIgnoreGhsasFromWorkspaceYaml', () => {
     GHSA-aaaa-bbbb-cccc,
     # ] decoy in comment
     GHSA-dddd-eeee-ffff
-  ]
+    ]
 `;
     expect(parseIgnoreGhsasFromWorkspaceYaml(yaml)).toEqual([
       'GHSA-aaaa-bbbb-cccc',
