@@ -54,7 +54,7 @@ jobs:
       - name: Verify pnpm major version
         run: |
           pnpm --version
-          pnpm --version | grep -E '^11\.'
+          pnpm --version | grep -E '^12\.'
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile

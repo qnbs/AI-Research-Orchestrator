@@ -9,11 +9,13 @@ import {
   buildNpmPurl,
   collectReachableRuntimePurls,
   formatSha256Checksums,
+  indexLockfilePackages,
   integrityToCdxHashes,
   parsePnpmPackageKey,
   sha256Hex,
   toCycloneDxLicenses,
 } from '../../scripts/lib/sbomCore.mjs';
+import { parsePnpmLockfile } from '../../scripts/lib/pnpmLockfile.mjs';
 import {
   classifyPublicAsset,
   hashDirectoryFiles,
@@ -208,6 +210,78 @@ describe('CycloneDX 1.5 SBOM & supply-chain pipeline (#496)', () => {
     expect(reachable.has(purlB)).toBe(true);
     expect(reachable.has(purlAliasTarget)).toBe(true);
     expect(reachable.has(purlDev)).toBe(false);
+  });
+
+  it('merges pnpm 12 manager and project lockfile documents without hiding toolchain dependencies from the development graph', () => {
+    const lockObj = parsePnpmLockfile(`---
+lockfileVersion: '9.0'
+importers:
+  .:
+    configDependencies:
+      config-tool:
+        specifier: 1.0.0
+        version: 1.0.0
+    packageManagerDependencies:
+      pnpm:
+        specifier: 12.30.1
+        version: 12.30.1
+packages:
+  config-tool@1.0.0: {}
+  pnpm@12.30.1: {}
+  '@pnpm/exe.linux-x64@12.30.1': {}
+snapshots:
+  config-tool@1.0.0: {}
+  pnpm@12.30.1:
+    optionalDependencies:
+      '@pnpm/exe.linux-x64': 12.30.1
+  '@pnpm/exe.linux-x64@12.30.1': {}
+---
+lockfileVersion: '9.0'
+settings:
+  autoInstallPeers: false
+importers:
+  .:
+    dependencies:
+      runtime-only:
+        specifier: ^1.0.0
+        version: 1.0.0
+    devDependencies:
+      dev-only:
+        specifier: ^2.0.0
+        version: 2.0.0
+packages:
+  runtime-only@1.0.0: {}
+  dev-only@2.0.0: {}
+snapshots:
+  runtime-only@1.0.0: {}
+  dev-only@2.0.0: {}
+`);
+    const indexed = indexLockfilePackages(lockObj);
+    const includedPurls = new Set([...indexed.values()].map((pkg) => pkg.purl));
+    const runtimePurl = buildNpmPurl('runtime-only', '1.0.0');
+    const devPurl = buildNpmPurl('dev-only', '2.0.0');
+    const configPurl = buildNpmPurl('config-tool', '1.0.0');
+    const managerPurl = buildNpmPurl('pnpm', '12.30.1');
+    const managerPlatformPurl = buildNpmPurl('@pnpm/exe.linux-x64', '12.30.1');
+
+    expect(collectReachableRuntimePurls(lockObj)).toEqual(new Set([runtimePurl]));
+    const graph = buildLockfileDependencyGraph(lockObj, {
+      rootRef: 'pkg:npm/app@1.0.0?scope=development',
+      includedPurls,
+      includeDev: true,
+    });
+    expect(graph.find((entry) => entry.ref.endsWith('?scope=development'))?.dependsOn).toEqual(
+      expect.arrayContaining([runtimePurl, devPurl, configPurl, managerPurl]),
+    );
+    expect(graph.find((entry) => entry.ref === managerPurl)?.dependsOn).toEqual([
+      managerPlatformPurl,
+    ]);
+  });
+
+  it('keeps pnpm 11 single-document lockfiles intact', () => {
+    expect(
+      parsePnpmLockfile(`lockfileVersion: '9.0'\nimporters: {}\npackages: {}\nsnapshots: {}\n`),
+    ).toEqual({ lockfileVersion: '9.0', importers: {}, packages: {}, snapshots: {} });
   });
 
   it.each([

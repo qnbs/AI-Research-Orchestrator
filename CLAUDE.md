@@ -11,7 +11,7 @@ AI Research Orchestrator — a client-only React 19 PWA for agentic biomedical l
 ## Commands
 
 ```bash
-pnpm install --frozen-lockfile   # Node >=22.19.0, pnpm 11 — always frozen lockfile
+pnpm install --frozen-lockfile   # Node >=22.19.0, pnpm 12 — always frozen lockfile
 pnpm run dev                     # Vite dev server, port 3000
 pnpm run build                   # production build + CSP hash patch -> dist/
 pnpm run typecheck               # tsc --noEmit (strict)

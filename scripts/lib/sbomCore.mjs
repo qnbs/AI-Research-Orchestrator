@@ -129,7 +129,13 @@ function addResolvedDepsFromSection(section, includedPurls, targetSet, excludePu
 function collectDirectRootDeps(importer, includeDev, includedPurls) {
   const deps = new Set();
   const sections = [importer?.dependencies, importer?.optionalDependencies];
-  if (includeDev) sections.push(importer?.devDependencies);
+  if (includeDev) {
+    sections.push(
+      importer?.devDependencies,
+      importer?.configDependencies,
+      importer?.packageManagerDependencies,
+    );
+  }
   sections.forEach((sec) => addResolvedDepsFromSection(sec, includedPurls, deps));
   return [...deps].sort(compareCodeUnits);
 }
