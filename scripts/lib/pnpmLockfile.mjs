@@ -52,6 +52,9 @@ function mergeLockfileSection(documents, section) {
 
 function requireSingleDocument(document) {
   if (!isRecord(document)) throw new Error('pnpm lockfile document must be a mapping');
+  for (const section of ['importers', 'packages', 'snapshots']) {
+    mergeLockfileSection([document], section);
+  }
   return document;
 }
 

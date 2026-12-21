@@ -33,6 +33,21 @@ snapshots: {}
     });
   });
 
+  it.each([
+    [
+      'a null package section',
+      `lockfileVersion: '9.0'\npackages: null\n`,
+      'packages in lockfile document 1 must be a mapping',
+    ],
+    [
+      'a scalar package entry',
+      `lockfileVersion: '9.0'\npackages:\n  invalid: scalar\n`,
+      'packages entry must be a mapping: invalid',
+    ],
+  ])('rejects pnpm 11 lockfiles containing %s', (_description, source, error) => {
+    expect(() => parsePnpmLockfile(source)).toThrow(error);
+  });
+
   it('rejects a lockfile section entry that is not a mapping', () => {
     const source = `${validManagerDocument}${validProjectDocument.replace(
       'packages: {}',
