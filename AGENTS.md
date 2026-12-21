@@ -35,7 +35,7 @@ Main features: Orchestrator pipeline, Knowledge Base (dedup, faceted filtering, 
 | Charts               | Recharts (ADR 0005 — Recharts-only; do not re-add Chart.js)                                                                                                 |
 | Export / sanitize    | jsPDF + marked, DOMPurify                                                                                                                                   |
 | Tests                | Vitest + Testing Library (jsdom), Playwright (**blocking** Chromium + Firefox/WebKit/mobile Chrome + axe)                                                   |
-| Toolchain            | Node **≥22.19.0** (CI and local baseline **24.24.0**), pnpm **12** (`packageManager: pnpm@12.30.1`), ESLint 9 + Prettier, husky + lint-staged               |
+| Toolchain            | Node **≥22.19.0** (CI and local baseline **26.15.1**), pnpm **12.30.1**, ESLint 9 + Prettier, husky + lint-staged                                           |
 
 ## Runtime Architecture
 
@@ -75,7 +75,7 @@ docs/adr/                # Architecture Decision Records — see docs/adr/README
 ## Build, Test & Quality Commands
 
 ```bash
-pnpm install --frozen-lockfile   # install (Node ≥22.19.0, pnpm 12)
+pnpm install --frozen-lockfile   # install (Node ≥22.19.0; CI/local baseline 26.15.1; pnpm 12.30.1)
 pnpm run dev                     # Vite dev server — port 3000, host 0.0.0.0
 pnpm run build                   # production build + CSP hash patching → dist/
 pnpm run preview                 # preview built app — port 4173
@@ -132,7 +132,7 @@ pnpm run format                  # Prettier write (src + root md/json)
 ## Environment Notes (Cursor Cloud / containers)
 
 - Single client-only service — no backend/DB/Docker needed. Keep long-running processes (dev server) in **tmux**.
-- If Corepack/npm TLS to `registry.npmjs.org` fails, a standalone `pnpm-linux-x64` under `~/.local/bin` (GitHub release asset) usually works; `corepack enable` is preferred otherwise.
+- Node 25+ no longer bundles Corepack. Install it with `npm install --global corepack@0.37.0`, then run `corepack enable`; the DevContainer uses the same version. If Corepack/npm TLS to `registry.npmjs.org` fails, a standalone `pnpm-linux-x64` under `~/.local/bin` (GitHub release asset) is an alternative.
 - DevContainer: `.devcontainer/` (postCreate installs Playwright Chromium; `SKIP_PLAYWRIGHT=true` to skip).
 - Runtime egress needed: Gemini/OpenAI/Anthropic/OpenRouter/NCBI/arXiv APIs (live mode). Zero external JS or font CDNs — every dependency is bundled and typography uses native system font stacks (ADR 0011 + 2026-12-06 addendum).
 

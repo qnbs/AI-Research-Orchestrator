@@ -47,9 +47,23 @@ jobs:
         # actions/setup-node@v7 (v7.2.0)
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
-          node-version: "24.24.0"
+          node-version: "26.15.1"
           cache: "pnpm"
           cache-dependency-path: pnpm-lock.yaml
+
+      - name: Verify Node 26 Corepack bootstrap
+        run: |
+          corepack_root="$RUNNER_TEMP/aro-corepack"
+          pnpm_root="$RUNNER_TEMP/aro-pnpm"
+          export COREPACK_DEFAULT_TO_LATEST=0
+          export COREPACK_HOME="$RUNNER_TEMP/aro-corepack-home"
+          npm install --global --prefix "$corepack_root" --ignore-scripts --no-audit --no-fund corepack@0.37.0
+          mkdir -p "$pnpm_root"
+          "$corepack_root/bin/corepack" enable --install-directory "$pnpm_root"
+          "$corepack_root/bin/corepack" prepare pnpm@12.30.1 --activate
+          pnpm_version="$("$pnpm_root/pnpm" --version)"
+          test "$pnpm_version" = "12.30.1"
+          printf 'Node %s + Corepack 0.37.0 resolved pnpm %s\n' "$(node --version)" "$pnpm_version"
 
       - name: Verify pnpm major version
         run: |
@@ -159,7 +173,7 @@ jobs:
         # actions/setup-node@v7 (v7.2.0)
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
-          node-version: "24.24.0"
+          node-version: "26.15.1"
           cache: "pnpm"
           cache-dependency-path: pnpm-lock.yaml
 

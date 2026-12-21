@@ -104,14 +104,15 @@ Keys are AES-GCM encrypted in IndexedDB (Web Crypto). Encryption protects keys a
 ```bash
 git clone https://github.com/qnbs/AI-Research-Orchestrator.git
 cd AI-Research-Orchestrator
-pnpm install --frozen-lockfile   # Node ≥22.19.0, pnpm 12
+pnpm install --frozen-lockfile   # Node ≥22.19.0; baseline 26.15.1; pnpm 12.30.1
 pnpm run dev                     # http://localhost:3000
 pnpm run build                   # production bundle + CSP hash patch → dist/
 ```
 
 #### Prerequisites
 
-- Node.js **≥22.19.0** and **pnpm 12**
+- Node.js **≥22.19.0** (CI/local baseline **26.15.1 LTS**) and **pnpm 12.30.1**
+- Node.js 25+ does not bundle Corepack; run `npm install --global corepack@0.37.0`, then `corepack enable`.
 - A modern browser (Chrome, Edge, Firefox, Safari)
 - Optional: Gemini / OpenAI / Anthropic API key, or Ollama locally, or heuristic-only use
 
@@ -303,14 +304,15 @@ Keys: AES-GCM in IndexedDB — schützt at rest, nicht vor Malware/XSS ([SECURIT
 ```bash
 git clone https://github.com/qnbs/AI-Research-Orchestrator.git
 cd AI-Research-Orchestrator
-pnpm install --frozen-lockfile   # Node ≥22.19.0, pnpm 12
+pnpm install --frozen-lockfile   # Node ≥22.19.0; baseline 26.15.1; pnpm 12.30.1
 pnpm run dev
 pnpm run build
 ```
 
 #### Voraussetzungen
 
-- Node.js **≥22.19.0** und **pnpm 12**
+- Node.js **≥22.19.0** (CI/local baseline **26.15.1 LTS**) und **pnpm 12.30.1**
+- Node.js 25+ enthält Corepack nicht mehr; `npm install --global corepack@0.37.0` und danach `corepack enable` ausführen.
 - Moderner Browser
 - Optional: Gemini-/OpenAI-/Anthropic-Key, lokales Ollama, oder nur Heuristik
 
