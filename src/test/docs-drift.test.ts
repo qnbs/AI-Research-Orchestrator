@@ -145,6 +145,18 @@ describe('Node runtime baseline drift', () => {
 
     expect(errors).toEqual(['Node baseline: README.md documents 24.24.0; .nvmrc pins 26.15.1.']);
   });
+
+  it('rejects prerelease baseline tokens that share the pinned release prefix', () => {
+    const input = validInput();
+    input.documents[0]!.source = 'Node baseline 26.15.1-rc.1';
+    const errors: string[] = [];
+
+    assertNodeBaseline(input, errors);
+
+    expect(errors).toEqual([
+      'Node baseline: AGENTS.md documents 26.15.1-rc.1; .nvmrc pins 26.15.1.',
+    ]);
+  });
 });
 
 describe('docs-drift version inventory guards (#411)', () => {

@@ -72,9 +72,11 @@ function assertContainerNodeBaseline(dockerfile, nodeVersion, errors) {
 }
 
 function assertDocumentNodeBaseline({ path, source }, nodeVersion, errors) {
-  const baselineVersions = [...source.matchAll(/baseline[^\n\d]*?(\d+\.\d+\.\d+)/gi)].map(
-    (match) => match[1],
-  );
+  const baselineVersions = [
+    ...source.matchAll(
+      /baseline[^\n\d]*?(\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?)(?![\w.+-])/gi,
+    ),
+  ].map((match) => match[1]);
   if (baselineVersions.length === 0) {
     errors.push(`Node baseline: ${path} does not document the .nvmrc version ${nodeVersion}.`);
     return;
