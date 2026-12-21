@@ -187,7 +187,7 @@ async function runDocsDrift() {
   const nodeWorkflowSources = await Promise.all(
     nodeWorkflowPaths.map(async (path) => ({ path, source: await read(path) })),
   );
-  const nodeDocs = ['AGENTS.md', 'CONTRIBUTING.md', 'README.md'];
+  const nodeDocs = ['AGENTS.md', 'CONTRIBUTING.md', 'README.md', '.github/copilot-instructions.md'];
   const nodeDocumentSources = await Promise.all(
     nodeDocs.map(async (path) => ({ path, source: await read(path) })),
   );

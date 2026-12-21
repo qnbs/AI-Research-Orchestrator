@@ -55,10 +55,6 @@ RUN mkdir -p "$COREPACK_HOME" "$PNPM_HOME" \
     && corepack prepare pnpm@12.30.1 --activate \
     && pnpm --version
 
-RUN pnpm config set fund false \
-    && pnpm config set audit-level moderate \
-    && pnpm config set update-notifier false
-
 # Warm pnpm store with BuildKit cache mount for faster container bootstrap.
 WORKDIR /tmp/pnpm-bootstrap
 COPY --chown=node:node package.json pnpm-lock.yaml pnpm-workspace.yaml ./

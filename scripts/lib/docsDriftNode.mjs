@@ -1,15 +1,11 @@
 function compareVersions(left, right) {
-  const parse = (value) => {
-    const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(value);
-    return match ? match.slice(1).map(Number) : null;
-  };
+  const parse = (value) =>
+    /^(\d+)\.(\d+)\.(\d+)$/.exec(value)?.slice(1).map(Number) ?? null;
   const a = parse(left);
   const b = parse(right);
   if (!a || !b) return null;
-  for (let index = 0; index < a.length; index += 1) {
-    if (a[index] !== b[index]) return a[index] - b[index];
-  }
-  return 0;
+  const firstDifference = a.findIndex((value, index) => value !== b[index]);
+  return firstDifference < 0 ? 0 : a[firstDifference] - b[firstDifference];
 }
 
 function assertPinnedVersion(nodeVersion, errors) {
@@ -42,9 +38,9 @@ function assertPackageNodeBaseline(packageJson, nodeVersion, errors) {
 }
 
 function assertWorkflowNodeBaseline({ path, source }, nodeVersion, errors) {
-  const versions = [...source.matchAll(/^\s*node-version:\s*["']?([^\s"'#]+)["']?\s*$/gm)].map(
-    (match) => match[1],
-  );
+  const versions = [
+    ...source.matchAll(/^\s*node-version:\s*["']?(\d+\.\d+\.\d+)["']?\s*(?:#.*)?$/gm),
+  ].map((match) => match[1]);
   if (versions.length === 0) {
     errors.push(`Node baseline: ${path} has no actions/setup-node version.`);
   }
@@ -61,11 +57,10 @@ function assertContainerNodeBaseline(dockerfile, nodeVersion, errors) {
       /^\s*FROM\s+node:([^\s@]+)(?:@sha256:[a-f\d]{64})?(?:\s+AS\s+\S+)?\s*$/gim,
     ),
   ].map((match) => match[1]);
-  if (
-    !imageVersions.some(
-      (version) => version === nodeVersion || version.startsWith(`${nodeVersion}-`),
-    )
-  ) {
+  const allNodeImagesMatch = imageVersions.every(
+    (version) => version === nodeVersion || version.startsWith(`${nodeVersion}-`),
+  );
+  if (imageVersions.length === 0 || !allNodeImagesMatch) {
     errors.push(
       `Node baseline: .devcontainer/Dockerfile must use node:${nodeVersion} with an optional image suffix.`,
     );
@@ -73,8 +68,37 @@ function assertContainerNodeBaseline(dockerfile, nodeVersion, errors) {
 }
 
 function assertDocumentNodeBaseline({ path, source }, nodeVersion, errors) {
-  if (!source.includes(nodeVersion)) {
+  const baselineVersions = [...source.matchAll(/baseline[^\n\d]*?(\d+\.\d+\.\d+)/gi)].map(
+    (match) => match[1],
+  );
+  if (baselineVersions.length === 0) {
     errors.push(`Node baseline: ${path} does not document the .nvmrc version ${nodeVersion}.`);
+    return;
+  }
+  for (const documentedVersion of baselineVersions) {
+    if (documentedVersion !== nodeVersion) {
+      errors.push(
+        `Node baseline: ${path} documents ${documentedVersion}; .nvmrc pins ${nodeVersion}.`,
+      );
+    }
+  }
+  if (path === 'README.md') assertCorepackOrder(source, errors);
+}
+
+function assertCorepackOrder(source, errors) {
+  const installOffsets = [...source.matchAll(/^\s*pnpm install --frozen-lockfile\b/gm)].map(
+    (match) => match.index,
+  );
+  for (const installOffset of installOffsets) {
+    const precedingText = source.slice(0, installOffset);
+    const installCorepack = precedingText.lastIndexOf('corepack@0.37.0');
+    const enableCorepack = precedingText.lastIndexOf('corepack enable');
+    if (installCorepack < 0 || enableCorepack < installCorepack) {
+      errors.push(
+        'Node baseline: README.md must install and enable Corepack before each frozen pnpm install command.',
+      );
+      return;
+    }
   }
 }
 

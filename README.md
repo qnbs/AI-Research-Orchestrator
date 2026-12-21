@@ -99,6 +99,13 @@ Progressive Web App (service worker, installable, GitHub Pages SPA via `404.html
 
 Keys are AES-GCM encrypted in IndexedDB (Web Crypto). Encryption protects keys at rest; it does **not** protect against malware or XSS in a compromised session — [SECURITY.md](./SECURITY.md), ADR [0003](docs/adr/0003-security-model-client-side-keys.md).
 
+#### Prerequisites
+
+- Node.js **≥22.19.0** (CI/local baseline **26.15.1 LTS**) and **pnpm 12.30.1**
+- Node.js 25+ does not bundle Corepack; run `npm install --global corepack@0.37.0`, then `corepack enable`.
+- A modern browser (Chrome, Edge, Firefox, Safari)
+- Optional: Gemini / OpenAI / Anthropic API key, or Ollama locally, or heuristic-only use
+
 #### Local development
 
 ```bash
@@ -108,13 +115,6 @@ pnpm install --frozen-lockfile   # Node ≥22.19.0; baseline 26.15.1; pnpm 12.30
 pnpm run dev                     # http://localhost:3000
 pnpm run build                   # production bundle + CSP hash patch → dist/
 ```
-
-#### Prerequisites
-
-- Node.js **≥22.19.0** (CI/local baseline **26.15.1 LTS**) and **pnpm 12.30.1**
-- Node.js 25+ does not bundle Corepack; run `npm install --global corepack@0.37.0`, then `corepack enable`.
-- A modern browser (Chrome, Edge, Firefox, Safari)
-- Optional: Gemini / OpenAI / Anthropic API key, or Ollama locally, or heuristic-only use
 
 #### Tests & CI
 
@@ -299,6 +299,13 @@ PWA (Service Worker, installierbar, GitHub Pages mit `404.html`-Fallback) — AD
 
 Keys: AES-GCM in IndexedDB — schützt at rest, nicht vor Malware/XSS ([SECURITY.md](./SECURITY.md), ADR [0003](docs/adr/0003-security-model-client-side-keys.md)).
 
+#### Voraussetzungen
+
+- Node.js **≥22.19.0** (CI/local baseline **26.15.1 LTS**) und **pnpm 12.30.1**
+- Node.js 25+ enthält Corepack nicht mehr; `npm install --global corepack@0.37.0` und danach `corepack enable` ausführen.
+- Moderner Browser
+- Optional: Gemini-/OpenAI-/Anthropic-Key, lokales Ollama, oder nur Heuristik
+
 #### Lokale Entwicklung
 
 ```bash
@@ -308,13 +315,6 @@ pnpm install --frozen-lockfile   # Node ≥22.19.0; baseline 26.15.1; pnpm 12.30
 pnpm run dev
 pnpm run build
 ```
-
-#### Voraussetzungen
-
-- Node.js **≥22.19.0** (CI/local baseline **26.15.1 LTS**) und **pnpm 12.30.1**
-- Node.js 25+ enthält Corepack nicht mehr; `npm install --global corepack@0.37.0` und danach `corepack enable` ausführen.
-- Moderner Browser
-- Optional: Gemini-/OpenAI-/Anthropic-Key, lokales Ollama, oder nur Heuristik
 
 #### Tests & CI
 

@@ -31,7 +31,15 @@ describe('Node runtime baseline drift', () => {
       { path: '.github/workflows/security.yml', source: 'node-version: "26.15.1"' },
     ],
     dockerfile: 'FROM node:26.15.1-bookworm-slim',
-    documents: [{ path: 'AGENTS.md', source: 'Node baseline 26.15.1' }],
+    documents: [
+      { path: 'AGENTS.md', source: 'Node baseline 26.15.1' },
+      {
+        path: 'README.md',
+        source:
+          'Node baseline 26.15.1; npm install --global corepack@0.37.0; corepack enable; pnpm install --frozen-lockfile',
+      },
+      { path: '.github/copilot-instructions.md', source: 'Node baseline 26.15.1' },
+    ],
   });
 
   it('accepts a pinned runtime aligned across package engines, workflows, container and docs', () => {
@@ -44,9 +52,10 @@ describe('Node runtime baseline drift', () => {
 
   it('reports stale workflow, container and documentation versions with a fail-closed diagnostic', () => {
     const input = validInput();
-    input.workflowSources[1]!.source = 'node-version: "24.24.0"';
-    input.dockerfile = 'FROM node:24-bookworm-slim';
-    input.documents[0]!.source = 'Node baseline 24.24.0';
+    input.workflowSources[1]!.source =
+      'node-version: "26.15.1"\nnode-version: "24.24.0" # stale Node baseline';
+    input.dockerfile = 'FROM node:26.15.1-bookworm-slim\nFROM node:24.24.0-bookworm-slim AS build';
+    input.documents[0]!.source = 'Node baseline 26.15.10';
     const errors: string[] = [];
 
     assertNodeBaseline(input, errors);
@@ -54,7 +63,7 @@ describe('Node runtime baseline drift', () => {
     expect(errors).toEqual([
       'Node baseline: .github/workflows/security.yml uses 24.24.0; .nvmrc pins 26.15.1.',
       'Node baseline: .devcontainer/Dockerfile must use node:26.15.1 with an optional image suffix.',
-      'Node baseline: AGENTS.md does not document the .nvmrc version 26.15.1.',
+      'Node baseline: AGENTS.md documents 26.15.10; .nvmrc pins 26.15.1.',
     ]);
   });
 
@@ -70,6 +79,39 @@ describe('Node runtime baseline drift', () => {
       'Node baseline: package.json engines.node must permit .nvmrc version 26.15.1; received >=27.0.0.',
       'Node baseline: .github/workflows/security.yml has no actions/setup-node version.',
     ]);
+  });
+
+  it('rejects README install commands that run before Corepack setup', () => {
+    const input = validInput();
+    input.documents[1]!.source = [
+      'Node baseline 26.15.1',
+      'pnpm install --frozen-lockfile',
+      'npm install --global corepack@0.37.0',
+      'corepack enable',
+    ].join('\n');
+    const errors: string[] = [];
+
+    assertNodeBaseline(input, errors);
+
+    expect(errors).toEqual([
+      'Node baseline: README.md must install and enable Corepack before each frozen pnpm install command.',
+    ]);
+  });
+
+  it('rejects contradictory baseline declarations even when one declaration matches', () => {
+    const input = validInput();
+    input.documents[1]!.source = [
+      'CI/local baseline 26.15.1 LTS',
+      'Node baseline 24.24.0',
+      'npm install --global corepack@0.37.0',
+      'corepack enable',
+      'pnpm install --frozen-lockfile',
+    ].join('\n');
+    const errors: string[] = [];
+
+    assertNodeBaseline(input, errors);
+
+    expect(errors).toEqual(['Node baseline: README.md documents 24.24.0; .nvmrc pins 26.15.1.']);
   });
 });
 
