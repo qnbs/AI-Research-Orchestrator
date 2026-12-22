@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mockFetch = vi.hoisted(() => vi.fn());
 vi.mock('../lib/externalFetch', () => ({ fetchWithExternalPolicy: mockFetch }));
 
+import { resetAllCircuitBreakers } from '../lib/circuitBreaker';
+
 import { plainText, searchPreprints } from './europePmcUtils';
 
 const record = (doi: string, abstractText: string) => ({
@@ -24,6 +26,7 @@ const respond = (result: unknown) =>
 describe('searchPreprints', () => {
   beforeEach(() => {
     mockFetch.mockReset();
+    resetAllCircuitBreakers();
   });
 
   it('maps a record to a citable preprint', async () => {
@@ -111,6 +114,24 @@ describe('searchPreprints', () => {
     });
   });
 
+  it('stops calling a source that keeps failing', async () => {
+    mockFetch.mockResolvedValue({ ok: false, status: 503 });
+    for (let run = 0; run < 5; run += 1) await searchPreprints('quantum', 5);
+    mockFetch.mockClear();
+
+    await expect(searchPreprints('quantum', 5)).resolves.toMatchObject({
+      outcome: 'network_error',
+    });
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it('does not count empty results against the source', async () => {
+    respond([]);
+    for (let run = 0; run < 6; run += 1) await searchPreprints('quantum', 5);
+
+    expect(mockFetch).toHaveBeenCalledTimes(6);
+  });
+
   it('passes an abort on', async () => {
     const controller = new AbortController();
     controller.abort();
@@ -134,6 +155,9 @@ describe('plainText', () => {
     ['<jats:p>Quantum</jats:p><jats:p>sleep</jats:p>', 'Quantum sleep'],
     ['<title>Background</title>Text', 'Background Text'],
     ['holds if n<nMax and p<alpha', 'holds if n<nMax and p<alpha'],
+    ['a<b and c>d', 'a<b and c>d'],
+    ['<p class="abstract">Text</p>', 'Text'],
+    ['<jats:italic toggle="yes">in vivo</jats:italic>', 'in vivo'],
   ])('reads %s as %s', (markup, text) => {
     expect(plainText(markup)).toBe(text);
   });

@@ -6,6 +6,7 @@
 import type { RankedArticle } from '../types';
 import { fetchWithExternalPolicy } from '../lib/externalFetch';
 import { isAbortError } from '../lib/errors';
+import { withCircuitBreaker } from '../lib/circuitBreaker';
 import { ensureArticleIdentifiers } from '../lib/sourceIdentifier';
 import { buildPreprintQuery, coversTopic, extractTopicTerms } from './preprintQuery';
 
@@ -53,9 +54,12 @@ const INLINE_TAGS = new Set(
     ' ',
   ),
 );
-/** A "<" that opens none of these is a comparison ("n<nMax"), not markup. */
+/**
+ * A "<" that does not open a complete, known tag is a comparison ("n<nMax",
+ * "a<b and c>d"), not markup.
+ */
 const LITERAL_LT =
-  /<(?!\/?(?:a|b|bold|br|div|em|h\d|i|italic|li|math|ol|p|sc|sec|span|strong|sub|sup|table|td|th|title|tr|u|ul|(?:jats|mml):[a-z-]+)\b)/gi;
+  /<(?!\/?(?:a|b|bold|br|div|em|h\d|i|italic|li|math|ol|p|sc|sec|span|strong|sub|sup|table|td|th|title|tr|u|ul|(?:jats|mml):[a-z-]+)(?:\s+[\w:-]+=(?:"[^"<>]*"|'[^'<>]*'))*\s*\/?>)/gi;
 
 /**
  * Europe PMC text without markup. Block boundaries become spaces, inline tags
@@ -126,18 +130,11 @@ const failure = (outcome: PreprintFetchOutcome, httpStatus?: number): PreprintFe
   httpStatus,
 });
 
-/** The raw records, or the reason there are none. */
-async function requestRecords(
-  url: string,
+/** The records in a successful response, or why they cannot be read. */
+async function readRecords(
+  res: Response,
   signal: AbortSignal | undefined,
 ): Promise<EuropePmcRecord[] | PreprintFetchResult> {
-  const res = await fetchWithExternalPolicy(
-    url,
-    {},
-    { retries: 3, baseMs: 1200, timeoutMs: TIMEOUT_MS, signal },
-  );
-  if (!res.ok) return failure('http_error', res.status);
-
   let payload: { resultList?: { result?: unknown } } | null;
   try {
     payload = (await res.json()) as typeof payload;
@@ -148,6 +145,19 @@ async function requestRecords(
   }
   const records = payload?.resultList?.result;
   return Array.isArray(records) ? (records as EuropePmcRecord[]) : failure('parse_error');
+}
+
+/** The raw records, or the reason there are none. */
+async function requestRecords(
+  url: string,
+  signal: AbortSignal | undefined,
+): Promise<EuropePmcRecord[] | PreprintFetchResult> {
+  const res = await fetchWithExternalPolicy(
+    url,
+    {},
+    { retries: 3, baseMs: 1200, timeoutMs: TIMEOUT_MS, signal },
+  );
+  return res.ok ? readRecords(res, signal) : failure('http_error', res.status);
 }
 
 /** Records that can be cited and that cover the topic, up to the requested number. */
@@ -191,7 +201,12 @@ export async function searchPreprints(
   });
 
   try {
-    const records = await requestRecords(`${EUROPE_PMC_SEARCH}?${parameters.toString()}`, signal);
+    // One breaker for both pipeline paths, so an outage is not retried on every run.
+    const records = await withCircuitBreaker(
+      'europepmc',
+      () => requestRecords(`${EUROPE_PMC_SEARCH}?${parameters.toString()}`, signal),
+      { isFailure: (result) => !Array.isArray(result) },
+    );
     if (!Array.isArray(records)) return records;
 
     return selectPreprints(records, terms, maxResults);

@@ -12,11 +12,25 @@ export function normalizeDoi(doi: string | undefined): string {
     .replace(/^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:)/, '');
 }
 
+/** Shorter titles ("Editorial", "Letter to the editor") do not identify a work. */
+const MIN_TITLE_WORDS = 5;
+
+/** Comparable title: case, punctuation and spacing are cosmetic, symbols are not. */
+function titleKey(title: string): string | undefined {
+  const words = title
+    .toLowerCase()
+    // Keep symbols and "%": "BMI < 25" and "BMI > 25" are different works.
+    .replace(/[^\p{L}\p{N}\p{S}%\s]+/gu, ' ')
+    .trim();
+  if (words.split(/\s+/).length < MIN_TITLE_WORDS) return undefined;
+  return words.replace(/\s*([\p{S}%])\s*/gu, '$1').replace(/\s+/g, ' ');
+}
+
 function workKeys(article: Partial<RankedArticle>): string[] {
   const doi = normalizeDoi(
     article.doi ?? (article.articleId?.type === 'doi' ? article.articleId.value : undefined),
   );
-  const title = (article.title ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+  const title = titleKey(article.title ?? '');
   return [doi && `doi:${doi}`, title && `title:${title}`].filter((key): key is string =>
     Boolean(key),
   );
@@ -24,7 +38,7 @@ function workKeys(article: Partial<RankedArticle>): string[] {
 
 /**
  * The candidates that are neither among the known works (matched by DOI, then
- * title) nor repeated among themselves. Known works win.
+ * by a distinctive title) nor repeated among themselves. Known works win.
  */
 export function newWorksOnly<T extends Partial<RankedArticle>>(
   known: readonly Partial<RankedArticle>[],

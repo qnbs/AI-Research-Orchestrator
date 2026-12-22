@@ -123,11 +123,7 @@ export async function retrieveArticles(
   let preprintFetchOutcome: PreprintFetchOutcome | undefined;
   if (maxPreprints > 0 && !options.signal?.aborted) {
     try {
-      const fetched = await withCircuitBreaker(
-        'europepmc',
-        () => searchPreprints(options.topic, maxPreprints, options.signal),
-        { isFailure: (result) => isPreprintRetrievalFailure(result.outcome) },
-      );
+      const fetched = await searchPreprints(options.topic, maxPreprints, options.signal);
       apiCalls++;
       preprintFetchOutcome = fetched.outcome;
       if (isPreprintRetrievalFailure(fetched.outcome)) {

@@ -416,10 +416,16 @@ describe('geminiService with mocked SDK', () => {
 
   it.each([
     ['DOI', { title: 'Another title', doi: '10.1/X' }],
-    ['title', { title: 'Sleep and Memory.', doi: '10.2/other' }],
+    ['title', { title: 'Sleep and Memory in Older Adults.', doi: '10.2/other' }],
   ])('ranks a preprint with the same %s as a PubMed record only once', async (_key, preprint) => {
     mockPubMed.fetchArticleDetails.mockResolvedValue([
-      { pmid: '123', title: 'Sleep and memory', doi: '10.1/x', summary: 's', authors: 'A' },
+      {
+        pmid: '123',
+        title: 'Sleep and memory in older adults',
+        doi: '10.1/x',
+        summary: 's',
+        authors: 'A',
+      },
     ]);
     mockSearchPreprints.mockResolvedValueOnce({
       articles: [
