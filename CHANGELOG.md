@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- **pnpm audit (GHSA-wp8c-jm64-5g84):** Refresh the development-only `@types/jsdom` → `parse5` lock entry from **8.0.1** to the patched **8.1.1**. No runtime or distributed component changes.
 - **Vite dev server (GHSA-p4f5-76q4-ffq7, CVE pending):** Bump `vite` from **8.3.3** to **8.3.7** (patched range for 8.3.x) via root dependency and `pnpm-workspace.yaml` override. Addresses critical RCE when the dev server is network-exposed (`server.host` / `--host`). **Production static builds are unaffected.**
 - **pnpm audit (GHSA-fc5q-39xc-vjpf):** Temporary dev-only audit ignore until an advisory-confirmed **picomatch** fix replaces all affected lockfile resolutions (registry currently lists `>=4.0.8` but that release is not published yet; resolved **4.0.7** via `vite`).
 
