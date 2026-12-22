@@ -84,14 +84,15 @@ jobs:
             exit 0
           fi
           packages=$(jq '[if type == "array" then .[] else . end | .dependencyCount // 0] | add // 0' "$RUNNER_TEMP/snyk.json" 2>/dev/null || true)
-          direct=$(jq '(.dependencies + .devDependencies) | length' package.json 2>/dev/null || true)
-          # An unread lockfile also yields zero findings, so the package count must be plausible.
-          if [ "${packages:-0}" -le "${direct:-0}" ]; then
-            report "**No valid scan:** ${packages:-0} packages read, ${direct:-0} direct dependencies declared."
+          # Package entries in the last YAML document of the lockfile; the first one is pnpm's own.
+          locked=$(awk '/^---/{n=0} /^packages:/{p=1;next} /^[a-z]/{p=0} p&&/^  [^ ].*:$/{n++} END{print n+0}' pnpm-lock.yaml 2>/dev/null || true)
+          # An unread or partly read lockfile also yields few or no findings.
+          if [ "${locked:-0}" -eq 0 ] || [ "$(( ${packages:-0} * 10 ))" -lt "$(( locked * 9 ))" ]; then
+            report "**No valid scan:** ${packages:-0} of ${locked:-0} packages in pnpm-lock.yaml read."
             exit 1
           fi
           if [ "$SCAN" = "success" ]; then
-            report "**No open finding** at high or above in $packages packages. Exceptions are listed in .snyk."
+            report "**No open finding** at high or above in $packages of $locked packages. Exceptions are listed in .snyk."
           else
-            report "**Findings** at high or above in $packages packages; see the scan step."
+            report "**Findings** at high or above in $packages of $locked packages; see the scan step."
           fi

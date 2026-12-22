@@ -51,7 +51,7 @@ security gates so future PRs do not re-litigate the same trade-offs.
 merge gate: a finding at high or above turns that run red and blocks nothing else.
 
 - It scans with `--dev`. Without it Snyk reads only the runtime packages (130 of 852 on 2026-12-22).
-- The run is red if the package count is implausible, because an unread lockfile also yields zero findings.
+- The run is red if Snyk reads less than 90 % of the packages in `pnpm-lock.yaml`, because an unread lockfile also yields zero findings.
 - Without the `SNYK_TOKEN` secret the run reports **skipped**, which is not a clean result.
 - Fix findings with an update or a bounded override. Exceptions go in `.snyk` with a reason and an expiry date.
 - Dependabot owns update pull requests. Keep Snyk's automatic fix pull requests off.

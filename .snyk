@@ -11,8 +11,9 @@ ignore:
   SNYK-JS-URIJS-19963963:
     - '*':
         reason: >-
-          Development only, via ajv in ESLint and the SBOM validator, which parse schema
-          URIs from installed packages and not external input. No fixed release exists.
+          Development only, via ajv in ESLint and ajv-formats-draft2019 in the SBOM
+          validator. Both read files of this repository and installed packages, not
+          external input. No fixed release exists.
         created: 2026-12-22T00:00:00.000Z
         expires: 2027-03-22T00:00:00.000Z
 patch: {}
