@@ -2,7 +2,7 @@ import { configureStore, createListenerMiddleware, isAnyOf } from '@reduxjs/tool
 import type { Middleware, UnknownAction } from '@reduxjs/toolkit';
 import type { Settings } from '../types';
 import settingsReducer, { setSettings, updateSettings } from './slices/settingsSlice';
-import uiReducer, { setNotification } from './slices/uiSlice';
+import uiReducer, { setNotification, setSettingsSaveFailed } from './slices/uiSlice';
 import knowledgeBaseReducer, {
   addKbEntry,
   importKbEntries,
@@ -78,6 +78,7 @@ listenerMiddleware.startListening({
 // Manually handling settings persistence to IndexedDB on change
 interface PersistedSettingsState {
   settings: { data: Settings };
+  ui: { settingsSaveFailed: boolean };
 }
 
 const isSettingsAction = (action: unknown): action is UnknownAction =>
@@ -99,8 +100,17 @@ const persistenceMiddleware: Middleware<object, PersistedSettingsState> =
       action.type !== 'settings/setLoading'
     ) {
       const state = store.getState();
-      saveSettings(state.settings.data).catch((err) =>
-        safeLogError('Failed to persist settings:', err),
+      const report = (failed: boolean) => {
+        if (store.getState().ui.settingsSaveFailed !== failed) {
+          store.dispatch(setSettingsSaveFailed(failed));
+        }
+      };
+      saveSettings(state.settings.data).then(
+        () => report(false),
+        (err: unknown) => {
+          safeLogError('Failed to persist settings:', err);
+          report(true);
+        },
       );
     }
     return result;

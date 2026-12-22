@@ -36,4 +36,17 @@ describe('persistenceMiddleware', () => {
     store.dispatch(setSettings(defaultSettings));
     expect(vi.mocked(saveSettings).mock.calls.length).toBeGreaterThan(callsAfterUpdate);
   });
+
+  it('flags a failed write and clears the flag after the next success', async () => {
+    const { saveSettings } = await import('../services/databaseService');
+    const { store } = await import('./store');
+    const { updateSettings } = await import('./slices/settingsSlice');
+
+    vi.mocked(saveSettings).mockRejectedValueOnce(new Error('quota exceeded'));
+    store.dispatch(updateSettings({ appLanguage: 'de' }));
+    await vi.waitFor(() => expect(store.getState().ui.settingsSaveFailed).toBe(true));
+
+    store.dispatch(updateSettings({ appLanguage: 'en' }));
+    await vi.waitFor(() => expect(store.getState().ui.settingsSaveFailed).toBe(false));
+  });
 });

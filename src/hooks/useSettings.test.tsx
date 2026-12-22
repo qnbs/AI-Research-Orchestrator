@@ -116,6 +116,20 @@ describe('useSettings', () => {
     expect(store.getState().settings.data.ai.ncbiApiKey).toBe(defaultSettings.ai.ncbiApiKey);
   });
 
+  it('SettingsHydrator brings stored scan limits into range', async () => {
+    vi.mocked(getSettingsFromDb).mockResolvedValueOnce({
+      ...defaultSettings,
+      defaults: { ...defaultSettings.defaults, maxArticlesToScan: 500 },
+    });
+
+    const { store, Wrapper } = makeWrapper();
+    renderHook(() => SettingsHydrator(), { wrapper: Wrapper });
+
+    await waitFor(() =>
+      expect(store.getState().settings.data.defaults.maxArticlesToScan).toBe(200),
+    );
+  });
+
   it('SettingsHydrator migrates legacy plaintext NCBI key into the encrypted vault', async () => {
     vi.mocked(getSettingsFromDb).mockResolvedValueOnce({
       ...defaultSettings,

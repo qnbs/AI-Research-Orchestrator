@@ -461,8 +461,7 @@ test.describe('7. Settings — API Key', () => {
     test.setTimeout(60_000);
     const input = page.locator('#api-key-input');
     await input.fill('BAD_KEY');
-    // Click the API key save button (exact match avoids the disabled settings-form
-    // "Save Changes" button and the "Save NCBI key" button).
+    // Click the API key save button (exact match avoids the "Save NCBI key" button).
     await page
       .getByRole('button', { name: /^(save|speichern)$/i })
       .first()

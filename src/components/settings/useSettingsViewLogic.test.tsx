@@ -235,3 +235,86 @@ describe('useSettingsViewLogic KB import confirmation guards', () => {
     expect(mockSetNotification).not.toHaveBeenCalled();
   });
 });
+
+describe('useSettingsViewLogic instant settings', () => {
+  beforeEach(() => {
+    mockUpdateSettings.mockReset();
+    mockUpdateSettings.mockImplementation((update: (applied: typeof mockSettings) => unknown) =>
+      update(mockSettings),
+    );
+  });
+
+  it('applies a change without a save step', () => {
+    const { result } = renderSettingsLogic();
+
+    act(() => result.current.setTempSettings((s) => ({ ...s, appLanguage: 'de' })));
+
+    expect(mockUpdateSettings.mock.results[0]?.value).toMatchObject({ appLanguage: 'de' });
+    expect(result.current.isDirty).toBe(false);
+  });
+
+  it('keeps unfinished input in the form until it is discarded', () => {
+    const { result } = renderSettingsLogic();
+
+    act(() =>
+      result.current.setTempSettings((s) => ({
+        ...s,
+        defaults: { ...s.defaults, maxArticlesToScan: 5 },
+      })),
+    );
+
+    expect(mockUpdateSettings.mock.results[0]?.value).toMatchObject({
+      defaults: { maxArticlesToScan: 50 },
+    });
+    expect(result.current.tempSettings.defaults.maxArticlesToScan).toBe(5);
+    expect(result.current.isDirty).toBe(true);
+
+    act(() => result.current.handleDiscardHeld());
+
+    expect(result.current.tempSettings.defaults.maxArticlesToScan).toBe(50);
+    expect(result.current.isDirty).toBe(false);
+  });
+
+  it('holds back invalid values from an imported settings file too', async () => {
+    const { result } = renderSettingsLogic();
+    const file = new File(
+      [JSON.stringify({ theme: 'light', defaults: { maxArticlesToScan: 5000 } })],
+      'settings.json',
+    );
+
+    act(() =>
+      result.current.handleImportSettings({
+        target: { files: [file] },
+      } as unknown as React.ChangeEvent<HTMLInputElement>),
+    );
+
+    await vi.waitFor(() => expect(mockUpdateSettings).toHaveBeenCalled());
+    expect(mockUpdateSettings.mock.results[0]?.value).toMatchObject({
+      theme: 'light',
+      defaults: { maxArticlesToScan: 50 },
+    });
+    await vi.waitFor(() => expect(result.current.isDirty).toBe(true));
+    expect(mockSetNotification).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'settings.toast.settings_imported_partly' }),
+    );
+  });
+
+  it('reports a blank imported model when a provider switch replaces it', async () => {
+    const { result } = renderSettingsLogic();
+    const file = new File(
+      [JSON.stringify({ ai: { provider: 'anthropic', model: '' } })],
+      'settings.json',
+    );
+
+    act(() =>
+      result.current.handleImportSettings({
+        target: { files: [file] },
+      } as unknown as React.ChangeEvent<HTMLInputElement>),
+    );
+
+    await vi.waitFor(() => expect(mockSetNotification).toHaveBeenCalled());
+    expect(mockSetNotification).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'settings.toast.settings_imported_partly' }),
+    );
+  });
+});

@@ -45,4 +45,11 @@ describe('deriveSettingsErrors', () => {
     const errors = deriveSettingsErrors(settings, t);
     expect(errors.endpoint).toContain('settings.error.endpoint_not_approved');
   });
+
+  it('flags an empty model', () => {
+    const settings = { ...defaultSettings, ai: { ...defaultSettings.ai, model: '  ' } };
+
+    expect(deriveSettingsErrors(settings, t).model).toBe('settings.error.model_required');
+    expect(deriveSettingsErrors(defaultSettings, t).model).toBeUndefined();
+  });
 });

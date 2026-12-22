@@ -4,11 +4,14 @@ import { ARTICLE_TYPES } from '../types';
 import { CheckIcon } from './icons/CheckIcon';
 import { useTranslation } from '../hooks/useTranslation';
 import type { TranslationKey } from '../i18n/translations';
+import {
+  MAX_ARTICLES_SCAN_MIN,
+  MAX_ARTICLES_SCAN_MAX,
+  TOP_N_SYNTHESIZE_MIN,
+  TOP_N_SYNTHESIZE_MAX,
+} from '../lib/scanLimits';
 
-export const MAX_ARTICLES_SCAN_MIN = 10;
-export const MAX_ARTICLES_SCAN_MAX = 200;
-export const TOP_N_SYNTHESIZE_MIN = 1;
-export const TOP_N_SYNTHESIZE_MAX = 20;
+export { MAX_ARTICLES_SCAN_MIN, MAX_ARTICLES_SCAN_MAX, TOP_N_SYNTHESIZE_MIN, TOP_N_SYNTHESIZE_MAX };
 
 const ARTICLE_TYPE_LABEL_KEYS: Record<(typeof ARTICLE_TYPES)[number], TranslationKey> = {
   'Randomized Controlled Trial': 'inputForm.articleType.rct',
