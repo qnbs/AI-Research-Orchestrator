@@ -79,9 +79,9 @@ const mockSearchPreprints = vi.hoisted(() =>
   vi.fn().mockResolvedValue({ articles: [], outcome: 'success_empty' }),
 );
 
-vi.mock('./europePmcUtils', () => ({
+vi.mock('./europePmcUtils', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./europePmcUtils')>()),
   searchPreprints: (...args: unknown[]) => mockSearchPreprints(...args),
-  isPreprintRetrievalFailure: () => false,
 }));
 
 vi.mock('../lib/promptBudget', async (importOriginal) => {
@@ -879,6 +879,88 @@ describe('geminiService with mocked SDK', () => {
     await expect(gen.next()).rejects.toMatchObject({
       code: 'VALIDATION',
       context: 'pubmed',
+    });
+  });
+
+  it('ranks preprints when PubMed has no hit', async () => {
+    mockPubMed.searchPubMedForIds.mockResolvedValueOnce([]);
+    mockSearchPreprints.mockResolvedValueOnce({
+      articles: [{ pmid: 'doi:10.3/only', title: 'Only a preprint', summary: 's' }],
+      outcome: 'success_with_results',
+    });
+    hoisted.generateContent.mockResolvedValueOnce({
+      text: JSON.stringify({ generatedQueries: [{ query: 'sleep[Title]', explanation: 'e' }] }),
+    });
+    vi.mocked(selectArticlesForRankingPrompt).mockClear();
+
+    const stream = generateResearchReportStream({ ...mockInput, includeArxiv: true }, mockAi);
+    try {
+      for await (const _chunk of stream) {
+        if (vi.mocked(selectArticlesForRankingPrompt).mock.calls.length > 0) break;
+      }
+    } catch {
+      // Ranking has no mocked answer here; only its input matters.
+    }
+
+    const ranked = vi.mocked(selectArticlesForRankingPrompt).mock.calls[0]?.[0];
+    expect(ranked?.map((a) => a.pmid)).toEqual(['doi:10.3/only']);
+    expect(mockPubMed.fetchArticleDetails).not.toHaveBeenCalled();
+  });
+
+  it('searches preprints in the selected date range', async () => {
+    mockPubMed.searchPubMedForIds.mockResolvedValueOnce([]);
+    hoisted.generateContent.mockResolvedValueOnce({
+      text: JSON.stringify({ generatedQueries: [{ query: 'sleep[Title]', explanation: 'e' }] }),
+    });
+    const stream = generateResearchReportStream(
+      { ...mockInput, includeArxiv: true, dateRange: '5' },
+      mockAi,
+    );
+    try {
+      for await (const _chunk of stream) {
+        // Drain; with no hit anywhere the run ends in an error.
+      }
+    } catch {
+      // Expected: nothing to rank.
+    }
+
+    expect(mockSearchPreprints.mock.calls[0]?.[3]).toBe(new Date().getFullYear() - 5);
+  });
+
+  it('reports no results when neither PubMed nor the preprint search has a hit', async () => {
+    mockPubMed.searchPubMedForIds.mockResolvedValueOnce([]);
+    hoisted.generateContent.mockResolvedValueOnce({
+      text: JSON.stringify({ generatedQueries: [{ query: 'sleep[Title]', explanation: 'e' }] }),
+    });
+
+    const stream = generateResearchReportStream({ ...mockInput, includeArxiv: true }, mockAi);
+    const run = async () => {
+      for await (const _chunk of stream) {
+        // Drain until the pipeline gives up.
+      }
+    };
+
+    await expect(run()).rejects.toMatchObject({ code: 'VALIDATION', context: 'pubmed' });
+    expect(mockSearchPreprints).toHaveBeenCalledOnce();
+  });
+
+  it('offers a retry when PubMed has no hit and the preprint search is unavailable', async () => {
+    mockPubMed.searchPubMedForIds.mockResolvedValueOnce([]);
+    mockSearchPreprints.mockResolvedValueOnce({ articles: [], outcome: 'network_error' });
+    hoisted.generateContent.mockResolvedValueOnce({
+      text: JSON.stringify({ generatedQueries: [{ query: 'sleep[Title]', explanation: 'e' }] }),
+    });
+
+    const stream = generateResearchReportStream({ ...mockInput, includeArxiv: true }, mockAi);
+    const run = async () => {
+      for await (const _chunk of stream) {
+        // Drain until the pipeline gives up.
+      }
+    };
+
+    await expect(run()).rejects.toMatchObject({
+      retryable: true,
+      message: expect.stringContaining('preprint search was unavailable'),
     });
   });
 

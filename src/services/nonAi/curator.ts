@@ -4,8 +4,8 @@
  */
 
 import type { RankedArticle } from '../../types';
-import { newWorksOnly } from '../../lib/dedupeWorks';
-import { normalizeText, tokenize, splitSentences } from './utils';
+import { newWorksOnly, titleKey } from '../../lib/dedupeWorks';
+import { tokenize, splitSentences } from './utils';
 
 /** Simple publication-type classifier from title/abstract cues. */
 export function classifyArticleType(title: string, summary: string): string {
@@ -57,8 +57,8 @@ export function deduplicateArticles(articles: RankedArticle[]): CuratedArticle[]
       continue;
     }
 
-    // Check normalized title (only for non-empty titles)
-    const normalizedTitle = normalizeText(article.title);
+    // The same rule as for preprints: only a distinctive title identifies a work
+    const normalizedTitle = titleKey(article.title ?? '');
     if (normalizedTitle && seenTitles.has(normalizedTitle)) {
       continue;
     }

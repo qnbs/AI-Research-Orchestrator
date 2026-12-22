@@ -59,8 +59,9 @@ strictPeerDependencies: true
 
 overrides:
   vite: 8.3.7
-  # GHSA-4cwx-7wf7-3272 (<7.29.0), GHSA-2m5v-pch6-74hx / GHSA-qrxm-fqhp-jwvm (<7.30.1)
-  undici: 7.30.1
+  # GHSA-4cwx-7wf7-3272 (<7.29.0), GHSA-2m5v-pch6-74hx / GHSA-qrxm-fqhp-jwvm (<7.30.1),
+  # GHSA-mqg3-3v4r-cm32 and others (<7.30.2), GHSA-5p8q-mfqp-v63m and others (<7.30.4).
+  undici: 7.30.5
   # GHSA-jqcg-44mw-7w3h: @lhci/cli > express > proxy-addr (CI-only)
   proxy-addr: 2.0.8
   # @puppeteer/browsers@3.2.6 (via lighthouse/puppeteer-core) peers proxy-agent >=8.0.1;
@@ -97,7 +98,8 @@ overrides:
   'brace-expansion@^1.1.7': 1.1.21
   'brace-expansion@^5.0.0': 5.0.12
   # GHSA (jspdf): fflate <=0.8.2 — patch 0.8.3 (production PDF export path).
-  'fflate@^0.8.0': 0.8.3
+  # CVE-2026-142183: unzip can hang; fixed in 0.8.4.
+  'fflate@^0.8.0': 0.8.4
   # @lhci/cli pulls tmp@0.0.33 / 0.1.0 (GHSA-ph9p-34f9-6g65); pin patched release
   tmp: 0.2.7
   # GHSA-c475-qrg2-pj4r (<=6.2.0), GHSA-r4jh-29pc-gfqr (<=6.2.2), GHSA-5pm8-86m8-9m6r (<=6.2.3).

@@ -24,6 +24,8 @@ export interface RetrievalOptions {
   maxPubmed?: number;
   /** Maximum preprints to retrieve. */
   maxPreprints?: number;
+  /** First publication year of preprints; PubMed gets its range through the built query. */
+  minYear?: number;
   /** Include related articles via elink. */
   includeRelated?: boolean;
   /** Signal for cancellation. */
@@ -123,7 +125,12 @@ export async function retrieveArticles(
   let preprintFetchOutcome: PreprintFetchOutcome | undefined;
   if (maxPreprints > 0 && !options.signal?.aborted) {
     try {
-      const fetched = await searchPreprints(options.topic, maxPreprints, options.signal);
+      const fetched = await searchPreprints(
+        options.topic,
+        maxPreprints,
+        options.signal,
+        options.minYear,
+      );
       apiCalls++;
       preprintFetchOutcome = fetched.outcome;
       if (isPreprintRetrievalFailure(fetched.outcome)) {
