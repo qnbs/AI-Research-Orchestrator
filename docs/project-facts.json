@@ -70,7 +70,7 @@
     "separateBlockingSpecs": ["src/test/e2e/a11y.spec.ts"]
   },
   "ci": {
-    "claudeCodeReviewWorkflow": false,
+    "claudeCodeReviewWorkflow": true,
     "claudeOnDemandWorkflow": true,
     "branchGovernancePath": "docs/ci-branch-governance.md",
     "mergeGatePath": "docs/pr-merge-gate.md",
@@ -89,7 +89,8 @@
       ".github/workflows/e2e-cross-browser.yml",
       ".github/workflows/a11y.yml",
       ".github/workflows/security.yml",
-      ".github/workflows/pwa-e2e.yml"
+      ".github/workflows/pwa-e2e.yml",
+      ".github/workflows/claude-code-review.yml"
     ]
   },
   "staticAnalysis": {

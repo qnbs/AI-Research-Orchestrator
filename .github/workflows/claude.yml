@@ -25,10 +25,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
-      contents: write
+      contents: read
       pull-requests: write
       issues: write
-      id-token: write
     steps:
       - name: Checkout repository
         # actions/checkout@v7
@@ -42,8 +41,13 @@ jobs:
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          # Interactive @claude mentions need read + edit tools (this job has contents: write).
-          # Keep the allowlist tight: no unrestricted Bash; gh/git/pnpm scoped for PR work.
+          # @claude reads and comments; it does not change the repository. The job token
+          # is held to the permissions above (without it the action fetches an app token
+          # with everything the installation was granted). The action also offers edit and
+          # git write tools on its own, so those are denied here.
+          github_token: ${{ github.token }}
           claude_args: |
             --model claude-sonnet-5
-            --allowedTools "Read,Grep,Glob,Edit,Write,Bash(gh:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(pnpm:*),mcp__github_inline_comment__create_inline_comment"
+            --permission-mode default
+            --allowedTools "Read,Grep,Glob,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(gh issue view:*),Bash(gh issue comment:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),mcp__github_inline_comment__create_inline_comment"
+            --disallowedTools "Edit,MultiEdit,Write,NotebookEdit,Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(git rm:*)"
