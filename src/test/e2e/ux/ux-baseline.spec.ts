@@ -42,6 +42,9 @@ async function settle(page: Page): Promise<void> {
 
 /** Uneven pauses in ms, longer than a fade, so a repeating animation is not met in step. */
 const AUDIT_PAUSES = [700, 1_100];
+/** A failure counts once it was seen in this many audits in a row. */
+const PERSISTENT = 3;
+const MAX_AUDITS = 6;
 
 /** Scrolls through the page once, because some content appears only when it enters the viewport. */
 async function revealAll(page: Page): Promise<void> {
@@ -56,17 +59,25 @@ async function revealAll(page: Page): Promise<void> {
   });
 }
 
-/** Keeps targets that fail in every audit, whatever their ratio; text caught in a fade recovers. */
+/**
+ * Keeps targets that fail in several audits in a row, whatever their ratio. Text caught in a fade
+ * recovers in between; text that mounts late gets further audits to prove itself.
+ */
 async function auditSettled(page: Page): Promise<PageAudit> {
   let audit = await auditPage(page);
-  for (const pause of AUDIT_PAUSES) {
-    if (audit.contrast.length === 0) break;
-    const failing = new Set(audit.contrast.map((failure) => failure.target));
-    await page.waitForTimeout(pause);
-    const next = await auditPage(page);
-    audit = { ...next, contrast: next.contrast.filter(({ target }) => failing.has(target)) };
+  if (audit.contrast.length === 0) return audit;
+  let streaks = new Map(audit.contrast.map(({ target }) => [target, 1]));
+  const isUndecided = () => [...streaks.values()].some((streak) => streak < PERSISTENT);
+  for (let audits = 1; audits < PERSISTENT || (isUndecided() && audits < MAX_AUDITS); audits += 1) {
+    await page.waitForTimeout(AUDIT_PAUSES[audits % AUDIT_PAUSES.length]);
+    audit = await auditPage(page);
+    const previous = streaks;
+    streaks = new Map(
+      audit.contrast.map(({ target }) => [target, (previous.get(target) ?? 0) + 1]),
+    );
   }
-  return audit;
+  const persists = ({ target }: { target: string }) => (streaks.get(target) ?? 0) >= PERSISTENT;
+  return { ...audit, contrast: audit.contrast.filter(persists) };
 }
 
 async function recordSurface(page: Page, surface: string): Promise<void> {
@@ -119,9 +130,10 @@ test.describe(`UX baseline ${variantId}`, () => {
 });
 
 test.describe('audit self-check', () => {
-  test('keeps failures with a drifting ratio and drops text caught in a fade', async ({ page }) => {
+  test('keeps drifting and late failures and drops text caught in a fade', async ({ page }) => {
     await page.setContent(`<body style="background:#fff">
       <p class="text-drifting">Drifting</p><p class="text-fading" style="opacity:.2">Fading</p>
+      <p class="text-late">Late</p>
       <script>
         let tick = 0;
         const drifting = document.querySelector('.text-drifting');
@@ -129,9 +141,13 @@ test.describe('audit self-check', () => {
         drift();
         setInterval(drift, 300);
         setTimeout(() => { document.querySelector('.text-fading').style.opacity = 1; }, 600);
+        setTimeout(() => { document.querySelector('.text-late').style.color = '#ccc'; }, 900);
       </script></body>`);
     const audit = await auditSettled(page);
-    expect(audit.contrast.map((failure) => failure.target)).toEqual(['p.text-drifting']);
+    expect(audit.contrast.map((failure) => failure.target)).toEqual([
+      'p.text-drifting',
+      'p.text-late',
+    ]);
   });
 
   test('measures composited contrast, overflow and headings', async ({ page }) => {
@@ -158,6 +174,13 @@ test.describe('audit self-check', () => {
       <div style="background:linear-gradient(#000,#000),linear-gradient(#fff,#fff)"><p class="text-layers" style="color:#757575">Layers</p></div>
       <div style="background:linear-gradient(#000,#000),linear-gradient(#fff,#fff)"><p class="text-top-layer" style="color:#fff">Top</p></div>
       <div style="background:linear-gradient(#010101 0%,#101010 48%,#202020 96%,transparent 96%)"><p class="text-gap" style="color:#fff">Gap</p></div>
+      <svg width="100" height="40"><g opacity=".5"><rect width="100" height="40" fill="#000" /><rect width="100" height="40" fill="#000" /></g>
+        <text class="text-on-group" x="10" y="25" fill="#fff">Group</text></svg>
+      <svg width="100" height="40"><defs><clipPath id="c"><rect width="100" height="40" /></clipPath></defs>
+        <text class="text-on-clip" x="10" y="25" fill="#fff">Clip</text></svg>
+      <div style="position:relative;z-index:0">
+        <div style="position:absolute;inset:0;z-index:0;background:linear-gradient(#000,#000)"></div>
+        <span class="text-on-sibling" style="position:relative;z-index:1;color:#000">Sibling</span></div>
       <svg width="100" height="40"><g opacity="0"><rect width="100" height="40" fill="#000" /></g>
         <text class="text-hidden-tile" x="10" y="25" fill="#fff">Tile</text></svg>
       <div style="position:relative">
@@ -185,9 +208,12 @@ test.describe('audit self-check', () => {
       'p.text-gradient',
       'p.text-pale',
       'select.text-choice',
+      'span.text-on-sibling',
       'span.text-on-stack',
       'text.text-beside-tile',
       'text.text-hidden-tile',
+      'text.text-on-clip',
+      'text.text-on-group',
       'text.text-thin-fill',
       'textarea.text-area',
     ]);

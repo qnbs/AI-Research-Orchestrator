@@ -30,6 +30,7 @@ function auditDocument(): PageAudit {
   type Rgba = [number, number, number, number];
   type Pair = { fg: Rgba; bg: Rgba };
   const GRADIENT_STEPS = 16;
+  const CLEAR: Rgba = [0, 0, 0, 0];
 
   const canvas = document.createElement('canvas');
   canvas.width = 1;
@@ -130,33 +131,27 @@ function auditDocument(): PageAudit {
   const isInactive = (el: Element): boolean =>
     el.closest(':disabled, [aria-disabled="true"], [inert]') !== null;
 
-  /** Opacity of `shape` and its groups, up to the ancestor it shares with `text`. */
-  const opacityBelow = (shape: Element, text: Element): number => {
-    let opacity = 1;
-    for (
-      let node: Element | null = shape;
-      node && !node.contains(text);
-      node = node.parentElement
-    ) {
-      opacity *= Number(getComputedStyle(node).opacity);
-    }
-    return opacity;
-  };
-
-  /** Fill of the chart shapes painted before `text` at its center, e.g. a treemap tile. */
+  /** What the chart paints at the center of `text` before `text` itself, e.g. a treemap tile. */
   const shapesBehind = (text: SVGElement): Rgba => {
-    let result: Rgba = [0, 0, 0, 0];
     const box = text.getBoundingClientRect();
     const center = new DOMPoint(box.x + box.width / 2, box.y + box.height / 2);
-    for (const shape of text.ownerSVGElement?.querySelectorAll('*') ?? []) {
-      if (!(shape instanceof SVGGeometryElement)) continue;
-      if (!(shape.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
-      const matrix = shape.getScreenCTM();
-      if (!matrix || !shape.isPointInFill(center.matrixTransform(matrix.inverse()))) continue;
-      const { fill, fillOpacity } = getComputedStyle(shape);
-      result = over(fade(parse(fill), Number(fillOpacity) * opacityBelow(shape, text)), result);
-    }
-    return result;
+    const ownFill = (el: Element, style: CSSStyleDeclaration): Rgba => {
+      if (!(el instanceof SVGGeometryElement) || style.visibility !== 'visible') return CLEAR;
+      const matrix = el.getScreenCTM();
+      if (!matrix || !el.isPointInFill(center.matrixTransform(matrix.inverse()))) return CLEAR;
+      return fade(parse(style.fill), Number(style.fillOpacity));
+    };
+    /** Children are composited first, then the opacity of their group applies once. */
+    const paint = (el: Element): Rgba => {
+      if (/^(defs|clipPath|mask|marker|pattern|symbol)$/.test(el.tagName)) return CLEAR;
+      const style = getComputedStyle(el);
+      const result = [...el.children]
+        .filter((child) => child.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING)
+        .reduce<Rgba>((below, child) => over(paint(child), below), ownFill(el, style));
+      // `compose` applies the opacity of ancestors that also contain the text.
+      return el.contains(text) ? result : fade(result, Number(style.opacity));
+    };
+    return text.ownerSVGElement ? paint(text.ownerSVGElement) : CLEAR;
   };
 
   /** Stacking level among siblings; static boxes are painted below positioned ones. */
@@ -177,19 +172,6 @@ function auditDocument(): PageAudit {
     const dy = Math.abs(outer.y + outer.height / 2 - (inner.y + inner.height / 2));
     return dx <= outer.width / 2 && dy <= outer.height / 2;
   };
-  /** Backgrounds of absolutely positioned siblings that `node` is painted on top of. */
-  const siblingsBehind = (node: Element, el: Element): Rgba =>
-    [...(node.parentElement?.children ?? [])]
-      .filter((sibling) => sibling !== node && isPositionedBox(sibling))
-      .filter((sibling) => isBelow(sibling, node) && coversCenterOf(sibling, el))
-      .map((sibling) => getComputedStyle(sibling))
-      // Paint order; the sort is stable, so equal levels keep document order.
-      .sort((a, b) => stackLevel(a) - stackLevel(b))
-      .reduce<Rgba>(
-        (below, style) => over(fade(parse(style.backgroundColor), Number(style.opacity)), below),
-        [0, 0, 0, 0],
-      );
-
   const hasGradientText = (style: CSSStyleDeclaration): boolean =>
     style.backgroundClip === 'text' || style.webkitBackgroundClip === 'text';
   const textColors = (el: Element, style: CSSStyleDeclaration): Rgba[] => {
@@ -212,6 +194,23 @@ function auditDocument(): PageAudit {
     // A gradient covers the background color, so the bare color is only visible without one.
     return stops.length > 0 ? stops.map((stop) => over(stop, color)) : [color];
   };
+  /** What absolutely positioned siblings below `node` can show; one color without gradients. */
+  const siblingsBehind = (node: Element, el: Element): Rgba[] =>
+    [...(node.parentElement?.children ?? [])]
+      .filter((sibling) => sibling !== node && isPositionedBox(sibling))
+      .filter((sibling) => isBelow(sibling, node) && coversCenterOf(sibling, el))
+      .map((sibling) => getComputedStyle(sibling))
+      // Paint order; the sort is stable, so equal levels keep document order.
+      .sort((a, b) => stackLevel(a) - stackLevel(b))
+      .reduce<Rgba[]>(
+        (below, style) =>
+          unique(
+            backgroundLayers(style).flatMap((layer) =>
+              below.map((color) => over(fade(layer, Number(style.opacity)), color)),
+            ),
+          ),
+        [CLEAR],
+      );
   /** Drops duplicates only: an ancestor can still turn any translucent pair into the worst one. */
   const distinctPairs = (pairs: Pair[]): Pair[] => [
     ...new Map(pairs.map((pair) => [`${colorKey(pair.fg)}|${colorKey(pair.bg)}`, pair])).values(),
@@ -219,12 +218,17 @@ function auditDocument(): PageAudit {
   /** Paints the background and opacity of `node`, an ancestor of `el` or `el` itself. */
   const compose = (pairs: Pair[], node: Element, el: Element): Pair[] => {
     const style = getComputedStyle(node);
-    const behind = siblingsBehind(node, el);
-    const paint = (color: Rgba, layer: Rgba): Rgba =>
+    const paint = (color: Rgba, layer: Rgba, behind: Rgba): Rgba =>
       over(fade(over(color, layer), Number(style.opacity)), behind);
+    const layers = backgroundLayers(style);
     return distinctPairs(
-      backgroundLayers(style).flatMap((layer) =>
-        pairs.map((pair) => ({ fg: paint(pair.fg, layer), bg: paint(pair.bg, layer) })),
+      siblingsBehind(node, el).flatMap((behind) =>
+        layers.flatMap((layer) =>
+          pairs.map(({ fg, bg }) => ({
+            fg: paint(fg, layer, behind),
+            bg: paint(bg, layer, behind),
+          })),
+        ),
       ),
     );
   };

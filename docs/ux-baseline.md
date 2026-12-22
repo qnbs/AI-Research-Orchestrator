@@ -28,7 +28,7 @@ All data is synthetic, and requests to external services are mocked or blocked.
 | ------------------- | ------------------------------------------------------------------------- |
 | `overflow@<width>`  | The document is wider than the viewport                                   |
 | `h1-count:<n>`      | Assistive technology finds a number of `h1` elements other than one       |
-| `h1-not-visible`    | The only `h1` is visually hidden                                          |
+| `h1-not-visible`    | No `h1` is visible on the page                                            |
 | `contrast:<target>` | Text below 4.5:1, or below 3:1 for large text; judged in the English jobs |
 
 Transitions and animations end at once while measuring. Service workers stay enabled, because
