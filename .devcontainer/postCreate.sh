@@ -62,7 +62,7 @@ echo "════════════════════════�
 
 # Check for accidentally committed secrets
 if git log --oneline -10 2>/dev/null | head -1 | grep -q "^"; then
-  if git grep -rn --cached "AIza[0-9A-Za-z_-]\{35\}" 2>/dev/null | head -1 | grep -q .; then
+  if git grep -rn --cached -e "AIza[0-9A-Za-z_-]\{35\}" -e "\bAQ\.[0-9A-Za-z._-]\{40,\}" 2>/dev/null | head -1 | grep -q .; then
     warn "SECURITY: Possible Google API key detected in tracked files!"
     warn "Run: git rm --cached <file> && echo '*.env' >> .gitignore"
   fi

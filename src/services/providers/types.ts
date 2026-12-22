@@ -205,7 +205,7 @@ export interface ProviderMeta {
   /** Suggested models shown as a datalist; users may still enter free text. */
   modelSuggestions: string[];
   capabilities: ProviderCapabilities;
-  /** Short hint shown in the API key input (e.g., "AIza..."). */
+  /** Short hint shown in the API key input (e.g., "sk-..."). */
   keyHint?: string;
   /** Placeholder for the API key input. */
   keyPlaceholder?: string;

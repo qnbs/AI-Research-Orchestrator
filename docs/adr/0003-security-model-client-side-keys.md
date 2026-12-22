@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-07-16
-- **Amended:** 2026-07-22 (non-extractable master key, WS-C hardening pass)
+- **Amended:** 2026-07-22 (non-extractable master key, WS-C hardening pass); 2026-12-22 (Gemini auth keys)
 
 ## Context
 
@@ -11,7 +11,7 @@ The product is a static GitHub Pages PWA with no backend. Users must supply a Ge
 ## Decision
 
 1. User enters keys in Settings → AI Configuration.
-2. **Gemini key validation before encrypt:** accept only keys matching `AIza` + 35 alphanumerics (39 chars total via `validateApiKeyFormat`). Reject malformed input without storing or encrypting.
+2. **Gemini key validation before encrypt:** accept standard keys (`AIza` + 35 characters) and auth keys (`AQ.` + at least 20 characters) via `validateApiKeyFormat`. AI Studio creates only [auth keys](https://ai.google.dev/gemini-api/docs/api-key) since 2026-05-28; Google documents no length for them. Reject malformed input without storing or encrypting.
 3. Gemini (and optional NCBI) keys are AES-GCM encrypted with a Web Crypto master key stored in IndexedDB vault `APIKeyVault`.
 4. **The master key is generated non-extractable** (`crypto.subtle.generateKey(..., extractable: false, ...)`) and the `CryptoKey` object itself — never raw key bytes — is persisted via IndexedDB's structured-clone support (`apiKeyService.ts`'s `getOrCreateEncryptionKey`). `crypto.subtle.exportKey` is never called anywhere in `apiKeyService.ts`; raw key material never exists in a form any JavaScript, including this app's own, can read. Only `crypto.subtle` can use the key to encrypt/decrypt.
 5. Ciphertext stored alongside in the same origin DB (separate storage keys per credential).
