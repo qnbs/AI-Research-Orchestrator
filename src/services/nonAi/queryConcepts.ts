@@ -45,13 +45,15 @@ export interface QueryConcepts {
   expandedTerms: string[];
 }
 
-function meshClause(entry: MeshEntry, phrase: string): string {
-  const literal = phrase.includes(' ') ? `"${phrase}"[Title/Abstract]` : phrase;
+function meshClause(entry: MeshEntry, phrases: string[]): string {
+  const literals = phrases.map((phrase) =>
+    phrase.includes(' ') ? `"${phrase}"[Title/Abstract]` : phrase,
+  );
   const synonyms = entry.synonyms
-    .filter((synonym) => synonym.toLowerCase() !== phrase)
+    .filter((synonym) => !phrases.includes(synonym.toLowerCase()))
     .slice(0, MAX_SYNONYMS)
     .map((synonym) => `"${synonym}"[Title/Abstract]`);
-  return `(${[formatMeshClause(entry), literal, ...synonyms].join(' OR ')})`;
+  return `(${[formatMeshClause(entry), ...literals, ...synonyms].join(' OR ')})`;
 }
 
 /** Longest dictionary phrase starting at `start`, if any. */
@@ -75,24 +77,29 @@ function plainClause(word: string): string | undefined {
 
 export function buildQueryConcepts(topic: string): QueryConcepts {
   const words = searchWords(topic);
-  const clauses = new Set<string>();
-  const headings = new Set<string>();
-  const expandedTerms: string[] = [];
+  // Keyed by MeSH heading or plain clause: one concept is required once, and
+  // every spelling the topic used stays an alternative inside it.
+  const concepts = new Map<string, { entry?: MeshEntry; spellings: Set<string> }>();
+  const add = (key: string, spelling: string, entry?: MeshEntry): void => {
+    const concept = concepts.get(key) ?? { entry, spellings: new Set<string>() };
+    concept.spellings.add(spelling);
+    concepts.set(key, concept);
+  };
 
   for (let index = 0; index < words.length;) {
     const match = matchAt(words, index);
-    if (!match) {
-      const clause = plainClause(words[index] as string);
-      if (clause) clauses.add(clause);
-      index += 1;
-      continue;
-    }
-    index += match.length;
-    if (headings.has(match.entry.heading)) continue;
-    headings.add(match.entry.heading);
-    expandedTerms.push(...match.entry.synonyms);
-    clauses.add(meshClause(match.entry, match.phrase));
+    const clause = match ? undefined : plainClause(words[index] as string);
+    if (match) add(match.entry.heading, match.phrase, match.entry);
+    else if (clause) add(clause, clause);
+    index += match?.length ?? 1;
   }
 
-  return { clauses: [...clauses], meshTerms: [...headings], expandedTerms };
+  const entries = [...concepts.values()].flatMap(({ entry }) => (entry ? [entry] : []));
+  return {
+    clauses: [...concepts].map(([key, { entry, spellings }]) =>
+      entry ? meshClause(entry, [...spellings]) : key,
+    ),
+    meshTerms: entries.map((entry) => entry.heading),
+    expandedTerms: entries.flatMap((entry) => entry.synonyms),
+  };
 }

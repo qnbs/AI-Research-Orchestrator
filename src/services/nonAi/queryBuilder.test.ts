@@ -95,6 +95,13 @@ describe('buildQuery asks for every concept of the topic', () => {
     expect(concepts('long covid fatigue in children')).toHaveLength(4);
   });
 
+  it('keeps every spelling of a concept that is named twice', () => {
+    const parts = concepts('krebs karzinom');
+    expect(parts).toHaveLength(1);
+    expect(parts[0]).toContain(' krebs ');
+    expect(parts[0]).toContain(' karzinom');
+  });
+
   it('keeps single-letter and numeric qualifiers with their word', () => {
     expect(concepts('vitamin d supplementation')).toEqual(['(vitamin d)', 'supplementation']);
     expect(buildQuery('hepatitis b screening').query).toContain('(hepatitis b)');
