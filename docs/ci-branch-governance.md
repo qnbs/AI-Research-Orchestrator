@@ -189,6 +189,7 @@ exhausted. Auto “Reviewer’s Guide” is not a real review.
 
 - Fork runs get no secrets and a read-only token. No workflow uses `pull_request_target` or `workflow_run`; keep it that way, because both would run with the rights of `main`.
 - Claude skips them: `claude-code-review.yml` through its job condition, and both Claude workflows set `allow_fork_prs: 'false'`. A skipped run ends green, so it is never evidence of a review.
+- Since 2026-12-22 the repository's default workflow token is read-only and workflows cannot approve pull requests. A job that writes has to declare it under `permissions:`. Read back with `gh api repos/qnbs/AI-Research-Orchestrator/actions/permissions/workflow`.
 - First-time contributors need a manual approval before CI starts. Read the diff first, above all `.github/`, `package.json`, the lockfile and `scripts/`.
 - To get a Claude review, read the changes and then move the commits to a branch in this repository.
 
