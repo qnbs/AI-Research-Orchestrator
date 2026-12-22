@@ -22,8 +22,9 @@ export interface PageAudit {
  *
  * Contrast is computed from composited computed styles: every ancestor's background and
  * opacity is applied from the text outwards. For gradients each color stop is tried and the
- * worst result counts. Not covered: pseudo-elements, background images, backdrop filters,
- * siblings painted behind the text, and hover or focus states.
+ * worst result counts. In charts, shapes painted behind a label count as its background. Not
+ * covered: pseudo-elements, background images, backdrop filters, HTML siblings painted behind
+ * the text, and hover or focus states.
  */
 function auditDocument(): PageAudit {
   type Rgba = [number, number, number, number];
@@ -86,6 +87,23 @@ function auditDocument(): PageAudit {
   const isInactive = (el: Element): boolean =>
     el.closest(':disabled, [aria-disabled="true"], [inert]') !== null;
 
+  /** Fill of the chart shapes painted before `text` at its center, e.g. a treemap tile. */
+  const shapesBehind = (text: SVGElement): Rgba => {
+    let result: Rgba = [0, 0, 0, 0];
+    const box = text.getBoundingClientRect();
+    const center = new DOMPoint(box.x + box.width / 2, box.y + box.height / 2);
+    for (const shape of text.ownerSVGElement?.querySelectorAll('*') ?? []) {
+      if (!(shape instanceof SVGGeometryElement)) continue;
+      if (!(shape.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+      const matrix = shape.getScreenCTM();
+      if (!matrix || !shape.isPointInFill(center.matrixTransform(matrix.inverse()))) continue;
+      const style = getComputedStyle(shape);
+      const opacity = Number(style.fillOpacity) * Number(style.opacity);
+      result = over(fade(parse(style.fill), opacity), result);
+    }
+    return result;
+  };
+
   const worstRatio = (el: Element): number => {
     const own = getComputedStyle(el);
     const isSvg = el instanceof SVGElement;
@@ -95,14 +113,17 @@ function auditDocument(): PageAudit {
       : [parse(isSvg ? own.fill : own.webkitTextFillColor || own.color)];
     let pairs: Pair[] = foregrounds
       .filter((fg) => fg[3] > 0)
-      .map((fg) => ({ fg, bg: [0, 0, 0, 0] as Rgba }));
+      .map((fg) => {
+        const bg: Rgba = isSvg ? shapesBehind(el) : [0, 0, 0, 0];
+        return { fg: over(fg, bg), bg };
+      });
 
     for (let node: Element | null = el; node; node = node.parentElement) {
       const style = node === el ? own : getComputedStyle(node);
-      const layers: Rgba[] = [parse(style.backgroundColor)];
-      if (!(node === el && clipped)) {
-        for (const stop of gradientStops(style.backgroundImage)) layers.push(over(stop, layers[0]));
-      }
+      const color = parse(style.backgroundColor);
+      const stops = node === el && clipped ? [] : gradientStops(style.backgroundImage);
+      // A gradient covers the background color, so the bare color is only visible without one.
+      const layers = stops.length > 0 ? stops.map((stop) => over(stop, color)) : [color];
       const opacity = Number(style.opacity);
       const seen = new Map<string, Pair>();
       for (const pair of pairs) {

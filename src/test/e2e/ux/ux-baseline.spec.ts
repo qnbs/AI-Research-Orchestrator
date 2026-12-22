@@ -40,6 +40,31 @@ async function settle(page: Page): Promise<void> {
   await page.waitForTimeout(hasChart ? 1_800 : 400);
 }
 
+/** Scrolls through the page once, because some content appears only when it enters the viewport. */
+async function revealAll(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const height = document.documentElement.scrollHeight;
+    for (let top = 0; top < height; top += window.innerHeight / 2) {
+      window.scrollTo({ top, behavior: 'instant' });
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    }
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  });
+}
+
+/** Audits twice and keeps failures seen both times; text caught in a fade fails only once. */
+async function auditSettled(page: Page): Promise<PageAudit> {
+  const first = await auditPage(page);
+  if (first.contrast.length === 0) return first;
+  await page.waitForTimeout(700);
+  const second = await auditPage(page);
+  const repeated = new Set(first.contrast.map((failure) => `${failure.target} ${failure.ratio}`));
+  return {
+    ...second,
+    contrast: second.contrast.filter((f) => repeated.has(`${f.target} ${f.ratio}`)),
+  };
+}
+
 async function recordSurface(page: Page, surface: string): Promise<void> {
   await page.addStyleTag({ content: SETTLED_CSS });
   const observed = new Set<string>();
@@ -48,9 +73,9 @@ async function recordSurface(page: Page, surface: string): Promise<void> {
     await page.setViewportSize(size);
     // A scrolled page paints the fixed header over the content; a resting pointer adds hover styles.
     await page.mouse.move(0, 0);
-    await page.evaluate(() => window.scrollTo(0, 0));
+    await revealAll(page);
     await settle(page);
-    const audit = await auditPage(page);
+    const audit = await auditSettled(page);
     audits[size.width] = audit;
     for (const id of toFindingIds(audit, size.width, withContrast)) observed.add(id);
     const file = path.join(outDir, `${surface.replace('/', '-')}-${size.width}.jpg`);
@@ -99,6 +124,10 @@ test.describe('audit self-check', () => {
       <div style="background:rgba(0,0,0,.5)"><p class="text-composited" style="color:#777">Mixed</p></div>
       <div style="opacity:.3"><p class="text-faded" style="color:#000">Faded</p></div>
       <div style="background:linear-gradient(#fff,#000)"><p class="text-gradient" style="color:#000">Stops</p></div>
+      <button class="text-on-gradient" style="color:#fff;background:linear-gradient(#000,#222)">Fine</button>
+      <svg width="200" height="40"><rect width="100" height="40" fill="#000" />
+        <text class="text-on-tile" x="10" y="25" fill="#fff">Tile</text>
+        <text class="text-beside-tile" x="120" y="25" fill="#fff">Lost</text></svg>
       <button class="text-disabled" style="color:#ccc" disabled>Disabled</button>
       <div style="width:500px;height:1px"></div>
     </body>`);
@@ -110,6 +139,7 @@ test.describe('audit self-check', () => {
       'p.text-faded',
       'p.text-gradient',
       'p.text-pale',
+      'text.text-beside-tile',
     ]);
     // #aaa on white is a published reference value.
     expect(audit.contrast.find((f) => f.target === 'p.text-pale')?.ratio).toBeCloseTo(2.32, 2);

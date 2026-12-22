@@ -61,6 +61,7 @@ A green run does not prove WCAG conformance. These need other evidence:
 
 - hover, focus and error states, dialogs, menus and the command palette
 - text over background images, pseudo-elements and content behind translucent fixed bars
+- text that changes opacity while it is measured
 - contrast of icons and other graphics (SC 1.4.11)
 - Firefox, WebKit, real devices, screen readers, 200 % zoom and text-spacing overrides
 - live-model reports and the PDF export
