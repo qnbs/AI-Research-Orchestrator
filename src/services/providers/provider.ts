@@ -70,8 +70,8 @@ export const AI_PROVIDERS: Record<AIProviderSelection, ProviderMeta> = {
       webGrounding: true,
       structuredOutput: { nativeJsonSchema: true },
     }),
-    keyHint: 'AIza...',
-    keyPlaceholder: 'AIza...',
+    keyHint: 'AQ.… / AIza…',
+    keyPlaceholder: 'AQ.… / AIza…',
     keyDocsUrl: 'https://aistudio.google.com/apikey',
   },
   openai: {
