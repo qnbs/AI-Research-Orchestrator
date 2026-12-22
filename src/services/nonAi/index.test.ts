@@ -252,6 +252,18 @@ describe('generateNonAiResearchReportStream', () => {
     expect(reportEvent?.report?.rankedArticles.some((a) => a.pmid === 'doi:10.1101/a')).toBe(true);
   });
 
+  it.each([
+    ['5', new Date().getFullYear() - 5],
+    ['any', undefined],
+  ])('searches preprints in the selected date range (%s)', async (dateRange, minYear) => {
+    mockPubMed.searchPubMedForIds.mockResolvedValue([]);
+    mockPubMed.fetchArticleDetails.mockResolvedValue([]);
+
+    await collectEvents(makeInput({ includeArxiv: true, dateRange }));
+
+    expect(mockPreprints.searchPreprints.mock.calls[0]?.[3]).toBe(minYear);
+  });
+
   it('includes preprint results when includeArxiv is true', async () => {
     mockPubMed.searchPubMedForIds.mockResolvedValue([]);
     mockPubMed.fetchArticleDetails.mockResolvedValue([]);

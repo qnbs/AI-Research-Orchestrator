@@ -17,6 +17,7 @@ import { probeOllamaHealth } from './providers/ollamaHealth';
 import { probeOllamaModelMetadata } from '../lib/ollamaModelMetadata';
 import { searchPubMedForIds, fetchArticleDetails } from './pubmedUtils';
 import { searchPreprints, isPreprintRetrievalFailure } from './europePmcUtils';
+import { minPublicationYear } from './preprintQuery';
 import { newWorksOnly } from '../lib/dedupeWorks';
 import { safeLogWarn } from '../lib/safeLog';
 import { sanitizePromptFragment } from '../lib/promptSanitize';
@@ -33,6 +34,18 @@ import { AppError, isAbortError, throwIfAborted } from '../lib/errors';
 import { PromptId } from '../lib/promptRegistry';
 import { safeLogError } from '../lib/safeLog';
 import { generateJson, getPreamble } from './aiJson';
+
+/** Neither source has anything to rank. An unreachable preprint source is worth a retry. */
+function noSearchResults(preprintsUnavailable = false): AppError {
+  return new AppError({
+    code: 'VALIDATION',
+    message: preprintsUnavailable
+      ? 'PubMed returned no results and the preprint search was unavailable. Try again later or broaden your topic.'
+      : 'Your search returned no results. This can be due to a very specific topic or strict filters. Try broadening your topic, adjusting the date range, or changing article types.',
+    retryable: preprintsUnavailable,
+    context: 'pubmed',
+  });
+}
 
 export async function* generateLiveResearchReportStream(
   input: ResearchInput,
@@ -118,21 +131,15 @@ Research Topic: ${wrapUntrustedTextBlock('research_topic', topicSafe)}
       signal,
       ncbiApiKey,
     );
-    if (pmids.length === 0) {
-      throw new AppError({
-        code: 'VALIDATION',
-        message:
-          'Your search returned no results from PubMed. This can be due to a very specific topic or strict filters. Try broadening your topic, adjusting the date range, or changing article types.',
-        retryable: false,
-        context: 'pubmed',
-      });
-    }
+    // With preprints enabled, a topic PubMed does not know yet can still have sources.
+    if (pmids.length === 0 && !input.includeArxiv) throw noSearchResults();
 
     throwIfAborted(signal);
     // STEP 3: Fetch Real Article Details
     yield makePipelineEvent('pubmed-fetch');
-    const articleDetails = await fetchArticleDetails(pmids, signal, ncbiApiKey);
-    if (articleDetails.length === 0) {
+    const articleDetails =
+      pmids.length > 0 ? await fetchArticleDetails(pmids, signal, ncbiApiKey) : [];
+    if (pmids.length > 0 && articleDetails.length === 0) {
       throw new AppError({
         code: 'NCBI_NETWORK',
         message: 'Could not fetch details for the articles found on PubMed.',
@@ -147,7 +154,8 @@ Research Topic: ${wrapUntrustedTextBlock('research_topic', topicSafe)}
     if (input.includeArxiv) {
       yield makePipelineEvent('arxiv-fetch');
       const preprintMax = Math.min(Math.floor(input.maxArticlesToScan / 2), 15);
-      const preprints = await searchPreprints(topicSafe, preprintMax, signal);
+      const minYear = minPublicationYear(input.dateRange);
+      const preprints = await searchPreprints(topicSafe, preprintMax, signal, minYear);
       if (isPreprintRetrievalFailure(preprints.outcome)) {
         preprintRetrievalFailed = true;
         safeLogWarn(
@@ -159,6 +167,7 @@ Research Topic: ${wrapUntrustedTextBlock('research_topic', topicSafe)}
       // A preprint that PubMed also returned counts once, as the PubMed record.
       articleDetails.push(...newWorksOnly(articleDetails, preprints.articles));
     }
+    if (articleDetails.length === 0) throw noSearchResults(preprintRetrievalFailed);
 
     throwIfAborted(signal);
     // STEP 4: AI Analyzes and Ranks Real Data
