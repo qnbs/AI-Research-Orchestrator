@@ -23,7 +23,7 @@ export interface PageAudit {
  * Contrast is computed from composited computed styles: every ancestor's background and
  * opacity is applied from the text outwards. For gradients each color stop is tried and the
  * worst result counts. In charts, shapes painted behind a label count as its background, and so
- * do absolutely positioned earlier siblings such as the pill of an active tab. Not covered:
+ * do absolutely positioned siblings stacked below it, such as the pill of an active tab. Not covered:
  * pseudo-elements, background images, backdrop filters and hover or focus states.
  */
 function auditDocument(): PageAudit {
@@ -104,15 +104,25 @@ function auditDocument(): PageAudit {
     return result;
   };
 
-  /** Backgrounds of earlier, absolutely positioned siblings of `node` that lie under `el`. */
+  /** Stacking level among siblings; static boxes are painted below positioned ones. */
+  const stackLevel = (style: CSSStyleDeclaration): number =>
+    style.zIndex !== 'auto' ? Number(style.zIndex) : style.position === 'static' ? -0.5 : 0;
+  /** Backgrounds of absolutely positioned siblings that `node` is painted on top of. */
   const siblingsBehind = (node: Element, el: Element): Rgba => {
     let result: Rgba = [0, 0, 0, 0];
     const box = el.getBoundingClientRect();
     const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    const level = stackLevel(getComputedStyle(node));
+    let isEarlier = true;
     for (const sibling of node.parentElement?.children ?? []) {
-      if (sibling === node) break;
+      if (sibling === node) {
+        isEarlier = false;
+        continue;
+      }
       const style = getComputedStyle(sibling);
       if (style.position !== 'absolute' || style.visibility === 'hidden') continue;
+      const siblingLevel = stackLevel(style);
+      if (siblingLevel > level || (siblingLevel === level && !isEarlier)) continue;
       const area = sibling.getBoundingClientRect();
       if (x < area.left || x > area.right || y < area.top || y > area.bottom) continue;
       result = over(fade(parse(style.backgroundColor), Number(style.opacity)), result);

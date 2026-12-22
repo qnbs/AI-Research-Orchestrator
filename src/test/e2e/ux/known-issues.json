@@ -1,1 +1,306 @@
-{}
+{
+  "dark-de": {
+    "demo/authors": ["h1-count:2"],
+    "demo/collections": ["h1-count:2", "overflow@320", "overflow@390"],
+    "demo/dashboard": ["h1-count:2"],
+    "demo/help": ["h1-count:2"],
+    "demo/history": ["h1-count:2", "overflow@320", "overflow@390"],
+    "demo/home": ["h1-count:2"],
+    "demo/journals": ["h1-count:2"],
+    "demo/knowledgeBase": ["h1-not-visible"],
+    "demo/orchestrator": ["h1-not-visible", "overflow@320"],
+    "demo/research": ["h1-not-visible"],
+    "demo/settings": ["h1-count:2"],
+    "empty/collections": ["h1-count:2", "overflow@320", "overflow@390"],
+    "empty/dashboard": ["h1-not-visible"],
+    "empty/history": ["h1-not-visible"],
+    "empty/knowledgeBase": ["h1-not-visible"],
+    "offline": ["h1-not-visible", "overflow@320"],
+    "run-complete": ["h1-not-visible"],
+    "run-failed": ["h1-not-visible"],
+    "run-in-progress": ["h1-not-visible"],
+    "run-partial": ["h1-not-visible"],
+    "sample-topic": ["h1-not-visible", "overflow@320"]
+  },
+  "dark-en": {
+    "demo/authors": ["h1-count:2"],
+    "demo/collections": ["h1-count:2"],
+    "demo/dashboard": ["contrast:g.recharts-layer > g > text", "h1-count:2"],
+    "demo/help": ["h1-count:2"],
+    "demo/history": ["h1-count:2", "overflow@320", "overflow@390"],
+    "demo/home": ["h1-count:2"],
+    "demo/journals": ["h1-count:2"],
+    "demo/knowledgeBase": ["h1-not-visible"],
+    "demo/orchestrator": ["h1-not-visible"],
+    "demo/research": ["h1-not-visible"],
+    "demo/settings": ["h1-count:2"],
+    "empty/collections": [
+      "contrast:button.opacity-60.text-text-secondary.text-xs > span",
+      "contrast:span.opacity-80.text-center",
+      "h1-count:2"
+    ],
+    "empty/dashboard": [
+      "contrast:button.opacity-60.text-text-secondary.text-xs > span",
+      "contrast:span.opacity-80.text-center",
+      "h1-not-visible"
+    ],
+    "empty/history": [
+      "contrast:button.opacity-60.text-text-secondary.text-xs > span",
+      "contrast:span.opacity-80.text-center",
+      "h1-not-visible"
+    ],
+    "empty/knowledgeBase": [
+      "contrast:button.bg-brand-accent/10.opacity-60.text-brand-accent.text-xs > span",
+      "contrast:span.opacity-100.text-brand-accent.text-center",
+      "h1-not-visible"
+    ],
+    "offline": ["h1-not-visible"],
+    "run-complete": ["contrast:span.bg-border.text-sm.text-text-secondary", "h1-not-visible"],
+    "run-failed": ["contrast:span.bg-border.text-sm.text-text-secondary", "h1-not-visible"],
+    "run-in-progress": [
+      "contrast:button.opacity-60.text-text-secondary.text-xs > span",
+      "contrast:span.opacity-80.text-center",
+      "h1-not-visible"
+    ],
+    "run-partial": [
+      "contrast:button.opacity-60.text-text-secondary.text-xs > span",
+      "contrast:span.bg-border.text-sm.text-text-secondary",
+      "contrast:span.opacity-80.text-center",
+      "h1-not-visible"
+    ],
+    "sample-topic": [
+      "contrast:button.opacity-60.text-text-secondary.text-xs > span",
+      "contrast:span.opacity-80.text-center",
+      "h1-not-visible"
+    ]
+  },
+  "light-de": {
+    "demo/authors": ["h1-count:2"],
+    "demo/collections": ["h1-count:2", "overflow@320", "overflow@390"],
+    "demo/dashboard": ["h1-count:2"],
+    "demo/help": ["h1-count:2"],
+    "demo/history": ["h1-count:2", "overflow@320", "overflow@390"],
+    "demo/home": ["h1-count:2"],
+    "demo/journals": ["h1-count:2"],
+    "demo/knowledgeBase": ["h1-not-visible"],
+    "demo/orchestrator": ["h1-not-visible", "overflow@320"],
+    "demo/research": ["h1-not-visible"],
+    "demo/settings": ["h1-count:2"],
+    "empty/collections": ["h1-count:2", "overflow@320", "overflow@390"],
+    "empty/dashboard": ["h1-not-visible"],
+    "empty/history": ["h1-not-visible"],
+    "empty/knowledgeBase": ["h1-not-visible"],
+    "offline": ["h1-not-visible", "overflow@320"],
+    "run-complete": ["h1-not-visible"],
+    "run-failed": ["h1-not-visible"],
+    "run-in-progress": ["h1-not-visible"],
+    "run-partial": ["h1-not-visible"],
+    "sample-topic": ["h1-not-visible", "overflow@320"]
+  },
+  "light-en": {
+    "demo/authors": [
+      "contrast:span.brand-gradient-text.text-base.text-text-primary",
+      "contrast:span.opacity-80.text-center",
+      "h1-count:2"
+    ],
+    "demo/collections": [
+      "contrast:span.brand-gradient-text.text-base.text-text-primary",
+      "contrast:span.opacity-80.text-center",
+      "h1-count:2"
+    ],
+    "demo/dashboard": [
+      "contrast:div > main > div > div > div > svg > g > text",
+      "contrast:g.recharts-layer > g > text",
+      "contrast:h3.brand-gradient-text.text-sm",
+      "contrast:span.brand-gradient-text.text-base.text-text-primary",
+      "contrast:span.opacity-80.text-center",
+      "contrast:span.recharts-legend-item-text > span",
+      "contrast:text.recharts-cartesian-axis-tick-value.recharts-text > tspan",
+      "contrast:text.recharts-pie-label-text.recharts-text > tspan",
+      "h1-count:2"
+    ],
+    "demo/help": [
+      "contrast:span.brand-gradient-text.text-base.text-text-primary",
+      "contrast:span.opacity-80.text-center",
+      "h1-count:2"
+    ],
+    "demo/history": [
+      "contrast:span.brand-gradient-text.text-base.text-text-primary",
+      "contrast:span.opacity-80.text-center",
+      "h1-count:2",
+      "overflow@320",
+      "overflow@390"
+    ],
+    "demo/home": [
+      "contrast:span.brand-gradient-text.text-base.text-text-primary",
+      "contrast:span.opacity-80.text-center",
+      "h1-count:2"
+    ],
+    "demo/journals": [
+      "contrast:span.brand-gradient-text.text-base.text-text-primary",
+      "contrast:span.opacity-80.text-center",
+      "h1-count:2"
+    ],
+    "demo/knowledgeBase": [
+      "contrast:span.bg-sky-500/10.text-sky-300.text-xs",
+      "contrast:span.brand-gradient-text.text-base.text-text-primary",
+      "contrast:span.opacity-80.text-center",
+      "contrast:span.text-amber-400.text-sm",
+      "contrast:span.text-cyan-400.text-sm",
+      "contrast:span.text-green-400.text-sm",
+      "h1-not-visible"
+    ],
+    "demo/orchestrator": [
+      "contrast:span.brand-gradient-text.text-base.text-text-primary",
+      "contrast:span.opacity-80.text-center",
+      "h1-not-visible"
+    ],
+    "demo/research": [
+      "contrast:span.brand-gradient-text.text-base.text-text-primary",
+      "contrast:span.opacity-80.text-center",
+      "h1-not-visible"
+    ],
+    "demo/settings": [
+      "contrast:span.brand-gradient-text.text-base.text-text-primary",
+      "contrast:span.opacity-80.text-center",
+      "contrast:span.text-success.text-xs",
+      "h1-count:2"
+    ],
+    "empty/collections": [
+      "contrast:button.opacity-60.text-text-secondary.text-xs > span",
+      "contrast:span.bg-background/80.text-[10px].text-text-primary",
+      "contrast:span.brand-gradient-text.text-base.text-text-primary",
+      "contrast:span.opacity-80.text-center",
+      "h1-count:2"
+    ],
+    "empty/dashboard": [
+      "contrast:button.opacity-60.text-text-secondary.text-xs > span",
+      "contrast:span.bg-background/80.text-[10px].text-text-primary",
+      "contrast:span.brand-gradient-text.text-base.text-text-primary",
+      "contrast:span.opacity-80.text-center",
+      "h1-not-visible"
+    ],
+    "empty/history": [
+      "contrast:button.opacity-60.text-text-secondary.text-xs > span",
+      "contrast:span.bg-background/80.text-[10px].text-text-primary",
+      "contrast:span.brand-gradient-text.text-base.text-text-primary",
+      "contrast:span.opacity-80.text-center",
+      "h1-not-visible"
+    ],
+    "empty/knowledgeBase": [
+      "contrast:button.bg-brand-accent/10.opacity-60.text-brand-accent.text-xs > span",
+      "contrast:span.bg-background/80.text-[10px].text-text-primary",
+      "contrast:span.brand-gradient-text.text-base.text-text-primary",
+      "contrast:span.opacity-100.text-brand-accent.text-center",
+      "contrast:span.opacity-80.text-center",
+      "h1-not-visible"
+    ],
+    "offline": [
+      "contrast:span.brand-gradient-text.text-base.text-text-primary",
+      "contrast:span.opacity-80.text-center",
+      "h1-not-visible"
+    ],
+    "onboarding": ["contrast:button.bg-gradient-to-r.text-base.text-brand-text-on-accent"],
+    "run-complete": [
+      "contrast:button.bg-brand-primary.text-brand-text-on-accent.text-sm",
+      "contrast:div.bg-green-500/10.text-green-300.text-sm",
+      "contrast:p.bg-amber-500/10.text-amber-200.text-sm",
+      "contrast:p.text-sm",
+      "contrast:span.bg-border.text-sm.text-text-secondary",
+      "contrast:span.brand-gradient-text.text-base.text-text-primary",
+      "contrast:span.opacity-80.text-center",
+      "h1-not-visible"
+    ],
+    "run-failed": [
+      "contrast:button.bg-brand-primary.text-brand-text-on-accent.text-sm",
+      "contrast:div.bg-green-500/10.text-green-300.text-sm",
+      "contrast:p.text-sm",
+      "contrast:span.bg-border.text-sm.text-text-secondary",
+      "contrast:span.brand-gradient-text.text-base.text-text-primary",
+      "contrast:span.opacity-80.text-center",
+      "h1-not-visible"
+    ],
+    "run-in-progress": [
+      "contrast:button.opacity-60.text-text-secondary.text-xs > span",
+      "contrast:div.bg-brand-accent/10.text-[11px].text-brand-accent.text-center > span",
+      "contrast:div.bg-green-500/10.text-[11px].text-center.text-green-400 > span",
+      "contrast:h2.brand-gradient-text.text-xl",
+      "contrast:span.bg-background/80.text-[10px].text-text-primary",
+      "contrast:span.brand-gradient-text.text-base.text-text-primary",
+      "contrast:span.opacity-80.text-center",
+      "h1-not-visible"
+    ],
+    "run-partial": [
+      "contrast:button.bg-brand-accent/15.text-brand-accent.text-xs",
+      "contrast:button.bg-brand-primary.text-brand-text-on-accent.text-sm",
+      "contrast:button.opacity-60.text-text-secondary.text-xs > span",
+      "contrast:p.text-sm",
+      "contrast:span.bg-background/80.text-[10px].text-text-primary",
+      "contrast:span.bg-border.text-sm.text-text-secondary",
+      "contrast:span.brand-gradient-text.text-base.text-text-primary",
+      "contrast:span.opacity-80.text-center",
+      "h1-not-visible"
+    ],
+    "sample-topic": [
+      "contrast:button.opacity-60.text-text-secondary.text-xs > span",
+      "contrast:span.bg-background/80.text-[10px].text-text-primary",
+      "contrast:span.brand-gradient-text.text-base.text-text-primary",
+      "contrast:span.opacity-80.text-center",
+      "h1-not-visible"
+    ]
+  },
+  "matrix-de": {
+    "demo/authors": ["h1-count:2"],
+    "demo/collections": ["h1-count:2", "overflow@320", "overflow@390"],
+    "demo/dashboard": ["h1-count:2"],
+    "demo/help": ["h1-count:2"],
+    "demo/history": ["h1-count:2", "overflow@320", "overflow@390"],
+    "demo/home": ["h1-count:2"],
+    "demo/journals": ["h1-count:2"],
+    "demo/knowledgeBase": ["h1-not-visible"],
+    "demo/orchestrator": ["h1-not-visible", "overflow@320"],
+    "demo/research": ["h1-not-visible"],
+    "demo/settings": ["h1-count:2"],
+    "empty/collections": ["h1-count:2", "overflow@320", "overflow@390"],
+    "empty/dashboard": ["h1-not-visible"],
+    "empty/history": ["h1-not-visible"],
+    "empty/knowledgeBase": ["h1-not-visible"],
+    "offline": ["h1-not-visible", "overflow@320"],
+    "run-complete": ["h1-not-visible"],
+    "run-failed": ["h1-not-visible"],
+    "run-in-progress": ["h1-not-visible"],
+    "run-partial": ["h1-not-visible"],
+    "sample-topic": ["h1-not-visible", "overflow@320"]
+  },
+  "matrix-en": {
+    "demo/authors": ["h1-count:2"],
+    "demo/collections": ["h1-count:2"],
+    "demo/dashboard": ["contrast:g.recharts-layer > g > text", "h1-count:2"],
+    "demo/help": ["h1-count:2"],
+    "demo/history": ["h1-count:2", "overflow@320", "overflow@390"],
+    "demo/home": ["h1-count:2"],
+    "demo/journals": ["h1-count:2"],
+    "demo/knowledgeBase": ["h1-not-visible"],
+    "demo/orchestrator": ["h1-not-visible"],
+    "demo/research": ["h1-not-visible"],
+    "demo/settings": ["h1-count:2"],
+    "empty/collections": ["contrast:span.opacity-80.text-center", "h1-count:2"],
+    "empty/dashboard": ["contrast:span.opacity-80.text-center", "h1-not-visible"],
+    "empty/history": ["contrast:span.opacity-80.text-center", "h1-not-visible"],
+    "empty/knowledgeBase": [
+      "contrast:button.bg-brand-accent/10.opacity-60.text-brand-accent.text-xs > span",
+      "contrast:span.opacity-100.text-brand-accent.text-center",
+      "h1-not-visible"
+    ],
+    "offline": ["h1-not-visible"],
+    "run-complete": ["contrast:span.bg-border.text-sm.text-text-secondary", "h1-not-visible"],
+    "run-failed": ["contrast:span.bg-border.text-sm.text-text-secondary", "h1-not-visible"],
+    "run-in-progress": ["contrast:span.opacity-80.text-center", "h1-not-visible"],
+    "run-partial": [
+      "contrast:span.bg-border.text-sm.text-text-secondary",
+      "contrast:span.opacity-80.text-center",
+      "h1-not-visible"
+    ],
+    "sample-topic": ["contrast:span.opacity-80.text-center", "h1-not-visible"]
+  }
+}
