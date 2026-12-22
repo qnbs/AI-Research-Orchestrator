@@ -16,7 +16,7 @@ export function normalizeDoi(doi: string | undefined): string {
 const MIN_TITLE_WORDS = 5;
 
 /** Comparable title: case, punctuation and spacing are cosmetic, symbols are not. */
-function titleKey(title: string): string | undefined {
+export function titleKey(title: string): string | undefined {
   const tokens = title
     .toLowerCase()
     // Keep symbols and "%": "BMI < 25" and "BMI > 25" are different works.

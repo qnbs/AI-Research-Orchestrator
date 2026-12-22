@@ -48,6 +48,12 @@ parity). `fail-fast: false` keeps all browsers reporting.
 - **Related pattern:** Burst merges also canceled earlier `main` runs while `cancel-in-progress: true` applied to push events (e.g. `f5b5ed7` canceled when `4fd9419` pushed) — fixed by PR-only concurrency in PR11.
 - **Fix (PR11):** PR-only `cancel-in-progress`; cache `~/.cache/ms-playwright`; split `playwright install` / `install-deps` with 3× retry + `apt-get update`; raise cross-browser job timeout to **45** minutes.
 
+### Incident — WebKit waits on stalled apt downloads (2026-12-22)
+
+- **Symptom:** The WebKit install step took either under a minute or 10 to 40 minutes. PR runs [`51106767153`](https://github.com/qnbs/AI-Research-Orchestrator/actions/runs/51106767153) and [`51115030380`](https://github.com/qnbs/AI-Research-Orchestrator/actions/runs/51115030380) are examples.
+- **Cause:** 221 MB of OS packages came from `azure.archive.ubuntu.com` in every run, and single connections stalled for up to 250 seconds. The 3× retry never started, because a stalled download is not an error.
+- **Fix:** Cache the apt archives per browser, and let apt give up on a connection after 15 seconds without data (`Acquire::http::Timeout`, `Acquire::Retries`). The Chromium workflows use the same timeout. No test or gate changed.
+
 ### Incident — WebKit Ollama health masked by advisory gate (2026-08-03)
 
 - **Symptom:** `main` run [`30786120773`](https://github.com/qnbs/AI-Research-Orchestrator/actions/runs/30786120773) after #206 merge showed Cross-browser WebKit red while the overall workflow stayed green.

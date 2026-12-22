@@ -93,6 +93,30 @@ describe('apiKeyService', () => {
       expect(validateApiKeyFormat('AIza_SyC-123456789012345678901234567890')).toBe(true);
     });
 
+    it.each([
+      `AQ.${'a'.repeat(20)}`,
+      `AQ.Ab_1-${'x'.repeat(45)}`,
+      `AQ.${'b'.repeat(30)}.${'c'.repeat(30)}`,
+    ])('should accept Gemini auth keys of any plausible length: %s', (key) => {
+      expect(validateApiKeyFormat(key)).toBe(true);
+    });
+
+    it.each([
+      'AQ.',
+      'AQ.short',
+      `AQ${'a'.repeat(40)}`,
+      `aq.${'a'.repeat(40)}`,
+      `AQ.${'a'.repeat(30)} b`,
+      `AQ.${'a'.repeat(30)}/b`,
+    ])('should reject malformed Gemini auth keys: %s', (key) => {
+      expect(validateApiKeyFormat(key)).toBe(false);
+    });
+
+    it('should not accept a Gemini auth key for other providers', () => {
+      expect(validateApiKeyFormat(`AQ.${'a'.repeat(40)}`, 'openai')).toBe(false);
+      expect(validateApiKeyFormat(`AQ.${'a'.repeat(40)}`, 'anthropic')).toBe(false);
+    });
+
     it('should reject empty strings', () => {
       expect(validateApiKeyFormat('')).toBe(false);
     });

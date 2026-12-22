@@ -42,7 +42,7 @@ export const PIPELINE_PHASE_LABEL: Record<PipelinePhaseId, string> = {
   'query-generation': 'Phase 1: AI Generating PubMed Queries...',
   'pubmed-search': 'Phase 2: Executing Real-time PubMed Search...',
   'pubmed-fetch': 'Phase 3: Fetching Article Details from PubMed...',
-  'arxiv-fetch': 'Phase 3b: Fetching arXiv Preprints...',
+  'arxiv-fetch': 'Phase 3b: Fetching preprints (Europe PMC)...',
   ranking: 'Phase 4: AI Ranking & Analysis of Real Articles...',
   synthesis: 'Phase 5: Synthesizing Top Findings...',
   'synthesis-stream': 'Streaming Synthesis...',

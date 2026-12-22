@@ -57,6 +57,17 @@ describe('searchPreprints', () => {
     expect(url.searchParams.get('pageSize')).toBe('15');
   });
 
+  it('limits preprints to the selected period', async () => {
+    respond([]);
+
+    await searchPreprints('quantum sleep', 5, undefined, 2021);
+
+    const url = new URL(mockFetch.mock.calls[0]?.[0] as string);
+    expect(url.searchParams.get('query')).toContain(
+      'AND SRC:PPR AND FIRST_PDATE:[2021-01-01 TO 3000-12-31]',
+    );
+  });
+
   it('filters by topic before cutting to the limit and drops uncitable records', async () => {
     respond([
       record('10.1/off', 'Unrelated work.'),

@@ -195,12 +195,13 @@ export async function searchPreprints(
   topic: string,
   maxResults: number,
   signal?: AbortSignal,
+  minYear?: number,
 ): Promise<PreprintFetchResult> {
   const terms = extractTopicTerms(topic);
   if (terms.length === 0) return failure('success_empty');
 
   const parameters = new URLSearchParams({
-    query: buildPreprintQuery(terms),
+    query: buildPreprintQuery(terms, minYear),
     format: 'json',
     resultType: 'core',
     pageSize: String(Math.min(maxResults * OVERFETCH, MAX_FETCH)),
