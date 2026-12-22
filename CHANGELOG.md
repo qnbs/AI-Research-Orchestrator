@@ -17,6 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   of a custom endpoint; you are asked to approve it. Scan limits stored outside the allowed range are
   brought into range when settings load.
 
+### CI
+
+- **Claude review:** restored as an advisory job that runs when a non-draft pull request from this repository opens (not for Dependabot, and not when it changes this workflow). It fails when Claude reports success without posting its summary; a skipped or unfinished run shows a warning and a job summary. It is not a required check and runs with the job's limited token.
+- **`@claude` on demand:** now reads and comments only. It can no longer edit files or push, and runs with the job's limited token instead of the app token.
+
 ### Security
 
 - **undici and fflate:** Raise the overrides to `undici` **7.30.5** and `fflate` **0.8.4** (used by the PDF export). The fixes come from the packages' own advisories and releases; `pnpm audit` does not list them yet.

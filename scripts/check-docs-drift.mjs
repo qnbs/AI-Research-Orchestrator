@@ -135,12 +135,6 @@ function assertAgentGuideVersions(
     'CLAUDE.md must reference consolidated src/services/nonAi/',
     errors,
   );
-  assertNoMatch(
-    claude,
-    /claude-code-review\.yml/,
-    'CLAUDE.md must not reference removed claude-code-review workflow',
-    errors,
-  );
   assertMatch(
     indexMdc,
     new RegExp(`Vite ${viteMajor}\\b`),
