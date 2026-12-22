@@ -1,22 +1,14 @@
 /**
  * Query Builder for the Non-AI Programmatic Research Engine.
  * Constructs PubMed E-utilities queries using MeSH terms and Boolean logic.
+ * Concept extraction lives in `queryConcepts.ts`.
  */
 
 import { assertValidPubMedQuery } from '../../lib/pubmedQueryValidator';
 import type { BuiltQuery } from './types';
-import { formatMeshClause, getMeshEntry } from './meshDictionary';
-import { tokenize, normalizeText } from './utils';
-
-/** Unigrams, adjacent bigrams, and the full topic so keys like `public health` resolve. */
-function meshLookupCandidates(normalizedTopic: string, tokens: string[]): string[] {
-  const words = normalizedTopic.split(/\s+/).filter((w) => w.length > 0);
-  const bigrams: string[] = [];
-  for (let i = 0; i < words.length - 1; i++) {
-    bigrams.push(`${words[i]} ${words[i + 1]}`);
-  }
-  return [...tokens, ...bigrams, normalizedTopic];
-}
+import { buildQueryConcepts } from './queryConcepts';
+import { searchWords } from './searchWords';
+import { normalizeText } from './utils';
 
 /** PubMed filter for articles with free full text (PMC or publisher). Not identical to all OA definitions. */
 export const FREE_FULL_TEXT_FILTER = 'free full text[filter]';
@@ -40,51 +32,14 @@ export interface QueryBuildOptions {
  * Uses MeSH lookup, synonym expansion, and Boolean construction.
  */
 export function buildQuery(topic: string, options: QueryBuildOptions = {}): BuiltQuery {
-  const normalizedTopic = normalizeText(topic);
-  // EN+DE stopwords so German lay topics ("Behandlung von Bluthochdruck") drop
-  // function words before MeSH lookup. Not a librarian — Boolean/MeSH-ish only.
-  const tokens = tokenize(normalizedTopic, 'all');
+  const { clauses, meshTerms, expandedTerms } = buildQueryConcepts(topic);
 
-  const meshTerms: string[] = [];
-  const expandedTerms: string[] = [];
-  const queryParts: string[] = [];
-
-  // Find MeSH terms in the topic (tokens + adjacent phrases)
-  const seenMeshHeadings = new Set<string>();
-  for (const candidate of meshLookupCandidates(normalizedTopic, tokens)) {
-    const entry = getMeshEntry(candidate);
-    if (entry && !seenMeshHeadings.has(entry.heading)) {
-      seenMeshHeadings.add(entry.heading);
-      meshTerms.push(entry.heading);
-      expandedTerms.push(...entry.synonyms);
-      queryParts.push(formatMeshClause(entry));
-    }
+  // A topic made only of grammar words is searched as the phrase it is.
+  if (clauses.length === 0) {
+    clauses.push(`"${searchWords(topic).join(' ')}"[Title/Abstract]`);
   }
 
-  // Deduplicate and drop empty clauses
-  const uniqueQueryParts = [
-    ...new Set(queryParts.map((p) => p.trim()).filter((p) => p.length > 0)),
-  ];
-  queryParts.length = 0;
-  queryParts.push(...uniqueQueryParts);
-
-  // If no MeSH terms found, use title/abstract search
-  if (queryParts.length === 0) {
-    const phrase = normalizedTopic.replace(/\s+/g, ' ');
-    queryParts.push(`"${phrase}"[Title/Abstract]`);
-  }
-
-  // Add synonym expansion for non-MeSH terms
-  const synonymParts: string[] = [];
-  for (const term of expandedTerms) {
-    synonymParts.push(`"${term}"[Title/Abstract]`);
-  }
-  if (synonymParts.length > 0) {
-    queryParts.push(`(${synonymParts.slice(0, 5).join(' OR ')})`);
-  }
-
-  // Build the base query
-  let query = `(${queryParts.join(' OR ')})`;
+  let query = `(${clauses.join(' AND ')})`;
 
   // Add filters
   const filters: string[] = [];
