@@ -185,6 +185,10 @@ exhausted. Auto “Reviewer’s Guide” is not a real review.
 | Socket / Semgrep / CodeAnt / Greptile | Address when actionable; do not substitute for unit/E2E gates                                                                                                                                      |
 | Codecov (coverage / tests / bundles)  | Advisory — `docs/codecov.md`. Do not add to `mainrules` required checks until a `main` baseline exists. Blocking coverage remains `test:coverage` + floors; blocking size remains `bundle:budget`. |
 
+## Secret scan
+
+Until 2026-12-22 `.gitleaks.toml` did not extend the default rules, so the required `Secret scan (gitleaks)` job had no rules and passed without checking anything. The whole history (all branches) was scanned again with the repaired configuration and contains no real secret. After a change to that file, prove it with a synthetic key in a temporary folder: `gitleaks detect --no-git --source <folder> --config .gitleaks.toml` must report it.
+
 ## Pull requests from forks
 
 - Fork runs get no secrets and a read-only token. No workflow uses `pull_request_target` or `workflow_run`; keep it that way, because both would run with the rights of `main`.
