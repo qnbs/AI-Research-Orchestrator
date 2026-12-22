@@ -22,9 +22,9 @@ export interface PageAudit {
  *
  * Contrast is computed from composited computed styles: every ancestor's background and
  * opacity is applied from the text outwards. For gradients each color stop is tried and the
- * worst result counts. In charts, shapes painted behind a label count as its background. Not
- * covered: pseudo-elements, background images, backdrop filters, HTML siblings painted behind
- * the text, and hover or focus states.
+ * worst result counts. In charts, shapes painted behind a label count as its background, and so
+ * do absolutely positioned earlier siblings such as the pill of an active tab. Not covered:
+ * pseudo-elements, background images, backdrop filters and hover or focus states.
  */
 function auditDocument(): PageAudit {
   type Rgba = [number, number, number, number];
@@ -104,6 +104,22 @@ function auditDocument(): PageAudit {
     return result;
   };
 
+  /** Backgrounds of earlier, absolutely positioned siblings of `node` that lie under `el`. */
+  const siblingsBehind = (node: Element, el: Element): Rgba => {
+    let result: Rgba = [0, 0, 0, 0];
+    const box = el.getBoundingClientRect();
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    for (const sibling of node.parentElement?.children ?? []) {
+      if (sibling === node) break;
+      const style = getComputedStyle(sibling);
+      if (style.position !== 'absolute' || style.visibility === 'hidden') continue;
+      const area = sibling.getBoundingClientRect();
+      if (x < area.left || x > area.right || y < area.top || y > area.bottom) continue;
+      result = over(fade(parse(style.backgroundColor), Number(style.opacity)), result);
+    }
+    return result;
+  };
+
   const worstRatio = (el: Element): number => {
     const own = getComputedStyle(el);
     const isSvg = el instanceof SVGElement;
@@ -125,12 +141,13 @@ function auditDocument(): PageAudit {
       // A gradient covers the background color, so the bare color is only visible without one.
       const layers = stops.length > 0 ? stops.map((stop) => over(stop, color)) : [color];
       const opacity = Number(style.opacity);
+      const behind = siblingsBehind(node, el);
       const seen = new Map<string, Pair>();
       for (const pair of pairs) {
         for (const layer of layers) {
           const next: Pair = {
-            fg: fade(over(pair.fg, layer), opacity),
-            bg: fade(over(pair.bg, layer), opacity),
+            fg: over(fade(over(pair.fg, layer), opacity), behind),
+            bg: over(fade(over(pair.bg, layer), opacity), behind),
           };
           seen.set(JSON.stringify([next.fg, next.bg].map((c) => c.map((v) => v.toFixed(2)))), next);
         }

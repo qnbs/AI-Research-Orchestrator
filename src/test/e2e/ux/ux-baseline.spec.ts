@@ -128,6 +128,8 @@ test.describe('audit self-check', () => {
       <svg width="200" height="40"><rect width="100" height="40" fill="#000" />
         <text class="text-on-tile" x="10" y="25" fill="#fff">Tile</text>
         <text class="text-beside-tile" x="120" y="25" fill="#fff">Lost</text></svg>
+      <div style="position:relative"><div style="position:absolute;inset:0;background:#000"></div>
+        <span class="text-on-pill" style="position:relative;color:#fff">Active</span></div>
       <button class="text-disabled" style="color:#ccc" disabled>Disabled</button>
       <div style="width:500px;height:1px"></div>
     </body>`);
