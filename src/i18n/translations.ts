@@ -350,13 +350,13 @@ export const translations = {
     'settings.font.legacy_inter': 'System Sans (Legacy Inter)',
     'settings.autosave.on': 'Änderungen gelten sofort und werden auf diesem Gerät gespeichert.',
     'settings.autosave.held':
-      'Einige Eingaben gelten noch nicht. Vervollständige oder korrigiere sie, oder verwirf sie.',
+      'Einige Eingaben gelten noch nicht. Bitte vervollständigen, korrigieren oder verwerfen.',
     'settings.autosave.failed':
       'Speichern fehlgeschlagen. Änderungen gelten jetzt, gehen aber evtl. beim Neuladen verloren.',
     'settings.autosave.discard': 'Nicht übernommene Eingaben verwerfen',
     'settings.error.form_defaults':
       'Durchsuchen 10–200 und zusammenfassen 1–20 Artikel; nicht mehr zusammenfassen als durchsuchen.',
-    'settings.error.model_required': 'Gib einen Modellnamen ein.',
+    'settings.error.model_required': 'Geben Sie einen Modellnamen ein.',
     'settings.error.endpoint_not_approved':
       'Genehmigen Sie den benutzerdefinierten API-Endpunkt, bevor Sie die Einstellungen speichern.',
     // ── Themes ──
