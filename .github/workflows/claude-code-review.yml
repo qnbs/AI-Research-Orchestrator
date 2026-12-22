@@ -39,8 +39,26 @@ jobs:
         id: start
         run: echo "at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
 
+      # With `github_token` set, the action no longer makes this comparison itself.
+      - name: Compare this workflow with the default branch
+        id: workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          FILE: .github/workflows/claude-code-review.yml
+        run: |
+          if gh api -H "Accept: application/vnd.github.raw+json" \
+            "repos/$GITHUB_REPOSITORY/contents/$FILE?ref=$DEFAULT_BRANCH" > "$RUNNER_TEMP/default.yml" \
+            && cmp -s "$RUNNER_TEMP/default.yml" "$FILE"; then
+            echo "unchanged=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "unchanged=false" >> "$GITHUB_OUTPUT"
+            echo "This workflow is new or changed here, so Claude does not run."
+          fi
+
       - name: Claude Code Review
         id: claude
+        if: steps.workflow.outputs.unchanged == 'true'
         # anthropics/claude-code-action@v1 — same pin as claude.yml
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23
         with:
