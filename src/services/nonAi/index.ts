@@ -13,6 +13,7 @@ import {
   type PipelinePhaseId,
   type ResearchStreamEvent,
 } from '../../types/pipelineEvents';
+import { minPublicationYear } from '../preprintQuery';
 import { HEURISTIC_BADGE } from './types';
 import { buildQuery, type QueryBuildOptions } from './queryBuilder';
 import { retrieveArticles } from './retriever';
@@ -55,8 +56,9 @@ function emit(
 /** Maps the user's form filters (date range, article types) onto query-builder options. */
 function queryOptionsFromInput(input: ResearchInput): QueryBuildOptions {
   const options: QueryBuildOptions = {};
-  if (input.dateRange !== 'any') {
-    options.minYear = new Date().getFullYear() - parseInt(input.dateRange, 10);
+  const minYear = minPublicationYear(input.dateRange);
+  if (minYear !== undefined) {
+    options.minYear = minYear;
   }
   if (input.articleTypes.length > 0) {
     options.publicationTypes = input.articleTypes;
@@ -152,6 +154,7 @@ export async function* generateNonAiResearchReportStream(
         topic: input.researchTopic,
         maxPubmed: input.maxArticlesToScan,
         maxPreprints: input.includeArxiv ? 10 : 0,
+        minYear: minPublicationYear(input.dateRange),
         signal,
       });
       throwIfAborted(signal, 'Aborted');

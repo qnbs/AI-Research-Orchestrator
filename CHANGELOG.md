@@ -39,6 +39,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- With preprints enabled, a live search no longer stops when PubMed has no hit; the preprint results are ranked on their own.
+- The selected date range now applies to the preprint search as well as to PubMed.
 - **Keyless report numbers and sources (#400):** the extractive TL;DR no longer splits decimals
   ("66.0%" was shown as "66 0%"), each TL;DR sentence names its source article, the methods
   overview counts all labelled study designs instead of at most three, and the template no longer

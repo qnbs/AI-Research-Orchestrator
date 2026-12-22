@@ -48,3 +48,11 @@ describe('pipelineEvents', () => {
     expect(event.promptBudget?.stage).toBe('ranking');
   });
 });
+
+describe('preprint phase label', () => {
+  it('names the source that is actually searched', () => {
+    expect(makePipelineEvent('arxiv-fetch').phase).toBe(
+      'Phase 3b: Fetching preprints (Europe PMC)...',
+    );
+  });
+});

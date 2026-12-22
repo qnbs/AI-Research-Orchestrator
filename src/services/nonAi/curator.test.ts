@@ -53,8 +53,8 @@ describe('curator', () => {
 
   it('deduplicates articles by normalized title when PMIDs differ', () => {
     const deduped = deduplicateArticles([
-      makeArticle({ pmid: 'a', title: 'Same Title' }),
-      makeArticle({ pmid: 'b', title: '  same   title  ' }),
+      makeArticle({ pmid: 'a', title: 'Sleep and memory in older adults' }),
+      makeArticle({ pmid: 'b', title: '  sleep and   memory in Older Adults. ' }),
     ]);
     expect(deduped.length).toBe(1);
   });
@@ -128,5 +128,21 @@ describe('mergeAndCurate with preprints', () => {
     const merged = mergeAndCurate([pubmed], [makeArticle({ pmid: 'doi:p', ...preprint })]);
 
     expect(merged.map((a) => a.pmid)).toEqual(['1']);
+  });
+});
+
+describe('mergeAndCurate title matching', () => {
+  const work = (pmid: string, title: string) =>
+    ({ pmid, title, summary: 's', authors: 'a', journal: 'j', pubYear: '2024' }) as RankedArticle;
+
+  it.each([
+    ['share a generic title', 'Editorial', 'Editorial'],
+    [
+      'differ only in a comparison',
+      'Outcomes in adults with BMI < 25',
+      'Outcomes in adults with BMI > 25',
+    ],
+  ])('keeps two works that %s', (_case, published, preprint) => {
+    expect(mergeAndCurate([work('1', published)], [work('doi:10.2/y', preprint)])).toHaveLength(2);
   });
 });
