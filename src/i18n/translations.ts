@@ -56,7 +56,8 @@ export const translations = {
     'settings.font.jetbrains': 'System Monospace',
     'settings.font.legacy_inter': 'System Sans (Legacy Inter)',
     'settings.autosave.on': 'Changes apply immediately and are saved on this device.',
-    'settings.autosave.held': 'Some input is not applied yet. Check the highlighted fields.',
+    'settings.autosave.held':
+      'Some input is not applied yet. Complete or correct it, or discard it.',
     'settings.autosave.failed': 'Saving failed. Changes apply now but may be lost on reload.',
     'settings.autosave.discard': 'Discard unapplied input',
     'settings.error.form_defaults':
@@ -347,7 +348,8 @@ export const translations = {
     'settings.font.jetbrains': 'System Monospace',
     'settings.font.legacy_inter': 'System Sans (Legacy Inter)',
     'settings.autosave.on': 'Änderungen gelten sofort und werden auf diesem Gerät gespeichert.',
-    'settings.autosave.held': 'Einige Eingaben gelten noch nicht. Prüfe die markierten Felder.',
+    'settings.autosave.held':
+      'Einige Eingaben gelten noch nicht. Vervollständige oder korrigiere sie, oder verwirf sie.',
     'settings.autosave.failed':
       'Speichern fehlgeschlagen. Änderungen gelten jetzt, gehen aber evtl. beim Neuladen verloren.',
     'settings.autosave.discard': 'Nicht übernommene Eingaben verwerfen',
