@@ -184,7 +184,7 @@ export function cosineSimilarity(
 }
 
 /** Punctuation followed by space, so "66.0%" stays whole; common abbreviations do not end one. */
-const SENTENCE_BOUNDARY = /(?<=[.!?])(?<!\b(?:vs|al|cf|approx|e\.g|i\.e|Fig)\.)\s+/;
+const SENTENCE_BOUNDARY = /(?<=[.!?])(?<!\b(?:vs|al|cf|approx|e\.g|i\.e|fig)\.)\s+/i;
 
 /** Split text into sentences (simple punctuation heuristic), keeping those over `minLength`. */
 export function splitSentences(text: string, minLength: number = 20): string[] {

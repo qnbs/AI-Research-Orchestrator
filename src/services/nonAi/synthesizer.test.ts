@@ -238,4 +238,19 @@ describe('keyless report keeps numbers and sources truthful', () => {
     expect(methods?.content).toContain('5 of 5 articles');
     expect(methods?.pmids).toHaveLength(3);
   });
+
+  it.each([
+    ['Meta Analysis', '1 of 1 articles'],
+    ['Randomised Study', '1 of 1 articles'],
+    ['Systematic Scoping Study', 'No article is labelled'],
+    ['Review', 'No article is labelled'],
+  ])('reads the publication type %s correctly', (articleType, expected) => {
+    const methods = generateNarrativeSections(
+      [study('1', 'A summary of sufficient length for the test.', articleType)],
+      'exercise',
+    ).find((section) => section.title === 'Methods Overview');
+
+    expect(methods?.content).toContain(expected);
+    expect(methods?.content).toContain('Study quality was not assessed.');
+  });
 });

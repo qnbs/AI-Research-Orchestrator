@@ -195,16 +195,16 @@ export function generateNarrativeSections(
 
   // Methods Overview section
   const studyDesigns = articles.filter((a) =>
-    /randomized|trial|systematic|meta-analysis/i.test(a.articleType ?? ''),
+    /randomi[sz]ed|trial|systematic review|meta[\s-]?analysis/i.test(a.articleType ?? ''),
   );
+  const designSummary =
+    studyDesigns.length > 0
+      ? `${studyDesigns.length} of ${articles.length} articles are labelled as trials, ` +
+        `systematic reviews or meta-analyses by their publication type.`
+      : `No article is labelled as a trial, systematic review or meta-analysis.`;
   sections.push({
     title: 'Methods Overview',
-    content:
-      studyDesigns.length > 0
-        ? `${studyDesigns.length} of ${articles.length} articles are labelled as trials, ` +
-          `systematic reviews or meta-analyses by their publication type. ` +
-          `Study quality was not assessed.`
-        : `No article is labelled as a trial, systematic review or meta-analysis.`,
+    content: `${designSummary} Study quality was not assessed.`,
     pmids: studyDesigns.slice(0, 3).map((a) => a.pmid),
   });
 
