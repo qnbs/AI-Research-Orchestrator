@@ -202,3 +202,40 @@ describe('streamSynthesisChunks', () => {
     await expect(iterate()).rejects.toThrow(RangeError);
   });
 });
+
+describe('keyless report keeps numbers and sources truthful', () => {
+  const study = (pmid: string, summary: string, articleType: string) => ({
+    ...mockArticles[0]!,
+    pmid,
+    summary,
+    articleType,
+  });
+
+  it('keeps decimals intact and names the source of every TL;DR sentence', () => {
+    const { tldr } = generateExtractiveTldr(
+      [
+        study(
+          '111',
+          'Exercise improved symptoms in 66.0% of patients (P = 0.001). The effect vs. Placebo was 57.5 points.',
+          'Randomized Controlled Trial',
+        ),
+      ],
+      'exercise',
+    );
+
+    expect(tldr).toContain('in 66.0% of patients (P = 0.001). [PMID: 111]');
+    expect(tldr).toContain('The effect vs. Placebo was 57.5 points. [PMID: 111]');
+  });
+
+  it('counts every labelled study design, not only the cited ones', () => {
+    const articles = ['1', '2', '3', '4', '5'].map((pmid) =>
+      study(pmid, 'A summary of sufficient length for the test.', 'Systematic Review'),
+    );
+    const methods = generateNarrativeSections(articles, 'exercise').find(
+      (section) => section.title === 'Methods Overview',
+    );
+
+    expect(methods?.content).toContain('5 of 5 articles');
+    expect(methods?.pmids).toHaveLength(3);
+  });
+});
