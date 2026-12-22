@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { resetAllCircuitBreakers } from '../../lib/circuitBreaker';
+import type { RankedArticle } from '../../types';
 import type { BuiltQuery } from './types';
 
 const mockPubMed = vi.hoisted(() => ({
@@ -70,8 +71,8 @@ describe('retrieveArticles', () => {
       publicationTypes: ['Journal Article', 'Meta-Analysis'],
       abstractStatus: 'available',
       retrievalSource: 'pubmed_efetch',
-      retrievedAt: '2026-01-01T00:00:00.000Z',
-    };
+      retrievedAt: 1767225600000,
+    } satisfies Partial<RankedArticle>;
     mockPubMed.searchPubMedForIds.mockResolvedValue(['1']);
     mockPubMed.fetchArticleDetails.mockResolvedValue([{ pmid: '1', title: 'A', ...provenance }]);
 
