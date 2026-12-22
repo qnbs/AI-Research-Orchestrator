@@ -131,6 +131,7 @@ test.describe('audit self-check', () => {
       <div style="position:relative">
         <span class="text-on-pill" style="position:relative;z-index:10;color:#fff">Active</span>
         <div style="position:absolute;inset:0;background:#000"></div></div>
+      <p class="text-clipped" style="color:transparent;background:none;background-clip:text">Gone</p>
       <button class="text-disabled" style="color:#ccc" disabled>Disabled</button>
       <div style="width:500px;height:1px"></div>
     </body>`);
@@ -138,6 +139,7 @@ test.describe('audit self-check', () => {
     expect(audit.overflowPx).toBe(110);
     expect([audit.h1Total, audit.h1Visible]).toEqual([1, 0]);
     expect(audit.contrast.map((failure) => failure.target)).toEqual([
+      'p.text-clipped',
       'p.text-composited',
       'p.text-faded',
       'p.text-gradient',

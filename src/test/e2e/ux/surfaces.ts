@@ -208,6 +208,7 @@ export const SCENARIOS: readonly Scenario[] = [
   {
     name: 'run-partial',
     open: async (page, variant) => {
+      await blockExternalRequests(page.context());
       await skipOnboarding(page);
       // The key form is driven in English, before the variant is applied.
       await seedFakeGeminiApiKey(page);
@@ -231,7 +232,11 @@ export const SCENARIOS: readonly Scenario[] = [
       await openWithDemoLibrary(page, variant);
       await navigateToView(page, '#orchestrator');
       await page.context().setOffline(true);
-      await page.locator('.banner-warning').first().waitFor({ state: 'visible' });
+      // The demo banner shares its styling, so wait for the offline text itself.
+      await page
+        .getByRole('status')
+        .filter({ hasText: /offline/i })
+        .waitFor({ state: 'visible' });
     },
   },
 ];

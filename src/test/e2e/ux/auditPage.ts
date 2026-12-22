@@ -107,65 +107,76 @@ function auditDocument(): PageAudit {
   /** Stacking level among siblings; static boxes are painted below positioned ones. */
   const stackLevel = (style: CSSStyleDeclaration): number =>
     style.zIndex !== 'auto' ? Number(style.zIndex) : style.position === 'static' ? -0.5 : 0;
+  const isBelow = (sibling: Element, node: Element): boolean => {
+    const difference = stackLevel(getComputedStyle(sibling)) - stackLevel(getComputedStyle(node));
+    if (difference !== 0) return difference < 0;
+    return (sibling.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+  };
+  const isPositionedBox = (el: Element): boolean => {
+    const style = getComputedStyle(el);
+    return style.position === 'absolute' && style.visibility !== 'hidden';
+  };
+  const coversCenterOf = (box: Element, el: Element): boolean => {
+    const [outer, inner] = [box.getBoundingClientRect(), el.getBoundingClientRect()];
+    const dx = Math.abs(outer.x + outer.width / 2 - (inner.x + inner.width / 2));
+    const dy = Math.abs(outer.y + outer.height / 2 - (inner.y + inner.height / 2));
+    return dx <= outer.width / 2 && dy <= outer.height / 2;
+  };
   /** Backgrounds of absolutely positioned siblings that `node` is painted on top of. */
-  const siblingsBehind = (node: Element, el: Element): Rgba => {
-    let result: Rgba = [0, 0, 0, 0];
-    const box = el.getBoundingClientRect();
-    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-    const level = stackLevel(getComputedStyle(node));
-    let isEarlier = true;
-    for (const sibling of node.parentElement?.children ?? []) {
-      if (sibling === node) {
-        isEarlier = false;
-        continue;
-      }
-      const style = getComputedStyle(sibling);
-      if (style.position !== 'absolute' || style.visibility === 'hidden') continue;
-      const siblingLevel = stackLevel(style);
-      if (siblingLevel > level || (siblingLevel === level && !isEarlier)) continue;
-      const area = sibling.getBoundingClientRect();
-      if (x < area.left || x > area.right || y < area.top || y > area.bottom) continue;
-      result = over(fade(parse(style.backgroundColor), Number(style.opacity)), result);
-    }
-    return result;
+  const siblingsBehind = (node: Element, el: Element): Rgba =>
+    [...(node.parentElement?.children ?? [])]
+      .filter((sibling) => sibling !== node && isPositionedBox(sibling))
+      .filter((sibling) => isBelow(sibling, node) && coversCenterOf(sibling, el))
+      .map((sibling) => getComputedStyle(sibling))
+      .reduce<Rgba>(
+        (below, style) => over(fade(parse(style.backgroundColor), Number(style.opacity)), below),
+        [0, 0, 0, 0],
+      );
+
+  const hasGradientText = (style: CSSStyleDeclaration): boolean =>
+    style.backgroundClip === 'text' || style.webkitBackgroundClip === 'text';
+  const textColors = (el: Element, style: CSSStyleDeclaration): Rgba[] => {
+    const stops = hasGradientText(style) ? gradientStops(style.backgroundImage) : [];
+    if (stops.length > 0) return stops;
+    if (el instanceof SVGElement) return [parse(style.fill)];
+    return [parse(style.webkitTextFillColor || style.color)];
+  };
+  /** The text colors of `el` on whatever is painted directly behind the glyphs. */
+  const initialPairs = (el: Element): Pair[] => {
+    const bg: Rgba = el instanceof SVGElement ? shapesBehind(el) : [0, 0, 0, 0];
+    // Transparent text stays in: it blends into its background and is reported as 1:1.
+    return textColors(el, getComputedStyle(el)).map((fg) => ({ fg: over(fg, bg), bg }));
+  };
+  const backgroundLayers = (style: CSSStyleDeclaration): Rgba[] => {
+    const color = parse(style.backgroundColor);
+    const stops = hasGradientText(style) ? [] : gradientStops(style.backgroundImage);
+    // A gradient covers the background color, so the bare color is only visible without one.
+    return stops.length > 0 ? stops.map((stop) => over(stop, color)) : [color];
+  };
+  /** Drops duplicates and keeps the worst candidates so nested gradients stay affordable. */
+  const worstCandidates = (pairs: Pair[]): Pair[] => {
+    const key = (pair: Pair) => [...pair.fg, ...pair.bg].map((v) => v.toFixed(2)).join();
+    return [...new Map(pairs.map((pair) => [key(pair), pair])).values()]
+      .sort((a, b) => ratioOf(a) - ratioOf(b))
+      .slice(0, MAX_CANDIDATES);
+  };
+  /** Paints the background and opacity of `node`, an ancestor of `el` or `el` itself. */
+  const compose = (pairs: Pair[], node: Element, el: Element): Pair[] => {
+    const style = getComputedStyle(node);
+    const behind = siblingsBehind(node, el);
+    const paint = (color: Rgba, layer: Rgba): Rgba =>
+      over(fade(over(color, layer), Number(style.opacity)), behind);
+    return worstCandidates(
+      backgroundLayers(style).flatMap((layer) =>
+        pairs.map((pair) => ({ fg: paint(pair.fg, layer), bg: paint(pair.bg, layer) })),
+      ),
+    );
   };
 
   const worstRatio = (el: Element): number => {
-    const own = getComputedStyle(el);
-    const isSvg = el instanceof SVGElement;
-    const clipped = own.backgroundClip === 'text' || own.webkitBackgroundClip === 'text';
-    const foregrounds = clipped
-      ? gradientStops(own.backgroundImage)
-      : [parse(isSvg ? own.fill : own.webkitTextFillColor || own.color)];
-    let pairs: Pair[] = foregrounds
-      .filter((fg) => fg[3] > 0)
-      .map((fg) => {
-        const bg: Rgba = isSvg ? shapesBehind(el) : [0, 0, 0, 0];
-        return { fg: over(fg, bg), bg };
-      });
-
+    let pairs = initialPairs(el);
     for (let node: Element | null = el; node; node = node.parentElement) {
-      const style = node === el ? own : getComputedStyle(node);
-      const color = parse(style.backgroundColor);
-      const stops = node === el && clipped ? [] : gradientStops(style.backgroundImage);
-      // A gradient covers the background color, so the bare color is only visible without one.
-      const layers = stops.length > 0 ? stops.map((stop) => over(stop, color)) : [color];
-      const opacity = Number(style.opacity);
-      const behind = siblingsBehind(node, el);
-      const seen = new Map<string, Pair>();
-      for (const pair of pairs) {
-        for (const layer of layers) {
-          const next: Pair = {
-            fg: over(fade(over(pair.fg, layer), opacity), behind),
-            bg: over(fade(over(pair.bg, layer), opacity), behind),
-          };
-          seen.set(JSON.stringify([next.fg, next.bg].map((c) => c.map((v) => v.toFixed(2)))), next);
-        }
-      }
-      pairs = [...seen.values()];
-      if (pairs.length > MAX_CANDIDATES) {
-        pairs = pairs.sort((a, b) => ratioOf(a) - ratioOf(b)).slice(0, MAX_CANDIDATES);
-      }
+      pairs = compose(pairs, node, el);
     }
     const page: Rgba = [255, 255, 255, 1];
     return Math.min(
