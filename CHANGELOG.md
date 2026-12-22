@@ -24,6 +24,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Keyless report numbers and sources (#400):** the extractive TL;DR no longer splits decimals
+  ("66.0%" was shown as "66 0%"), each TL;DR sentence names its source article, the methods
+  overview counts all labelled study designs instead of at most three, and the template no longer
+  claims to have identified research gaps. PubMed articles also keep their DOI, all
+  publication types, abstract status and retrieval time on the keyless path.
 - **PubMed query without an API key (#401):** The heuristic query builder now requires every concept of the topic. Before, a multi-word topic without a dictionary match became one exact phrase (often zero hits), and with a match every other word was dropped ("exercise and depression" searched depression only). Synonyms now widen one concept, concepts are joined with AND, unknown words are left to PubMed's term mapping, and a few common German search words are translated.
 - **arXiv retrieval (#401):** Heuristic mode no longer sends the PubMed Boolean query to arXiv, which returned unrelated preprints (field tags such as `[Title/Abstract]` were matched as words). Heuristic and live runs now search arXiv with the topic's content words and keep only preprints whose title or abstract mentions the topic.
 - **Offline startup (#404, #416)** now caches the built app and its views on first installation. README and Help explain how to recover from a blank page while preserving local research.

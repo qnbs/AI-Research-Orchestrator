@@ -183,12 +183,15 @@ export function cosineSimilarity(
   return dotProduct / (Math.sqrt(magnitude1) * Math.sqrt(magnitude2));
 }
 
+/** Punctuation followed by space, so "66.0%" stays whole; common abbreviations do not end one. */
+const SENTENCE_BOUNDARY = /(?<=[.!?])(?<!\b(?:vs|al|cf|approx|e\.g|i\.e|fig)\.)\s+/i;
+
 /** Split text into sentences (simple punctuation heuristic), keeping those over `minLength`. */
 export function splitSentences(text: string, minLength: number = 20): string[] {
   if (!text?.trim()) return [];
   return text
     .replace(/\s+/g, ' ')
-    .split(/(?<=[.!?])\s+/)
+    .split(SENTENCE_BOUNDARY)
     .map((s) => s.trim())
     .filter((s) => s.length > minLength);
 }
