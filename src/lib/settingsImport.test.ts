@@ -84,6 +84,8 @@ describe('normalizeAiSettingsAfterImport endpoint', () => {
     approvedEndpointOrigin: 'http://localhost:11434',
   };
 
+  const openAiBefore = { ...defaultSettings.ai, provider: 'openai' as const, model: 'gpt-5' };
+
   it('drops the previous endpoint when the import switches the provider', () => {
     const imported = { provider: 'openai' as const };
     const result = normalizeAiSettingsAfterImport({ ...before, ...imported }, imported, before);
@@ -97,5 +99,36 @@ describe('normalizeAiSettingsAfterImport endpoint', () => {
     const result = normalizeAiSettingsAfterImport({ ...before, ...imported }, imported, before);
 
     expect(result.customBaseUrl).toBe(before.customBaseUrl);
+  });
+
+  it('never takes an endpoint approval from the imported file', () => {
+    const imported = {
+      provider: 'openai' as const,
+      customBaseUrl: 'https://openrouter.ai/api/v1',
+      approvedEndpointOrigin: 'https://openrouter.ai',
+    };
+    const result = normalizeAiSettingsAfterImport(
+      { ...openAiBefore, ...imported },
+      imported,
+      openAiBefore,
+    );
+
+    expect(result.customBaseUrl).toBe('https://openrouter.ai/api/v1');
+    expect(result.approvedEndpointOrigin).toBe('');
+  });
+
+  it('keeps an approval the user already gave for the same provider', () => {
+    const approved = {
+      ...openAiBefore,
+      customBaseUrl: 'https://openrouter.ai/api/v1',
+      approvedEndpointOrigin: 'https://openrouter.ai',
+    };
+    const imported = {
+      customBaseUrl: 'https://openrouter.ai/api/v1',
+      approvedEndpointOrigin: 'https://elsewhere.example',
+    };
+    const result = normalizeAiSettingsAfterImport({ ...approved, ...imported }, imported, approved);
+
+    expect(result.approvedEndpointOrigin).toBe('https://openrouter.ai');
   });
 });

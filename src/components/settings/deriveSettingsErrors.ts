@@ -10,6 +10,7 @@ import {
 export type SettingsFormErrors = {
   formDefaults?: string;
   endpoint?: string;
+  model?: string;
 };
 
 type Translate = (key: string, params?: Record<string, string>) => string;
@@ -26,6 +27,9 @@ export function deriveSettingsErrors(tempSettings: Settings, t: Translate): Sett
     topN > maxScan
   ) {
     next.formDefaults = t('settings.error.form_defaults');
+  }
+  if (!tempSettings.ai.model.trim()) {
+    next.model = t('settings.error.model_required');
   }
   const rawCustomUrl = tempSettings.ai.customBaseUrl ?? '';
   if (rawCustomUrl.length > 0 && rawCustomUrl.trim().length === 0) {

@@ -49,11 +49,13 @@ export function normalizeAiSettingsAfterImport(
     model = 'local';
   }
 
-  // A provider switch must not inherit the previous provider's endpoint.
-  const endpoint =
-    provider !== beforeImport.provider && importedPartial.customBaseUrl === undefined
-      ? { customBaseUrl: '', approvedEndpointOrigin: '' }
-      : {};
+  const sameProvider = provider === beforeImport.provider;
+  const endpoint = {
+    // A provider switch must not inherit the previous provider's endpoint.
+    ...(!sameProvider && importedPartial.customBaseUrl === undefined ? { customBaseUrl: '' } : {}),
+    // Only the user approves an endpoint: a file never grants or moves an approval.
+    approvedEndpointOrigin: sameProvider ? beforeImport.approvedEndpointOrigin : '',
+  };
 
   return { ...merged, ...endpoint, provider, model };
 }

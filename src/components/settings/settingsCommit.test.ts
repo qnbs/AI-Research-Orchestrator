@@ -90,4 +90,13 @@ describe('splitHeldSettings', () => {
 
     expect(apply.ai.ncbiApiKey).toBe('');
   });
+
+  it('applies two numbers that are lowered together', () => {
+    const current = withDefaults({ maxArticlesToScan: 50, topNToSynthesize: 20 });
+    const next = withDefaults({ maxArticlesToScan: 15, topNToSynthesize: 10 });
+    const { apply, held } = splitHeldSettings(next, current);
+
+    expect(apply.defaults).toMatchObject({ maxArticlesToScan: 15, topNToSynthesize: 10 });
+    expect(held).toEqual({});
+  });
 });

@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Settings apply immediately (#506):** the _Save Changes_ step is gone. Each change takes effect
   and is stored at once. Unfinished numbers, an empty model name and endpoint URLs that are not yet
   approved stay in the form until they are valid, and a failed write is shown.
+- **Endpoint approval is not importable:** a settings file can no longer grant or move the approval
+  of a custom endpoint; you are asked to approve it. Scan limits stored outside the allowed range are
+  brought into range when settings load.
 
 ### Security
 

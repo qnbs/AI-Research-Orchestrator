@@ -62,6 +62,7 @@ export const translations = {
     'settings.autosave.discard': 'Discard unapplied input',
     'settings.error.form_defaults':
       'Scan 10–200 and synthesize 1–20 articles; synthesize cannot exceed scan.',
+    'settings.error.model_required': 'Enter a model name.',
     'settings.error.endpoint_not_approved':
       'Approve the custom API endpoint before saving settings.',
     // ── Themes ──
@@ -355,6 +356,7 @@ export const translations = {
     'settings.autosave.discard': 'Nicht übernommene Eingaben verwerfen',
     'settings.error.form_defaults':
       'Durchsuchen 10–200 und zusammenfassen 1–20 Artikel; nicht mehr zusammenfassen als durchsuchen.',
+    'settings.error.model_required': 'Gib einen Modellnamen ein.',
     'settings.error.endpoint_not_approved':
       'Genehmigen Sie den benutzerdefinierten API-Endpunkt, bevor Sie die Einstellungen speichern.',
     // ── Themes ──
