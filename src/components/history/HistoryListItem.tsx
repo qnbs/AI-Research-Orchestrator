@@ -168,13 +168,16 @@ const HistoryListItemIdentity: React.FC<{
       onCancelEdit={onCancelEdit}
     />
   ) : (
-    <h3 className="text-lg font-semibold text-text-primary truncate" title={entry.title}>
+    <h3
+      className="text-lg font-semibold text-text-primary break-words sm:truncate"
+      title={entry.title}
+    >
       {entry.title}
     </h3>
   );
 
   return (
-    <div className="flex items-start gap-4 flex-grow min-w-0">
+    <div className="flex w-full items-start gap-4 flex-grow min-w-0 sm:w-auto">
       <Icon className={`h-8 w-8 mt-1 flex-shrink-0 ${iconColor}`} />
       <div className="flex-grow min-w-0">
         {titleNode}

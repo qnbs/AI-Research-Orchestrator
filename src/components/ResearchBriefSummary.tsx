@@ -52,8 +52,8 @@ const ResearchBriefSummaryComponent: React.FC<ResearchBriefSummaryProps> = ({
       aria-label={t('orchestrator.brief.aria')}
       data-testid="research-brief-summary"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1 space-y-1">
+      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row">
+        <div className="w-full min-w-0 flex-1 space-y-1">
           <p className="text-xs font-semibold uppercase tracking-wide text-text-secondary">
             {t('orchestrator.brief.label')}
           </p>

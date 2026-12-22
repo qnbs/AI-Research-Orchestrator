@@ -1,26 +1,26 @@
 {
   "dark-de": {
     "demo/authors": ["h1-count:2"],
-    "demo/collections": ["h1-count:2", "overflow@320", "overflow@390"],
+    "demo/collections": ["h1-count:2"],
     "demo/dashboard": ["h1-count:2"],
     "demo/help": ["h1-count:2"],
-    "demo/history": ["h1-count:2", "overflow@320", "overflow@390"],
+    "demo/history": ["h1-count:2"],
     "demo/home": ["h1-count:2"],
     "demo/journals": ["h1-count:2"],
     "demo/knowledgeBase": ["h1-not-visible"],
-    "demo/orchestrator": ["h1-not-visible", "overflow@320"],
+    "demo/orchestrator": ["h1-not-visible"],
     "demo/research": ["h1-not-visible"],
     "demo/settings": ["h1-count:2"],
-    "empty/collections": ["h1-count:2", "overflow@320", "overflow@390"],
+    "empty/collections": ["h1-count:2"],
     "empty/dashboard": ["h1-not-visible"],
     "empty/history": ["h1-not-visible"],
     "empty/knowledgeBase": ["h1-not-visible"],
-    "offline": ["h1-not-visible", "overflow@320"],
+    "offline": ["h1-not-visible"],
     "run-complete": ["h1-not-visible"],
-    "run-failed": ["h1-not-visible", "overflow@320", "overflow@390"],
+    "run-failed": ["h1-not-visible"],
     "run-in-progress": ["h1-not-visible"],
     "run-partial": ["h1-not-visible"],
-    "sample-topic": ["h1-not-visible", "overflow@320"]
+    "sample-topic": ["h1-not-visible"]
   },
   "dark-en": {
     "demo/authors": ["h1-count:2"],
@@ -31,7 +31,7 @@
       "h1-count:2"
     ],
     "demo/help": ["h1-count:2"],
-    "demo/history": ["h1-count:2", "overflow@320", "overflow@390"],
+    "demo/history": ["h1-count:2"],
     "demo/home": ["h1-count:2"],
     "demo/journals": ["h1-count:2"],
     "demo/knowledgeBase": ["h1-not-visible"],
@@ -60,11 +60,7 @@
     ],
     "offline": ["h1-not-visible"],
     "run-complete": ["contrast:span.bg-border.text-sm.text-text-secondary", "h1-not-visible"],
-    "run-failed": [
-      "contrast:span.bg-border.text-sm.text-text-secondary",
-      "h1-not-visible",
-      "overflow@320"
-    ],
+    "run-failed": ["contrast:span.bg-border.text-sm.text-text-secondary", "h1-not-visible"],
     "run-in-progress": [
       "contrast:button.opacity-60.text-text-secondary.text-xs > span",
       "contrast:span.opacity-80.text-center",
@@ -84,26 +80,26 @@
   },
   "light-de": {
     "demo/authors": ["h1-count:2"],
-    "demo/collections": ["h1-count:2", "overflow@320", "overflow@390"],
+    "demo/collections": ["h1-count:2"],
     "demo/dashboard": ["h1-count:2"],
     "demo/help": ["h1-count:2"],
-    "demo/history": ["h1-count:2", "overflow@320", "overflow@390"],
+    "demo/history": ["h1-count:2"],
     "demo/home": ["h1-count:2"],
     "demo/journals": ["h1-count:2"],
     "demo/knowledgeBase": ["h1-not-visible"],
-    "demo/orchestrator": ["h1-not-visible", "overflow@320"],
+    "demo/orchestrator": ["h1-not-visible"],
     "demo/research": ["h1-not-visible"],
     "demo/settings": ["h1-count:2"],
-    "empty/collections": ["h1-count:2", "overflow@320", "overflow@390"],
+    "empty/collections": ["h1-count:2"],
     "empty/dashboard": ["h1-not-visible"],
     "empty/history": ["h1-not-visible"],
     "empty/knowledgeBase": ["h1-not-visible"],
-    "offline": ["h1-not-visible", "overflow@320"],
+    "offline": ["h1-not-visible"],
     "run-complete": ["h1-not-visible"],
-    "run-failed": ["h1-not-visible", "overflow@320", "overflow@390"],
+    "run-failed": ["h1-not-visible"],
     "run-in-progress": ["h1-not-visible"],
     "run-partial": ["h1-not-visible"],
-    "sample-topic": ["h1-not-visible", "overflow@320"]
+    "sample-topic": ["h1-not-visible"]
   },
   "light-en": {
     "demo/authors": [
@@ -135,9 +131,7 @@
     "demo/history": [
       "contrast:span.brand-gradient-text.text-base.text-text-primary",
       "contrast:span.opacity-80.text-center",
-      "h1-count:2",
-      "overflow@320",
-      "overflow@390"
+      "h1-count:2"
     ],
     "demo/home": [
       "contrast:span.brand-gradient-text.text-base.text-text-primary",
@@ -226,8 +220,7 @@
       "contrast:span.bg-border.text-sm.text-text-secondary",
       "contrast:span.brand-gradient-text.text-base.text-text-primary",
       "contrast:span.opacity-80.text-center",
-      "h1-not-visible",
-      "overflow@320"
+      "h1-not-visible"
     ],
     "run-in-progress": [
       "contrast:button.opacity-60.text-text-secondary.text-xs > span",
@@ -260,26 +253,26 @@
   },
   "matrix-de": {
     "demo/authors": ["h1-count:2"],
-    "demo/collections": ["h1-count:2", "overflow@320", "overflow@390"],
+    "demo/collections": ["h1-count:2"],
     "demo/dashboard": ["h1-count:2"],
     "demo/help": ["h1-count:2"],
-    "demo/history": ["h1-count:2", "overflow@320", "overflow@390"],
+    "demo/history": ["h1-count:2"],
     "demo/home": ["h1-count:2"],
     "demo/journals": ["h1-count:2"],
     "demo/knowledgeBase": ["h1-not-visible"],
-    "demo/orchestrator": ["h1-not-visible", "overflow@320"],
+    "demo/orchestrator": ["h1-not-visible"],
     "demo/research": ["h1-not-visible"],
     "demo/settings": ["h1-count:2"],
-    "empty/collections": ["h1-count:2", "overflow@320", "overflow@390"],
+    "empty/collections": ["h1-count:2"],
     "empty/dashboard": ["h1-not-visible"],
     "empty/history": ["h1-not-visible"],
     "empty/knowledgeBase": ["h1-not-visible"],
-    "offline": ["h1-not-visible", "overflow@320"],
+    "offline": ["h1-not-visible"],
     "run-complete": ["h1-not-visible"],
-    "run-failed": ["h1-not-visible", "overflow@320", "overflow@390"],
+    "run-failed": ["h1-not-visible"],
     "run-in-progress": ["h1-not-visible"],
     "run-partial": ["h1-not-visible"],
-    "sample-topic": ["h1-not-visible", "overflow@320"]
+    "sample-topic": ["h1-not-visible"]
   },
   "matrix-en": {
     "demo/authors": ["h1-count:2"],
@@ -290,7 +283,7 @@
       "h1-count:2"
     ],
     "demo/help": ["h1-count:2"],
-    "demo/history": ["h1-count:2", "overflow@320", "overflow@390"],
+    "demo/history": ["h1-count:2"],
     "demo/home": ["h1-count:2"],
     "demo/journals": ["h1-count:2"],
     "demo/knowledgeBase": ["h1-not-visible"],
@@ -307,11 +300,7 @@
     ],
     "offline": ["h1-not-visible"],
     "run-complete": ["contrast:span.bg-border.text-sm.text-text-secondary", "h1-not-visible"],
-    "run-failed": [
-      "contrast:span.bg-border.text-sm.text-text-secondary",
-      "h1-not-visible",
-      "overflow@320"
-    ],
+    "run-failed": ["contrast:span.bg-border.text-sm.text-text-secondary", "h1-not-visible"],
     "run-in-progress": ["contrast:span.opacity-80.text-center", "h1-not-visible"],
     "run-partial": [
       "contrast:span.bg-border.text-sm.text-text-secondary",

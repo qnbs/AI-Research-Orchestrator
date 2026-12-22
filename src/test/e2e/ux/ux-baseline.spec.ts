@@ -65,7 +65,6 @@ async function revealAll(page: Page): Promise<void> {
  */
 async function auditSettled(page: Page): Promise<PageAudit> {
   let audit = await auditPage(page);
-  if (audit.contrast.length === 0) return audit;
   let streaks = new Map(audit.contrast.map(({ target }) => [target, 1]));
   const isUndecided = () => [...streaks.values()].some((streak) => streak < PERSISTENT);
   for (let audits = 1; audits < PERSISTENT || (isUndecided() && audits < MAX_AUDITS); audits += 1) {
