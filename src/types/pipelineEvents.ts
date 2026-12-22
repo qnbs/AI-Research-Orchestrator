@@ -48,7 +48,7 @@ export const PIPELINE_PHASE_LABEL: Record<PipelinePhaseId, string> = {
   'synthesis-stream': 'Streaming Synthesis...',
   finalizing: 'Finalizing Report...',
   'demo-corpus': 'Educational demo mode — loading synthetic demo corpus...',
-  retrieval: 'Phase 2: Retrieving articles from PubMed and arXiv...',
+  retrieval: 'Phase 2: Retrieving articles from PubMed and Europe PMC...',
   curation: 'Phase 3: Curating and deduplicating results...',
   'retrieval-status': 'Retrieval status update...',
   'empty-retrieval': 'Empty retrieval — no scientific corpus assembled...',

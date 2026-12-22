@@ -1,6 +1,6 @@
 /**
  * RTK Query API Slice — AI Research Orchestrator
- * Endpoints: PubMed E-utilities + arXiv API + static data
+ * Endpoints: PubMed E-utilities + static data
  * Features: caching, exponential backoff, infinite queries, error boundaries,
  *           deduplication via serializeQueryArgs
  */

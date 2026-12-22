@@ -16,7 +16,7 @@ export interface ResearchInput {
   synthesisFocus: string;
   maxArticlesToScan: number;
   topNToSynthesize: number;
-  /** When true, arXiv preprints are fetched in addition to PubMed articles */
+  /** When true, preprints (Europe PMC) are fetched in addition to PubMed articles */
   includeArxiv?: boolean;
   /**
    * When true, run the educational synthetic demo corpus (explicit opt-in).

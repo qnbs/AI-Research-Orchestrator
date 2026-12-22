@@ -1,5 +1,5 @@
 /**
- * Shared HTTP fetch retry policy for NCBI, arXiv, RTK Query, and other external calls (P1-4).
+ * Shared HTTP fetch retry policy for NCBI, Europe PMC, RTK Query, and other external calls (P1-4).
  */
 
 import { combineAbortSignals, isAbortLikeError } from './abortUtils';

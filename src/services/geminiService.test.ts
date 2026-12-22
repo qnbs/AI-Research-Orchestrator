@@ -432,6 +432,7 @@ describe('geminiService with mocked SDK', () => {
       text: JSON.stringify({ generatedQueries: [{ query: 'sleep[Title]', explanation: 'e' }] }),
     });
     vi.mocked(selectArticlesForRankingPrompt).mockClear();
+    hoisted.generateContent.mockClear();
 
     const stream = generateResearchReportStream({ ...mockInput, includeArxiv: true }, mockAi);
     try {
@@ -444,6 +445,10 @@ describe('geminiService with mocked SDK', () => {
 
     const ranked = vi.mocked(selectArticlesForRankingPrompt).mock.calls[0]?.[0];
     expect(ranked?.map((a) => a.pmid)).toEqual(['123', 'doi:10.3/new']);
+    // The model must be told how preprints are identified, not about arXiv.
+    const request = JSON.stringify(hoisted.generateContent.mock.calls[0]);
+    expect(request).toContain('including that prefix');
+    expect(request).not.toMatch(/arXiv/i);
   });
 
   it('generateResearchReportStream yields ranking and synthesis promptBudget metadata', async () => {

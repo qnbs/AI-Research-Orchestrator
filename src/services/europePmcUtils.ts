@@ -78,16 +78,18 @@ export function plainText(markup: string): string {
   return (body.textContent ?? '').replace(/\s+/g, ' ').trim();
 }
 
-/** Preprint server, publication year, authors and keywords as the report shows them. */
-function bibliography(record: EuropePmcRecord) {
+const authorList = (record: EuropePmcRecord): string =>
+  (record.authorString ?? '').replace(/\.$/, '');
+
+function serverLabel(record: EuropePmcRecord): string {
   const server = record.bookOrReportDetails?.publisher?.trim();
-  return {
-    authors: (record.authorString ?? '').replace(/\.$/, ''),
-    journal: server ? `${server} (preprint)` : 'Preprint',
-    pubYear: record.pubYear ?? record.firstPublicationDate?.slice(0, 4) ?? '',
-    keywords: record.keywordList?.keyword ?? [],
-  };
+  return server ? `${server} (preprint)` : 'Preprint';
 }
+
+const publicationYear = (record: EuropePmcRecord): string =>
+  record.pubYear ?? record.firstPublicationDate?.slice(0, 4) ?? '';
+
+const keywordList = (record: EuropePmcRecord): string[] => record.keywordList?.keyword ?? [];
 
 /** A record without DOI or title cannot be cited or checked, so it is dropped. */
 function toArticle(record: EuropePmcRecord): RankedArticle | undefined {
@@ -98,7 +100,10 @@ function toArticle(record: EuropePmcRecord): RankedArticle | undefined {
   const summary = plainText(record.abstractText ?? '');
 
   return ensureArticleIdentifiers({
-    ...bibliography(record),
+    authors: authorList(record),
+    journal: serverLabel(record),
+    pubYear: publicationYear(record),
+    keywords: keywordList(record),
     pmid: `doi:${doi}`, // canonical key; preprints have no PMID
     articleId: { type: 'doi', value: doi },
     doi,
@@ -133,7 +138,7 @@ async function requestRecords(
   );
   if (!res.ok) return failure('http_error', res.status);
 
-  let payload: { resultList?: { result?: unknown } };
+  let payload: { resultList?: { result?: unknown } } | null;
   try {
     payload = (await res.json()) as typeof payload;
   } catch (error) {
@@ -141,8 +146,29 @@ async function requestRecords(
     if (signal?.aborted) throw error;
     return failure('parse_error');
   }
-  const records = payload.resultList?.result;
+  const records = payload?.resultList?.result;
   return Array.isArray(records) ? (records as EuropePmcRecord[]) : failure('parse_error');
+}
+
+/** Records that can be cited and that cover the topic, up to the requested number. */
+function selectPreprints(
+  records: EuropePmcRecord[],
+  terms: string[],
+  maxResults: number,
+): PreprintFetchResult {
+  const articles = records
+    .map(toArticle)
+    .filter((article): article is RankedArticle => article !== undefined)
+    .filter((article) => coversTopic(`${article.title} ${article.summary}`, terms))
+    .slice(0, maxResults);
+  return { articles, outcome: articles.length > 0 ? 'success_with_results' : 'success_empty' };
+}
+
+/** A cancellation is passed on; anything else means the source could not be reached. */
+function unreachable(error: unknown, signal: AbortSignal | undefined): PreprintFetchResult {
+  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+  if (isAbortError(error)) throw error;
+  return failure('network_error');
 }
 
 /**
@@ -168,22 +194,8 @@ export async function searchPreprints(
     const records = await requestRecords(`${EUROPE_PMC_SEARCH}?${parameters.toString()}`, signal);
     if (!Array.isArray(records)) return records;
 
-    const articles = records
-      .map(toArticle)
-      .filter((article): article is RankedArticle => article !== undefined)
-      .filter((article) => coversTopic(`${article.title} ${article.summary}`, terms))
-      .slice(0, maxResults);
-    return {
-      articles,
-      outcome: articles.length > 0 ? 'success_with_results' : 'success_empty',
-    };
+    return selectPreprints(records, terms, maxResults);
   } catch (error) {
-    if (signal?.aborted) {
-      throw new DOMException('Aborted', 'AbortError');
-    }
-    if (isAbortError(error)) {
-      throw error;
-    }
-    return failure('network_error');
+    return unreachable(error, signal);
   }
 }

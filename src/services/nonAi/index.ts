@@ -146,7 +146,7 @@ export async function* generateNonAiResearchReportStream(
   let retrievalErrorCount = 0;
 
   if (isOnline) {
-    yield emit('retrieval', 'Phase 2: Retrieving articles from PubMed and arXiv...');
+    yield emit('retrieval', 'Phase 2: Retrieving articles from PubMed and Europe PMC...');
     try {
       const retrieval = await retrieveArticles([primaryQuery], {
         topic: input.researchTopic,

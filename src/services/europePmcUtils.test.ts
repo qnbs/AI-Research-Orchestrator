@@ -87,6 +87,9 @@ describe('searchPreprints', () => {
     respond(undefined);
     await expect(searchPreprints('quantum', 5)).resolves.toMatchObject({ outcome: 'parse_error' });
 
+    mockFetch.mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(null) });
+    await expect(searchPreprints('quantum', 5)).resolves.toMatchObject({ outcome: 'parse_error' });
+
     mockFetch.mockRejectedValueOnce(new TypeError('offline'));
     await expect(searchPreprints('quantum', 5)).resolves.toMatchObject({
       outcome: 'network_error',

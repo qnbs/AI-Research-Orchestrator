@@ -100,7 +100,7 @@ export function cleanArticles(articles: RankedArticle[]): CuratedArticle[] {
 }
 
 /**
- * Merge PubMed and arXiv articles with deduplication.
+ * Merge PubMed and preprint articles with deduplication.
  */
 export function mergeAndCurate(
   pubmedArticles: RankedArticle[],

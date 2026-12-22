@@ -46,7 +46,7 @@ export async function* generateLiveResearchReportStream(
   const topicSafe = sanitizePromptFragment(input.researchTopic);
   const focusSafe = sanitizePromptFragment(input.synthesisFocus);
   try {
-    const systemInstruction = `${getPreamble(aiSettings, PromptId.ORCHESTRATOR_SYSTEM)} You are an expert AI research assistant. Your goal is to conduct a literature review on PubMed${input.includeArxiv ? ' and arXiv' : ''} based on the user's criteria, rank the articles, and synthesize the findings. Article identifiers from arXiv begin with "arxiv:" — treat them exactly like PubMed PMIDs. AI-generated summaries (aiSummary) are derived interpretations — never treat them as original abstracts.`;
+    const systemInstruction = `${getPreamble(aiSettings, PromptId.ORCHESTRATOR_SYSTEM)} You are an expert AI research assistant. Your goal is to conduct a literature review on PubMed${input.includeArxiv ? ' and preprint servers (via Europe PMC)' : ''} based on the user's criteria, rank the articles, and synthesize the findings. ${input.includeArxiv ? 'Preprints are identified by "doi:" followed by their DOI and are not peer-reviewed. ' : ''}Copy every article identifier exactly as supplied, including that prefix. AI-generated summaries (aiSummary) are derived interpretations — never treat them as original abstracts.`;
 
     const buildQueryGenPrompt = (input: ResearchInput): string => {
       let filterInstructions = '';

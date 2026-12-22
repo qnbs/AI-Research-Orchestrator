@@ -21,21 +21,21 @@ export interface BuiltQuery {
   expandedTerms: string[];
 }
 
-/** Retrieval result from PubMed and arXiv. */
+/** Retrieval result from PubMed and preprint servers. */
 export interface RetrievalResult {
   /** Articles fetched from PubMed. */
   pubmedArticles: RankedArticle[];
-  /** Articles fetched from arXiv. */
+  /** Preprints fetched. */
   preprintArticles: RankedArticle[];
   /** Total count from PubMed. */
   pubmedCount: number;
-  /** Total count from arXiv. */
+  /** Total count of preprints. */
   preprintCount: number;
   /** API calls made (for rate limiting awareness). */
   apiCalls: number;
   /** Non-abort retrieval errors swallowed while attempting sources (P0 quarantine). */
   retrievalErrorCount?: number;
-  /** Last arXiv fetch outcome when arXiv was requested. */
+  /** Last preprint fetch outcome when preprints were requested. */
   preprintFetchOutcome?: PreprintFetchOutcome;
 }
 

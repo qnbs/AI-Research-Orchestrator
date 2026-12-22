@@ -24,7 +24,7 @@ export function getAgentForPhase(phase: string, phaseId?: PipelinePhaseId): Agen
   // Legacy substring fallback for callers that still pass free-text only.
   const normalized = phase.toLowerCase();
   if (normalized.includes('generat') || normalized.includes('quer')) return 'QueryGenerator';
-  // Combined "PubMed and arXiv" retrieval must not match the arxiv substring first.
+  // A combined retrieval label must not be taken for the preprint phase.
   if (
     (normalized.includes('pubmed') && normalized.includes('arxiv')) ||
     normalized.includes('retriev')

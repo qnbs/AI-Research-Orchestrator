@@ -21,7 +21,7 @@ export interface ResearchCapabilities {
 
 export interface DeriveResearchCapabilitiesInput {
   snapshot: InferenceModeSnapshot;
-  /** User default / form toggle for arXiv in orchestrator pipeline. */
+  /** User default / form toggle for preprints in orchestrator pipeline. */
   includeArxiv: boolean;
 }
 

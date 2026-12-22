@@ -1,6 +1,6 @@
 /**
  * Curated educational demo corpus for the Non-AI Programmatic Research Engine.
- * Synthetic fixtures only — never substituted for empty/failed PubMed/arXiv
+ * Synthetic fixtures only — never substituted for empty/failed PubMed/preprint
  * retrieval (ADR 0016). Consumers: explicit `educationalDemoMode`, first-run
  * KB seed (`useDemoKnowledgeBaseSeed`), and offline article analysis helpers.
  */
