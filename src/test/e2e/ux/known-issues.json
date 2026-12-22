@@ -25,7 +25,11 @@
   "dark-en": {
     "demo/authors": ["h1-count:2"],
     "demo/collections": ["h1-count:2"],
-    "demo/dashboard": ["contrast:g.recharts-layer > g > text", "h1-count:2"],
+    "demo/dashboard": [
+      "contrast:g.recharts-layer > g > text",
+      "contrast:text.recharts-pie-label-text.recharts-text > tspan",
+      "h1-count:2"
+    ],
     "demo/help": ["h1-count:2"],
     "demo/history": ["h1-count:2", "overflow@320", "overflow@390"],
     "demo/home": ["h1-count:2"],
@@ -275,7 +279,11 @@
   "matrix-en": {
     "demo/authors": ["h1-count:2"],
     "demo/collections": ["h1-count:2"],
-    "demo/dashboard": ["contrast:g.recharts-layer > g > text", "h1-count:2"],
+    "demo/dashboard": [
+      "contrast:g.recharts-layer > g > text",
+      "contrast:text.recharts-pie-label-text.recharts-text > tspan",
+      "h1-count:2"
+    ],
     "demo/help": ["h1-count:2"],
     "demo/history": ["h1-count:2", "overflow@320", "overflow@390"],
     "demo/home": ["h1-count:2"],

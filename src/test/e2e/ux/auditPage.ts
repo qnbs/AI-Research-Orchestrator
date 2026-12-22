@@ -216,6 +216,12 @@ function auditDocument(): PageAudit {
       : el.tagName.toLowerCase();
   };
 
+  const requiredRatio = (el: Element): number => {
+    const style = getComputedStyle(el);
+    const size = Number.parseFloat(style.fontSize);
+    return size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700) ? 3 : 4.5;
+  };
+
   const failures = new Map<string, ContrastFailure>();
   const visited = new Set<Element>();
   const judge = (el: Element, text: string): void => {
@@ -223,10 +229,7 @@ function auditDocument(): PageAudit {
     if (visited.has(el) || !/[\p{L}\p{N}]/u.test(text)) return;
     visited.add(el);
     if (!isPainted(el) || isInactive(el)) return;
-    const style = getComputedStyle(el);
-    const size = Number.parseFloat(style.fontSize);
-    const isLarge = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700);
-    const required = isLarge ? 3 : 4.5;
+    const required = requiredRatio(el);
     const exact = worstRatio(el);
     // Rounding is for the report only: 4.496 must not pass as 4.5.
     if (exact >= required) return;

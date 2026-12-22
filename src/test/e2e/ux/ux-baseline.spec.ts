@@ -40,8 +40,8 @@ async function settle(page: Page): Promise<void> {
   await page.waitForTimeout(hasChart ? 1_800 : 400);
 }
 
-/** Endless animations never settle; their last measurement counts. */
-const MAX_AUDIT_REPEATS = 4;
+/** Uneven pauses in ms, longer than a fade, so a repeating animation is not met in step. */
+const AUDIT_PAUSES = [700, 1_100];
 
 /** Scrolls through the page once, because some content appears only when it enters the viewport. */
 async function revealAll(page: Page): Promise<void> {
@@ -55,14 +55,15 @@ async function revealAll(page: Page): Promise<void> {
   });
 }
 
-/** Repeats the audit until two in a row agree, so text caught in a fade is not judged halfway. */
+/** Keeps targets that fail in every audit, whatever their ratio; text caught in a fade recovers. */
 async function auditSettled(page: Page): Promise<PageAudit> {
   let audit = await auditPage(page);
-  for (let attempt = 0; attempt < MAX_AUDIT_REPEATS && audit.contrast.length > 0; attempt += 1) {
-    await page.waitForTimeout(700);
-    const previous = JSON.stringify(audit.contrast);
-    audit = await auditPage(page);
-    if (JSON.stringify(audit.contrast) === previous) break;
+  for (const pause of AUDIT_PAUSES) {
+    if (audit.contrast.length === 0) break;
+    const failing = new Set(audit.contrast.map((failure) => failure.target));
+    await page.waitForTimeout(pause);
+    const next = await auditPage(page);
+    audit = { ...next, contrast: next.contrast.filter(({ target }) => failing.has(target)) };
   }
   return audit;
 }
@@ -117,6 +118,21 @@ test.describe(`UX baseline ${variantId}`, () => {
 });
 
 test.describe('audit self-check', () => {
+  test('keeps failures with a drifting ratio and drops text caught in a fade', async ({ page }) => {
+    await page.setContent(`<body style="background:#fff">
+      <p class="text-drifting">Drifting</p><p class="text-fading" style="opacity:.2">Fading</p>
+      <script>
+        let tick = 0;
+        const drifting = document.querySelector('.text-drifting');
+        const drift = () => { drifting.style.color = ['#aaa', '#bbb', '#ccc'][tick++ % 3]; };
+        drift();
+        setInterval(drift, 300);
+        setTimeout(() => { document.querySelector('.text-fading').style.opacity = 1; }, 600);
+      </script></body>`);
+    const audit = await auditSettled(page);
+    expect(audit.contrast.map((failure) => failure.target)).toEqual(['p.text-drifting']);
+  });
+
   test('measures composited contrast, overflow and headings', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.setContent(`<body style="margin:0;background:#fff">
