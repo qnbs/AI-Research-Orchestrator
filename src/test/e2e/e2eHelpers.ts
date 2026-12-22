@@ -2,7 +2,7 @@
  * Shared Playwright helpers for E2E specs.
  * Prefer getByRole; keep waits justified and short.
  */
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { onboardingTranslations } from '../../i18n/onboardingTranslations';
 import { DEMO_KB_ENTRY_COUNT, DEMO_KB_UNIQUE_ARTICLE_COUNT } from '../../services/nonAi/sampleData';
 
@@ -324,7 +324,7 @@ export async function setKnowledgeBaseArticlesPerPage(page: Page, perPage: 2 | 1
   await page.getByRole('tab', { name: /Knowledge Base/i }).click();
   await page.locator('#kb-page').waitFor({ state: 'visible', timeout: 10_000 });
   await page.locator('#kb-page').selectOption(String(perPage));
-  await page.getByRole('button', { name: /save changes|änderungen speichern/i }).click();
+  await expect(page.getByRole('status').filter({ hasText: /saved|gespeichert/i })).toBeVisible();
 }
 
 /** Matches `VIRTUAL_THRESHOLD` in `KnowledgeBaseSubComponents.tsx` (list virtual scroll). */

@@ -16,6 +16,7 @@ import { safeLogError } from '../../lib/safeLog';
 import { countResearchPruneCandidates } from '../../lib/knowledgeBaseDedup';
 import { normalizeAiSettingsAfterImport } from '../../lib/settingsImport';
 import { deriveSettingsErrors } from './deriveSettingsErrors';
+import { splitHeldSettings, withHeldSettings, type HeldSettings } from './settingsCommit';
 
 const isObject = (item: unknown): item is Record<string, unknown> => {
   return item !== null && typeof item === 'object' && !Array.isArray(item);
@@ -65,7 +66,27 @@ export const useSettingsViewLogic = (
   const { presets, removePreset } = usePresets();
   const { t } = useTranslation();
 
-  const [tempSettings, setTempSettings] = useState(settings);
+  const [held, setHeld] = useState<HeldSettings>({});
+  const heldRef = useRef<HeldSettings>(held);
+  const tempSettings = useMemo(() => withHeldSettings(settings, held), [settings, held]);
+  const storeHeld = useCallback((next: HeldSettings) => {
+    heldRef.current = next;
+    setHeld(next);
+  }, []);
+  const handleDiscardHeld = useCallback(() => storeHeld({}), [storeHeld]);
+  /** Applies a change at once; unfinished or unapproved values stay in the form only. */
+  const setTempSettings = useCallback(
+    (change: React.SetStateAction<Settings>) => {
+      updateSettings((applied) => {
+        const shown = withHeldSettings(applied, heldRef.current);
+        const next = typeof change === 'function' ? change(shown) : change;
+        const result = splitHeldSettings(next, applied);
+        storeHeld(result.held);
+        return result.apply;
+      });
+    },
+    [updateSettings, storeHeld],
+  );
   const [activeTab, setActiveTab] = useState<SettingsTab>('general');
   type ModalState =
     | { type: 'clear' | 'reset' | 'prune' | 'merge' | 'confirmModelChange' }
@@ -130,15 +151,7 @@ export const useSettingsViewLogic = (
     return countResearchPruneCandidates(knowledgeBase, pruneScore);
   }, [pruneScore, knowledgeBase]);
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- syncs the locally-editable draft when the canonical settings change externally.
-    setTempSettings(settings);
-  }, [settings]);
-
-  const isDirty = useMemo(
-    () => JSON.stringify(settings) !== JSON.stringify(tempSettings),
-    [settings, tempSettings],
-  );
+  const isDirty = Object.keys(held).length > 0;
 
   useEffect(() => {
     setIsSettingsDirty(isDirty);
@@ -146,10 +159,10 @@ export const useSettingsViewLogic = (
 
   useEffect(() => {
     if (resetToken > 0) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- re-applies the canonical settings when the user explicitly clicks reset (resetToken bump).
-      setTempSettings(settings);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- drops unapplied input when the user explicitly discards changes (resetToken bump).
+      handleDiscardHeld();
     }
-  }, [resetToken, settings]);
+  }, [resetToken, handleDiscardHeld]);
 
   useEffect(() => {
     const handleBeforeUnload = (event: BeforeUnloadEvent) => {
@@ -166,33 +179,6 @@ export const useSettingsViewLogic = (
 
   // Purely derived from tempSettings - no need for its own state/effect.
   const errors = deriveSettingsErrors(tempSettings, t);
-
-  const hasErrors = useMemo(() => Object.keys(errors).length > 0, [errors]);
-
-  const handleSave = useCallback(() => {
-    if (hasErrors) {
-      setNotification({
-        id: Date.now(),
-        message: t('settings.toast.fix_errors'),
-        type: 'error',
-      });
-      return;
-    }
-    const settingsToSave = {
-      ...tempSettings,
-      ai: {
-        ...tempSettings.ai,
-        ncbiApiKey: '',
-      },
-    };
-    updateSettings(settingsToSave);
-    setTempSettings(settingsToSave);
-    setNotification({ id: Date.now(), message: t('settings.toast.saved'), type: 'success' });
-  }, [hasErrors, tempSettings, updateSettings, setNotification, t]);
-
-  const handleCancel = useCallback(() => {
-    setTempSettings(settings);
-  }, [settings]);
 
   const handleExportHistory = useCallback(() => {
     if (knowledgeBase.length === 0) {
@@ -306,14 +292,14 @@ export const useSettingsViewLogic = (
         );
       }
       updateSettings(newSettings);
-      setTempSettings(newSettings);
+      handleDiscardHeld();
       setNotification({
         id: Date.now(),
         message: t('settings.toast.settings_imported'),
         type: 'success',
       });
     },
-    [settings, updateSettings, setNotification, t],
+    [settings, updateSettings, handleDiscardHeld, setNotification, t],
   );
 
   const handleImportSettings = useCallback(
@@ -416,13 +402,14 @@ export const useSettingsViewLogic = (
 
   const handleResetAllSettings = useCallback(() => {
     resetSettings();
+    handleDiscardHeld();
     setNotification({
       id: Date.now(),
       message: t('settings.toast.reset'),
       type: 'success',
     });
     setModalState(null);
-  }, [resetSettings, setNotification, t]);
+  }, [resetSettings, handleDiscardHeld, setNotification, t]);
 
   const handleDeletePreset = useCallback(
     async (preset: Preset) => {
@@ -449,14 +436,14 @@ export const useSettingsViewLogic = (
       ...s,
       export: { ...s.export, csv: { ...s.export.csv, columns: [...CSV_EXPORT_COLUMNS] } },
     }));
-  }, []);
+  }, [setTempSettings]);
 
   const handleDeselectAllCsvColumns = useCallback(() => {
     setTempSettings((s) => ({
       ...s,
       export: { ...s.export, csv: { ...s.export.csv, columns: [] } },
     }));
-  }, []);
+  }, [setTempSettings]);
 
   return {
     settings,
@@ -475,11 +462,9 @@ export const useSettingsViewLogic = (
     settingsFileInputRef,
     tabsRef,
     isDirty,
-    hasErrors,
     isPwaInstalled,
     installPromptEvent,
-    handleSave,
-    handleCancel,
+    handleDiscardHeld,
     handleExportHistory,
     handleExportKnowledgeBase,
     handleImport,

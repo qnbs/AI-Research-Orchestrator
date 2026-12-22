@@ -55,9 +55,12 @@ export const translations = {
     'settings.font.ibm_plex': 'System Sans (Legacy IBM Plex)',
     'settings.font.jetbrains': 'System Monospace',
     'settings.font.legacy_inter': 'System Sans (Legacy Inter)',
-    'settings.save': 'Save Changes',
-    'settings.cancel': 'Cancel',
-    'settings.error.form_defaults': 'Default synthesize count cannot exceed scan count.',
+    'settings.autosave.on': 'Changes apply immediately and are saved on this device.',
+    'settings.autosave.held': 'Some input is not applied yet. Check the highlighted fields.',
+    'settings.autosave.failed': 'Saving failed. Changes apply now but may be lost on reload.',
+    'settings.autosave.discard': 'Discard unapplied input',
+    'settings.error.form_defaults':
+      'Scan 10–200 and synthesize 1–20 articles; synthesize cannot exceed scan.',
     'settings.error.endpoint_not_approved':
       'Approve the custom API endpoint before saving settings.',
     // ── Themes ──
@@ -343,10 +346,13 @@ export const translations = {
     'settings.font.ibm_plex': 'System Sans (Legacy IBM Plex)',
     'settings.font.jetbrains': 'System Monospace',
     'settings.font.legacy_inter': 'System Sans (Legacy Inter)',
-    'settings.save': 'Änderungen speichern',
-    'settings.cancel': 'Abbrechen',
+    'settings.autosave.on': 'Änderungen gelten sofort und werden auf diesem Gerät gespeichert.',
+    'settings.autosave.held': 'Einige Eingaben gelten noch nicht. Prüfe die markierten Felder.',
+    'settings.autosave.failed':
+      'Speichern fehlgeschlagen. Änderungen gelten jetzt, gehen aber evtl. beim Neuladen verloren.',
+    'settings.autosave.discard': 'Nicht übernommene Eingaben verwerfen',
     'settings.error.form_defaults':
-      'Die Standardanzahl der Synthesen darf die Scananzahl nicht überschreiten.',
+      'Durchsuchen 10–200 und zusammenfassen 1–20 Artikel; nicht mehr zusammenfassen als durchsuchen.',
     'settings.error.endpoint_not_approved':
       'Genehmigen Sie den benutzerdefinierten API-Endpunkt, bevor Sie die Einstellungen speichern.',
     // ── Themes ──

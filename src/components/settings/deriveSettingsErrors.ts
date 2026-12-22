@@ -1,5 +1,11 @@
 import type { Settings } from '../../types';
 import { isOriginCspAllowed, validateCustomEndpointUrl } from '../../lib/endpointPolicy';
+import {
+  MAX_ARTICLES_SCAN_MAX,
+  MAX_ARTICLES_SCAN_MIN,
+  TOP_N_SYNTHESIZE_MAX,
+  TOP_N_SYNTHESIZE_MIN,
+} from '../InputFormOptions';
 
 export type SettingsFormErrors = {
   formDefaults?: string;
@@ -8,12 +14,17 @@ export type SettingsFormErrors = {
 
 type Translate = (key: string, params?: Record<string, string>) => string;
 
-/** Live validation for the settings form (save is blocked when any error is set). */
+/** Live validation for the settings form (a value with an error is not applied). */
 export function deriveSettingsErrors(tempSettings: Settings, t: Translate): SettingsFormErrors {
   const maxScan = tempSettings.defaults.maxArticlesToScan;
   const topN = tempSettings.defaults.topNToSynthesize;
   const next: SettingsFormErrors = {};
-  if (!Number.isFinite(maxScan) || !Number.isFinite(topN) || topN > maxScan) {
+  const inRange = (value: number, min: number, max: number) => value >= min && value <= max;
+  if (
+    !inRange(maxScan, MAX_ARTICLES_SCAN_MIN, MAX_ARTICLES_SCAN_MAX) ||
+    !inRange(topN, TOP_N_SYNTHESIZE_MIN, TOP_N_SYNTHESIZE_MAX) ||
+    topN > maxScan
+  ) {
     next.formDefaults = t('settings.error.form_defaults');
   }
   const rawCustomUrl = tempSettings.ai.customBaseUrl ?? '';

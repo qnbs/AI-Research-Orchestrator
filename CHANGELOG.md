@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Settings apply immediately (#506):** the _Save Changes_ step is gone. Each change takes effect
+  and is stored at once. Unfinished numbers, an empty model name and endpoint URLs that are not yet
+  approved stay in the form until they are valid, and a failed write is shown.
+
 ### Security
 
 - **pnpm audit (GHSA-wp8c-jm64-5g84):** Refresh the development-only `@types/jsdom` → `parse5` lock entry from **8.0.1** to the patched **8.1.1**. No runtime or distributed component changes.
