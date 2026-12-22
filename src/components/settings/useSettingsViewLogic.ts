@@ -291,15 +291,15 @@ export const useSettingsViewLogic = (
           settings.ai,
         );
       }
-      updateSettings(newSettings);
-      handleDiscardHeld();
+      // Imported values pass the same gate as typed ones.
+      setTempSettings(newSettings);
       setNotification({
         id: Date.now(),
         message: t('settings.toast.settings_imported'),
         type: 'success',
       });
     },
-    [settings, updateSettings, handleDiscardHeld, setNotification, t],
+    [settings, setTempSettings, setNotification, t],
   );
 
   const handleImportSettings = useCallback(

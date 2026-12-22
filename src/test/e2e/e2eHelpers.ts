@@ -324,7 +324,25 @@ export async function setKnowledgeBaseArticlesPerPage(page: Page, perPage: 2 | 1
   await page.getByRole('tab', { name: /Knowledge Base/i }).click();
   await page.locator('#kb-page').waitFor({ state: 'visible', timeout: 10_000 });
   await page.locator('#kb-page').selectOption(String(perPage));
-  await expect(page.getByRole('status').filter({ hasText: /saved|gespeichert/i })).toBeVisible();
+  // The status line does not change while the write runs, so read the stored row.
+  await expect.poll(() => page.evaluate(readStoredArticlesPerPage)).toBe(perPage);
+}
+
+/** Runs in the browser: the page size currently stored in IndexedDB. */
+function readStoredArticlesPerPage(): Promise<number | undefined> {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open('AIResearchAppDatabase');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const database = open.result;
+      const read = database.transaction('settings').objectStore('settings').getAll();
+      read.onerror = () => reject(read.error);
+      read.onsuccess = () => {
+        database.close();
+        resolve(read.result[0]?.knowledgeBase?.articlesPerPage);
+      };
+    };
+  });
 }
 
 /** Matches `VIRTUAL_THRESHOLD` in `KnowledgeBaseSubComponents.tsx` (list virtual scroll). */

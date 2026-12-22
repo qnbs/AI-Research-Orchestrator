@@ -274,4 +274,25 @@ describe('useSettingsViewLogic instant settings', () => {
     expect(result.current.tempSettings.defaults.maxArticlesToScan).toBe(50);
     expect(result.current.isDirty).toBe(false);
   });
+
+  it('holds back invalid values from an imported settings file too', async () => {
+    const { result } = renderSettingsLogic();
+    const file = new File(
+      [JSON.stringify({ theme: 'light', defaults: { maxArticlesToScan: 5000 } })],
+      'settings.json',
+    );
+
+    act(() =>
+      result.current.handleImportSettings({
+        target: { files: [file] },
+      } as unknown as React.ChangeEvent<HTMLInputElement>),
+    );
+
+    await vi.waitFor(() => expect(mockUpdateSettings).toHaveBeenCalled());
+    expect(mockUpdateSettings.mock.results[0]?.value).toMatchObject({
+      theme: 'light',
+      defaults: { maxArticlesToScan: 50 },
+    });
+    await vi.waitFor(() => expect(result.current.isDirty).toBe(true));
+  });
 });

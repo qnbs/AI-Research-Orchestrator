@@ -10,7 +10,7 @@ export const AutoSaveStatus: React.FC = () => {
   return (
     <div className="flex flex-wrap items-center justify-end gap-2 text-sm">
       {saveFailed ? (
-        <p role="alert" className="text-red-400">
+        <p role="alert" className="text-danger">
           {t('settings.autosave.failed')}
         </p>
       ) : (
