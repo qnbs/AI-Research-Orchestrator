@@ -2,7 +2,7 @@ import React from 'react';
 import type { OnlineFindings, SimilarArticle } from '../types';
 import type { TranslationKey } from '../hooks/useTranslation';
 import { SparklesIcon } from './icons/SparklesIcon';
-import { WebIcon } from './icons/WebIcon';
+import { GlobeAltIcon } from './icons/GlobeAltIcon';
 import { legacyArticleKeyUrl } from '../lib/sourceIdentifier';
 
 type TranslateFn = (key: TranslationKey, params?: Record<string, string | number>) => string;
@@ -114,7 +114,7 @@ const OnlineFindingsCard: React.FC<OnlineFindingsCardProps> = ({
   <div className="glass-panel p-4 rounded-lg shadow-none bg-surface/30 hover:bg-surface/50 transition-colors">
     <div className="flex justify-between items-center mb-3">
       <h4 className="font-semibold text-text-primary flex items-center gap-2">
-        <WebIcon className="h-4 w-4 text-accent-amber" /> {t('article.online')}
+        <GlobeAltIcon className="h-4 w-4 text-accent-amber" /> {t('article.online')}
       </h4>
       <button
         type="button"
