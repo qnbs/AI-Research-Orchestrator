@@ -45,7 +45,7 @@ const EDUCATIONAL_DEMO_SNAPSHOT: InferenceModeSnapshot = {
 /**
  * Mode-aware research stream: heuristic when no key / offline / forced; otherwise live.
  * Explicit educational demo always routes to the Non-AI engine (ADR 0016) so the
- * synthetic corpus is never mixed with a live PubMed/arXiv provider run.
+ * synthetic corpus is never mixed with a live PubMed/Europe PMC provider run.
  * Yields a frozen `executionContext` on the first event before any pipeline work (ADR 0017).
  */
 export async function* generateResearchReportStreamWithMode(

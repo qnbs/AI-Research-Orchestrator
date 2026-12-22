@@ -2,7 +2,7 @@
  * Non-AI Programmatic Research Engine public façade.
  * Provides the same interface as geminiService for seamless integration.
  *
- * Uses PubMed/arXiv when online. Empty results and retrieval failures stay empty
+ * Uses PubMed/Europe PMC when online. Empty results and retrieval failures stay empty
  * unless the user explicitly opts into educational demo mode (P0 quarantine;
  * supersedes the silent demo fallback documented in ADR 0007 / 0009).
  */
@@ -146,25 +146,25 @@ export async function* generateNonAiResearchReportStream(
   let retrievalErrorCount = 0;
 
   if (isOnline) {
-    yield emit('retrieval', 'Phase 2: Retrieving articles from PubMed and arXiv...');
+    yield emit('retrieval', 'Phase 2: Retrieving articles from PubMed and Europe PMC...');
     try {
       const retrieval = await retrieveArticles([primaryQuery], {
         topic: input.researchTopic,
         maxPubmed: input.maxArticlesToScan,
-        maxArxiv: input.includeArxiv ? 10 : 0,
+        maxPreprints: input.includeArxiv ? 10 : 0,
         signal,
       });
       throwIfAborted(signal, 'Aborted');
       retrievalErrorCount = retrieval.retrievalErrorCount ?? 0;
       yield emit('curation', 'Phase 3: Curating and deduplicating results...');
       curated = stampRetrievedArticles(
-        enrichArticles(mergeAndCurate(retrieval.pubmedArticles, retrieval.arxivArticles)),
+        enrichArticles(mergeAndCurate(retrieval.pubmedArticles, retrieval.preprintArticles)),
       );
       if (curated.length === 0 && retrievalErrorCount > 0) {
         retrievalFailed = true;
         yield emit(
           'retrieval-status',
-          'PubMed/arXiv unavailable — empty result (enable Educational Demo to practice offline).',
+          'PubMed/Europe PMC unavailable — empty result (enable Educational Demo to practice offline).',
         );
       } else if (curated.length > 0 && retrievalErrorCount > 0) {
         yield emit(
@@ -179,7 +179,7 @@ export async function* generateNonAiResearchReportStream(
       retrievalErrorCount += 1;
       yield emit(
         'retrieval-status',
-        'PubMed/arXiv unavailable — empty result (enable Educational Demo to practice offline).',
+        'PubMed/Europe PMC unavailable — empty result (enable Educational Demo to practice offline).',
       );
     }
   } else {
@@ -198,11 +198,11 @@ export async function* generateNonAiResearchReportStream(
     const message =
       outcome === 'retrieval_failed'
         ? `Retrieval failed for "${input.researchTopic}". No synthetic demo articles were substituted. ` +
-          `Retry when PubMed/arXiv are available, or enable Educational Demo mode for synthetic practice fixtures.`
+          `Retry when PubMed/Europe PMC are available, or enable Educational Demo mode for synthetic practice fixtures.`
         : outcome === 'offline_without_demo'
           ? `Browser is offline. No retrieved literature is available for "${input.researchTopic}". ` +
             `Enable Educational Demo mode for synthetic practice fixtures, or reconnect to run a live search.`
-          : `No PubMed/arXiv articles matched "${input.researchTopic}" with the current filters. ` +
+          : `No PubMed/Europe PMC articles matched "${input.researchTopic}" with the current filters. ` +
             `This is a genuine zero-result retrieval — not a demo corpus. Broaden the query or enable Educational Demo mode.`;
 
     const emptyReport = buildEmptyRetrievalReport(

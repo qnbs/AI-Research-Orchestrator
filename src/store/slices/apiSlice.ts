@@ -1,21 +1,15 @@
 /**
  * RTK Query API Slice — AI Research Orchestrator
- * Endpoints: PubMed E-utilities + arXiv API + static data
+ * Endpoints: PubMed E-utilities + static data
  * Features: caching, exponential backoff, infinite queries, error boundaries,
  *           deduplication via serializeQueryArgs
  */
 import { createApi, fetchBaseQuery, retry } from '@reduxjs/toolkit/query/react';
-import type {
-  RankedArticle,
-  ArxivArticle,
-  FeaturedAuthorCategory,
-  FeaturedJournalCategory,
-} from '../../types';
+import type { RankedArticle, FeaturedAuthorCategory, FeaturedJournalCategory } from '../../types';
 import { fetchWithExternalPolicy } from '../../lib/externalFetch';
 
 // ── PubMed E-utilities base URLs ──────────────────────────────────────────────
 const PUBMED_BASE = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils';
-const ARXIV_BASE = 'https://export.arxiv.org/api/query';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -47,39 +41,6 @@ function parsePubMedSummary(uid: string, docsum: Record<string, unknown>): Ranke
     articleType: String((docsum.pubtype as string[] | undefined)?.[0] ?? ''),
     source: 'pubmed' as const,
   } as RankedArticle;
-}
-
-/** Parse arXiv Atom feed to ArxivArticle[] */
-function parseArxivFeed(xmlText: string): ArxivArticle[] {
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(xmlText, 'application/xml');
-  const entries = Array.from(doc.querySelectorAll('entry'));
-  return entries.map((entry) => {
-    const id = entry.querySelector('id')?.textContent ?? '';
-    const arxivId = id.split('/abs/').pop()?.replace(/v\d+$/, '') ?? id;
-    const categories = Array.from(entry.querySelectorAll('category')).map(
-      (c) => c.getAttribute('term') ?? '',
-    );
-    const links = Array.from(entry.querySelectorAll('link'));
-    const pdfLink = links.find((l) => l.getAttribute('title') === 'pdf');
-    const htmlLink = links.find((l) => l.getAttribute('rel') === 'alternate');
-    return {
-      arxivId,
-      title: entry.querySelector('title')?.textContent?.trim() ?? '',
-      authors: Array.from(entry.querySelectorAll('author name'))
-        .map((a) => a.textContent ?? '')
-        .join(', '),
-      abstract: entry.querySelector('summary')?.textContent?.trim() ?? '',
-      published: entry.querySelector('published')?.textContent ?? '',
-      updated: entry.querySelector('updated')?.textContent ?? '',
-      categories,
-      pdfUrl: pdfLink?.getAttribute('href') ?? `https://arxiv.org/pdf/${arxivId}`,
-      htmlUrl: htmlLink?.getAttribute('href') ?? `https://arxiv.org/abs/${arxivId}`,
-      journalRef: entry.querySelector('journal_ref')?.textContent ?? undefined,
-      doi: entry.querySelector('doi')?.textContent ?? undefined,
-      source: 'arxiv' as const,
-    };
-  });
 }
 
 // ── RTK Query base with retry ─────────────────────────────────────────────────
@@ -117,24 +78,11 @@ export interface PubMedDetailsArgs {
   pmids: string[];
 }
 
-export interface ArxivSearchArgs {
-  query: string;
-  maxResults?: number;
-  categories?: string[]; // e.g. ['cs.AI', 'q-bio']
-  sortBy?: 'relevance' | 'lastUpdatedDate' | 'submittedDate';
-}
-
-export interface ArxivSearchResult {
-  articles: ArxivArticle[];
-  totalResults: number;
-  query: string;
-}
-
 // ── Main API Slice ────────────────────────────────────────────────────────────
 export const researchApi = createApi({
   reducerPath: 'researchApi',
   baseQuery: baseQueryWithRetry,
-  tagTypes: ['PubMed', 'Arxiv', 'ArticleDetails'],
+  tagTypes: ['PubMed', 'ArticleDetails'],
   keepUnusedDataFor: 600, // Cache for 10 minutes
   endpoints: (builder) => ({
     // ── PubMed: Search (esearch) ───────────────────────────────────────────
@@ -198,39 +146,6 @@ export const researchApi = createApi({
         result
           ? result.map(({ pmid }) => ({ type: 'ArticleDetails' as const, id: pmid }))
           : ['ArticleDetails'],
-    }),
-
-    // ── arXiv: Full-text search ────────────────────────────────────────────
-    searchArxiv: builder.query<ArxivSearchResult, ArxivSearchArgs>({
-      queryFn: async ({ query, maxResults = 50, categories = [], sortBy = 'relevance' }, api) => {
-        try {
-          let searchQuery = `all:${encodeURIComponent(query)}`;
-          if (categories.length) {
-            const catFilter = categories.map((c) => `cat:${c}`).join('+OR+');
-            searchQuery += `+AND+(${catFilter})`;
-          }
-          const params = new URLSearchParams({
-            search_query: searchQuery,
-            max_results: String(maxResults),
-            sortBy: sortBy,
-            sortOrder: 'descending',
-          });
-          const url = `${ARXIV_BASE}?${params.toString()}`;
-          const response = await fetchWithBackoff(url, { signal: api.signal });
-          const text = await response.text();
-          const articles = parseArxivFeed(text);
-          // Extract totalResults from feed
-          const doc = new DOMParser().parseFromString(text, 'application/xml');
-          const total = parseInt(
-            doc.querySelector('opensearch\\:totalResults, totalResults')?.textContent ?? '0',
-            10,
-          );
-          return { data: { articles, totalResults: total, query } };
-        } catch (error) {
-          return { error: { status: 'CUSTOM_ERROR', error: String(error) } };
-        }
-      },
-      providesTags: (result, error, arg) => [{ type: 'Arxiv', id: arg.query }],
     }),
 
     // ── PubMed: Abstract fetch ─────────────────────────────────────────────
@@ -368,8 +283,6 @@ export const {
   useLazySearchPubMedQuery,
   useGetPubMedDetailsQuery,
   useLazyGetPubMedDetailsQuery,
-  useSearchArxivQuery,
-  useLazySearchArxivQuery,
   useGetPubMedAbstractQuery,
   useLazyGetPubMedAbstractQuery,
   // New endpoints

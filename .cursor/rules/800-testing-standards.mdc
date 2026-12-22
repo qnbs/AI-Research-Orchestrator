@@ -6,7 +6,7 @@ alwaysApply: false
 
 # Testing (Vitest / Playwright)
 
-- **Determinism:** No dependence on wall-clock, network randomness, or file order. Mock Gemini / PubMed / arXiv / IndexedDB / crypto (`@src/test/setup.ts`).
+- **Determinism:** No dependence on wall-clock, network randomness, or file order. Mock Gemini / PubMed / Europe PMC / IndexedDB / crypto (`@src/test/setup.ts`).
 - **Forbidden:** Commenting out or deleting tests to make CI green. Fix the cause or tighten the assertion.
 - **Isolation:** Specs run independently; no shared mutable globals across files.
 - **E2E:** `src/test/e2e/` — prefer `getByRole`; `sleep` only with a written reason. Shared onboarding helpers live in `e2eHelpers.ts` (`skipOnboarding`, `completeOnboardingWithSampleTopic`).

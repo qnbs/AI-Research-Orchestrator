@@ -168,7 +168,7 @@ export function generateNarrativeSections(
     title: 'Background',
     content: isDemoCorpus
       ? `This report is an EDUCATIONAL SYNTHETIC DEMO for "${query}". ` +
-        `It uses locally curated demo fixtures — NOT retrieved PubMed or arXiv literature. ` +
+        `It uses locally curated demo fixtures — NOT retrieved PubMed or preprint literature. ` +
         `The demo corpus contributed ${articles.length} synthetic articles dated ` +
         `${getYearRange(articles)}.`
       : `This report is an extractive template assembled from retrieved titles and abstracts, not a live-model draft. ` +
@@ -233,6 +233,7 @@ export function describeRetrievedSourceLabels(articles: RankedArticle[]): string
   const labels: string[] = [];
   if (classes.has('pubmed-retrieved')) labels.push('PubMed');
   if (classes.has('arxiv-retrieved')) labels.push('arXiv');
+  if (classes.has('preprint-retrieved')) labels.push('Europe PMC preprints');
   if (labels.length === 0) return 'retrieved sources';
   return labels.join(' and ');
 }

@@ -17,9 +17,9 @@ export const dashboardTranslations = {
     'dashboard.chart.types_sub': 'Click to filter',
     'dashboard.chart.oa': 'Open Access Ratio',
     'dashboard.chart.oa_sub':
-      'Open = arXiv or free-full-text flag (often PMC); unknown = not assessed; closed access is omitted until evidence exists.',
+      'Open = preprint or free-full-text flag (often PMC); unknown = not assessed; closed access is omitted until evidence exists.',
     'dashboard.chart.source': 'Source Distribution',
-    'dashboard.chart.source_sub': 'PubMed-retrieved vs arXiv vs other/imported/demo',
+    'dashboard.chart.source_sub': 'PubMed-retrieved vs preprint vs other/imported/demo',
     'dashboard.chart.keywords': 'Keyword Clusters',
     'dashboard.chart.keywords_sub': '{count} keywords — cell size = frequency',
     'dashboard.chart.coauthors': 'Co-authorship Network',
@@ -48,7 +48,7 @@ export const dashboardTranslations = {
     'dashboard.oa.closed': 'Closed Access',
     'dashboard.oa.unknown': 'Unknown access',
     'dashboard.source.pubmed': 'PubMed',
-    'dashboard.source.arxiv': 'arXiv',
+    'dashboard.source.preprint': 'Preprints',
     'dashboard.source.other': 'Other / imported',
     'dashboard.type.other': 'Other',
 
@@ -95,9 +95,9 @@ export const dashboardTranslations = {
     'dashboard.chart.types_sub': 'Zum Filtern anklicken',
     'dashboard.chart.oa': 'Open-Access-Anteil',
     'dashboard.chart.oa_sub':
-      'Open = arXiv oder Free-Full-Text-Flag (oft PMC); unbekannt = nicht bewertet; geschlossen entfällt ohne Evidenz.',
+      'Open = Preprint oder Free-Full-Text-Flag (oft PMC); unbekannt = nicht bewertet; geschlossen entfällt ohne Evidenz.',
     'dashboard.chart.source': 'Quellenverteilung',
-    'dashboard.chart.source_sub': 'PubMed-abgerufen vs. arXiv vs. sonstige/importiert/demo',
+    'dashboard.chart.source_sub': 'PubMed-abgerufen vs. Preprint vs. sonstige/importiert/demo',
     'dashboard.chart.keywords': 'Keyword-Cluster',
     'dashboard.chart.keywords_sub': '{count} Keywords — Zellengröße = Häufigkeit',
     'dashboard.chart.coauthors': 'Koautorenschafts-Netzwerk',
@@ -126,7 +126,7 @@ export const dashboardTranslations = {
     'dashboard.oa.closed': 'Geschlossen',
     'dashboard.oa.unknown': 'Zugriff unbekannt',
     'dashboard.source.pubmed': 'PubMed',
-    'dashboard.source.arxiv': 'arXiv',
+    'dashboard.source.preprint': 'Preprints',
     'dashboard.source.other': 'Sonstige / importiert',
     'dashboard.type.other': 'Sonstige',
 

@@ -24,7 +24,7 @@ alwaysApply: false
 | `011` | Authoritative merge-quiescence predicate |
 | `012` | Dependabot processing |
 | `013` | Correction-loop procedure (restates `011`) |
-| `100` | Providers + PubMed/arXiv (ADR 0008 façade) |
+| `100` | Providers + PubMed/Europe PMC (ADR 0008 façade) |
 | `101` | Dexie schema / migrations |
 | `102` | External-call resilience |
 | `200` | File size, KISS/DRY, Redux |

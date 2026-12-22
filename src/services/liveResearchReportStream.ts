@@ -1,5 +1,5 @@
 /**
- * Live (provider-backed) research report stream — query → PubMed/arXiv → rank → synthesis.
+ * Live (provider-backed) research report stream — query → PubMed/Europe PMC → rank → synthesis.
  * Public façade remains `generateResearchReportStream` in `geminiService.ts` (ADR 0008).
  */
 import type {
@@ -16,7 +16,8 @@ import type { AIJsonSchema } from './providers/types';
 import { probeOllamaHealth } from './providers/ollamaHealth';
 import { probeOllamaModelMetadata } from '../lib/ollamaModelMetadata';
 import { searchPubMedForIds, fetchArticleDetails } from './pubmedUtils';
-import { searchAndFetchArxivDetailed, isArxivRetrievalFailure } from './arxivUtils';
+import { searchPreprints, isPreprintRetrievalFailure } from './europePmcUtils';
+import { newWorksOnly } from '../lib/dedupeWorks';
 import { safeLogWarn } from '../lib/safeLog';
 import { sanitizePromptFragment } from '../lib/promptSanitize';
 import { resolveApprovedBaseUrl } from '../lib/endpointPolicy';
@@ -45,7 +46,7 @@ export async function* generateLiveResearchReportStream(
   const topicSafe = sanitizePromptFragment(input.researchTopic);
   const focusSafe = sanitizePromptFragment(input.synthesisFocus);
   try {
-    const systemInstruction = `${getPreamble(aiSettings, PromptId.ORCHESTRATOR_SYSTEM)} You are an expert AI research assistant. Your goal is to conduct a literature review on PubMed${input.includeArxiv ? ' and arXiv' : ''} based on the user's criteria, rank the articles, and synthesize the findings. Article identifiers from arXiv begin with "arxiv:" — treat them exactly like PubMed PMIDs. AI-generated summaries (aiSummary) are derived interpretations — never treat them as original abstracts.`;
+    const systemInstruction = `${getPreamble(aiSettings, PromptId.ORCHESTRATOR_SYSTEM)} You are an expert AI research assistant. Your goal is to conduct a literature review on PubMed${input.includeArxiv ? ' and preprint servers (via Europe PMC)' : ''} based on the user's criteria, rank the articles, and synthesize the findings. ${input.includeArxiv ? 'Preprints are identified by "doi:" followed by their DOI and are not peer-reviewed. ' : ''}Copy every article identifier exactly as supplied, including that prefix. AI-generated summaries (aiSummary) are derived interpretations — never treat them as original abstracts.`;
 
     const buildQueryGenPrompt = (input: ResearchInput): string => {
       let filterInstructions = '';
@@ -141,23 +142,22 @@ Research Topic: ${wrapUntrustedTextBlock('research_topic', topicSafe)}
     }
 
     throwIfAborted(signal);
-    // STEP 3b: Fetch arXiv Preprints (if enabled, non-blocking)
-    let arxivRetrievalFailed = false;
+    // STEP 3b: Fetch preprints (if enabled, non-blocking). The stored flag keeps its old name.
+    let preprintRetrievalFailed = false;
     if (input.includeArxiv) {
       yield makePipelineEvent('arxiv-fetch');
-      const arxivMax = Math.min(Math.floor(input.maxArticlesToScan / 2), 15);
-      const arxivFetch = await searchAndFetchArxivDetailed(topicSafe, arxivMax, signal);
-      if (isArxivRetrievalFailure(arxivFetch.outcome)) {
-        arxivRetrievalFailed = true;
+      const preprintMax = Math.min(Math.floor(input.maxArticlesToScan / 2), 15);
+      const preprints = await searchPreprints(topicSafe, preprintMax, signal);
+      if (isPreprintRetrievalFailure(preprints.outcome)) {
+        preprintRetrievalFailed = true;
         safeLogWarn(
-          'arXiv retrieval unavailable during live run:',
-          arxivFetch.outcome,
-          arxivFetch.httpStatus,
+          'Preprint retrieval unavailable during live run:',
+          preprints.outcome,
+          preprints.httpStatus,
         );
       }
-      if (arxivFetch.articles.length > 0) {
-        articleDetails.push(...arxivFetch.articles);
-      }
+      // A preprint that PubMed also returned counts once, as the PubMed record.
+      articleDetails.push(...newWorksOnly(articleDetails, preprints.articles));
     }
 
     throwIfAborted(signal);
@@ -325,7 +325,7 @@ Research Topic: ${wrapUntrustedTextBlock('research_topic', topicSafe)}
       rankedArticles: grounded.rankedArticles,
       aiGeneratedInsights: grounded.insights,
       overallKeywords: analysisData.overallKeywords,
-      retrievalOutcome: arxivRetrievalFailed ? 'partial_failure' : 'ok',
+      retrievalOutcome: preprintRetrievalFailed ? 'partial_failure' : 'ok',
     };
     yield makePipelineEvent('synthesis', { report: partialReport });
 

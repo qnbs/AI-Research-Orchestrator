@@ -107,7 +107,11 @@ const DashboardViewComponent: React.FC<DashboardViewProps> = ({ onFilterChange, 
     const sourceCounts = countDashboardRetrievalSources(articles);
     const source = [
       { bucket: 'pubmed' as const, name: t('dashboard.source.pubmed'), value: sourceCounts.pubmed },
-      { bucket: 'arxiv' as const, name: t('dashboard.source.arxiv'), value: sourceCounts.arxiv },
+      {
+        bucket: 'preprint' as const,
+        name: t('dashboard.source.preprint'),
+        value: sourceCounts.preprint,
+      },
       { bucket: 'other' as const, name: t('dashboard.source.other'), value: sourceCounts.other },
     ].filter((s) => s.value > 0);
 

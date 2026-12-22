@@ -1,9 +1,8 @@
 /**
- * arXiv topic search: query construction and topic-coverage filtering (#401).
+ * Preprint topic search: query construction and topic-coverage filtering (#401).
  *
- * arXiv does not understand PubMed field tags. It has to be searched with the
- * researcher's topic, never with a PubMed Boolean query: tags such as
- * `[Title/Abstract]` were matched as plain words and returned unrelated preprints.
+ * Preprints are searched with the researcher's topic, never with a PubMed
+ * Boolean query: tags such as `[Title/Abstract]` would be matched as words.
  */
 import { searchWords } from './nonAi/searchWords';
 import { QUERY_STOPWORDS } from './nonAi/stopwords';
@@ -16,7 +15,7 @@ function requiredMatches(termCount: number): number {
 }
 
 /** Content words of a topic; falls back to every word when all are stopwords. */
-export function extractArxivTerms(topic: string): string[] {
+export function extractTopicTerms(topic: string): string[] {
   const words = searchWords(topic);
   const content = words.filter((word) => word.length > 1 && !QUERY_STOPWORDS.has(word));
   // "cancer" and "cancers" are one concept and must not count as two matches.
@@ -32,11 +31,12 @@ function sameTerm(one: string, other: string): boolean {
 }
 
 /**
- * OR over quoted terms: requiring every term returns nothing for ordinary
- * multi-word topics. Precision comes from {@link coversTopic}.
+ * Europe PMC query for preprints: any term in title or abstract. The terms hold
+ * letters, digits, spaces and hyphens only, so quoting them is safe.
  */
-export function buildArxivSearchQuery(terms: string[]): string {
-  return terms.map((term) => `all:"${term}"`).join(' OR ');
+export function buildPreprintQuery(terms: string[]): string {
+  const anyTerm = terms.map((term) => `TITLE:"${term}" OR ABSTRACT:"${term}"`).join(' OR ');
+  return `(${anyTerm}) AND SRC:PPR`;
 }
 
 /**

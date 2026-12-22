@@ -4,7 +4,7 @@
  */
 
 import type { RankedArticle } from '../../types';
-import type { ArxivFetchOutcome } from '../arxivUtils';
+import type { PreprintFetchOutcome } from '../europePmcUtils';
 
 /** Badge string for Non-AI (deterministic) mode outputs. */
 export const HEURISTIC_BADGE = 'Heuristic mode';
@@ -21,22 +21,22 @@ export interface BuiltQuery {
   expandedTerms: string[];
 }
 
-/** Retrieval result from PubMed and arXiv. */
+/** Retrieval result from PubMed and preprint servers. */
 export interface RetrievalResult {
   /** Articles fetched from PubMed. */
   pubmedArticles: RankedArticle[];
-  /** Articles fetched from arXiv. */
-  arxivArticles: RankedArticle[];
+  /** Preprints fetched. */
+  preprintArticles: RankedArticle[];
   /** Total count from PubMed. */
   pubmedCount: number;
-  /** Total count from arXiv. */
-  arxivCount: number;
+  /** Total count of preprints. */
+  preprintCount: number;
   /** API calls made (for rate limiting awareness). */
   apiCalls: number;
   /** Non-abort retrieval errors swallowed while attempting sources (P0 quarantine). */
   retrievalErrorCount?: number;
-  /** Last arXiv fetch outcome when arXiv was requested. */
-  arxivFetchOutcome?: ArxivFetchOutcome;
+  /** Last preprint fetch outcome when preprints were requested. */
+  preprintFetchOutcome?: PreprintFetchOutcome;
 }
 
 /** Ranking feature weights for BM25/TF-IDF hybrid. */

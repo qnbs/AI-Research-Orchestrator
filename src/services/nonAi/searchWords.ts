@@ -1,4 +1,4 @@
-/** Word splitting shared by the literature search queries (PubMed and arXiv). */
+/** Word splitting shared by the literature search queries (PubMed and preprints). */
 
 /** A letter or digit after one of these belongs to it: vitamin D, type 2, omega 3. */
 const TAKES_QUALIFIER = new Set(

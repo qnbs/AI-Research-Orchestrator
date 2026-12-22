@@ -21,12 +21,12 @@ export const inputFormTranslations = {
     'inputForm.sources.legend': 'Search Sources',
     'inputForm.sources.pubmed': 'PubMed',
     'inputForm.sources.pubmed_hint': 'peer-reviewed · always on',
-    'inputForm.sources.arxiv': 'arXiv Preprints',
+    'inputForm.sources.arxiv': 'Preprints (Europe PMC)',
     'inputForm.sources.arxiv_hint':
-      'Searches cs, q-bio, physics, and other arXiv categories. Preprints are not peer-reviewed.',
+      'Searches medRxiv, bioRxiv, Research Square and other servers via Europe PMC. Preprints are not peer-reviewed.',
     'inputForm.sources.educationalDemo': 'Educational Demo (synthetic)',
     'inputForm.sources.educationalDemo_hint':
-      'Forces the Non-AI path with local synthetic fixtures only — not PubMed/arXiv or live providers. Required for offline practice.',
+      'Forces the Non-AI path with local synthetic fixtures only — not PubMed/Europe PMC or live providers. Required for offline practice.',
     'inputForm.workload.legend': 'Agent Workload',
     'inputForm.workload.max_scan': 'Max Articles to Scan',
     'inputForm.workload.top_n': 'Top Articles to Synthesize',
@@ -56,12 +56,12 @@ export const inputFormTranslations = {
     'inputForm.sources.legend': 'Suchquellen',
     'inputForm.sources.pubmed': 'PubMed',
     'inputForm.sources.pubmed_hint': 'peer-reviewed · immer aktiv',
-    'inputForm.sources.arxiv': 'arXiv-Preprints',
+    'inputForm.sources.arxiv': 'Preprints (Europe PMC)',
     'inputForm.sources.arxiv_hint':
-      'Durchsucht cs, q-bio, physics und weitere arXiv-Kategorien. Preprints sind nicht peer-reviewed.',
+      'Durchsucht medRxiv, bioRxiv, Research Square und weitere Server über Europe PMC. Preprints sind nicht peer-reviewed.',
     'inputForm.sources.educationalDemo': 'Bildungs-Demo (synthetisch)',
     'inputForm.sources.educationalDemo_hint':
-      'Erzwingt den Non-AI-Pfad mit lokalen synthetischen Fixtures — keine PubMed/arXiv- oder Live-Provider. Für Offline-Übung erforderlich.',
+      'Erzwingt den Non-AI-Pfad mit lokalen synthetischen Fixtures — keine PubMed/Europe PMC- oder Live-Provider. Für Offline-Übung erforderlich.',
     'inputForm.workload.legend': 'Agenten-Workload',
     'inputForm.workload.max_scan': 'Max. zu scannende Artikel',
     'inputForm.workload.top_n': 'Top-Artikel für die Synthese',

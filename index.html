@@ -1,18 +1,27 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!-- CSP: script-src uses a hash for the inline JSON-LD block (no unsafe-inline). style-src keeps unsafe-inline for React style={} and FOUC theme CSS. No external CDN hosts. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-JzpkhmlZo831YWqgkuEjfyisgjpPDRXNrXmKSuE1bXk='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https: blob:; connect-src 'self' https://generativelanguage.googleapis.com https://eutils.ncbi.nlm.nih.gov https://export.arxiv.org https://api.openai.com https://openrouter.ai https://api.anthropic.com http://localhost:11434 http://127.0.0.1:11434 http://[::1]:11434 blob: data:; worker-src 'self' blob:; base-uri 'self'; form-action 'self'; object-src 'none';" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'sha256-JzpkhmlZo831YWqgkuEjfyisgjpPDRXNrXmKSuE1bXk='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https: blob:; connect-src 'self' https://generativelanguage.googleapis.com https://eutils.ncbi.nlm.nih.gov https://www.ebi.ac.uk https://api.openai.com https://openrouter.ai https://api.anthropic.com http://localhost:11434 http://127.0.0.1:11434 http://[::1]:11434 blob: data:; worker-src 'self' blob:; base-uri 'self'; form-action 'self'; object-src 'none';"
+    />
     <title>AI Research Orchestrator</title>
 
     <!-- PWA and Mobile Meta Tags -->
-    <meta name="application-name" content="AI Research Orchestrator">
-    <meta name="description" content="Client-only PWA for biomedical literature review: PubMed/arXiv retrieval, multi-provider AI or heuristic fallback, and a local knowledge base.">
+    <meta name="application-name" content="AI Research Orchestrator" />
+    <meta
+      name="description"
+      content="Client-only PWA for biomedical literature review: PubMed and preprint retrieval, multi-provider AI or heuristic fallback, and a local knowledge base."
+    />
     <link rel="canonical" href="__DEPLOY_SITE_URL__" />
     <meta property="og:title" content="AI Research Orchestrator" />
-    <meta property="og:description" content="Client-only PWA for biomedical literature review with PubMed/arXiv retrieval and a local knowledge base." />
+    <meta
+      property="og:description"
+      content="Client-only PWA for biomedical literature review with PubMed and preprint retrieval and a local knowledge base."
+    />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="__DEPLOY_SITE_URL__" />
     <meta name="twitter:card" content="summary" />
@@ -20,16 +29,25 @@
     <meta name="twitter:image:alt" content="AI Research Orchestrator — microscope research mark" />
     <meta property="og:image" content="__DEPLOY_OG_IMAGE_URL__" />
     <meta property="og:image:alt" content="AI Research Orchestrator — microscope research mark" />
-    <meta name="format-detection" content="telephone=no">
-    <meta name="mobile-web-app-capable" content="yes">
-    
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="mobile-web-app-capable" content="yes" />
+
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/svg+xml" href="icons/app-icon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
     <script type="application/ld+json">
-      {"@context":"https://schema.org","@type":"SoftwareApplication","name":"AI Research Orchestrator","applicationCategory":"EducationalApplication","operatingSystem":"Web","image":"__DEPLOY_OG_IMAGE_URL__","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"url":"__DEPLOY_SITE_URL__"}
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "AI Research Orchestrator",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Web",
+        "image": "__DEPLOY_OG_IMAGE_URL__",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "url": "__DEPLOY_SITE_URL__"
+      }
     </script>
     <meta name="theme-color" content="#070b12" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -143,17 +161,27 @@
         transition: none !important;
       }
       .brand-gradient-text {
-        background: linear-gradient(135deg, var(--color-brand-accent) 0%, var(--color-brand-secondary) 100%);
+        background: linear-gradient(
+          135deg,
+          var(--color-brand-accent) 0%,
+          var(--color-brand-secondary) 100%
+        );
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
         background-clip: text;
       }
       @media (prefers-reduced-motion: reduce) {
-        body::before { animation: none !important; }
+        body::before {
+          animation: none !important;
+        }
       }
       @keyframes auroraMove {
-        0% { transform: rotate(0deg) scale(1); }
-        100% { transform: rotate(4deg) scale(1.06); }
+        0% {
+          transform: rotate(0deg) scale(1);
+        }
+        100% {
+          transform: rotate(4deg) scale(1.06);
+        }
       }
       /* Boot splash — removed by index.tsx once React mounts */
       #boot-splash {
@@ -166,7 +194,9 @@
         justify-content: center;
         gap: 1rem;
         background-color: #070b12;
-        transition: opacity 0.35s ease, visibility 0.35s ease;
+        transition:
+          opacity 0.35s ease,
+          visibility 0.35s ease;
       }
       #boot-splash.boot-splash--hide {
         opacity: 0;
@@ -184,16 +214,30 @@
         opacity: 0.9;
       }
       @keyframes bootPulse {
-        0%, 100% { opacity: 0.6; transform: scale(0.96); }
-        50% { opacity: 1; transform: scale(1); }
+        0%,
+        100% {
+          opacity: 0.6;
+          transform: scale(0.96);
+        }
+        50% {
+          opacity: 1;
+          transform: scale(1);
+        }
       }
       @media (prefers-reduced-motion: reduce) {
-        #boot-splash img { animation: none !important; }
+        #boot-splash img {
+          animation: none !important;
+        }
       }
     </style>
-</head>
+  </head>
   <body>
-    <div id="boot-splash" role="status" aria-live="polite" aria-label="Loading AI Research Orchestrator">
+    <div
+      id="boot-splash"
+      role="status"
+      aria-live="polite"
+      aria-label="Loading AI Research Orchestrator"
+    >
       <img src="icons/icon-192.png" alt="" width="80" height="80" />
       <span class="boot-emoji" aria-hidden="true">🔬</span>
     </div>
