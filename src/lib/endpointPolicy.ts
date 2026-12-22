@@ -7,7 +7,7 @@
 export const CSP_ALLOWED_ORIGINS = new Set([
   'https://generativelanguage.googleapis.com',
   'https://eutils.ncbi.nlm.nih.gov',
-  'https://export.arxiv.org',
+  'https://www.ebi.ac.uk',
   'https://api.openai.com',
   'https://openrouter.ai',
   'https://api.anthropic.com',

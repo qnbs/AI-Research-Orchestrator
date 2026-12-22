@@ -75,8 +75,13 @@ vi.mock('./pubmedUtils', () => ({
   fetchArticleDetails: (...args: unknown[]) => mockPubMed.fetchArticleDetails(...args),
 }));
 
-vi.mock('./arxivUtils', () => ({
-  searchAndFetchArxiv: vi.fn().mockResolvedValue([]),
+const mockSearchPreprints = vi.hoisted(() =>
+  vi.fn().mockResolvedValue({ articles: [], outcome: 'success_empty' }),
+);
+
+vi.mock('./europePmcUtils', () => ({
+  searchPreprints: (...args: unknown[]) => mockSearchPreprints(...args),
+  isPreprintRetrievalFailure: () => false,
 }));
 
 vi.mock('../lib/promptBudget', async (importOriginal) => {
@@ -407,6 +412,49 @@ describe('geminiService with mocked SDK', () => {
       undefined,
       'ncbi-vault-key',
     );
+  });
+
+  it.each([
+    ['DOI', { title: 'Another title', doi: '10.1/X' }],
+    ['title', { title: 'Sleep and Memory in Older Adults.', doi: '10.2/other' }],
+  ])('ranks a preprint with the same %s as a PubMed record only once', async (_key, preprint) => {
+    mockPubMed.fetchArticleDetails.mockResolvedValue([
+      {
+        pmid: '123',
+        title: 'Sleep and memory in older adults',
+        doi: '10.1/x',
+        summary: 's',
+        authors: 'A',
+      },
+    ]);
+    mockSearchPreprints.mockResolvedValueOnce({
+      articles: [
+        { pmid: `doi:${preprint.doi}`, summary: 's', authors: 'B', ...preprint },
+        { pmid: 'doi:10.3/new', title: 'A new preprint', doi: '10.3/new', summary: 's' },
+      ],
+      outcome: 'success_with_results',
+    });
+    hoisted.generateContent.mockResolvedValueOnce({
+      text: JSON.stringify({ generatedQueries: [{ query: 'sleep[Title]', explanation: 'e' }] }),
+    });
+    vi.mocked(selectArticlesForRankingPrompt).mockClear();
+    hoisted.generateContent.mockClear();
+
+    const stream = generateResearchReportStream({ ...mockInput, includeArxiv: true }, mockAi);
+    try {
+      for await (const _chunk of stream) {
+        if (vi.mocked(selectArticlesForRankingPrompt).mock.calls.length > 0) break;
+      }
+    } catch {
+      // Ranking has no mocked answer here; only its input matters.
+    }
+
+    const ranked = vi.mocked(selectArticlesForRankingPrompt).mock.calls[0]?.[0];
+    expect(ranked?.map((a) => a.pmid)).toEqual(['123', 'doi:10.3/new']);
+    // The model must be told how preprints are identified, not about arXiv.
+    const request = JSON.stringify(hoisted.generateContent.mock.calls[0]);
+    expect(request).toContain('including that prefix');
+    expect(request).not.toMatch(/arXiv/i);
   });
 
   it('generateResearchReportStream yields ranking and synthesis promptBudget metadata', async () => {

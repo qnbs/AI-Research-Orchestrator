@@ -47,7 +47,7 @@ const MODULE_FLOORS = [
   {
     id: 'retrieval',
     pathPattern:
-      /\/src\/services\/pubmedUtils\.ts$|\/src\/services\/pubmedXmlParser\.ts$|\/src\/services\/arxivUtils\.ts$/,
+      /\/src\/services\/pubmedUtils\.ts$|\/src\/services\/pubmedXmlParser\.ts$|\/src\/services\/europePmcUtils\.ts$/,
     aggregate: true,
     min: { lines: 90, statements: 88, branches: 68, functions: 95 },
   },
@@ -130,9 +130,7 @@ async function main() {
     process.exit(1);
   }
 
-  console.log(
-    `check-coverage-floors OK (${MODULE_FLOORS.map((f) => f.id).join(', ')}).`,
-  );
+  console.log(`check-coverage-floors OK (${MODULE_FLOORS.map((f) => f.id).join(', ')}).`);
 }
 
 main().catch((err) => {

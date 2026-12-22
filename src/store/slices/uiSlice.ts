@@ -11,6 +11,7 @@ interface UiState {
   currentView: View;
   notification: NotificationState | null;
   isSettingsDirty: boolean;
+  settingsSaveFailed: boolean;
   pendingNavigation: View | null;
   isCommandPaletteOpen: boolean;
   commandPaletteSuppressed: boolean;
@@ -20,6 +21,7 @@ const initialState: UiState = {
   currentView: 'home',
   notification: null,
   isSettingsDirty: false,
+  settingsSaveFailed: false,
   pendingNavigation: null,
   isCommandPaletteOpen: false,
   commandPaletteSuppressed: false,
@@ -37,6 +39,9 @@ export const uiSlice = createSlice({
     },
     setIsSettingsDirty: (state, action: PayloadAction<boolean>) => {
       state.isSettingsDirty = action.payload;
+    },
+    setSettingsSaveFailed: (state, action: PayloadAction<boolean>) => {
+      state.settingsSaveFailed = action.payload;
     },
     setPendingNavigation: (state, action: PayloadAction<View | null>) => {
       state.pendingNavigation = action.payload;
@@ -60,6 +65,7 @@ export const {
   setCurrentView,
   setNotification,
   setIsSettingsDirty,
+  setSettingsSaveFailed,
   setPendingNavigation,
   setCommandPaletteSuppressed,
   setIsCommandPaletteOpen,

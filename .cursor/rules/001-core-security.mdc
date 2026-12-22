@@ -9,7 +9,7 @@ alwaysApply: false
 - **Secrets:** Never commit API keys, tokens, or passwords. Provider keys (Gemini `AIza…`, OpenAI `sk-…`, Anthropic `sk-ant-…`, optional NCBI) live only in the AES-GCM vault via `@src/services/apiKeyService.ts`. Local env files follow `.env.example` — documentation only.
 - **Frontend env:** Vite `VITE_*` values are client-visible. Never put real secrets there.
 - **IndexedDB / Dexie:** User research stays in the browser. Do not persist secrets outside the vault.
-- **External calls:** Route through existing services (`geminiService` façade, `providers/`, `pubmedUtils`, `arxivUtils`, RTK slices). No fetch URLs with embedded credentials.
+- **External calls:** Route through existing services (`geminiService` façade, `providers/`, `pubmedUtils`, `europePmcUtils`, RTK slices). No fetch URLs with embedded credentials.
 - **Errors / logs:** User-facing copy via i18n. No stack traces or raw IDs in the UI. Production logging uses `safeLogError` / `safeLogWarn` (`@src/lib/safeLog.ts`); CI `check:log-redaction` blocks raw `console.*` in `src/`.
 - **HTML / Markdown / prompts:** DOMPurify for rendered HTML. No `dangerouslySetInnerHTML` outside a reviewed pattern. Untrusted prompt fragments go through `@src/lib/promptSanitize.ts` / delimiter framing.
 

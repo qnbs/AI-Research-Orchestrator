@@ -218,7 +218,7 @@ test.describe('3. Orchestrator Form', () => {
     await expect(page.getByRole('alert')).toBeVisible();
   });
 
-  test('arXiv checkbox exists in form', async ({ page }) => {
+  test('preprint checkbox exists in form', async ({ page }) => {
     await expect(page.locator('#includeArxiv')).toBeAttached();
   });
 });
@@ -372,7 +372,7 @@ test.describe('5b. Dashboard provenance charts', () => {
     const oaRowCount = (['open', 'unknown', 'closed'] as const).filter(
       (bucket) => oaCounts[bucket] > 0,
     ).length;
-    const sourceRowCount = (['pubmed', 'arxiv', 'other'] as const).filter(
+    const sourceRowCount = (['pubmed', 'preprint', 'other'] as const).filter(
       (bucket) => sourceCounts[bucket] > 0,
     ).length;
 
@@ -461,8 +461,7 @@ test.describe('7. Settings — API Key', () => {
     test.setTimeout(60_000);
     const input = page.locator('#api-key-input');
     await input.fill('BAD_KEY');
-    // Click the API key save button (exact match avoids the disabled settings-form
-    // "Save Changes" button and the "Save NCBI key" button).
+    // Click the API key save button (exact match avoids the "Save NCBI key" button).
     await page
       .getByRole('button', { name: /^(save|speichern)$/i })
       .first()

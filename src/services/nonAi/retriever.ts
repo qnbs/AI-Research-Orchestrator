@@ -1,16 +1,16 @@
 /**
  * Retriever for the Non-AI Programmatic Research Engine.
- * Orchestrates PubMed E-utilities and arXiv retrieval with batching and rate limiting.
+ * Orchestrates PubMed E-utilities and Europe PMC preprint retrieval with batching and rate limiting.
  */
 
 import type { RankedArticle } from '../../types';
 import type { RetrievalResult, BuiltQuery } from './types';
 import { searchPubMedForIds, fetchArticleDetails } from '../pubmedUtils';
 import {
-  searchAndFetchArxivDetailed,
-  isArxivRetrievalFailure,
-  type ArxivFetchOutcome,
-} from '../arxivUtils';
+  searchPreprints,
+  isPreprintRetrievalFailure,
+  type PreprintFetchOutcome,
+} from '../europePmcUtils';
 import { getNcbiApiKey } from '../apiKeyService';
 import { AppError, toAppError, isAbortError } from '../../lib/errors';
 import { withCircuitBreaker } from '../../lib/circuitBreaker';
@@ -18,12 +18,12 @@ import { safeLogWarn } from '../../lib/safeLog';
 
 /** Retrieval options. */
 export interface RetrievalOptions {
-  /** Research topic in natural language; arXiv is searched with this, not the PubMed query. */
+  /** Research topic in natural language; preprints are searched with this, not the PubMed query. */
   topic: string;
   /** Maximum articles to retrieve from PubMed. */
   maxPubmed?: number;
-  /** Maximum articles to retrieve from arXiv. */
-  maxArxiv?: number;
+  /** Maximum preprints to retrieve. */
+  maxPreprints?: number;
   /** Include related articles via elink. */
   includeRelated?: boolean;
   /** Signal for cancellation. */
@@ -31,14 +31,14 @@ export interface RetrievalOptions {
 }
 
 /**
- * Retrieve articles from PubMed and arXiv based on built queries.
+ * Retrieve articles from PubMed and preprint servers based on built queries.
  */
 export async function retrieveArticles(
   queries: BuiltQuery[],
   options: RetrievalOptions,
 ): Promise<RetrievalResult> {
   const maxPubmed = options.maxPubmed ?? 20;
-  const maxArxiv = options.maxArxiv ?? 10;
+  const maxPreprints = options.maxPreprints ?? 10;
   const allPmids = new Set<string>();
   const allArticles: RankedArticle[] = [];
   let apiCalls = 0;
@@ -92,6 +92,8 @@ export async function retrieveArticles(
       // Convert Partial<RankedArticle> to RankedArticle with defaults
       allArticles.push(
         ...articles.map((a) => ({
+          // Keeps DOI, publication types, abstract status and retrieval stamps.
+          ...a,
           pmid: a.pmid ?? '',
           pmcId: a.pmcId,
           title: a.title ?? '',
@@ -109,61 +111,48 @@ export async function retrieveArticles(
     } catch (error) {
       if (isAbortError(error)) throw toAppError(error, 'pubmed');
       // Isolate this failure like the per-query search failures above — a details-fetch
-      // error must not block arXiv retrieval; the caller records empty retrieval without
+      // error must not block preprint retrieval; the caller records empty retrieval without
       // substituting synthetic demo fixtures (ADR 0016).
       retrievalErrorCount += 1;
       safeLogWarn('PubMed article-detail fetch failed:', error);
     }
   }
 
-  // Search arXiv
-  let arxivArticles: RankedArticle[] = [];
-  let arxivFetchOutcome: ArxivFetchOutcome | undefined;
-  if (maxArxiv > 0 && !options.signal?.aborted) {
+  // Search preprint servers through Europe PMC
+  let preprintArticles: RankedArticle[] = [];
+  let preprintFetchOutcome: PreprintFetchOutcome | undefined;
+  if (maxPreprints > 0 && !options.signal?.aborted) {
     try {
-      const arxivFetch = await withCircuitBreaker(
-        'arxiv',
-        () => searchAndFetchArxivDetailed(options.topic, maxArxiv, options.signal),
-        { isFailure: (result) => isArxivRetrievalFailure(result.outcome) },
-      );
+      const fetched = await searchPreprints(options.topic, maxPreprints, options.signal);
       apiCalls++;
-      arxivFetchOutcome = arxivFetch.outcome;
-      if (isArxivRetrievalFailure(arxivFetch.outcome)) {
+      preprintFetchOutcome = fetched.outcome;
+      if (isPreprintRetrievalFailure(fetched.outcome)) {
         retrievalErrorCount += 1;
-        safeLogWarn('arXiv retrieval unavailable:', arxivFetch.outcome, arxivFetch.httpStatus);
+        safeLogWarn('Preprint retrieval unavailable:', fetched.outcome, fetched.httpStatus);
       }
-      arxivArticles = arxivFetch.articles.map((article) => ({
-        pmid: article.pmid ?? '',
-        pmcId: article.pmcId,
-        title: article.title ?? '',
-        authors: article.authors ?? '',
-        journal: article.journal ?? '',
-        pubYear: article.pubYear ?? '',
-        summary: article.summary ?? '',
+      preprintArticles = fetched.articles.map((article) => ({
+        ...article,
         relevanceScore: 50, // Default score, will be re-ranked
-        relevanceExplanation: 'arXiv preprint (initial score)',
-        keywords: article.keywords ?? [],
-        isOpenAccess: article.isOpenAccess ?? true,
-        articleType: article.articleType ?? 'Preprint',
+        relevanceExplanation: 'Preprint (initial score)',
       }));
     } catch (error) {
       if (options.signal?.aborted) {
-        throw toAppError(new DOMException('Aborted', 'AbortError'), 'arxiv');
+        throw toAppError(new DOMException('Aborted', 'AbortError'), 'europepmc');
       }
-      if (isAbortError(error)) throw toAppError(error, 'arxiv');
+      if (isAbortError(error)) throw toAppError(error, 'europepmc');
       retrievalErrorCount += 1;
-      arxivFetchOutcome = 'network_error';
-      safeLogWarn('arXiv search failed:', error);
+      preprintFetchOutcome = 'network_error';
+      safeLogWarn('Preprint search failed:', error);
     }
   }
 
   return {
     pubmedArticles: allArticles,
-    arxivArticles,
+    preprintArticles,
     pubmedCount: allArticles.length,
-    arxivCount: arxivArticles.length,
+    preprintCount: preprintArticles.length,
     apiCalls,
     retrievalErrorCount,
-    arxivFetchOutcome,
+    preprintFetchOutcome,
   };
 }

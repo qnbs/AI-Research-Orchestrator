@@ -10,7 +10,7 @@ alwaysApply: false
 - **Providers:** Gemini (`@google/genai`), OpenAI, Anthropic, Ollama `fetch`, or the deterministic heuristic adapter. Default live model: `gemini-2.5-flash`. OpenRouter stays `openai` + custom base URL (ADR 0010 deferred — do not add a first-class adapter).
 - **InferenceMode** `live | heuristic`: never dead-end on a missing key or offline. Use `@src/services/nonAi/` (ADR 0007/0009). Explicit Educational Demo is quarantined (ADR 0016) — never a silent substitute for failed live retrieval.
 - **PubMed / NCBI:** Rate limits and backoff from `@src/services/pubmedUtils.ts`. No scraping workarounds against NCBI ToS.
-- **arXiv:** Only through `@src/services/arxivUtils.ts`.
+- **Preprints:** Only through `@src/services/europePmcUtils.ts` (ADR 0022); arXiv is not queried.
 - **RTK Query:** Cache keys/tags/invalidation stay consistent with existing `researchApi` / `geminiApi` endpoints. This repo does **not** use TanStack Query.
 - **Network:** Catch failures; surface them through Redux/UI. Every new external path needs happy-path + failure + abort tests (rule `102`).
 

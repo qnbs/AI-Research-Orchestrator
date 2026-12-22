@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.4.7",
   "license": "Apache-2.0",
-  "description": "Client-only React PWA for PubMed/arXiv literature review with multi-provider AI (or heuristic fallback) and a local IndexedDB knowledge base.",
+  "description": "Client-only React PWA for PubMed and preprint literature review with multi-provider AI (or heuristic fallback) and a local IndexedDB knowledge base.",
   "type": "module",
   "packageManager": "pnpm@12.30.1",
   "engines": {

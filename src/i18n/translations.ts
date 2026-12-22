@@ -55,11 +55,16 @@ export const translations = {
     'settings.font.ibm_plex': 'System Sans (Legacy IBM Plex)',
     'settings.font.jetbrains': 'System Monospace',
     'settings.font.legacy_inter': 'System Sans (Legacy Inter)',
-    'settings.save': 'Save Changes',
-    'settings.cancel': 'Cancel',
-    'settings.error.form_defaults': 'Default synthesize count cannot exceed scan count.',
+    'settings.autosave.on': 'Changes apply immediately and are saved on this device.',
+    'settings.autosave.held':
+      'Some input is not applied yet. Complete or correct it, or discard it.',
+    'settings.autosave.failed': 'Saving failed. Changes apply now but may be lost on reload.',
+    'settings.autosave.discard': 'Discard unapplied input',
+    'settings.error.form_defaults':
+      'Scan 10–200 and synthesize 1–20 articles; synthesize cannot exceed scan.',
+    'settings.error.model_required': 'Enter a model name.',
     'settings.error.endpoint_not_approved':
-      'Approve the custom API endpoint before saving settings.',
+      'Approve the custom API endpoint so that it takes effect.',
     // ── Themes ──
     'theme.cyber_dark': 'Cyber-Dark',
     'theme.neon_light': 'Neon-Light',
@@ -110,7 +115,7 @@ export const translations = {
     'charts.no_topic_data': 'No topic data available.',
     'charts.no_publication_years': 'No publication years available.',
     'offline.banner':
-      'You are offline. The Knowledge Base and heuristic tools on already fetched reports stay usable. New PubMed/arXiv retrieval and live-provider calls need a network.',
+      'You are offline. The Knowledge Base and heuristic tools on already fetched reports stay usable. New PubMed/Europe PMC retrieval and live-provider calls need a network.',
     'sw.update.available': 'A new version of this app is available.',
     'sw.update.reload': 'Reload',
     'sw.registration.failed':
@@ -228,7 +233,7 @@ export const translations = {
     'settings.ai.ollama.refresh': 'Refresh',
     'settings.ai.ollama.probing': 'Checking…',
     'settings.ai.ollama.privacy_note':
-      'Local AI runs the model on your machine, but literature retrieval still uses the network (PubMed / arXiv) unless you are offline.',
+      'Local AI runs the model on your machine, but literature retrieval still uses the network (PubMed / Europe PMC) unless you are offline.',
     'settings.ai.ollama.status_ok': 'Connected to {origin} (Ollama {version}).',
     'settings.ai.ollama.last_checked': 'Last successful check: {time}',
     'settings.ai.ollama.discovery_checked': 'Model list probe: {time}',
@@ -343,12 +348,17 @@ export const translations = {
     'settings.font.ibm_plex': 'System Sans (Legacy IBM Plex)',
     'settings.font.jetbrains': 'System Monospace',
     'settings.font.legacy_inter': 'System Sans (Legacy Inter)',
-    'settings.save': 'Änderungen speichern',
-    'settings.cancel': 'Abbrechen',
+    'settings.autosave.on': 'Änderungen gelten sofort und werden auf diesem Gerät gespeichert.',
+    'settings.autosave.held':
+      'Einige Eingaben gelten noch nicht. Bitte vervollständigen, korrigieren oder verwerfen.',
+    'settings.autosave.failed':
+      'Speichern fehlgeschlagen. Änderungen gelten jetzt, gehen aber evtl. beim Neuladen verloren.',
+    'settings.autosave.discard': 'Nicht übernommene Eingaben verwerfen',
     'settings.error.form_defaults':
-      'Die Standardanzahl der Synthesen darf die Scananzahl nicht überschreiten.',
+      'Durchsuchen 10–200 und zusammenfassen 1–20 Artikel; nicht mehr zusammenfassen als durchsuchen.',
+    'settings.error.model_required': 'Geben Sie einen Modellnamen ein.',
     'settings.error.endpoint_not_approved':
-      'Genehmigen Sie den benutzerdefinierten API-Endpunkt, bevor Sie die Einstellungen speichern.',
+      'Genehmigen Sie den benutzerdefinierten API-Endpunkt, damit er verwendet wird.',
     // ── Themes ──
     'theme.cyber_dark': 'Cyber-Dunkel',
     'theme.neon_light': 'Neon-Hell',
@@ -400,7 +410,7 @@ export const translations = {
     'charts.no_topic_data': 'Keine Themendaten verfügbar.',
     'charts.no_publication_years': 'Keine Erscheinungsjahre verfügbar.',
     'offline.banner':
-      'Sie sind offline. Die Wissensdatenbank und Heuristik-Werkzeuge auf bereits abgerufenen Berichten bleiben nutzbar. Neue PubMed-/arXiv-Abfragen und Live-Anbieter brauchen ein Netzwerk.',
+      'Sie sind offline. Die Wissensdatenbank und Heuristik-Werkzeuge auf bereits abgerufenen Berichten bleiben nutzbar. Neue PubMed-/Europe-PMC-Abfragen und Live-Anbieter brauchen ein Netzwerk.',
     'sw.update.available': 'Eine neue Version dieser App ist verfügbar.',
     'sw.update.reload': 'Neu laden',
     'sw.registration.failed':
@@ -524,7 +534,7 @@ export const translations = {
     'settings.ai.ollama.refresh': 'Aktualisieren',
     'settings.ai.ollama.probing': 'Prüfe…',
     'settings.ai.ollama.privacy_note':
-      'Local AI führt das Modell lokal aus, aber die Literaturabfrage nutzt weiterhin das Netzwerk (PubMed / arXiv), sofern Sie nicht offline sind.',
+      'Local AI führt das Modell lokal aus, aber die Literaturabfrage nutzt weiterhin das Netzwerk (PubMed / Europe PMC), sofern Sie nicht offline sind.',
     'settings.ai.ollama.status_ok': 'Verbunden mit {origin} (Ollama {version}).',
     'settings.ai.ollama.last_checked': 'Letzte erfolgreiche Prüfung: {time}',
     'settings.ai.ollama.discovery_checked': 'Modelllisten-Abfrage: {time}',

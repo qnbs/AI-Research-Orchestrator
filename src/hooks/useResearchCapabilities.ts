@@ -13,7 +13,7 @@ export function useResearchCapabilities(): ResearchCapabilities &
     () =>
       deriveResearchCapabilities({
         snapshot: inference,
-        /** Status line describes retrieval in general; arXiv is opt-in per review run. */
+        /** Status line describes retrieval in general; preprints are opt-in per review run. */
         includeArxiv: true,
       }),
     [inference],

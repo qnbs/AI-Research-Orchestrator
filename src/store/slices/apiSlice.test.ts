@@ -88,19 +88,6 @@ describe('researchApi (apiSlice)', () => {
     }
   });
 
-  it('searchArxiv parses Atom entries', async () => {
-    const store = makeStore();
-    const result = await store.dispatch(
-      researchApi.endpoints.searchArxiv.initiate({ query: 'quantum' }),
-    );
-    if ('data' in result && result.data) {
-      expect(result.data.articles.length).toBe(1);
-      expect(result.data.query).toBe('quantum');
-    } else {
-      expect.fail('expected arxiv data');
-    }
-  });
-
   it('getPubMedDetails maps esummary', async () => {
     const store = makeStore();
     const result = await store.dispatch(

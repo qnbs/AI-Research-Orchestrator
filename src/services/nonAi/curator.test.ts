@@ -113,3 +113,20 @@ describe('curator', () => {
     expect(enriched[0].keywords).toEqual([]);
   });
 });
+
+describe('mergeAndCurate with preprints', () => {
+  it.each([
+    ['DOI', { title: 'Another title', doi: 'https://doi.org/10.1/X' }],
+    ['title', { title: 'Sleep and Memory in Older Adults.', doi: '10.2/other' }],
+  ])('counts a work with the same %s once, as the PubMed record', (_key, preprint) => {
+    const pubmed = makeArticle({
+      pmid: '1',
+      title: 'Sleep and memory in older adults',
+      doi: '10.1/x',
+    });
+
+    const merged = mergeAndCurate([pubmed], [makeArticle({ pmid: 'doi:p', ...preprint })]);
+
+    expect(merged.map((a) => a.pmid)).toEqual(['1']);
+  });
+});

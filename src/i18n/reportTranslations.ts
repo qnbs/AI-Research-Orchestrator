@@ -60,7 +60,7 @@ export const reportTranslations = {
     'report.copyType.demo': 'Demo ID',
     'report.copyType.citation': 'Citation',
     'report.demoCorpus.banner':
-      'SYNTHETIC EDUCATIONAL DEMO — NOT RETRIEVED LITERATURE. These records are local fixtures, not PubMed or arXiv results.',
+      'SYNTHETIC EDUCATIONAL DEMO — NOT RETRIEVED LITERATURE. These records are local fixtures, not PubMed or Europe PMC results.',
     'report.emptyRetrieval.banner':
       'No retrieved literature in this report. Empty or failed search — demo fixtures were not substituted.',
     'report.partialRetrieval.banner':
@@ -146,7 +146,7 @@ export const reportTranslations = {
     'report.copyType.demo': 'Demo-ID',
     'report.copyType.citation': 'Zitation',
     'report.demoCorpus.banner':
-      'SYNTHETISCHE BILDUNGS-DEMO — KEINE ABGERUFENE LITERATUR. Diese Einträge sind lokale Fixtures, keine PubMed- oder arXiv-Ergebnisse.',
+      'SYNTHETISCHE BILDUNGS-DEMO — KEINE ABGERUFENE LITERATUR. Diese Einträge sind lokale Fixtures, keine PubMed- oder Europe-PMC-Ergebnisse.',
     'report.emptyRetrieval.banner':
       'Keine abgerufene Literatur in diesem Bericht. Leere oder fehlgeschlagene Suche — Demo-Fixtures wurden nicht substituiert.',
     'report.partialRetrieval.banner':

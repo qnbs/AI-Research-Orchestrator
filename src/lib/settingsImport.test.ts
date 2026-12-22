@@ -35,11 +35,21 @@ describe('normalizeAiSettingsAfterImport', () => {
     expect(result.model).toBe('claude-sonnet-4-5');
   });
 
-  it('preserves current model when import explicitly sets model to blank', () => {
+  it('keeps a blank imported model blank, so that it is held and reported', () => {
     const merged = { ...openAiBefore, model: '' };
     const result = normalizeAiSettingsAfterImport(merged, { model: '' }, openAiBefore);
     expect(result.provider).toBe('openai');
-    expect(result.model).toBe('gpt-5');
+    expect(result.model).toBe('');
+  });
+
+  it('uses the default model when a provider switch comes with a blank model', () => {
+    const imported = { provider: 'anthropic' as const, model: ' ' };
+    const result = normalizeAiSettingsAfterImport(
+      { ...openAiBefore, ...imported },
+      imported,
+      openAiBefore,
+    );
+    expect(result.model).toBe(getProviderMeta('anthropic').defaultModel);
   });
 
   it('rejects unknown imported provider and keeps the active provider/model', () => {
@@ -73,5 +83,62 @@ describe('normalizeAiSettingsAfterImport', () => {
       openAiBefore,
     );
     expect(result.model).toBe('local');
+  });
+});
+
+describe('normalizeAiSettingsAfterImport endpoint', () => {
+  const before = {
+    ...defaultSettings.ai,
+    provider: 'ollama' as const,
+    customBaseUrl: 'http://localhost:11434',
+    approvedEndpointOrigin: 'http://localhost:11434',
+  };
+
+  const openAiBefore = { ...defaultSettings.ai, provider: 'openai' as const, model: 'gpt-5' };
+
+  it('drops the previous endpoint when the import switches the provider', () => {
+    const imported = { provider: 'openai' as const };
+    const result = normalizeAiSettingsAfterImport({ ...before, ...imported }, imported, before);
+
+    expect(result.customBaseUrl).toBe('');
+    expect(result.approvedEndpointOrigin).toBe('');
+  });
+
+  it('keeps the endpoint when the provider stays', () => {
+    const imported = { temperature: 0.5 };
+    const result = normalizeAiSettingsAfterImport({ ...before, ...imported }, imported, before);
+
+    expect(result.customBaseUrl).toBe(before.customBaseUrl);
+  });
+
+  it('never takes an endpoint approval from the imported file', () => {
+    const imported = {
+      provider: 'openai' as const,
+      customBaseUrl: 'https://openrouter.ai/api/v1',
+      approvedEndpointOrigin: 'https://openrouter.ai',
+    };
+    const result = normalizeAiSettingsAfterImport(
+      { ...openAiBefore, ...imported },
+      imported,
+      openAiBefore,
+    );
+
+    expect(result.customBaseUrl).toBe('https://openrouter.ai/api/v1');
+    expect(result.approvedEndpointOrigin).toBe('');
+  });
+
+  it('keeps an approval the user already gave for the same provider', () => {
+    const approved = {
+      ...openAiBefore,
+      customBaseUrl: 'https://openrouter.ai/api/v1',
+      approvedEndpointOrigin: 'https://openrouter.ai',
+    };
+    const imported = {
+      customBaseUrl: 'https://openrouter.ai/api/v1',
+      approvedEndpointOrigin: 'https://elsewhere.example',
+    };
+    const result = normalizeAiSettingsAfterImport({ ...approved, ...imported }, imported, approved);
+
+    expect(result.approvedEndpointOrigin).toBe('https://openrouter.ai');
   });
 });

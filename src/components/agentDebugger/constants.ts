@@ -7,7 +7,7 @@ export const TOKEN_BUDGET = 1_000_000;
 export const AGENT_ICONS: Record<string, string> = {
   QueryGenerator: '🧠',
   PubMedFetcher: '🔬',
-  ArxivFetcher: '📡',
+  PreprintFetcher: '📡',
   Ranker: '⚡',
   Synthesizer: '✨',
   ResearchAnalyst: '🔭',

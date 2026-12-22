@@ -6,7 +6,7 @@
   "display": "standalone",
   "background_color": "#070b12",
   "theme_color": "#070b12",
-  "description": "Client-only PWA for PubMed/arXiv literature review, multi-provider AI synthesis, and a local knowledge base.",
+  "description": "Client-only PWA for PubMed and preprint literature review, multi-provider AI synthesis, and a local knowledge base.",
   "categories": ["education", "productivity", "medical"],
   "icons": [
     {

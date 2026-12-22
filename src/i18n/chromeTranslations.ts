@@ -38,11 +38,11 @@ export const chromeTranslations = {
     'welcome.title': 'Start a New Literature Review',
     'welcome.body': 'Set your topic and sources above to run a literature search and synthesis.',
     'welcome.footnote':
-      'Live mode queries PubMed from this browser, and arXiv when that source is enabled.',
+      'Live mode queries PubMed from this browser, and Europe PMC when preprints are enabled.',
 
     'orchestrator.dashboard.empty.title': 'Start a New Literature Review',
     'orchestrator.dashboard.empty.body':
-      'Set your research parameters above. The pipeline retrieves PubMed (and optional arXiv) records, ranks them, and streams a cited synthesis.',
+      'Set your research parameters above. The pipeline retrieves PubMed (and optional preprints) records, ranks them, and streams a cited synthesis.',
     'orchestrator.dashboard.recent': 'Recent Activity',
     'orchestrator.dashboard.report_from': 'Report from {date}',
     'orchestrator.dashboard.articles': '{count} articles',
@@ -102,11 +102,11 @@ export const chromeTranslations = {
     'welcome.body':
       'Legen Sie oben Thema und Quellen fest, um eine Literatursuche und Synthese zu starten.',
     'welcome.footnote':
-      'Im Live-Modus fragt dieser Browser PubMed ab, und arXiv wenn diese Quelle aktiviert ist.',
+      'Im Live-Modus fragt dieser Browser PubMed ab, und Europe PMC, wenn Preprints aktiviert sind.',
 
     'orchestrator.dashboard.empty.title': 'Neue Literaturübersicht starten',
     'orchestrator.dashboard.empty.body':
-      'Legen Sie oben Ihre Rechercheparameter fest. Die Pipeline holt immer PubMed-Treffer, optional arXiv, bewertet sie und streamt eine zitierte Synthese.',
+      'Legen Sie oben Ihre Rechercheparameter fest. Die Pipeline holt immer PubMed-Treffer, optional Preprints, bewertet sie und streamt eine zitierte Synthese.',
     'orchestrator.dashboard.recent': 'Letzte Aktivität',
     'orchestrator.dashboard.report_from': 'Bericht vom {date}',
     'orchestrator.dashboard.articles': '{count} Artikel',

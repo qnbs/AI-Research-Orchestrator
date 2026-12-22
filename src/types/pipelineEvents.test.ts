@@ -12,9 +12,9 @@ describe('pipelineEvents', () => {
     expect(isPipelinePhaseId('Phase 4: AI Ranking')).toBe(false);
   });
 
-  it('maps retrieval (PubMed+arXiv) to PubMedFetcher, not ArxivFetcher', () => {
+  it('maps retrieval (PubMed+arXiv) to PubMedFetcher, not PreprintFetcher', () => {
     expect(PIPELINE_PHASE_AGENT.retrieval).toBe('PubMedFetcher');
-    expect(PIPELINE_PHASE_AGENT['arxiv-fetch']).toBe('ArxivFetcher');
+    expect(PIPELINE_PHASE_AGENT['arxiv-fetch']).toBe('PreprintFetcher');
     expect(PIPELINE_PHASE_AGENT['demo-corpus']).toBeNull();
     expect(PIPELINE_PHASE_AGENT['empty-retrieval']).toBeNull();
   });

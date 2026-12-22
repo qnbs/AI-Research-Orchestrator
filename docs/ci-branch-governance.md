@@ -222,7 +222,7 @@ do not PATCH the PR description while those required jobs are in flight.
 ## Stabilization window (high-risk changes)
 
 After merges that touch scientific integrity, crypto/key storage, service worker,
-or PubMed/arXiv parsing:
+or PubMed/Europe PMC parsing:
 
 1. Prefer a quiet period of **at least one green `main` deploy** before stacking
    unrelated large features.

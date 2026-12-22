@@ -3,7 +3,7 @@ import { isArxivArticle } from './sourceIdentifier';
 
 export type DashboardOpenAccessBucket = 'open' | 'closed' | 'unknown';
 
-export type DashboardRetrievalSourceBucket = 'pubmed' | 'arxiv' | 'other';
+export type DashboardRetrievalSourceBucket = 'pubmed' | 'preprint' | 'other';
 
 type ArticleLike = RankedArticle | AggregatedArticle;
 
@@ -15,11 +15,15 @@ const RETRIEVAL_OTHER: ReadonlySet<ArticleSourceClass> = new Set([
 
 /**
  * Dashboard OA buckets — missing evidence is unknown, not toll "closed".
- * "Open" means arXiv or a corpus free-full-text flag (`isOpenAccess`, often PMC-linked),
+ * "Open" means a preprint or a corpus free-full-text flag (`isOpenAccess`, often PMC-linked),
  * not a legal OA rights determination (see dashboard.chart.oa_sub).
  */
 export const classifyDashboardOpenAccess = (article: ArticleLike): DashboardOpenAccessBucket => {
-  if (isArxivArticle(article) || article.sourceClass === 'arxiv-retrieved') {
+  if (
+    isArxivArticle(article) ||
+    article.sourceClass === 'arxiv-retrieved' ||
+    article.sourceClass === 'preprint-retrieved'
+  ) {
     return 'open';
   }
   if (article.isOpenAccess) {
@@ -51,11 +55,11 @@ export const classifyDashboardRetrievalSource = (
   article: ArticleLike,
 ): DashboardRetrievalSourceBucket => {
   const sourceClass = article.sourceClass;
-  if (sourceClass === 'arxiv-retrieved') return 'arxiv';
+  if (sourceClass === 'arxiv-retrieved' || sourceClass === 'preprint-retrieved') return 'preprint';
   if (sourceClass === 'pubmed-retrieved') return 'pubmed';
   if (sourceClass && RETRIEVAL_OTHER.has(sourceClass)) return 'other';
 
-  if (isArxivArticle(article)) return 'arxiv';
+  if (isArxivArticle(article)) return 'preprint';
   if (
     article.retrievalSource === 'pubmed_efetch' ||
     article.retrievalSource === 'pubmed_esummary'
@@ -70,7 +74,7 @@ export const countDashboardRetrievalSources = (
 ): Record<DashboardRetrievalSourceBucket, number> => {
   const counts: Record<DashboardRetrievalSourceBucket, number> = {
     pubmed: 0,
-    arxiv: 0,
+    preprint: 0,
     other: 0,
   };
   for (const article of articles) {
@@ -82,7 +86,7 @@ export const countDashboardRetrievalSources = (
 /** Stable pie colors keyed by bucket (not slice index). */
 export const DASHBOARD_SOURCE_BUCKET_COLORS: Record<DashboardRetrievalSourceBucket, string> = {
   pubmed: '#1f6feb',
-  arxiv: '#a371f7',
+  preprint: '#a371f7',
   other: '#7d8590',
 };
 

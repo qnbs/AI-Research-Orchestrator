@@ -268,8 +268,6 @@ export const settingsTranslations = {
     'settings.modal.delete_preset.confirm': 'Yes, Delete',
 
     // ── Toasts ──
-    'settings.toast.fix_errors': 'Please fix the errors before saving.',
-    'settings.toast.saved': 'Settings saved successfully!',
     'settings.toast.history_empty': 'History is empty. Nothing to export.',
     'settings.toast.history_exported': 'History exported successfully.',
     'settings.toast.kb_empty': 'Knowledge Base is empty. Nothing to export.',
@@ -284,6 +282,8 @@ export const settingsTranslations = {
     'settings.toast.import_invalid_settings': 'Invalid settings file format.',
     'settings.toast.settings_exported': 'Settings exported successfully.',
     'settings.toast.settings_imported': 'Settings successfully imported and saved.',
+    'settings.toast.settings_imported_partly':
+      'Settings imported, but some values are invalid and were not applied.',
     'settings.toast.reset': 'All settings have been reset to their defaults.',
     'settings.toast.preset_deleted': 'Preset "{name}" deleted.',
   },
@@ -553,8 +553,6 @@ export const settingsTranslations = {
       'Möchten Sie dieses Preset wirklich dauerhaft löschen? Diese Aktion kann nicht rückgängig gemacht werden.',
     'settings.modal.delete_preset.confirm': 'Ja, löschen',
 
-    'settings.toast.fix_errors': 'Bitte beheben Sie die Fehler vor dem Speichern.',
-    'settings.toast.saved': 'Einstellungen erfolgreich gespeichert!',
     'settings.toast.history_empty': 'Verlauf ist leer. Nichts zu exportieren.',
     'settings.toast.history_exported': 'Verlauf erfolgreich exportiert.',
     'settings.toast.kb_empty': 'Knowledge Base ist leer. Nichts zu exportieren.',
@@ -570,6 +568,8 @@ export const settingsTranslations = {
     'settings.toast.import_invalid_settings': 'Ungültiges Einstellungsdatei-Format.',
     'settings.toast.settings_exported': 'Einstellungen erfolgreich exportiert.',
     'settings.toast.settings_imported': 'Einstellungen erfolgreich importiert und gespeichert.',
+    'settings.toast.settings_imported_partly':
+      'Einstellungen importiert, aber einige Werte sind ungültig und gelten nicht.',
     'settings.toast.reset': 'Alle Einstellungen wurden auf die Standardwerte zurückgesetzt.',
     'settings.toast.preset_deleted': 'Preset „{name}“ gelöscht.',
   },
