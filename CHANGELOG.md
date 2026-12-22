@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### CI
 
-- **Claude review:** restored as an advisory job that runs when a pull request from this repository opens and fails visibly if it posts nothing. It is not a required check.
+- **Claude review:** restored as an advisory job that runs when a non-draft pull request from this repository opens (not for Dependabot). It fails when Claude reports success without posting its summary; a skipped or unfinished run shows a warning and a job summary. It is not a required check and runs with the job's limited token.
 
 ### Security
 
