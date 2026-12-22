@@ -68,18 +68,31 @@ jobs:
             SHA you reviewed, even when you found nothing. Only GitHub comments
             count; text in the run log is not seen.
 
-      # A run can end successfully without having posted anything.
-      - name: Check that the review was posted
-        if: steps.claude.outputs.conclusion == 'success'
+      # The action can skip itself and still succeed (for example while this file
+      # differs from the default branch), and a run can end without posting.
+      - name: Report whether a review happened
+        if: ${{ !cancelled() }}
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          CONCLUSION: ${{ steps.claude.outputs.conclusion }}
           SINCE: ${{ steps.start.outputs.at }}
           PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
+          summary() { printf '### Claude review\n\n%s\n' "$1" >> "$GITHUB_STEP_SUMMARY"; }
+
+          if [ "$CONCLUSION" != "success" ]; then
+            echo "::warning title=No Claude review::The action was skipped or did not finish; no review happened."
+            summary "**No review happened** for $HEAD_SHA: the action was skipped or did not finish."
+            exit 0
+          fi
+
           posted=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments?since=$SINCE" \
             --jq '.[] | select(.user.login == "claude[bot]") | .id' | wc -l)
           if [ "$posted" -eq 0 ]; then
-            echo "::error::Claude finished without posting a review summary."
+            echo "::error title=No Claude review::Claude finished without posting a review summary."
+            summary "**No review happened** for $HEAD_SHA: Claude finished without posting."
             exit 1
           fi
+          summary "Review summary posted for $HEAD_SHA."
