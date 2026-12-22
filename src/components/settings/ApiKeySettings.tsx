@@ -192,7 +192,7 @@ export const ApiKeySettings: React.FC<ApiKeySettingsProps> = ({ onKeyChange }) =
   }
 
   const keyDocsUrl = providerMeta.keyDocsUrl ?? 'https://aistudio.google.com/apikey';
-  const keyHint = providerMeta.keyHint ?? 'AIza...';
+  const keyHint = providerMeta.keyHint ?? providerMeta.keyPlaceholder ?? '';
 
   return (
     <div className="space-y-6">

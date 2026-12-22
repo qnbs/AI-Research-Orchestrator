@@ -17,7 +17,7 @@ This application is a **local-first, zero-backend PWA**. There is no application
 
 ### Assets
 
-- Provider API keys (Gemini `AIza…`, OpenAI `sk-…`, Anthropic `sk-ant-…`) — encrypted vault
+- Provider API keys (Gemini `AQ.…` or `AIza…`, OpenAI `sk-…`, Anthropic `sk-ant-…`) — encrypted vault
 - Optional NCBI API key (Settings → AI Configuration, encrypted vault)
 - Custom provider base URLs and user-approved endpoint origins
 - LLM prompts containing research topics, article metadata, abstracts, and report context

@@ -491,15 +491,17 @@ const CollectionsView: React.FC = () => {
   }, []);
 
   return (
-    <div className="flex flex-col h-full gap-6 px-4 py-6 max-w-6xl mx-auto">
+    <div className="flex flex-col h-full gap-6 py-6 sm:px-4 max-w-6xl mx-auto">
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
-        className="flex items-center justify-between"
+        className="flex flex-wrap items-center justify-between gap-3"
       >
-        <div>
-          <h1 className="text-2xl font-bold brand-gradient-text">{t('collections.title')}</h1>
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-2xl font-bold brand-gradient-text break-words">
+            {t('collections.title')}
+          </h1>
           <p className="text-sm text-text-secondary mt-0.5">{t('collections.subtitle')}</p>
         </div>
         <motion.button

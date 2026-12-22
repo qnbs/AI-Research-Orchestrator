@@ -438,8 +438,9 @@ export async function removeNcbiApiKey(): Promise<void> {
 export function validateApiKeyFormat(apiKey: string, provider: AIProviderId = 'gemini'): boolean {
   switch (provider) {
     case 'gemini':
-      // Gemini API keys typically start with 'AIza' and are 39 characters
-      return /^AIza[a-zA-Z0-9_-]{35}$/.test(apiKey);
+      // Standard keys are 'AIza' plus 35 characters. Auth keys ('AQ.'), the only kind AI Studio
+      // creates since 2026-05-28, have no documented length, so only an obvious stub is refused.
+      return /^(?:AIza[a-zA-Z0-9_-]{35}|AQ\.[a-zA-Z0-9._-]{20,})$/.test(apiKey);
     case 'openai':
       return /^sk-[a-zA-Z0-9_-]{20,}$/.test(apiKey);
     case 'anthropic':

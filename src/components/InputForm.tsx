@@ -250,7 +250,7 @@ const InputFormComponent: React.FC<InputFormProps> = ({
 
   return (
     <>
-      <div className="glass-panel rounded-xl p-6 sm:p-8 transition-all duration-300 hover:shadow-lg">
+      <div className="glass-panel rounded-xl p-4 sm:p-8 transition-all duration-300 hover:shadow-lg">
         <InputFormHeader
           presets={presets}
           onLoadPreset={handleLoadPreset}

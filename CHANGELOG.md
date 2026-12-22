@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **UX baseline (#509):** CI captures every view and key state in three themes, two languages and three widths, and fails on new horizontal overflow, heading or text-contrast defects. Known defects are listed and the list may only shrink (`docs/ux-baseline.md`).
 - **Knowledge Base (#421):** Mobile-visible article search (`HeaderControls`); bulk-delete, reload, filter/export membership, **cross-page selection**, and **virtualized list** E2E; optional **2** articles per page setting.
 - **Docs (#411):** `check:docs-drift` enforces boundary-aware README Version badge, canonical `docs/project-facts.json` `release.packageVersion`, `SW_CACHE_VERSION` (synced to `'v2'` alongside `public/sw.js`), and `DEXIE_SCHEMA_VERSION` parity, backed by a standalone negative fixture (`src/test/fixtures/stale-readme-version-badge.md` + `src/test/docs-drift.test.ts`); repaired broken DeepWiki badge in `README.md` (`deepwiki.com/badge.svg` Vercel 429 / GitHub Camo 502) with a verified `img.shields.io` badge; aligned Node `≥22.19.0` across `README.md`, `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, and `.github/copilot-instructions.md`, aligned blocking E2E spec counts (`ten`) in `AGENTS.md` and `CLAUDE.md`, and clarified immutable tag snapshots vs. `[Unreleased]` commits in `docs/release-policy.md`.
 - **Orchestrator (#419):** WS-24 checkpoint discard E2E (banner cleared after reload); new search after cancel clears partial UI while checkpoint remains after reload.
@@ -42,7 +43,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **New Gemini keys:** Settings accepts the `AQ.` keys that Google AI Studio creates since 28 May 2026. The format check knew only `AIza` keys and refused them. Logs redact both kinds.
 - **Failed searches (#538):** a run that retrieved no literature no longer reads “Complete — saved to Knowledge Base”. It names the reason (no results, databases unreachable or offline) and offers to try again where that can help.
+- **Mobile layout (#537):** History, Collections and the search form no longer scroll sideways on phones. The topic in the research brief keeps its words whole, and long report titles wrap instead of being cut off.
 - With preprints enabled, a live search no longer stops when PubMed has no hit; the preprint results are ranked on their own.
 - The selected date range now applies to the preprint search as well as to PubMed.
 - **Keyless report numbers and sources (#400):** the extractive TL;DR no longer splits decimals

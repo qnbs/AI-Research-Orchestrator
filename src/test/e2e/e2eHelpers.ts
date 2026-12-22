@@ -235,7 +235,7 @@ export async function prepareFirstLaunchDemoKb(page: Page) {
   await waitForIndexedDbEntryCount(page, DEMO_KB_ENTRY_COUNT, 30_000);
 }
 
-async function waitForDemoKbSeed(page: Page, timeout = 60_000) {
+export async function waitForDemoKbSeed(page: Page, timeout = 60_000) {
   await page.waitForFunction(
     async (minEntries) => {
       try {

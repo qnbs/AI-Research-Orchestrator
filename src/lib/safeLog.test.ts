@@ -14,6 +14,22 @@ describe('redactSensitiveText', () => {
     expect(redacted).toContain('[REDACTED]');
   });
 
+  it.each([
+    ['in a URL', `https://example.test/?key=AQ.${'a'.repeat(40)}&alt=sse`],
+    ['with dots and trailing hyphens', `key AQ.${'a'.repeat(20)}.${'b'.repeat(20)}--`],
+    ['in quotes', `{"k":"AQ.${'a'.repeat(40)}"}`],
+  ])('redacts Gemini auth keys %s', (_case, text) => {
+    const redacted = redactSensitiveText(text);
+    expect(redacted).toContain('[REDACTED]');
+    expect(redacted).not.toMatch(/AQ\.|a{5}|b{5}|--/);
+  });
+
+  it('leaves words that merely end in "AQ." alone', () => {
+    expect(redactSensitiveText('See the FAQ.introduction-page')).toBe(
+      'See the FAQ.introduction-page',
+    );
+  });
+
   it('returns plain text unchanged when no secrets match', () => {
     expect(redactSensitiveText('cancer research query')).toBe('cancer research query');
   });
