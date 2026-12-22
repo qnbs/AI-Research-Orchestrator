@@ -22,11 +22,11 @@ export const InputFormHeader: React.FC<InputFormHeaderProps> = ({
   return (
     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
       <div className="flex items-center">
-        <div className="p-2 bg-brand-accent/10 rounded-lg mr-3 border border-brand-accent/20 shadow-glow">
+        <div className="max-[359px]:hidden p-2 bg-brand-accent/10 rounded-lg mr-3 border border-brand-accent/20 shadow-glow">
           <SparklesIcon className="h-6 w-6 text-brand-accent" />
         </div>
-        <div>
-          <h2 className="text-xl font-bold text-text-primary tracking-tight font-display">
+        <div className="min-w-0">
+          <h2 className="text-xl font-bold text-text-primary tracking-tight font-display break-words">
             {t('inputForm.header.title')}
           </h2>
           <p className="text-xs text-text-secondary mt-0.5">{t('inputForm.header.subtitle')}</p>

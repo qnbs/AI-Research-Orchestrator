@@ -45,6 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **New Gemini keys:** Settings accepts the `AQ.` keys that Google AI Studio creates since 28 May 2026. The format check knew only `AIza` keys and refused them. Logs redact both kinds.
 - **Failed searches (#538):** a run that retrieved no literature no longer reads “Complete — saved to Knowledge Base”. It names the reason (no results, databases unreachable or offline) and offers to try again where that can help.
+- **Mobile layout (#537):** History, Collections and the search form no longer scroll sideways on phones. The topic in the research brief keeps its words whole, and long report titles wrap instead of being cut off.
 - With preprints enabled, a live search no longer stops when PubMed has no hit; the preprint results are ranked on their own.
 - The selected date range now applies to the preprint search as well as to PubMed.
 - **Keyless report numbers and sources (#400):** the extractive TL;DR no longer splits decimals
