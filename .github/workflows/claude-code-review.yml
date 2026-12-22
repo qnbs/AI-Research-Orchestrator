@@ -68,6 +68,8 @@ jobs:
           # The job token is held to the permissions above. Without it the action
           # fetches an app token with everything the installation was granted.
           github_token: ${{ github.token }}
+          # Second lock behind the job condition, which already skips forks.
+          allow_fork_prs: 'false'
           # The action defaults to auto mode, which allows edits and unlisted
           # commands; in default mode only the tools listed here run.
           claude_args: |

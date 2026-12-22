@@ -46,6 +46,9 @@ jobs:
           # with everything the installation was granted). The action also offers edit and
           # git write tools on its own, so those are denied here.
           github_token: ${{ github.token }}
+          # Also the action's default since v1.0.288, stated so an update cannot change it.
+          # `@claude` on a pull request from a fork ends green without an answer.
+          allow_fork_prs: 'false'
           claude_args: |
             --model claude-sonnet-5
             --permission-mode default

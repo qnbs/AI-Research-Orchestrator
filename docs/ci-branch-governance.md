@@ -185,6 +185,13 @@ exhausted. Auto “Reviewer’s Guide” is not a real review.
 | Socket / Semgrep / CodeAnt / Greptile | Address when actionable; do not substitute for unit/E2E gates                                                                                                                                      |
 | Codecov (coverage / tests / bundles)  | Advisory — `docs/codecov.md`. Do not add to `mainrules` required checks until a `main` baseline exists. Blocking coverage remains `test:coverage` + floors; blocking size remains `bundle:budget`. |
 
+## Pull requests from forks
+
+- Fork runs get no secrets and a read-only token. No workflow uses `pull_request_target` or `workflow_run`; keep it that way, because both would run with the rights of `main`.
+- Claude skips them: `claude-code-review.yml` through its job condition, and both Claude workflows set `allow_fork_prs: 'false'`. A skipped run ends green, so it is never evidence of a review.
+- First-time contributors need a manual approval before CI starts. Read the diff first, above all `.github/`, `package.json`, the lockfile and `scripts/`.
+- To get a Claude review, read the changes and then move the commits to a branch in this repository.
+
 ## Concurrency
 
 | Workflow                                                 | Group                                      | Cancel in progress                                                                              |
