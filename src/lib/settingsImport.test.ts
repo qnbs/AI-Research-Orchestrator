@@ -75,3 +75,27 @@ describe('normalizeAiSettingsAfterImport', () => {
     expect(result.model).toBe('local');
   });
 });
+
+describe('normalizeAiSettingsAfterImport endpoint', () => {
+  const before = {
+    ...defaultSettings.ai,
+    provider: 'ollama' as const,
+    customBaseUrl: 'http://localhost:11434',
+    approvedEndpointOrigin: 'http://localhost:11434',
+  };
+
+  it('drops the previous endpoint when the import switches the provider', () => {
+    const imported = { provider: 'openai' as const };
+    const result = normalizeAiSettingsAfterImport({ ...before, ...imported }, imported, before);
+
+    expect(result.customBaseUrl).toBe('');
+    expect(result.approvedEndpointOrigin).toBe('');
+  });
+
+  it('keeps the endpoint when the provider stays', () => {
+    const imported = { temperature: 0.5 };
+    const result = normalizeAiSettingsAfterImport({ ...before, ...imported }, imported, before);
+
+    expect(result.customBaseUrl).toBe(before.customBaseUrl);
+  });
+});

@@ -27,6 +27,16 @@ describe('AutoSaveStatus', () => {
     expect(screen.getByRole('status')).toHaveTextContent('settings.autosave.held');
     fireEvent.click(screen.getByRole('button', { name: 'settings.autosave.discard' }));
     expect(view.handleDiscardHeld).toHaveBeenCalledOnce();
+    expect(screen.getByRole('status')).toHaveFocus();
+  });
+
+  it('keeps naming held input while a write has failed', () => {
+    view.isDirty = true;
+    saveFailed = true;
+    render(<AutoSaveStatus />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('settings.autosave.failed');
+    expect(screen.getByRole('status')).toHaveTextContent('settings.autosave.held');
   });
 
   it('announces a failed write as an alert', () => {
