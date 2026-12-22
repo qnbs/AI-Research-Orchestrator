@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **UX baseline (#509):** CI captures every view and key state in three themes, two languages and three widths, and fails on new horizontal overflow, heading or text-contrast defects. Known defects are listed and the list may only shrink (`docs/ux-baseline.md`).
 - **Knowledge Base (#421):** Mobile-visible article search (`HeaderControls`); bulk-delete, reload, filter/export membership, **cross-page selection**, and **virtualized list** E2E; optional **2** articles per page setting.
 - **Docs (#411):** `check:docs-drift` enforces boundary-aware README Version badge, canonical `docs/project-facts.json` `release.packageVersion`, `SW_CACHE_VERSION` (synced to `'v2'` alongside `public/sw.js`), and `DEXIE_SCHEMA_VERSION` parity, backed by a standalone negative fixture (`src/test/fixtures/stale-readme-version-badge.md` + `src/test/docs-drift.test.ts`); repaired broken DeepWiki badge in `README.md` (`deepwiki.com/badge.svg` Vercel 429 / GitHub Camo 502) with a verified `img.shields.io` badge; aligned Node `≥22.19.0` across `README.md`, `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, and `.github/copilot-instructions.md`, aligned blocking E2E spec counts (`ten`) in `AGENTS.md` and `CLAUDE.md`, and clarified immutable tag snapshots vs. `[Unreleased]` commits in `docs/release-policy.md`.
 - **Orchestrator (#419):** WS-24 checkpoint discard E2E (banner cleared after reload); new search after cancel clears partial UI while checkpoint remains after reload.
