@@ -102,8 +102,11 @@ const ProviderSelect: React.FC = () => {
   );
 };
 
+const defaultsInputClass = (hasError: boolean) =>
+  `block w-full bg-input-bg border rounded-md shadow-sm py-2 px-3 focus:outline-none focus-visible:ring-2 sm:text-sm ${hasError ? 'border-red-500 focus-visible:ring-red-500' : 'border-border focus-visible:ring-brand-accent'}`;
+
 const ModelField: React.FC = () => {
-  const { tempSettings, setTempSettings, t } = useSettingsView();
+  const { tempSettings, setTempSettings, errors, t } = useSettingsView();
   const providerMeta = getProviderMeta(tempSettings.ai.provider ?? 'gemini');
   return (
     <div>
@@ -117,8 +120,15 @@ const ModelField: React.FC = () => {
         value={tempSettings.ai.model}
         onChange={(e) => setTempSettings((s) => ({ ...s, ai: { ...s.ai, model: e.target.value } }))}
         placeholder={providerMeta.defaultModel}
-        className="mt-1 block w-full bg-input-bg border border-border rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-2 focus:ring-brand-accent"
+        aria-invalid={Boolean(errors.model)}
+        aria-describedby={errors.model ? 'ai-model-error' : undefined}
+        className={`mt-1 ${defaultsInputClass(Boolean(errors.model))}`}
       />
+      {errors.model && (
+        <p id="ai-model-error" className="text-xs text-red-400 mt-1">
+          {errors.model}
+        </p>
+      )}
       <datalist id="ai-model-suggestions">
         {providerMeta.modelSuggestions.map((model) => (
           <option key={model} value={model} />
@@ -457,9 +467,6 @@ const ResearchHubCard: React.FC = () => {
     </SettingCard>
   );
 };
-
-const defaultsInputClass = (hasError: boolean) =>
-  `block w-full bg-input-bg border rounded-md shadow-sm py-2 px-3 focus:outline-none focus-visible:ring-2 sm:text-sm ${hasError ? 'border-red-500 focus-visible:ring-red-500' : 'border-border focus-visible:ring-brand-accent'}`;
 
 const DefaultScanFields: React.FC = () => {
   const { tempSettings, setTempSettings, errors, t } = useSettingsView();

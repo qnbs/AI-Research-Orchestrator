@@ -43,11 +43,21 @@ export function normalizeAiSettingsAfterImport(
     providerInImport !== beforeImport.provider
   ) {
     model = getProviderMeta(provider).defaultModel;
+  } else if (typeof modelInImport === 'string') {
+    model = modelInImport; // blank: held by the settings gate and reported as not applied
   }
 
   if (provider === 'heuristic') {
     model = 'local';
   }
 
-  return { ...merged, provider, model };
+  const sameProvider = provider === beforeImport.provider;
+  const endpoint = {
+    // A provider switch must not inherit the previous provider's endpoint.
+    ...(!sameProvider && importedPartial.customBaseUrl === undefined ? { customBaseUrl: '' } : {}),
+    // Only the user approves an endpoint: a file never grants or moves an approval.
+    approvedEndpointOrigin: sameProvider ? beforeImport.approvedEndpointOrigin : '',
+  };
+
+  return { ...merged, ...endpoint, provider, model };
 }

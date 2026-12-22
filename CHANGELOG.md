@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Preprints come from Europe PMC instead of arXiv (#401):** arXiv does not allow requests from a browser, so the preprint option returned nothing in the hosted app, and in heuristic mode it had been sent the PubMed Boolean query. Preprints are now searched with the topic's words across medRxiv, bioRxiv, Research Square and other servers indexed by Europe PMC, cited by DOI and labelled as preprints. The CSP allows `www.ebi.ac.uk` and no longer allows `export.arxiv.org`. Saved reports that cite arXiv records still display. A preprint that PubMed also returns (same DOI or title) counts once, as the PubMed record.
+- **Settings apply immediately (#506):** the _Save Changes_ step is gone. Each change takes effect
+  and is stored at once. Unfinished numbers, an empty model name and endpoint URLs that are not yet
+  approved stay in the form until they are valid, and a failed write is shown.
+- **Endpoint approval is not importable:** a settings file can no longer grant or move the approval
+  of a custom endpoint; you are asked to approve it. Scan limits stored outside the allowed range are
+  brought into range when settings load.
 
 ### Security
 
@@ -28,6 +34,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Keyless report numbers and sources (#400):** the extractive TL;DR no longer splits decimals
+  ("66.0%" was shown as "66 0%"), each TL;DR sentence names its source article, the methods
+  overview counts all labelled study designs instead of at most three, and the template no longer
+  claims to have identified research gaps. PubMed articles also keep their DOI, all
+  publication types, abstract status and retrieval time on the keyless path.
 - **PubMed query without an API key (#401):** The heuristic query builder now requires every concept of the topic. Before, a multi-word topic without a dictionary match became one exact phrase (often zero hits), and with a match every other word was dropped ("exercise and depression" searched depression only). Synonyms now widen one concept, concepts are joined with AND, unknown words are left to PubMed's term mapping, and a few common German search words are translated.
 - **Offline startup (#404, #416)** now caches the built app and its views on first installation. README and Help explain how to recover from a blank page while preserving local research.
 - **Knowledge Base (#421):** Citation toolbar button was labeled “Export as RIS” while exporting BibTeX only; RIS export was unreachable from the UI.

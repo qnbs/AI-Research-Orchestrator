@@ -20,6 +20,7 @@ import type { AIProviderSelection } from '../services/providers/types';
 import { getProviderMeta } from '../services/providers/provider';
 import { isStoredModelValidForProvider } from '../lib/settingsModelValidation';
 import { safeLogError } from '../lib/safeLog';
+import { clampScanDefaults } from '../lib/scanLimits';
 
 const VALID_PROVIDERS: AIProviderSelection[] = [
   'gemini',
@@ -90,7 +91,9 @@ export function SettingsHydrator(): null {
           await saveNcbiApiKey(legacyNcbiApiKey);
         }
         const baseline = store.getState().settings.data ?? defaultSettings;
-        const mergedSettings = mergeSettingsWithDefaults(storedSettings, baseline);
+        const merged = mergeSettingsWithDefaults(storedSettings, baseline);
+        // A value stored before the limits were enforced would stay "not applied" for good.
+        const mergedSettings = { ...merged, defaults: clampScanDefaults(merged.defaults) };
         dispatch(setSettings(mergedSettings));
         if (legacyNcbiApiKey) {
           await saveSettingsToDb(mergedSettings);

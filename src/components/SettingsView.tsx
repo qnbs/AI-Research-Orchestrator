@@ -9,6 +9,7 @@ import {
   DataSettingsTab,
   Modal,
 } from './settings/SettingsSubComponents';
+import { AutoSaveStatus } from './settings/AutoSaveStatus';
 import { ConfirmationModal } from './ConfirmationModal';
 import { CogIcon } from './icons/CogIcon';
 import { SparklesIcon } from './icons/SparklesIcon';
@@ -28,10 +29,6 @@ const SettingsViewLayout: React.FC = () => {
   const {
     activeTab,
     setActiveTab,
-    handleSave,
-    handleCancel,
-    isDirty,
-    hasErrors,
     t,
     tabsRef,
     modalState,
@@ -119,22 +116,7 @@ const SettingsViewLayout: React.FC = () => {
           <h1 className="text-4xl font-bold brand-gradient-text">{t('settings.title')}</h1>
           <p className="mt-1 text-lg text-text-secondary">{t('settings.subtitle')}</p>
         </div>
-        <div className="flex items-center space-x-2">
-          <button
-            onClick={handleCancel}
-            disabled={!isDirty}
-            className="px-4 py-2 text-sm font-medium rounded-md text-text-primary bg-surface border border-border hover:bg-surface-hover disabled:opacity-50"
-          >
-            {t('settings.cancel')}
-          </button>
-          <button
-            onClick={handleSave}
-            disabled={!isDirty || hasErrors}
-            className="px-4 py-2 text-sm font-medium rounded-md text-brand-text-on-accent bg-brand-accent hover:bg-opacity-90 disabled:opacity-50"
-          >
-            {t('settings.save')}
-          </button>
-        </div>
+        <AutoSaveStatus />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-8">

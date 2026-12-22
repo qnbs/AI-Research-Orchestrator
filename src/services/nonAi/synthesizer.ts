@@ -121,10 +121,7 @@ export function generateExtractiveTldr(
   for (const article of articles.slice(0, 10)) {
     if (!article.summary) continue;
 
-    const articleSentences = article.summary
-      .split(/[.!?]+/)
-      .map((s) => s.trim())
-      .filter((s) => s.length > 20 && s.length < 300);
+    const articleSentences = splitSentences(article.summary).filter((s) => s.length < 300);
 
     for (const sentence of articleSentences) {
       const sentenceTokens = tokenize(sentence, 'all');
@@ -142,7 +139,10 @@ export function generateExtractiveTldr(
   // Sort by score and take top sentences
   const topSentences = sentences.sort((a, b) => b.score - a.score).slice(0, maxSentences);
 
-  const tldr = topSentences.map((s) => s.sentence).join(' ');
+  // The sentences come from different studies, so each one names its source.
+  const tldr = topSentences
+    .map((s) => `${s.sentence} [${formatLegacyArticleKeyLabel(s.pmid)}]`)
+    .join(' ');
 
   return {
     tldr,
@@ -194,24 +194,22 @@ export function generateNarrativeSections(
   });
 
   // Methods Overview section
-  const methodsPmids = articles
-    .filter(
-      (a) =>
-        (a.articleType?.toLowerCase().includes('randomized') ?? false) ||
-        (a.articleType?.toLowerCase().includes('trial') ?? false) ||
-        (a.articleType?.toLowerCase().includes('systematic') ?? false) ||
-        (a.articleType?.toLowerCase().includes('meta-analysis') ?? false),
-    )
-    .slice(0, 3)
-    .map((a) => a.pmid);
+  const studyDesigns = articles.filter((a) => {
+    // PubMed lists several types, often "Journal Article" first.
+    const labels = [a.articleType ?? '', ...(a.publicationTypes ?? [])];
+    return labels.some((label) =>
+      /randomi[sz]ed|trial|systematic review|meta[\s-]?analysis/i.test(label),
+    );
+  });
+  const designSummary =
+    studyDesigns.length > 0
+      ? `${studyDesigns.length} of ${articles.length} articles are labelled as trials, ` +
+        `systematic reviews or meta-analyses by their publication type.`
+      : `No article is labelled as a trial, systematic review or meta-analysis.`;
   sections.push({
     title: 'Methods Overview',
-    content:
-      methodsPmids.length > 0
-        ? `Clinical trials and systematic reviews identified in the corpus include ` +
-          `${methodsPmids.length} studies with rigorous methodology.`
-        : `The corpus includes observational and experimental studies.`,
-    pmids: methodsPmids,
+    content: `${designSummary} Study quality was not assessed.`,
+    pmids: studyDesigns.slice(0, 3).map((a) => a.pmid),
   });
 
   // Conclusion section
@@ -219,8 +217,8 @@ export function generateNarrativeSections(
   sections.push({
     title: 'Conclusion',
     content:
-      `The evidence base for "${query}" continues to evolve. ` +
-      `Further research is needed to address gaps identified in this synthesis.`,
+      `This template draws no conclusion across studies on "${query}". ` +
+      `Read the cited abstracts before relying on any finding.`,
     pmids: conclusionPmids,
   });
 

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { resetAllCircuitBreakers } from '../../lib/circuitBreaker';
+import type { RankedArticle } from '../../types';
 import type { BuiltQuery } from './types';
 
 const mockPubMed = vi.hoisted(() => ({
@@ -61,6 +62,22 @@ describe('retrieveArticles', () => {
     });
     expect(result.pubmedArticles[1].isOpenAccess).toBe(true);
     expect(result.preprintCount).toBe(0);
+  });
+
+  it('keeps the provenance fields of PubMed articles', async () => {
+    const provenance = {
+      doi: '10.1000/x',
+      publicationTypes: ['Journal Article', 'Meta-Analysis'],
+      abstractStatus: 'available',
+      retrievalSource: 'pubmed_efetch',
+      retrievedAt: 1767225600000,
+    } satisfies Partial<RankedArticle>;
+    mockPubMed.searchPubMedForIds.mockResolvedValue(['1']);
+    mockPubMed.fetchArticleDetails.mockResolvedValue([{ pmid: '1', title: 'A', ...provenance }]);
+
+    const result = await retrieveArticles([query('cancer')], { topic: 't', maxPreprints: 0 });
+
+    expect(result.pubmedArticles[0]).toMatchObject(provenance);
   });
 
   it('deduplicates PMIDs across multiple queries', async () => {

@@ -92,6 +92,8 @@ export async function retrieveArticles(
       // Convert Partial<RankedArticle> to RankedArticle with defaults
       allArticles.push(
         ...articles.map((a) => ({
+          // Keeps DOI, publication types, abstract status and retrieval stamps.
+          ...a,
           pmid: a.pmid ?? '',
           pmcId: a.pmcId,
           title: a.title ?? '',
