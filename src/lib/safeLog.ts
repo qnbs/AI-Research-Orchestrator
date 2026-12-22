@@ -9,6 +9,7 @@ const SENSITIVE_KEY = /api[_-]?key|token|secret|password|authorization|encrypted
 
 const TEXT_PATTERNS: RegExp[] = [
   /\bAIza[0-9A-Za-z_-]{10,}\b/g,
+  /(?<![0-9A-Za-z])AQ\.[0-9A-Za-z._-]{10,}/g,
   /\bsk-ant-[0-9A-Za-z_-]{10,}\b/g,
   /\bsk-[0-9A-Za-z_-]{10,}\b/g,
   /\bBearer\s+[A-Za-z0-9._-]+\b/gi,

@@ -458,6 +458,7 @@ snapshots:
     ['Linux /mnt path', '/mnt/c/workspace'],
     ['Windows C:\\Users path', 'C:\\Users\\alice\\project'],
     ['Gemini API key', `AIza${'A'.repeat(35)}`],
+    ['Gemini auth key', `AQ.${'A'.repeat(40)}`],
     ['OpenAI API key', `sk-proj-${'B'.repeat(24)}`],
     ['Anthropic API key', `sk-ant-${'C'.repeat(24)}`],
     ['GitHub classic token', `ghp_${'D'.repeat(32)}`],

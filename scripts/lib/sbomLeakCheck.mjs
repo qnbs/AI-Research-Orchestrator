@@ -14,6 +14,7 @@ export const FORBIDDEN_LEAK_PATTERNS = [
   /[A-Za-z]:\\(?:Users|Windows|Program Files|tmp)\\/i,
   /file:\/\//i,
   /AIza[0-9A-Za-z_-]{35}/,
+  /(?<![0-9A-Za-z])AQ\.[0-9A-Za-z._-]{20,}/,
   /sk-(?:ant-|proj-)?[0-9A-Za-z_-]{20,}/,
   /gh[pousr]_[0-9A-Za-z]{30,}/,
   /github_pat_[0-9A-Za-z_]{20,}/,
