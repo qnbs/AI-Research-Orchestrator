@@ -144,6 +144,13 @@ describe('coversTopic', () => {
     expect(buildArxivSearchQuery(vitamin)).toBe('all:"vitamin d"');
   });
 
+  it('keeps the letter after a plural, as in vitamins D', () => {
+    const vitamins = extractArxivTerms('vitamins D');
+    expect(vitamins).toEqual(['vitamin d']);
+    expect(coversTopic('Serum vitamin C levels', vitamins)).toBe(false);
+    expect(extractArxivTerms('classes I')).toEqual(['class i']);
+  });
+
   it('keeps the letter in front of cell and protein names', () => {
     const lymphoma = extractArxivTerms('relapsed B cell lymphoma');
     expect(lymphoma).toEqual(['relapsed', 'b cell', 'lymphoma']);
