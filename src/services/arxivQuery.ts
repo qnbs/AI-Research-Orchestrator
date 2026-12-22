@@ -5,7 +5,7 @@
  * researcher's topic, never with a PubMed Boolean query: tags such as
  * `[Title/Abstract]` were matched as plain words and returned unrelated preprints.
  */
-import { searchWords } from './nonAi/searchWords';
+import { POSSESSIVE, searchWords } from './nonAi/searchWords';
 import { QUERY_STOPWORDS } from './nonAi/stopwords';
 
 const MAX_TERMS = 12;
@@ -20,10 +20,15 @@ export function extractArxivTerms(topic: string): string[] {
   const words = searchWords(topic);
   const content = words.filter((word) => word.length > 1 && !QUERY_STOPWORDS.has(word));
   // "cancer" and "cancers" are one concept and must not count as two matches.
-  const unique = new Map(
-    (content.length > 0 ? content : words).map((word) => [wordParts(word).join(' '), word]),
+  const candidates = content.length > 0 ? content : words;
+  const unique = candidates.filter(
+    (word, index) => !candidates.slice(0, index).some((other) => sameTerm(other, word)),
   );
-  return [...unique.values()].slice(0, MAX_TERMS);
+  return unique.slice(0, MAX_TERMS);
+}
+
+function sameTerm(one: string, other: string): boolean {
+  return sameWord(wordParts(one).join(''), wordParts(other).join(''));
 }
 
 /**
@@ -35,21 +40,32 @@ export function buildArxivSearchQuery(terms: string[]): string {
 }
 
 /**
- * One canonical form for singular and plural ("study"/"studies",
- * "analysis"/"analyses"). Applied alike to topic terms and preprint text, so
- * the form only has to agree, not to be a real word.
+ * The spellings a word can share with its singular or plural: "lenses" reads
+ * as "lense" or "lens", "analyses" also as "analysis".
  */
-function canonical(word: string): string {
-  if (word.length <= 3) return word;
-  let form = word.replace(/sis$/, 'se');
-  if (!/(?:ss|us)$/.test(form)) form = form.replace(/s$/, '');
-  if (form.length > 4) form = form.replace(/e$/, '');
-  return form.replace(/y$/, 'i');
+function numberForms(word: string): string[] {
+  const forms = [word];
+  if (word.length <= 3) return forms;
+  if (word.endsWith('s')) forms.push(word.slice(0, -1));
+  if (/(?:s|x|z|ch|sh|o)es$/.test(word)) forms.push(word.slice(0, -2));
+  if (word.endsWith('ies')) forms.push(`${word.slice(0, -3)}y`);
+  if (word.endsWith('ses')) forms.push(`${word.slice(0, -2)}is`);
+  return forms;
+}
+
+function sameWord(one: string, other: string): boolean {
+  const forms = new Set(numberForms(one));
+  return numberForms(other).some((form) => forms.has(form));
 }
 
 /** Letter and digit runs, so that "COVID-19", "COVID 19" and "covid19" agree. */
 function wordParts(text: string): string[] {
-  return (text.toLowerCase().match(/\p{L}+|\p{N}+/gu) ?? []).map(canonical);
+  return (
+    text
+      .toLowerCase()
+      .replace(POSSESSIVE, '')
+      .match(/\p{L}+|\p{N}+/gu) ?? []
+  );
 }
 
 /** True when consecutive word parts of the text spell the term, however spaced. */
@@ -57,10 +73,12 @@ function containsTerm(parts: string[], term: string): boolean {
   const target = wordParts(term).join('');
   return parts.some((_, start) => {
     let joined = '';
-    for (let end = start; end < parts.length && joined.length < target.length; end++) {
+    // A plural can be two letters longer or shorter than its singular.
+    for (let end = start; end < parts.length && joined.length <= target.length + 2; end++) {
       joined += parts[end];
+      if (sameWord(joined, target)) return true;
     }
-    return joined === target;
+    return false;
   });
 }
 

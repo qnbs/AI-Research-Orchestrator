@@ -17,10 +17,19 @@ const TAKES_LEADING_LETTER = new Set([
   'reactive',
 ]);
 
+/** "Alzheimer's" is searched as "alzheimer"; the s is not a qualifier. */
+export const POSSESSIVE = /['’]s(?![\p{L}\p{N}])/gu;
+
+/** A lone letter in front of a listed word: "b cell", but not "a cell". */
+function qualifiesNext(letter: string, next: string | undefined): next is string {
+  return letter !== 'a' && next !== undefined && TAKES_LEADING_LETTER.has(next);
+}
+
 /** Lowercase words of a topic without punctuation or query syntax. */
 function splitSearchWords(text: string): string[] {
   return text
     .toLowerCase()
+    .replace(POSSESSIVE, '')
     .split(/[^\p{L}\p{N}-]+/u)
     .map((word) => word.replace(/^-+|-+$/g, ''))
     .filter((word) => word.length > 0);
@@ -40,7 +49,7 @@ export function searchWords(text: string): string[] {
     if (word.length > 1) joined.push(word);
     else if (previous !== undefined && TAKES_QUALIFIER.has(previous)) {
       joined[joined.length - 1] = `${previous} ${word}`;
-    } else if (word !== 'a' && next !== undefined && TAKES_LEADING_LETTER.has(next)) {
+    } else if (qualifiesNext(word, next)) {
       joined.push(`${word} ${next}`);
       index += 1;
     } else joined.push(word);

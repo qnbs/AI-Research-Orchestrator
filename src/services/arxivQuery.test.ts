@@ -82,6 +82,11 @@ describe('coversTopic', () => {
     ['dose', 'doses'],
     ['rate', 'rates'],
     ['age', 'ages'],
+    ['lens', 'lenses'],
+    ['bias', 'biases'],
+    ['atlas', 'atlases'],
+    ['box', 'boxes'],
+    ['tumor', 'tumors'],
   ])('treats %s and %s as the same word', (one, many) => {
     expect(coversTopic(`About ${many} today`, [one])).toBe(true);
     expect(coversTopic(`About ${one} today`, [many])).toBe(true);
@@ -96,7 +101,7 @@ describe('coversTopic', () => {
   });
 
   it('counts variants of one word once', () => {
-    expect(extractArxivTerms('cancer cancers screening')).toEqual(['cancers', 'screening']);
+    expect(extractArxivTerms('cancer cancers screening')).toEqual(['cancer', 'screening']);
   });
 
   it('does not glue articles or stray numbers to their neighbour', () => {
@@ -106,6 +111,17 @@ describe('coversTopic', () => {
     expect(coversTopic('Hypertension in children aged 5 years', years)).toBe(true);
     expect(extractArxivTerms('type 2 diabetes')).toEqual(['type 2', 'diabetes']);
   });
+
+  it.each(["Alzheimer's disease", 'Parkinson’s disease'])(
+    'reads the possessive in %s as part of the name',
+    (topic) => {
+      const terms = extractArxivTerms(topic);
+      const name = topic.split(/['’]/)[0] as string;
+      expect(terms).toEqual([name.toLowerCase(), 'disease']);
+      expect(coversTopic(`${name} disease biomarkers`, terms)).toBe(true);
+      expect(coversTopic(`${topic} biomarkers`, terms)).toBe(true);
+    },
+  );
 
   it('matches hyphenated, spaced and joined spellings', () => {
     const breast = extractArxivTerms('breast-cancer treatment');
