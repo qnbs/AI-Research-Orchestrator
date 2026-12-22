@@ -52,7 +52,9 @@ describe('arxivUtils', () => {
 
   it('over-fetches so that filtering does not underfill the result', async () => {
     const onTopic = atom.slice(atom.indexOf('<entry>'), atom.indexOf('</feed>'));
-    const feed = atom.replace(onTopic, onTopic.repeat(4));
+    // Off-topic entries come first: cutting before filtering would return none.
+    const offTopic = onTopic.replace('Quantum abstract here.', 'Unrelated abstract.');
+    const feed = atom.replace(onTopic, offTopic.repeat(2) + onTopic.repeat(2));
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, text: async () => feed });
     globalThis.fetch = fetchMock;
 

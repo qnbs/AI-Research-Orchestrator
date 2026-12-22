@@ -19,7 +19,11 @@ function requiredMatches(termCount: number): number {
 export function extractArxivTerms(topic: string): string[] {
   const words = searchWords(topic);
   const content = words.filter((word) => word.length > 1 && !QUERY_STOPWORDS.has(word));
-  return [...new Set(content.length > 0 ? content : words)].slice(0, MAX_TERMS);
+  // "cancer" and "cancers" are one concept and must not count as two matches.
+  const unique = new Map(
+    (content.length > 0 ? content : words).map((word) => [wordParts(word).join(' '), word]),
+  );
+  return [...unique.values()].slice(0, MAX_TERMS);
 }
 
 /**
@@ -30,18 +34,22 @@ export function buildArxivSearchQuery(terms: string[]): string {
   return terms.map((term) => `all:"${term}"`).join(' OR ');
 }
 
-/** The same plural rule is applied to topic terms and preprint text. */
-function singular(word: string): string {
+/**
+ * One canonical form for singular and plural ("study"/"studies",
+ * "analysis"/"analyses"). Applied alike to topic terms and preprint text, so
+ * the form only has to agree, not to be a real word.
+ */
+function canonical(word: string): string {
   if (word.length <= 3) return word;
-  if (word.endsWith('ies')) return `${word.slice(0, -3)}y`;
-  if (/(?:ss|ch|sh|x|irus|atus)es$/.test(word)) return word.slice(0, -2);
-  if (/(?:ss|us)$/.test(word) || !word.endsWith('s')) return word;
-  return word.slice(0, -1);
+  let form = word.replace(/sis$/, 'se');
+  if (!/(?:ss|us)$/.test(form)) form = form.replace(/s$/, '');
+  if (form.length > 4) form = form.replace(/e$/, '');
+  return form.replace(/y$/, 'i');
 }
 
 /** Letter and digit runs, so that "COVID-19", "COVID 19" and "covid19" agree. */
 function wordParts(text: string): string[] {
-  return (text.toLowerCase().match(/\p{L}+|\p{N}+/gu) ?? []).map(singular);
+  return (text.toLowerCase().match(/\p{L}+|\p{N}+/gu) ?? []).map(canonical);
 }
 
 /** True when consecutive word parts of the text spell the term, however spaced. */

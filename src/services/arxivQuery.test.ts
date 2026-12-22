@@ -69,6 +69,44 @@ describe('coversTopic', () => {
     expect(coversTopic('Two viruses', ['virus'])).toBe(true);
   });
 
+  it.each([
+    ['analysis', 'analyses'],
+    ['diagnosis', 'diagnoses'],
+    ['basis', 'bases'],
+    ['study', 'studies'],
+    ['therapy', 'therapies'],
+    ['calorie', 'calories'],
+    ['headache', 'headaches'],
+    ['virus', 'viruses'],
+    ['disease', 'diseases'],
+    ['dose', 'doses'],
+    ['rate', 'rates'],
+    ['age', 'ages'],
+  ])('treats %s and %s as the same word', (one, many) => {
+    expect(coversTopic(`About ${many} today`, [one])).toBe(true);
+    expect(coversTopic(`About ${one} today`, [many])).toBe(true);
+  });
+
+  it.each([
+    ['cancer', 'cancellation'],
+    ['rate', 'rat'],
+    ['pain', 'paint'],
+  ])('keeps %s apart from %s', (term, other) => {
+    expect(coversTopic(`About ${other} today`, [term])).toBe(false);
+  });
+
+  it('counts variants of one word once', () => {
+    expect(extractArxivTerms('cancer cancers screening')).toEqual(['cancers', 'screening']);
+  });
+
+  it('does not glue articles or stray numbers to their neighbour', () => {
+    expect(extractArxivTerms('a cell atlas')).toEqual(['cell', 'atlas']);
+    const years = extractArxivTerms('hypertension 5 years');
+    expect(years).toEqual(['hypertension', 'years']);
+    expect(coversTopic('Hypertension in children aged 5 years', years)).toBe(true);
+    expect(extractArxivTerms('type 2 diabetes')).toEqual(['type 2', 'diabetes']);
+  });
+
   it('matches hyphenated, spaced and joined spellings', () => {
     const breast = extractArxivTerms('breast-cancer treatment');
     expect(coversTopic('New treatment for breast cancer', breast)).toBe(true);
