@@ -282,6 +282,8 @@ export const settingsTranslations = {
     'settings.toast.import_invalid_settings': 'Invalid settings file format.',
     'settings.toast.settings_exported': 'Settings exported successfully.',
     'settings.toast.settings_imported': 'Settings successfully imported and saved.',
+    'settings.toast.settings_imported_partly':
+      'Settings imported, but some values are invalid and were not applied.',
     'settings.toast.reset': 'All settings have been reset to their defaults.',
     'settings.toast.preset_deleted': 'Preset "{name}" deleted.',
   },
@@ -566,6 +568,8 @@ export const settingsTranslations = {
     'settings.toast.import_invalid_settings': 'Ungültiges Einstellungsdatei-Format.',
     'settings.toast.settings_exported': 'Einstellungen erfolgreich exportiert.',
     'settings.toast.settings_imported': 'Einstellungen erfolgreich importiert und gespeichert.',
+    'settings.toast.settings_imported_partly':
+      'Einstellungen importiert, aber einige Werte sind ungültig und gelten nicht.',
     'settings.toast.reset': 'Alle Einstellungen wurden auf die Standardwerte zurückgesetzt.',
     'settings.toast.preset_deleted': 'Preset „{name}“ gelöscht.',
   },

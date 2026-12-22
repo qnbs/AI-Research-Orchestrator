@@ -294,5 +294,8 @@ describe('useSettingsViewLogic instant settings', () => {
       defaults: { maxArticlesToScan: 50 },
     });
     await vi.waitFor(() => expect(result.current.isDirty).toBe(true));
+    expect(mockSetNotification).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'settings.toast.settings_imported_partly' }),
+    );
   });
 });

@@ -293,10 +293,13 @@ export const useSettingsViewLogic = (
       }
       // Imported values pass the same gate as typed ones.
       setTempSettings(newSettings);
+      const partly = Object.keys(heldRef.current).length > 0;
       setNotification({
         id: Date.now(),
-        message: t('settings.toast.settings_imported'),
-        type: 'success',
+        message: t(
+          partly ? 'settings.toast.settings_imported_partly' : 'settings.toast.settings_imported',
+        ),
+        type: partly ? 'error' : 'success',
       });
     },
     [settings, setTempSettings, setNotification, t],
