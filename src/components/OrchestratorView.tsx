@@ -183,8 +183,10 @@ const OrchestratorViewComponent: React.FC<OrchestratorViewProps> = ({
           input={researchInput}
           reportStatus={reportStatus}
           hasReport={hasReport}
+          retrievalOutcome={report?.retrievalOutcome}
           isSaved={isCurrentReportSaved}
           isProcessing={isProcessing}
+          onRetry={() => onFormSubmit(researchInput)}
           onEdit={() => setEditingBrief(true)}
           onNewSearch={onNewSearchFromBrief}
         />

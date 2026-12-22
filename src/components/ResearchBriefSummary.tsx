@@ -1,7 +1,8 @@
-import React, { memo } from 'react';
-import type { ReportStatus, ResearchInput } from '../types';
+import React, { memo, useRef } from 'react';
+import type { ReportStatus, ResearchInput, ResearchReport } from '../types';
 import { useTranslation } from '../hooks/useTranslation';
 import {
+  canRetryRun,
   orchestratorBriefStatusKey,
   resolveOrchestratorTaskPhase,
 } from '../lib/orchestratorTaskPhase';
@@ -10,8 +11,10 @@ export interface ResearchBriefSummaryProps {
   input: ResearchInput;
   reportStatus: ReportStatus;
   hasReport: boolean;
+  retrievalOutcome?: ResearchReport['retrievalOutcome'];
   isSaved: boolean;
   isProcessing: boolean;
+  onRetry: () => void;
   onEdit: () => void;
   onNewSearch: () => void;
 }
@@ -20,8 +23,10 @@ const ResearchBriefSummaryComponent: React.FC<ResearchBriefSummaryProps> = ({
   input,
   reportStatus,
   hasReport,
+  retrievalOutcome,
   isSaved,
   isProcessing,
+  onRetry,
   onEdit,
   onNewSearch,
 }) => {
@@ -30,8 +35,16 @@ const ResearchBriefSummaryComponent: React.FC<ResearchBriefSummaryProps> = ({
     reportStatus,
     hasReport,
     hasBrief: true,
+    retrievalOutcome,
   });
   const statusKey = orchestratorBriefStatusKey(phase, isSaved);
+  const statusRef = useRef<HTMLParagraphElement>(null);
+
+  // The button disappears once the run starts, so keep keyboard focus in the brief.
+  const handleRetry = () => {
+    statusRef.current?.focus();
+    onRetry();
+  };
 
   return (
     <section
@@ -47,9 +60,25 @@ const ResearchBriefSummaryComponent: React.FC<ResearchBriefSummaryProps> = ({
           <p className="text-base font-medium text-text-primary break-words">
             {input.researchTopic}
           </p>
-          <p className="text-xs text-brand-accent font-medium">{t(statusKey)}</p>
+          <p
+            ref={statusRef}
+            tabIndex={-1}
+            role="status"
+            className={`text-xs font-medium ${phase === 'complete' ? 'text-brand-accent' : 'text-text-primary'}`}
+          >
+            {t(statusKey)}
+          </p>
         </div>
         <div className="flex flex-wrap gap-2 shrink-0">
+          {canRetryRun(phase) ? (
+            <button
+              type="button"
+              onClick={handleRetry}
+              className="px-3 py-2 text-sm font-medium rounded-md border border-brand-accent/40 text-brand-accent hover:bg-brand-accent/10 focus-ring-aa touch-target-aa"
+            >
+              {t('orchestrator.brief.retry')}
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={onEdit}

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import type { ResearchReport } from '../types';
 import {
+  canRetryRun,
   orchestratorBriefStatusKey,
   resolveOrchestratorTaskPhase,
   shouldShowComposeForm,
@@ -85,5 +87,22 @@ describe('orchestratorTaskPhase', () => {
         hasReport: true,
       }),
     ).toBe(true);
+  });
+
+  it('separates runs without literature from completed ones', () => {
+    const phaseOf = (retrievalOutcome?: ResearchReport['retrievalOutcome']) =>
+      resolveOrchestratorTaskPhase({ reportStatus: 'done', hasReport: true, retrievalOutcome });
+    expect(phaseOf('zero_results')).toBe('no_results');
+    expect(phaseOf('retrieval_failed')).toBe('retrieval_failed');
+    expect(phaseOf('offline_without_demo')).toBe('offline');
+    expect(phaseOf('partial_failure')).toBe('complete');
+    expect(phaseOf()).toBe('complete');
+  });
+
+  it('offers a retry only where the same search can succeed later', () => {
+    const retryable = (['retrieval_failed', 'offline', 'error'] as const).map(canRetryRun);
+    const final = (['complete', 'no_results', 'partial', 'running'] as const).map(canRetryRun);
+    expect(retryable).toEqual([true, true, true]);
+    expect(final).toEqual([false, false, false, false]);
   });
 });
