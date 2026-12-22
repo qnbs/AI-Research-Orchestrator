@@ -148,6 +148,7 @@ describe('coversTopic', () => {
     const vitamins = extractArxivTerms('vitamins D');
     expect(vitamins).toEqual(['vitamin d']);
     expect(coversTopic('Serum vitamin C levels', vitamins)).toBe(false);
+    expect(coversTopic('Vitamins D in serum', vitamins)).toBe(true);
     expect(extractArxivTerms('classes I')).toEqual(['class i']);
   });
 

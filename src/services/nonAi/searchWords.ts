@@ -18,7 +18,7 @@ const TAKES_LEADING_LETTER = new Set([
 ]);
 
 /** "Alzheimer's" is searched as "alzheimer"; the s is not a qualifier. */
-export const POSSESSIVE = /['’]s(?![\p{L}\p{N}])/gu;
+const POSSESSIVE = /['’]s(?![\p{L}\p{N}])/gu;
 
 /** The listed word `previous` stands for, also when written as a plural. */
 function qualifiedWord(previous: string | undefined): string | undefined {

@@ -5,7 +5,7 @@
  * researcher's topic, never with a PubMed Boolean query: tags such as
  * `[Title/Abstract]` were matched as plain words and returned unrelated preprints.
  */
-import { POSSESSIVE, searchWords } from './nonAi/searchWords';
+import { searchWords } from './nonAi/searchWords';
 import { QUERY_STOPWORDS } from './nonAi/stopwords';
 
 const MAX_TERMS = 12;
@@ -58,12 +58,14 @@ function sameWord(one: string, other: string): boolean {
   return numberForms(other).some((form) => forms.has(form));
 }
 
-/** Letter and digit runs, so that "COVID-19", "COVID 19" and "covid19" agree. */
+/**
+ * Letter and digit runs, so that "COVID-19", "COVID 19" and "covid19" agree.
+ * Preprint text and topic pass through the same tokenizer.
+ */
 function wordParts(text: string): string[] {
   return (
-    text
-      .toLowerCase()
-      .replace(POSSESSIVE, '')
+    searchWords(text)
+      .join(' ')
       .match(/\p{L}+|\p{N}+/gu) ?? []
   );
 }
