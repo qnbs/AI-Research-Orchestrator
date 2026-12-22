@@ -196,7 +196,7 @@ export function generateNarrativeSections(
   // Methods Overview section
   const studyDesigns = articles.filter((a) => {
     // PubMed lists several types, often "Journal Article" first.
-    const labels = a.publicationTypes?.length ? a.publicationTypes : [a.articleType ?? ''];
+    const labels = [a.articleType ?? '', ...(a.publicationTypes ?? [])];
     return labels.some((label) =>
       /randomi[sz]ed|trial|systematic review|meta[\s-]?analysis/i.test(label),
     );

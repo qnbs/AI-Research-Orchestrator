@@ -254,6 +254,18 @@ describe('keyless report keeps numbers and sources truthful', () => {
     expect(methods?.content).toContain('Study quality was not assessed.');
   });
 
+  it('counts the article type even when the publication types are generic', () => {
+    const article = {
+      ...study('1', 'A summary of sufficient length for the test.', 'Systematic Review'),
+      publicationTypes: ['Journal Article'],
+    };
+    const methods = generateNarrativeSections([article], 'exercise').find(
+      (section) => section.title === 'Methods Overview',
+    );
+
+    expect(methods?.content).toContain('1 of 1 articles');
+  });
+
   it('counts a design that is not the first publication type', () => {
     const article = {
       ...study('1', 'A summary of sufficient length for the test.', 'Journal Article'),
