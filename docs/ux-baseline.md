@@ -40,7 +40,7 @@ blocking them raises the registration-failed banner.
 
 - A finding that is not listed fails the job.
 - A listed finding that no longer occurs also fails the job. Remove it in the same pull request.
-- The ratchet job fails when a variant lists more findings than on the base commit.
+- The ratchet job fails when the list contains a finding that the base commit does not list for the same variant and surface. Replacing one defect with another therefore fails too.
 
 After a repair, download the artifacts of the run and rebuild the list:
 

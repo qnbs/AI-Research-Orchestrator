@@ -21,8 +21,8 @@ export interface PageAudit {
  * Runs in the browser, so it must stay self-contained.
  *
  * Contrast is computed from composited computed styles: every ancestor's background and
- * opacity is applied from the text outwards. For gradients each color stop is tried and the
- * worst result counts. In charts, shapes painted behind a label count as its background, and so
+ * opacity is applied from the text outwards. Gradients are sampled at and between their stops and
+ * the worst result counts, wherever the text sits on them. Displayed form values count as text. In charts, shapes painted behind a label count as its background, and so
  * do absolutely positioned siblings stacked below it, such as the pill of an active tab. Not covered:
  * pseudo-elements, background images, backdrop filters and hover or focus states.
  */
@@ -30,6 +30,7 @@ function auditDocument(): PageAudit {
   type Rgba = [number, number, number, number];
   type Pair = { fg: Rgba; bg: Rgba };
   const MAX_CANDIDATES = 24;
+  const GRADIENT_STEPS = 16;
 
   const canvas = document.createElement('canvas');
   canvas.width = 1;
@@ -72,12 +73,27 @@ function auditDocument(): PageAudit {
     const b = luminance(pair.bg);
     return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
   };
-  const gradientStops = (image: string): Rgba[] =>
-    image.includes('gradient(')
-      ? (
-          image.match(/(?:rgba?|hsla?|oklch|oklab|lab|lch|color)\([^()]*\)|#[0-9a-f]{3,8}/gi) ?? []
-        ).map(parse)
-      : [];
+  /** Browsers interpolate gradients with premultiplied alpha. */
+  const blend = (from: Rgba, to: Rgba, share: number): Rgba => {
+    const a = from[3] * (1 - share) + to[3] * share;
+    if (a === 0) return [0, 0, 0, 0];
+    const mix = (i: 0 | 1 | 2) => (from[i] * from[3] * (1 - share) + to[i] * to[3] * share) / a;
+    return [mix(0), mix(1), mix(2), a];
+  };
+  /** The colors of a gradient: its stops and samples between neighboring stops. */
+  const gradientColors = (image: string): Rgba[] => {
+    if (!image.includes('gradient(')) return [];
+    const stops = (
+      image.match(/(?:rgba?|hsla?|oklch|oklab|lab|lch|color)\([^()]*\)|#[0-9a-f]{3,8}/gi) ?? []
+    ).map(parse);
+    return stops.flatMap((stop, index) => {
+      const next = stops[index + 1];
+      if (!next) return [stop];
+      return Array.from({ length: GRADIENT_STEPS }, (_, step) =>
+        blend(stop, next, step / GRADIENT_STEPS),
+      );
+    });
+  };
 
   const isPainted = (el: Element): boolean => {
     const rect = el.getBoundingClientRect();
@@ -128,6 +144,8 @@ function auditDocument(): PageAudit {
       .filter((sibling) => sibling !== node && isPositionedBox(sibling))
       .filter((sibling) => isBelow(sibling, node) && coversCenterOf(sibling, el))
       .map((sibling) => getComputedStyle(sibling))
+      // Paint order; the sort is stable, so equal levels keep document order.
+      .sort((a, b) => stackLevel(a) - stackLevel(b))
       .reduce<Rgba>(
         (below, style) => over(fade(parse(style.backgroundColor), Number(style.opacity)), below),
         [0, 0, 0, 0],
@@ -136,9 +154,11 @@ function auditDocument(): PageAudit {
   const hasGradientText = (style: CSSStyleDeclaration): boolean =>
     style.backgroundClip === 'text' || style.webkitBackgroundClip === 'text';
   const textColors = (el: Element, style: CSSStyleDeclaration): Rgba[] => {
-    const stops = hasGradientText(style) ? gradientStops(style.backgroundImage) : [];
+    const stops = hasGradientText(style) ? gradientColors(style.backgroundImage) : [];
     if (stops.length > 0) return stops;
-    if (el instanceof SVGElement) return [parse(style.fill)];
+    if (el instanceof SVGElement) {
+      return [fade(parse(style.fill), Number(style.fillOpacity))];
+    }
     return [parse(style.webkitTextFillColor || style.color)];
   };
   /** The text colors of `el` on whatever is painted directly behind the glyphs. */
@@ -149,7 +169,7 @@ function auditDocument(): PageAudit {
   };
   const backgroundLayers = (style: CSSStyleDeclaration): Rgba[] => {
     const color = parse(style.backgroundColor);
-    const stops = hasGradientText(style) ? [] : gradientStops(style.backgroundImage);
+    const stops = hasGradientText(style) ? [] : gradientColors(style.backgroundImage);
     // A gradient covers the background color, so the bare color is only visible without one.
     return stops.length > 0 ? stops.map((stop) => over(stop, color)) : [color];
   };
@@ -198,24 +218,38 @@ function auditDocument(): PageAudit {
 
   const failures = new Map<string, ContrastFailure>();
   const visited = new Set<Element>();
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  while (walker.nextNode()) {
-    const el = walker.currentNode.parentElement;
-    if (!el || visited.has(el)) continue;
+  const judge = (el: Element, text: string): void => {
     // Symbols and emoji are not text for SC 1.4.3.
-    if (!/[\p{L}\p{N}]/u.test(walker.currentNode.textContent ?? '')) continue;
+    if (visited.has(el) || !/[\p{L}\p{N}]/u.test(text)) return;
     visited.add(el);
-    if (/^(SCRIPT|STYLE|NOSCRIPT|OPTION|TITLE)$/i.test(el.tagName)) continue;
-    if (!isPainted(el) || isInactive(el)) continue;
+    if (!isPainted(el) || isInactive(el)) return;
     const style = getComputedStyle(el);
     const size = Number.parseFloat(style.fontSize);
     const isLarge = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700);
     const required = isLarge ? 3 : 4.5;
-    const ratio = Math.round(worstRatio(el) * 100) / 100;
-    if (ratio >= required) continue;
+    const exact = worstRatio(el);
+    // Rounding is for the report only: 4.496 must not pass as 4.5.
+    if (exact >= required) return;
+    const ratio = Math.round(exact * 100) / 100;
     const target = describe(el);
     const known = failures.get(target);
     if (!known || ratio < known.ratio) failures.set(target, { target, ratio, required });
+  };
+
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const el = walker.currentNode.parentElement;
+    if (!el || /^(SCRIPT|STYLE|NOSCRIPT|OPTION|TITLE|TEXTAREA)$/i.test(el.tagName)) continue;
+    judge(el, walker.currentNode.textContent ?? '');
+  }
+  // Form values are no text nodes. Types that show no readable value are left out.
+  const WITHOUT_TEXT = /^(checkbox|radio|range|color|file|hidden|image|password)$/;
+  for (const field of document.querySelectorAll('input, textarea, select')) {
+    if (field instanceof HTMLSelectElement) judge(field, field.selectedOptions[0]?.text ?? '');
+    else if (field instanceof HTMLTextAreaElement) judge(field, field.value);
+    else if (field instanceof HTMLInputElement && !WITHOUT_TEXT.test(field.type)) {
+      judge(field, field.value);
+    }
   }
 
   const root = document.documentElement;

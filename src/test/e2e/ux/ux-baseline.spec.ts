@@ -135,18 +135,36 @@ test.describe('audit self-check', () => {
         <div style="position:absolute;inset:0;background:#000"></div></div>
       <p class="text-clipped" style="color:transparent;background:none;background-clip:text">Gone</p>
       <button class="text-disabled" style="color:#ccc" disabled>Disabled</button>
+      <p class="text-almost" style="color:#767776">Almost</p>
+      <div style="background:linear-gradient(#000,#fff)"><p class="text-between-stops" style="color:#757575">Between</p></div>
+      <div style="position:relative">
+        <div style="position:absolute;inset:0;z-index:2;background:#000"></div>
+        <div style="position:absolute;inset:0;z-index:1;background:#fff"></div>
+        <span class="text-on-stack" style="position:relative;z-index:3;color:#000">Stack</span></div>
+      <svg width="100" height="40"><text class="text-thin-fill" x="10" y="25" fill="#000" fill-opacity=".1">Thin</text></svg>
+      <input class="text-value" value="Topic" style="color:#fff;background:#fff" />
+      <input class="text-empty" placeholder="Hint" style="color:#fff;background:#fff" />
+      <textarea class="text-area" style="color:#fff;background:#fff">Notes</textarea>
+      <select class="text-choice" style="color:#fff;background:#fff"><option>All</option></select>
       <div style="width:500px;height:1px"></div>
     </body>`);
     const audit = await auditPage(page);
     expect(audit.overflowPx).toBe(110);
     expect([audit.h1Total, audit.h1Visible]).toEqual([1, 0]);
     expect(audit.contrast.map((failure) => failure.target)).toEqual([
+      'input.text-value',
+      'p.text-almost',
+      'p.text-between-stops',
       'p.text-clipped',
       'p.text-composited',
       'p.text-faded',
       'p.text-gradient',
       'p.text-pale',
+      'select.text-choice',
+      'span.text-on-stack',
       'text.text-beside-tile',
+      'text.text-thin-fill',
+      'textarea.text-area',
     ]);
     // #aaa on white is a published reference value.
     expect(audit.contrast.find((f) => f.target === 'p.text-pale')?.ratio).toBeCloseTo(2.32, 2);

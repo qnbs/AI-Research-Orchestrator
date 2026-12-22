@@ -3,7 +3,7 @@
  * Maintains src/test/e2e/ux/known-issues.json (#509).
  *
  *   collect <dir>   rebuild the list from downloaded "ux-baseline-*" artifacts
- *   check <ref>     fail if any variant lists more issues than at <ref>
+ *   check <ref>     fail if the list contains a finding that <ref> does not list
  *
  * The UX baseline spec already fails on unlisted and on repaired findings. `check` closes
  * the remaining gap: a pull request that simply adds its new defect to the list.
@@ -43,19 +43,20 @@ function check(ref) {
     console.log(`${FILE} does not exist at ${ref}; this change introduces the baseline.`);
     return;
   }
-  const base = countByVariant(
-    JSON.parse(execFileSync('git', ['show', `${ref}:${FILE}`], { encoding: 'utf8' })),
+  const base = JSON.parse(execFileSync('git', ['show', `${ref}:${FILE}`], { encoding: 'utf8' }));
+  const head = JSON.parse(readFileSync(FILE, 'utf8'));
+  const added = Object.entries(head).flatMap(([variant, surfaces]) =>
+    Object.entries(surfaces).flatMap(([surface, ids]) => {
+      const accepted = new Set(base[variant]?.[surface]);
+      return ids.filter((id) => !accepted.has(id)).map((id) => `${variant} ${surface}: ${id}`);
+    }),
   );
-  const head = countByVariant(JSON.parse(readFileSync(FILE, 'utf8')));
-  const grown = Object.entries(head).filter(([variant, count]) => count > (base[variant] ?? 0));
-  for (const [variant, count] of grown) {
-    console.error(`${variant}: ${base[variant] ?? 0} -> ${count} known UX issues`);
-  }
-  if (grown.length > 0) {
+  if (added.length > 0) {
+    console.error(added.join('\n'));
     console.error('Fix the new defects instead of listing them.');
     process.exit(1);
   }
-  console.log('Known UX issues did not grow:', head);
+  console.log('No new known UX issues:', countByVariant(head));
 }
 
 const [command, argument] = process.argv.slice(2);
