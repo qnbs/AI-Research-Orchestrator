@@ -146,7 +146,7 @@
       "copyright": "Copyright 2024-2026 qnbs",
       "source": "First-party PWA static asset",
       "distributedInBuild": true,
-      "sha256": "d2d265d617fb1a6a2d77adb8c8ba8c9a3ba2dc3110a5d4efe3aa2cd56df99424"
+      "sha256": "e35503f1c4208ffda39922e1dd69597d415add9c2192e397c45935b0a6acb6ed"
     },
     {
       "path": "public/workbox-v7.4.1/workbox-cacheable-response.prod.js",

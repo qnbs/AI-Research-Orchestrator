@@ -7,10 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
-
-- **Logo and icons (#535):** the logo shows all strokes again, in the app and in the installed icons. Settings, chat, genetics, neuroscience, citation, CSV, export and open-access icons now show what they stand for. Existing installs get the new images with runtime cache **`v5`**.
-
 ### Changed
 
 - **Preprints come from Europe PMC instead of arXiv (#401):** arXiv does not allow requests from a browser, so the preprint option returned nothing in the hosted app, and in heuristic mode it had been sent the PubMed Boolean query. Preprints are now searched with the topic's words across medRxiv, bioRxiv, Research Square and other servers indexed by Europe PMC, cited by DOI and labelled as preprints. The CSP allows `www.ebi.ac.uk` and no longer allows `export.arxiv.org`. Saved reports that cite arXiv records still display. A preprint that PubMed also returns (same DOI, or the same title of five or more words) counts once, as the PubMed record.
@@ -47,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Logo and icons (#535):** the logo shows all strokes again, in the app and in the installed icons. Settings, chat, genetics, neuroscience, citation, CSV, export and open-access icons now show what they stand for. Existing installs get the new images with runtime cache **`v5`**.
 - **New Gemini keys:** Settings accepts the `AQ.` keys that Google AI Studio creates since 28 May 2026. The format check knew only `AIza` keys and refused them. Logs redact both kinds.
 - **Failed searches (#538):** a run that retrieved no literature no longer reads “Complete — saved to Knowledge Base”. It names the reason (no results, databases unreachable or offline) and offers to try again where that can help.
 - **Mobile layout (#537):** History, Collections and the search form no longer scroll sideways on phones. The topic in the research brief keeps its words whole, and long report titles wrap instead of being cut off.
