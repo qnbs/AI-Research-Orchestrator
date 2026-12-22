@@ -141,7 +141,7 @@ function buildNoticesDocument(prodLicenses, dexieNotice, workboxLicense) {
     '',
     'The Apache-2.0 license applies **only to the AI Research Orchestrator software** and its first-party assets:',
     '',
-    '- **Biomedical literature & metadata:** Retrieved titles, abstracts, MeSH terms, and bibliographic records from **NCBI PubMed (E-utilities)** and **arXiv** remain subject to their respective publishers, copyright holders, NCBI terms of use, and arXiv license terms. This repository does not bundle copyrighted full-text papers.',
+    '- **Biomedical literature & metadata:** Retrieved titles, abstracts, MeSH terms, and bibliographic records from **NCBI PubMed (E-utilities)** and preprint records from **Europe PMC** (EMBL-EBI) remain subject to their respective authors, publishers, copyright holders, preprint server licenses, NCBI terms of use, and Europe PMC terms of use. Records saved from arXiv by earlier releases remain subject to arXiv license terms. This repository does not bundle copyrighted full-text papers.',
     '- **AI providers & model outputs:** Prompts and outputs sent to or returned by user-configured providers (Google Gemini, OpenAI, Anthropic, OpenRouter-compatible proxies, or local Ollama models) are governed by the respective provider and model terms.',
     '- **User-authored research data:** Local Knowledge Base collections, custom tags, notes, and exports stored in browser IndexedDB remain the user’s own data.',
     '',

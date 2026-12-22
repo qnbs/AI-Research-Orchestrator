@@ -4,10 +4,10 @@ Guidance for AI coding agents (Cursor, Copilot, Claude Code, Antigravity/Gemini 
 
 ## Project Overview
 
-**AI Research Orchestrator** (`ai-research-orchestrator`, latest tagged release `v0.4.7` MIT; unreleased `main` development licensed under Apache-2.0, private package) is a **client-only React 19 PWA** for agentic biomedical literature research. It couples **PubMed (NCBI E-utilities)** and **arXiv** retrieval with a **pluggable AI provider layer** (Google Gemini, OpenAI, Anthropic, local Ollama, or the deterministic heuristic fallback) to autonomously run literature reviews: query formulation → live fetch → relevance ranking (live-provider scoring or heuristic BM25+ lexical ranks on a relative 0–100 display scale) → streaming, cited synthesis.
+**AI Research Orchestrator** (`ai-research-orchestrator`, latest tagged release `v0.4.7` MIT; unreleased `main` development licensed under Apache-2.0, private package) is a **client-only React 19 PWA** for agentic biomedical literature research. It couples **PubMed (NCBI E-utilities)** and **Europe PMC preprint** retrieval with a **pluggable AI provider layer** (Google Gemini, OpenAI, Anthropic, local Ollama, or the deterministic heuristic fallback) to autonomously run literature reviews: query formulation → live fetch → relevance ranking (live-provider scoring or heuristic BM25+ lexical ranks on a relative 0–100 display scale) → streaming, cited synthesis.
 
-- **Local-first / zero app backend**: all user data (reports, history, settings, knowledge base, collections) lives in the browser's IndexedDB via Dexie 4. There is **no application server** that stores research — in live mode the browser still sends prompts and article metadata to the selected AI provider and calls PubMed/arXiv (see `SECURITY.md` / README).
-- **Direct-to-API**: the browser talks directly to the selected AI provider, `eutils.ncbi.nlm.nih.gov`, and `export.arxiv.org` (see CSP in `index.html`).
+- **Local-first / zero app backend**: all user data (reports, history, settings, knowledge base, collections) lives in the browser's IndexedDB via Dexie 4. There is **no application server** that stores research — in live mode the browser still sends prompts and article metadata to the selected AI provider and calls PubMed/Europe PMC (see `SECURITY.md` / README).
+- **Direct-to-API**: the browser talks directly to the selected AI provider, `eutils.ncbi.nlm.nih.gov`, and `www.ebi.ac.uk` (Europe PMC, see CSP in `index.html`).
 - **Grounding**: ranked insights and exports are corpus-validated where implemented; narrative synthesis is labeled **corpus-supported / claim-supported** vs. unverified narrative draft (ADR 0012, 0015, **0018**). Cancelled or restored runs are `'partial'`, never `'done'` (ADR **0021**). Source identifiers: PMID, PMC, DOI, arXiv.
 - **Live demo / deployment**: GitHub Pages at `https://qnbs.github.io/AI-Research-Orchestrator/` (base path `/AI-Research-Orchestrator/`).
 
@@ -39,7 +39,7 @@ Main features: Orchestrator pipeline, Knowledge Base (dedup, faceted filtering, 
 
 ## Runtime Architecture
 
-- **Agentic pipeline**: implemented in **`src/services/geminiService.ts`** (AsyncGenerator `generateResearchReportStream`): query generation → PubMed/optional arXiv fetch → ranking → streaming synthesis. Live stream body lives in `liveResearchReportStream.ts`; JSON helpers in `aiJson.ts`; author/journal tools in `literatureAiTools.ts` — the façade re-exports the public API (ADR 0008). `App.tsx` `getAgentForPhase()` maps phases to **conceptual agent roles** for the trace/debug UI (QueryGenerator, PubMedFetcher, ArxivFetcher, Ranker, Synthesizer) — these are prompt/phase roles, not separate SDK processes.
+- **Agentic pipeline**: implemented in **`src/services/geminiService.ts`** (AsyncGenerator `generateResearchReportStream`): query generation → PubMed fetch, optional Europe PMC preprints → ranking → streaming synthesis. Live stream body lives in `liveResearchReportStream.ts`; JSON helpers in `aiJson.ts`; author/journal tools in `literatureAiTools.ts` — the façade re-exports the public API (ADR 0008). `App.tsx` `getAgentForPhase()` maps phases to **conceptual agent roles** for the trace/debug UI (QueryGenerator, PubMedFetcher, PreprintFetcher, Ranker, Synthesizer) — these are prompt/phase roles, not separate SDK processes.
 - **AI provider layer**: transport adapters live in `src/services/providers/` (`gemini.ts`, `openai.ts`, `anthropic.ts`, `ollama.ts`, `heuristic.ts`) and are loaded lazily via `getProviderForSettings()` so SDKs do not inflate the initial bundle. `geminiService.ts` remains the feature façade and routes AI calls through the selected provider.
 - **InferenceMode** `live | heuristic`: derived from API-key presence, `navigator.onLine`, and an optional Force-Heuristic toggle (`src/services/inferenceMode.ts`, `resolveActiveInferenceMode.ts`, hook `useInferenceMode`). Without a key or offline, the app **never** throws `NO_API_KEY` into an empty UI — the consolidated deterministic engine (`src/services/nonAi/`: query formulation, lexical ranking, template synthesis, extractive TL;DR, report-grounded chat, author/journal tools, demo corpus) keeps every feature usable (ADR 0007, consolidated in ADR 0009).
 - **State**: Redux is the single source of truth (slices: settings, ui, knowledgeBase, collections, theme, agentDebug + RTK Query slices). Contexts only hydrate/compose: `SettingsProvider` hydrates IndexedDB → Redux once; `KnowledgeBaseContext`/`PresetContext` compose Dexie + Redux actions; `UIContext` is a barrel. **Never duplicate** the same flags in Context and Redux.
@@ -63,7 +63,7 @@ src/
   lib/                   # errors, circuitBreaker, resilience, promptRegistry, promptSanitize,
                          # parseGeminiJson, researchCheckpoint, agentEval, heuristicEval, …
   services/              # geminiService (feature façade over aiJson / liveResearchReportStream / literatureAiTools), apiKeyService, databaseService, pubmedUtils,
-                         # arxivUtils, exportService, journalService, inferenceMode,
+                         # europePmcUtils, exportService, journalService, inferenceMode,
                          # researchOrchestratorAdapter, providers/ (transport adapters),
                          # nonAi/ (deterministic offline inference engine)
   store/                 # store.ts, hooks.ts, slices/ (one slice per domain + *.test.ts)
@@ -117,7 +117,7 @@ pnpm run format                  # Prettier write (src + root md/json)
 
 ## Testing Strategy
 
-- **Unit/integration (Vitest, jsdom)**: colocated `*.test.ts(x)` next to sources (services, slices, hooks, lib, components). Setup `src/test/setup.ts` mocks IndexedDB and Web Crypto; `fake-indexeddb` available for DB tests. Tests must be **deterministic** — mock Gemini/PubMed/arXiv/network/crypto; never comment out or delete tests to pass CI; specs run in isolation (no shared mutable state).
+- **Unit/integration (Vitest, jsdom)**: colocated `*.test.ts(x)` next to sources (services, slices, hooks, lib, components). Setup `src/test/setup.ts` mocks IndexedDB and Web Crypto; `fake-indexeddb` available for DB tests. Tests must be **deterministic** — mock Gemini/PubMed/Europe PMC/network/crypto; never comment out or delete tests to pass CI; specs run in isolation (no shared mutable state).
 - **E2E (Playwright)**: blocking Chromium job in `.github/workflows/e2e.yml` runs ten specs: `smoke.spec.ts`, `agent-flow.spec.ts`, `dialog-a11y.spec.ts`, `keyboard-focus.spec.ts`, `skip-to-content.spec.ts`, `journal-hub.spec.ts`, `provider-flow.spec.ts`, `collections.spec.ts`, `knowledge-base.spec.ts`, `orchestrator-checkpoint.spec.ts`. Separate blocking `a11y.spec.ts` in `a11y.yml`. Cross-browser matrix (`e2e-cross-browser.yml`) is also **blocking** (Firefox / WebKit / mobile Chrome, same ten specs, `fail-fast: false`, no `continue-on-error`). Config auto-starts the Vite dev server on port 3000 and uses a fake Gemini key; prefers stable `getByRole` selectors; `sleep` only with justification. One-time setup: `pnpm exec playwright install chromium`.
   - **Run the full blocking suite (`pnpm run test:e2e`) only in CI** on constrained hardware (~3.7 GB RAM) — locally scope to one spec file or `-g "<pattern>"`. Read the `.github/workflows/e2e.yml` "Playwright E2E" job log for authoritative pass/fail counts.
 - Every new external call path needs happy-path + failure + abort coverage (rule `102`).
@@ -127,14 +127,14 @@ pnpm run format                  # Prettier write (src + root md/json)
 - **Never commit API keys or secrets.** User keys live only in the encrypted IndexedDB vault (`apiKeyService.ts`). Gitleaks + `pnpm audit --audit-level=high` run in CI.
 - No stack traces/IDs in UI; user-facing errors via i18n; no sensitive logging in production.
 - CSP baseline in `index.html`; keep `scripts/patch-csp-hashes.mjs` working when adding inline scripts.
-- PubMed/arXiv: respect NCBI rate limits/backoff in `pubmedUtils.ts`; no scraping workarounds against NCBI ToS.
+- PubMed/Europe PMC: respect NCBI rate limits/backoff in `pubmedUtils.ts`; no scraping workarounds against NCBI ToS.
 
 ## Environment Notes (Cursor Cloud / containers)
 
 - Single client-only service — no backend/DB/Docker needed. Keep long-running processes (dev server) in **tmux**.
 - Node 25+ no longer bundles Corepack. Install it with `npm install --global corepack@0.37.0`, then run `corepack enable`; the DevContainer uses the same version. If Corepack/npm TLS to `registry.npmjs.org` fails, a standalone `pnpm-linux-x64` under `~/.local/bin` (GitHub release asset) is an alternative.
 - DevContainer: `.devcontainer/` (postCreate installs Playwright Chromium; `SKIP_PLAYWRIGHT=true` to skip).
-- Runtime egress needed: Gemini/OpenAI/Anthropic/OpenRouter/NCBI/arXiv APIs (live mode). Zero external JS or font CDNs — every dependency is bundled and typography uses native system font stacks (ADR 0011 + 2026-12-06 addendum).
+- Runtime egress needed: Gemini/OpenAI/Anthropic/OpenRouter/NCBI/Europe PMC APIs (live mode). Zero external JS or font CDNs — every dependency is bundled and typography uses native system font stacks (ADR 0011 + 2026-12-06 addendum).
 
 ## Human Documentation Map
 

@@ -4,6 +4,9 @@
 
 Accepted — 2026-07-22
 
+The arXiv retrieval described here is superseded by [ADR 0022](0022-preprints-via-europe-pmc.md);
+preprints now come from Europe PMC.
+
 > Ratified after discovery (three parallel research passes plus a dedicated
 > design pass) confirmed Option A but found the literal "fold
 > engine-equivalent modules in, delete duplicates" reading of the Decision

@@ -97,8 +97,8 @@ function assertThirdPartyNoticesCoverage(noticesMd, pkgJson, prodLicenses, error
   if (!text.includes('workbox-v7.4.1')) {
     errors.push('THIRD_PARTY_NOTICES.md must document vendored workbox-v7.4.1 runtime modules');
   }
-  if (!text.includes('PubMed') || !text.includes('arXiv')) {
-    errors.push('THIRD_PARTY_NOTICES.md must distinguish software license from PubMed/arXiv terms');
+  if (!text.includes('PubMed') || !text.includes('Europe PMC')) {
+    errors.push('THIRD_PARTY_NOTICES.md must distinguish software license from PubMed/Europe PMC terms');
   }
   assertDirectDependencyCoverage(text, pkgJson, errors);
   assertTransitivePackageCoverage(text, prodLicenses, errors);

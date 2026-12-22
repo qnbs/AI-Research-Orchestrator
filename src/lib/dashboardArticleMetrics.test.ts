@@ -82,6 +82,17 @@ describe('dashboardArticleMetrics', () => {
     ).toBe('preprint');
   });
 
+  it('labels a Europe PMC preprint as preprint and open', () => {
+    const preprint = base({
+      pmid: 'doi:10.1101/x',
+      articleId: { type: 'doi', value: '10.1101/x' },
+      sourceClass: 'preprint-retrieved',
+    });
+
+    expect(classifyDashboardRetrievalSource(preprint)).toBe('preprint');
+    expect(classifyDashboardOpenAccess(preprint)).toBe('open');
+  });
+
   it('does not label legacy PMID-only records as PubMed without retrieval provenance', () => {
     expect(classifyDashboardRetrievalSource(base({ pmid: '12345' }))).toBe('other');
     expect(

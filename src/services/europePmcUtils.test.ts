@@ -93,6 +93,21 @@ describe('searchPreprints', () => {
     });
   });
 
+  it('passes on a cancellation that arrives while the body is read', async () => {
+    const controller = new AbortController();
+    mockFetch.mockResolvedValue({
+      ok: true,
+      json: () => {
+        controller.abort();
+        return Promise.reject(new DOMException('Aborted', 'AbortError'));
+      },
+    });
+
+    await expect(searchPreprints('quantum', 5, controller.signal)).rejects.toMatchObject({
+      name: 'AbortError',
+    });
+  });
+
   it('passes an abort on', async () => {
     const controller = new AbortController();
     controller.abort();
@@ -111,6 +126,11 @@ describe('plainText', () => {
     ['p<0.05 and n>10', 'p<0.05 and n>10'],
     ['risk &lt; 1 &amp; falling', 'risk < 1 & falling'],
     ['<p>One.</p><p>Two.</p>', 'One. Two.'],
+    ['Quantum<br/>sleep', 'Quantum sleep'],
+    ['<div>Quantum</div><div>sleep</div>', 'Quantum sleep'],
+    ['<jats:p>Quantum</jats:p><jats:p>sleep</jats:p>', 'Quantum sleep'],
+    ['<title>Background</title>Text', 'Background Text'],
+    ['holds if n<nMax and p<alpha', 'holds if n<nMax and p<alpha'],
   ])('reads %s as %s', (markup, text) => {
     expect(plainText(markup)).toBe(text);
   });

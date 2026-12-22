@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-AI Research Orchestrator — a client-only React 19 PWA for agentic biomedical literature research. It couples PubMed (NCBI E-utilities) and arXiv retrieval with a pluggable AI provider layer (Gemini, OpenAI, Anthropic, local Ollama, or a deterministic heuristic fallback) to run: query formulation → live fetch → relevance ranking → streaming, cited synthesis. All user data (reports, history, settings, knowledge base, collections) lives in the browser via Dexie/IndexedDB — there is no backend. Live at `https://qnbs.github.io/AI-Research-Orchestrator/`.
+AI Research Orchestrator — a client-only React 19 PWA for agentic biomedical literature research. It couples PubMed (NCBI E-utilities) and Europe PMC preprint retrieval with a pluggable AI provider layer (Gemini, OpenAI, Anthropic, local Ollama, or a deterministic heuristic fallback) to run: query formulation → live fetch → relevance ranking → streaming, cited synthesis. All user data (reports, history, settings, knowledge base, collections) lives in the browser via Dexie/IndexedDB — there is no backend. Live at `https://qnbs.github.io/AI-Research-Orchestrator/`.
 
 **Canonical docs** — read before non-trivial changes: `AGENTS.md` (full agent guide with required-reading order), `docs/adr/0001`–`0021` (architecture decisions — see `docs/adr/README.md`), `docs/ci-branch-governance.md` + `docs/pr-merge-gate.md` + `docs/agent-execution-playbook.md` + `docs/project-facts.json` (CI/ruleset / dual merge gate / agent loop), `.cursor/rules/*.mdc` (numbered: `000` meta, `001` security, `010`/`011`/`012`/`013` content & PR-bot gates, `100`s APIs, `200`s architecture limits, `300`s UI, `800`s testing). Prefer `AGENTS.md` if anything conflicts with older notes. Merge policy: `docs/pr-merge-gate.md`.
 
@@ -45,7 +45,7 @@ The coverage gate (`vitest.config.ts`) is scoped to logic layers only — `src/s
 
 ### Agentic pipeline & provider layer
 
-The pipeline lives in `src/services/geminiService.ts` (`generateResearchReportStream`, an `AsyncGenerator`): query generation → PubMed/arXiv fetch → ranking → streaming synthesis. `App.tsx`'s `getAgentForPhase()` maps pipeline phases to conceptual agent roles (QueryGenerator, PubMedFetcher, ArxivFetcher, Ranker, Synthesizer) for the Agent Debugger UI — these are prompt/phase roles, not separate processes.
+The pipeline lives in `src/services/geminiService.ts` (`generateResearchReportStream`, an `AsyncGenerator`): query generation → PubMed/Europe PMC fetch → ranking → streaming synthesis. `App.tsx`'s `getAgentForPhase()` maps pipeline phases to conceptual agent roles (QueryGenerator, PubMedFetcher, PreprintFetcher, Ranker, Synthesizer) for the Agent Debugger UI — these are prompt/phase roles, not separate processes.
 
 Actual transport is abstracted behind `src/services/providers/` (`gemini.ts`, `openai.ts`, `anthropic.ts`, `ollama.ts`, `heuristic.ts`), loaded lazily via `getProviderForSettings()` so unused vendor SDKs don't inflate the initial bundle. `geminiService.ts` is the stable feature façade and never talks to a vendor SDK directly — route new AI calls through the provider factory (ADR 0008).
 

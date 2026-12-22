@@ -17,6 +17,7 @@ import { probeOllamaHealth } from './providers/ollamaHealth';
 import { probeOllamaModelMetadata } from '../lib/ollamaModelMetadata';
 import { searchPubMedForIds, fetchArticleDetails } from './pubmedUtils';
 import { searchPreprints, isPreprintRetrievalFailure } from './europePmcUtils';
+import { newWorksOnly } from '../lib/dedupeWorks';
 import { safeLogWarn } from '../lib/safeLog';
 import { sanitizePromptFragment } from '../lib/promptSanitize';
 import { resolveApprovedBaseUrl } from '../lib/endpointPolicy';
@@ -155,7 +156,8 @@ Research Topic: ${wrapUntrustedTextBlock('research_topic', topicSafe)}
           preprints.httpStatus,
         );
       }
-      articleDetails.push(...preprints.articles);
+      // A preprint that PubMed also returned counts once, as the PubMed record.
+      articleDetails.push(...newWorksOnly(articleDetails, preprints.articles));
     }
 
     throwIfAborted(signal);

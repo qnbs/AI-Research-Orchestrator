@@ -4,6 +4,7 @@
  */
 
 import type { RankedArticle } from '../../types';
+import { newWorksOnly } from '../../lib/dedupeWorks';
 import { normalizeText, tokenize, splitSentences } from './utils';
 
 /** Simple publication-type classifier from title/abstract cues. */
@@ -103,9 +104,10 @@ export function cleanArticles(articles: RankedArticle[]): CuratedArticle[] {
  */
 export function mergeAndCurate(
   pubmedArticles: RankedArticle[],
-  arxivArticles: RankedArticle[],
+  preprintArticles: RankedArticle[],
 ): CuratedArticle[] {
-  const allArticles = [...pubmedArticles, ...arxivArticles];
+  // A preprint that PubMed also returned counts once, as the PubMed record.
+  const allArticles = [...pubmedArticles, ...newWorksOnly(pubmedArticles, preprintArticles)];
   const cleaned = cleanArticles(allArticles);
   return deduplicateArticles(cleaned);
 }

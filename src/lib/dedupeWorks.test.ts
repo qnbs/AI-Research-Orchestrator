@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import type { RankedArticle } from '../types';
+import { newWorksOnly, normalizeDoi } from './dedupeWorks';
+
+const work = (pmid: string, title: string, doi?: string) => ({ pmid, title, doi }) as RankedArticle;
+
+describe('normalizeDoi', () => {
+  it.each([
+    '10.1101/ABC',
+    'https://doi.org/10.1101/abc',
+    'http://dx.doi.org/10.1101/abc',
+    'doi:10.1101/abc',
+  ])('reads %s', (doi) => {
+    expect(normalizeDoi(doi)).toBe('10.1101/abc');
+  });
+});
+
+describe('newWorksOnly', () => {
+  const known = [work('1', 'Sleep and memory.', '10.1/X')];
+
+  it('drops a candidate with a known DOI, whatever its title', () => {
+    expect(newWorksOnly(known, [work('doi:10.1/x', 'Another title', '10.1/x')])).toEqual([]);
+  });
+
+  it('drops a candidate with a known title, whatever its DOI', () => {
+    expect(newWorksOnly(known, [work('doi:10.2/y', 'Sleep and Memory', '10.2/y')])).toEqual([]);
+  });
+
+  it('keeps one of two repeated candidates', () => {
+    const twice = [work('a', 'New work', '10.3/z'), work('b', 'New work', '10.3/z')];
+
+    expect(newWorksOnly(known, twice)).toHaveLength(1);
+  });
+
+  it('does not treat two records without DOI or title as one work', () => {
+    expect(newWorksOnly([], [work('a', ''), work('b', '')])).toHaveLength(2);
+  });
+});

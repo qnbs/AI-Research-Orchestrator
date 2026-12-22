@@ -48,22 +48,45 @@ interface EuropePmcRecord {
   keywordList?: { keyword?: string[] };
 }
 
-const ENTITIES: Record<string, string> = { lt: '<', gt: '>', amp: '&', quot: '"', '#39': "'" };
-const MARKUP =
-  /<\/?(?:h\d|p|i|b|u|em|strong|sec|title|br|ul|ol|li|a|span|div|sub|jats:[\w-]+)\b[^<>]*>/gi;
+const INLINE_TAGS = new Set(
+  'a b bold em i italic span strong sc sub sup u jats:bold jats:italic jats:sub jats:sup'.split(
+    ' ',
+  ),
+);
+/** A "<" that opens none of these is a comparison ("n<nMax"), not markup. */
+const LITERAL_LT =
+  /<(?!\/?(?:a|b|bold|br|div|em|h\d|i|italic|li|math|ol|p|sc|sec|span|strong|sub|sup|table|td|th|title|tr|u|ul|(?:jats|mml):[a-z-]+)\b)/gi;
 
 /**
- * Europe PMC text with inline markup removed. Superscripts keep a caret, so
- * 10<sup>9</sup> does not turn into 109. Comparisons such as "p<0.05" stay.
+ * Europe PMC text without markup. Block boundaries become spaces, inline tags
+ * join (H<sub>2</sub>O), and superscripts keep a caret so that 10<sup>9</sup>
+ * does not turn into 109.
  */
 export function plainText(markup: string): string {
-  return markup
-    .replace(/<sup\b[^<>]*>(.*?)<\/sup>/gi, '^$1')
-    .replace(/<\/(?:h\d|p|sec|title|li)>/gi, ' ')
-    .replace(MARKUP, '')
-    .replace(/&(lt|gt|amp|quot|#39);/g, (_match, name: string) => ENTITIES[name] as string)
-    .replace(/\s+/g, ' ')
-    .trim();
+  // Parsed into an inert document: nothing loads or runs. The explicit <body>
+  // keeps a leading <title> in the text.
+  const source = `<body>${markup.replace(LITERAL_LT, '&lt;')}`;
+  const { body } = new DOMParser().parseFromString(source, 'text/html');
+  for (const element of body.querySelectorAll('*')) {
+    const tag = element.localName;
+    if (tag === 'sup' || tag === 'jats:sup') element.prepend('^');
+    if (!INLINE_TAGS.has(tag)) {
+      element.before(' ');
+      element.after(' ');
+    }
+  }
+  return (body.textContent ?? '').replace(/\s+/g, ' ').trim();
+}
+
+/** Preprint server, publication year, authors and keywords as the report shows them. */
+function bibliography(record: EuropePmcRecord) {
+  const server = record.bookOrReportDetails?.publisher?.trim();
+  return {
+    authors: (record.authorString ?? '').replace(/\.$/, ''),
+    journal: server ? `${server} (preprint)` : 'Preprint',
+    pubYear: record.pubYear ?? record.firstPublicationDate?.slice(0, 4) ?? '',
+    keywords: record.keywordList?.keyword ?? [],
+  };
 }
 
 /** A record without DOI or title cannot be cited or checked, so it is dropped. */
@@ -73,27 +96,53 @@ function toArticle(record: EuropePmcRecord): RankedArticle | undefined {
   if (!doi || !title) return undefined;
 
   const summary = plainText(record.abstractText ?? '');
-  const server = record.bookOrReportDetails?.publisher?.trim();
 
   return ensureArticleIdentifiers({
+    ...bibliography(record),
     pmid: `doi:${doi}`, // canonical key; preprints have no PMID
     articleId: { type: 'doi', value: doi },
     doi,
     title,
-    authors: (record.authorString ?? '').replace(/\.$/, ''),
-    journal: server ? `${server} (preprint)` : 'Preprint',
-    pubYear: record.pubYear ?? record.firstPublicationDate?.slice(0, 4) ?? '',
     summary,
     abstractStatus: summary ? 'available' : 'missing',
     retrievedAt: Date.now(),
     sourceClass: 'preprint-retrieved',
     isOpenAccess: true, // preprint servers are free to read
-    keywords: record.keywordList?.keyword ?? [],
     relevanceScore: 0,
     relevanceExplanation: '',
     articleType: 'Preprint',
     publicationTypes: ['Preprint'],
   });
+}
+
+const failure = (outcome: PreprintFetchOutcome, httpStatus?: number): PreprintFetchResult => ({
+  articles: [],
+  outcome,
+  httpStatus,
+});
+
+/** The raw records, or the reason there are none. */
+async function requestRecords(
+  url: string,
+  signal: AbortSignal | undefined,
+): Promise<EuropePmcRecord[] | PreprintFetchResult> {
+  const res = await fetchWithExternalPolicy(
+    url,
+    {},
+    { retries: 3, baseMs: 1200, timeoutMs: TIMEOUT_MS, signal },
+  );
+  if (!res.ok) return failure('http_error', res.status);
+
+  let payload: { resultList?: { result?: unknown } };
+  try {
+    payload = (await res.json()) as typeof payload;
+  } catch (error) {
+    // A cancellation while the body is read is not a malformed answer.
+    if (signal?.aborted) throw error;
+    return failure('parse_error');
+  }
+  const records = payload.resultList?.result;
+  return Array.isArray(records) ? (records as EuropePmcRecord[]) : failure('parse_error');
 }
 
 /**
@@ -105,14 +154,8 @@ export async function searchPreprints(
   maxResults: number,
   signal?: AbortSignal,
 ): Promise<PreprintFetchResult> {
-  const empty = (outcome: PreprintFetchOutcome, httpStatus?: number): PreprintFetchResult => ({
-    articles: [],
-    outcome,
-    httpStatus,
-  });
-
   const terms = extractTopicTerms(topic);
-  if (terms.length === 0) return empty('success_empty');
+  if (terms.length === 0) return failure('success_empty');
 
   const parameters = new URLSearchParams({
     query: buildPreprintQuery(terms),
@@ -122,22 +165,10 @@ export async function searchPreprints(
   });
 
   try {
-    const res = await fetchWithExternalPolicy(
-      `${EUROPE_PMC_SEARCH}?${parameters.toString()}`,
-      {},
-      { retries: 3, baseMs: 1200, timeoutMs: TIMEOUT_MS, signal },
-    );
-    if (!res.ok) return empty('http_error', res.status);
+    const records = await requestRecords(`${EUROPE_PMC_SEARCH}?${parameters.toString()}`, signal);
+    if (!Array.isArray(records)) return records;
 
-    let records: unknown;
-    try {
-      records = ((await res.json()) as { resultList?: { result?: unknown } }).resultList?.result;
-    } catch {
-      return empty('parse_error');
-    }
-    if (!Array.isArray(records)) return empty('parse_error');
-
-    const articles = (records as EuropePmcRecord[])
+    const articles = records
       .map(toArticle)
       .filter((article): article is RankedArticle => article !== undefined)
       .filter((article) => coversTopic(`${article.title} ${article.summary}`, terms))
@@ -153,6 +184,6 @@ export async function searchPreprints(
     if (isAbortError(error)) {
       throw error;
     }
-    return empty('network_error');
+    return failure('network_error');
   }
 }
