@@ -80,20 +80,39 @@ function auditDocument(): PageAudit {
     const mix = (i: 0 | 1 | 2) => (from[i] * from[3] * (1 - share) + to[i] * to[3] * share) / a;
     return [mix(0), mix(1), mix(2), a];
   };
-  /** The colors of a gradient: its stops and samples between neighboring stops. */
-  const gradientColors = (image: string): Rgba[] => {
-    if (!image.includes('gradient(')) return [];
-    const stops = (
-      image.match(/(?:rgba?|hsla?|oklch|oklab|lab|lch|color)\([^()]*\)|#[0-9a-f]{3,8}/gi) ?? []
-    ).map(parse);
-    return stops.flatMap((stop, index) => {
-      const next = stops[index + 1];
-      if (!next) return [stop];
-      return Array.from({ length: GRADIENT_STEPS }, (_, step) =>
-        blend(stop, next, step / GRADIENT_STEPS),
-      );
-    });
+  type Stop = { color: Rgba; positions: string[] };
+  const parseStops = (gradient: string): Stop[] =>
+    [
+      ...gradient.matchAll(
+        /((?:rgba?|hsla?|oklch|oklab|lab|lch|color)\([^()]*\)|#[0-9a-f]{3,8})((?:\s+-?[\d.]+(?:%|[a-z]+))*)/gi,
+      ),
+    ].map(([, color, positions]) => ({
+      color: parse(color),
+      positions: positions.trim().split(/\s+/).filter(Boolean),
+    }));
+  /** `#000 50%, #fff 50%` or `#fff 0%` after 50%: the color jumps, nothing lies between. */
+  const isHardEdge = (from: Stop, to: Stop): boolean => {
+    const [end, start] = [from.positions.at(-1), to.positions[0]];
+    if (end === undefined || start === undefined) return false;
+    const unit = (position: string) => position.replace(/^-?[\d.]+/, '');
+    return unit(end) === unit(start) && Number.parseFloat(start) <= Number.parseFloat(end);
   };
+  /** The colors of every gradient: its stops and samples between neighboring stops. */
+  const gradientColors = (image: string): Rgba[] =>
+    // Layered gradients are split first, so colors of different layers never blend.
+    image
+      .split('gradient(')
+      .slice(1)
+      .map(parseStops)
+      .flatMap((stops) =>
+        stops.flatMap((stop, index) => {
+          const next = stops[index + 1];
+          if (!next || isHardEdge(stop, next)) return [stop.color];
+          return Array.from({ length: GRADIENT_STEPS }, (_, step) =>
+            blend(stop.color, next.color, step / GRADIENT_STEPS),
+          );
+        }),
+      );
 
   const isPainted = (el: Element): boolean => {
     const rect = el.getBoundingClientRect();

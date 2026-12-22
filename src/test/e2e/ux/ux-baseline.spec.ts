@@ -153,6 +153,8 @@ test.describe('audit self-check', () => {
       <button class="text-disabled" style="color:#ccc" disabled>Disabled</button>
       <p class="text-almost" style="color:#767776">Almost</p>
       <div style="background:linear-gradient(#000,#fff)"><p class="text-between-stops" style="color:#757575">Between</p></div>
+      <div style="background:linear-gradient(#000 50%,#fff 50%)"><p class="text-hard-edge" style="color:#757575">Edge</p></div>
+      <div style="background:linear-gradient(#000,#000),linear-gradient(#fff,#fff)"><p class="text-layers" style="color:#757575">Layers</p></div>
       <div style="position:relative">
         <div style="position:absolute;inset:0;z-index:2;background:#000"></div>
         <div style="position:absolute;inset:0;z-index:1;background:#fff"></div>
