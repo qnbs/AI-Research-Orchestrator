@@ -12,6 +12,9 @@ import { buildArxivSearchQuery, coversTopic, extractArxivTerms } from './arxivQu
 
 const ARXIV_BASE = 'https://export.arxiv.org/api/query';
 const ARXIV_TIMEOUT_MS = 18_000;
+/** The coverage filter drops entries, so ask for more than the caller wants. */
+const ARXIV_OVERFETCH = 3;
+const ARXIV_MAX_FETCH = 50;
 const ATOM_FEED_NS = 'http://www.w3.org/2005/Atom';
 
 /** Typed arXiv retrieval outcome (WS-07 / #401). */
@@ -100,7 +103,7 @@ export async function searchAndFetchArxivDetailed(
     const query = encodeURIComponent(buildArxivSearchQuery(terms));
     const url =
       `${ARXIV_BASE}?search_query=${query}` +
-      `&start=0&max_results=${maxResults}` +
+      `&start=0&max_results=${Math.min(maxResults * ARXIV_OVERFETCH, ARXIV_MAX_FETCH)}` +
       `&sortBy=relevance&sortOrder=descending`;
 
     const res = await fetchWithExternalPolicy(
@@ -127,7 +130,8 @@ export async function searchAndFetchArxivDetailed(
 
     const articles = Array.from(doc.getElementsByTagName('entry'))
       .map((entry) => ensureArticleIdentifiers(entryToRankedArticle(entry) as RankedArticle))
-      .filter((article) => coversTopic(`${article.title} ${article.summary}`, terms));
+      .filter((article) => coversTopic(`${article.title} ${article.summary}`, terms))
+      .slice(0, maxResults);
     return {
       articles,
       outcome: articles.length > 0 ? 'success_with_results' : 'success_empty',

@@ -50,6 +50,19 @@ describe('arxivUtils', () => {
     );
   });
 
+  it('over-fetches so that filtering does not underfill the result', async () => {
+    const onTopic = atom.slice(atom.indexOf('<entry>'), atom.indexOf('</feed>'));
+    const feed = atom.replace(onTopic, onTopic.repeat(4));
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, text: async () => feed });
+    globalThis.fetch = fetchMock;
+
+    const result = await searchAndFetchArxivDetailed('quantum', 2);
+
+    const url = new URL(String(fetchMock.mock.calls[0]?.[0]));
+    expect(url.searchParams.get('max_results')).toBe('6');
+    expect(result.articles).toHaveLength(2);
+  });
+
   it('drops preprints that do not cover the topic', async () => {
     globalThis.fetch = vi.fn().mockResolvedValue({ ok: true, text: async () => atom });
 

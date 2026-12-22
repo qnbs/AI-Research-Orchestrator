@@ -11,6 +11,15 @@ describe('extractArxivTerms', () => {
     ]);
   });
 
+  it('keeps words that carry the question, such as treatment or risk', () => {
+    expect(extractArxivTerms('risk factors and treatment of stroke')).toEqual([
+      'risk',
+      'factors',
+      'treatment',
+      'stroke',
+    ]);
+  });
+
   it('keeps two-letter terms such as AI', () => {
     expect(extractArxivTerms('AI in radiology')).toContain('ai');
   });

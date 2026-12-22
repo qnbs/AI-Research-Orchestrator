@@ -5,7 +5,7 @@
  * researcher's topic, never with a PubMed Boolean query: tags such as
  * `[Title/Abstract]` were matched as plain words and returned unrelated preprints.
  */
-import { ALL_STOPWORDS } from './nonAi/stopwords';
+import { QUERY_STOPWORDS } from './nonAi/stopwords';
 import { stem } from './nonAi/utils';
 
 const MAX_TERMS = 12;
@@ -28,7 +28,7 @@ function splitWords(text: string): string[] {
 /** Content words of a topic; falls back to every word when all are stopwords. */
 export function extractArxivTerms(topic: string): string[] {
   const words = splitWords(topic);
-  const content = words.filter((word) => word.length > 1 && !ALL_STOPWORDS.has(word));
+  const content = words.filter((word) => word.length > 1 && !QUERY_STOPWORDS.has(word));
   return [...new Set(content.length > 0 ? content : words)].slice(0, MAX_TERMS);
 }
 
