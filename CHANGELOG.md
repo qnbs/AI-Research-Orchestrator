@@ -39,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Failed searches (#538):** a run that retrieved no literature no longer reads “Complete — saved to Knowledge Base”. It names the reason (no results, databases unreachable or offline) and offers to try again where that can help.
 - With preprints enabled, a live search no longer stops when PubMed has no hit; the preprint results are ranked on their own.
 - The selected date range now applies to the preprint search as well as to PubMed.
 - **Keyless report numbers and sources (#400):** the extractive TL;DR no longer splits decimals
