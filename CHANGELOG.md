@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### CI
+
+- **Claude review:** restored as an advisory job that runs when a pull request from this repository opens and fails visibly if it posts nothing. It is not a required check.
+
 ### Security
 
 - **pnpm audit (GHSA-wp8c-jm64-5g84):** Refresh the development-only `@types/jsdom` → `parse5` lock entry from **8.0.1** to the patched **8.1.1**. No runtime or distributed component changes.
