@@ -18,6 +18,8 @@ import { safeLogWarn } from '../../lib/safeLog';
 
 /** Retrieval options. */
 export interface RetrievalOptions {
+  /** Research topic in natural language; arXiv is searched with this, not the PubMed query. */
+  topic: string;
   /** Maximum articles to retrieve from PubMed. */
   maxPubmed?: number;
   /** Maximum articles to retrieve from arXiv. */
@@ -33,7 +35,7 @@ export interface RetrievalOptions {
  */
 export async function retrieveArticles(
   queries: BuiltQuery[],
-  options: RetrievalOptions = {},
+  options: RetrievalOptions,
 ): Promise<RetrievalResult> {
   const maxPubmed = options.maxPubmed ?? 20;
   const maxArxiv = options.maxArxiv ?? 10;
@@ -121,7 +123,7 @@ export async function retrieveArticles(
     try {
       const arxivFetch = await withCircuitBreaker(
         'arxiv',
-        () => searchAndFetchArxivDetailed(queries[0]?.query ?? '', maxArxiv, options.signal),
+        () => searchAndFetchArxivDetailed(options.topic, maxArxiv, options.signal),
         { isFailure: (result) => isArxivRetrievalFailure(result.outcome) },
       );
       apiCalls++;

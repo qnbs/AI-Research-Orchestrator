@@ -17,7 +17,7 @@ const atom = `<?xml version="1.0"?>
   <entry>
     <id>http://arxiv.org/abs/2301.99999v1</id>
     <title> Test Title </title>
-    <summary> Abstract here. </summary>
+    <summary> Quantum abstract here. </summary>
     <published>2023-01-15T12:00:00Z</published>
     <author><name>Jane Doe</name></author>
     <category term="cs.AI"/>
@@ -36,6 +36,27 @@ describe('arxivUtils', () => {
   afterEach(() => {
     globalThis.fetch = originalFetch;
     vi.restoreAllMocks();
+  });
+
+  it('searches arXiv for the topic terms only, without stopwords or field syntax', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, text: async () => atom });
+    globalThis.fetch = fetchMock;
+
+    await searchAndFetchArxivDetailed('effects of quantum "annealing" (2024)', 5);
+
+    const url = new URL(String(fetchMock.mock.calls[0]?.[0]));
+    expect(url.searchParams.get('search_query')).toBe(
+      'all:"quantum" OR all:"annealing" OR all:"2024"',
+    );
+  });
+
+  it('drops preprints that do not cover the topic', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({ ok: true, text: async () => atom });
+
+    await expect(searchAndFetchArxivDetailed('hypertension treatment', 5)).resolves.toMatchObject({
+      articles: [],
+      outcome: 'success_empty',
+    });
   });
 
   it('searchAndFetchArxiv maps Atom entries', async () => {
