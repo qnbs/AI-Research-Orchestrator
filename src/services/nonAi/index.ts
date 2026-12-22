@@ -149,6 +149,7 @@ export async function* generateNonAiResearchReportStream(
     yield emit('retrieval', 'Phase 2: Retrieving articles from PubMed and arXiv...');
     try {
       const retrieval = await retrieveArticles([primaryQuery], {
+        topic: input.researchTopic,
         maxPubmed: input.maxArticlesToScan,
         maxArxiv: input.includeArxiv ? 10 : 0,
         signal,

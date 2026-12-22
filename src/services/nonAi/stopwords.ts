@@ -312,3 +312,22 @@ export function getStopwords(language: 'en' | 'de' | 'all' = 'all'): Set<string>
   if (language === 'de') return DE_STOPWORDS;
   return ALL_STOPWORDS;
 }
+
+/**
+ * Words to drop from a literature search query: grammar and filler only.
+ * The lists above also drop words such as "treatment" or "risk", which suits
+ * keyword extraction from abstracts but would change what a search asks for.
+ */
+export const QUERY_STOPWORDS = new Set(
+  (
+    'a an the and or but in on at to for of with by from is are was were be been being have has ' +
+    'had do does did will would could should may might must shall can this that these those it ' +
+    'its as if then than so such no not we our us you your they them their he she him her who ' +
+    'whom which what when where why how all each every both few more most other some any into ' +
+    'through during before after above below between under over again further once here there ' +
+    'also just very too vs versus study studies research effect effects ' +
+    'der die das den dem des ein eine einer eines einem einen und oder aber von vom bei beim ' +
+    'mit ohne für im zu zum zur auf aus an am als auch wie nach über unter zwischen ist sind ' +
+    'wird werden'
+  ).split(' '),
+);

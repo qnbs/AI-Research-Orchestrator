@@ -8,9 +8,13 @@ import type { RankedArticle } from '../types';
 import { fetchWithExternalPolicy } from '../lib/externalFetch';
 import { isAbortError } from '../lib/errors';
 import { ensureArticleIdentifiers } from '../lib/sourceIdentifier';
+import { buildArxivSearchQuery, coversTopic, extractArxivTerms } from './arxivQuery';
 
 const ARXIV_BASE = 'https://export.arxiv.org/api/query';
 const ARXIV_TIMEOUT_MS = 18_000;
+/** The coverage filter drops entries, so ask for more than the caller wants. */
+const ARXIV_OVERFETCH = 3;
+const ARXIV_MAX_FETCH = 50;
 const ATOM_FEED_NS = 'http://www.w3.org/2005/Atom';
 
 /** Typed arXiv retrieval outcome (WS-07 / #401). */
@@ -79,6 +83,7 @@ function entryToRankedArticle(entry: Element): Partial<RankedArticle> {
 
 /**
  * Search arXiv with an explicit outcome (empty results vs unavailable source).
+ * `topic` is the research topic in natural language, not a PubMed query.
  */
 export async function searchAndFetchArxivDetailed(
   topic: string,
@@ -91,11 +96,14 @@ export async function searchAndFetchArxivDetailed(
     httpStatus,
   });
 
+  const terms = extractArxivTerms(topic);
+  if (terms.length === 0) return empty('success_empty');
+
   try {
-    const query = encodeURIComponent(topic);
+    const query = encodeURIComponent(buildArxivSearchQuery(terms));
     const url =
-      `${ARXIV_BASE}?search_query=all:${query}` +
-      `&start=0&max_results=${maxResults}` +
+      `${ARXIV_BASE}?search_query=${query}` +
+      `&start=0&max_results=${Math.min(maxResults * ARXIV_OVERFETCH, ARXIV_MAX_FETCH)}` +
       `&sortBy=relevance&sortOrder=descending`;
 
     const res = await fetchWithExternalPolicy(
@@ -120,9 +128,10 @@ export async function searchAndFetchArxivDetailed(
     const isAtomFeed = root?.localName === 'feed' && root.namespaceURI === ATOM_FEED_NS;
     if (!isAtomFeed) return empty('parse_error');
 
-    const articles = Array.from(doc.getElementsByTagName('entry')).map((entry) =>
-      ensureArticleIdentifiers(entryToRankedArticle(entry) as RankedArticle),
-    );
+    const articles = Array.from(doc.getElementsByTagName('entry'))
+      .map((entry) => ensureArticleIdentifiers(entryToRankedArticle(entry) as RankedArticle))
+      .filter((article) => coversTopic(`${article.title} ${article.summary}`, terms))
+      .slice(0, maxResults);
     return {
       articles,
       outcome: articles.length > 0 ? 'success_with_results' : 'success_empty',
