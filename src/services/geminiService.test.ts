@@ -79,9 +79,9 @@ const mockSearchPreprints = vi.hoisted(() =>
   vi.fn().mockResolvedValue({ articles: [], outcome: 'success_empty' }),
 );
 
-vi.mock('./europePmcUtils', () => ({
+vi.mock('./europePmcUtils', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./europePmcUtils')>()),
   searchPreprints: (...args: unknown[]) => mockSearchPreprints(...args),
-  isPreprintRetrievalFailure: () => false,
 }));
 
 vi.mock('../lib/promptBudget', async (importOriginal) => {
@@ -942,6 +942,26 @@ describe('geminiService with mocked SDK', () => {
 
     await expect(run()).rejects.toMatchObject({ code: 'VALIDATION', context: 'pubmed' });
     expect(mockSearchPreprints).toHaveBeenCalledOnce();
+  });
+
+  it('offers a retry when PubMed has no hit and the preprint search is unavailable', async () => {
+    mockPubMed.searchPubMedForIds.mockResolvedValueOnce([]);
+    mockSearchPreprints.mockResolvedValueOnce({ articles: [], outcome: 'network_error' });
+    hoisted.generateContent.mockResolvedValueOnce({
+      text: JSON.stringify({ generatedQueries: [{ query: 'sleep[Title]', explanation: 'e' }] }),
+    });
+
+    const stream = generateResearchReportStream({ ...mockInput, includeArxiv: true }, mockAi);
+    const run = async () => {
+      for await (const _chunk of stream) {
+        // Drain until the pipeline gives up.
+      }
+    };
+
+    await expect(run()).rejects.toMatchObject({
+      retryable: true,
+      message: expect.stringContaining('preprint search was unavailable'),
+    });
   });
 
   it('generateResearchReportStream throws NCBI_NETWORK when article fetch is empty', async () => {
