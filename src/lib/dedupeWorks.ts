@@ -17,13 +17,16 @@ const MIN_TITLE_WORDS = 5;
 
 /** Comparable title: case, punctuation and spacing are cosmetic, symbols are not. */
 function titleKey(title: string): string | undefined {
-  const words = title
+  const tokens = title
     .toLowerCase()
     // Keep symbols and "%": "BMI < 25" and "BMI > 25" are different works.
     .replace(/[^\p{L}\p{N}\p{S}%\s]+/gu, ' ')
-    .trim();
-  if (words.split(/\s+/).length < MIN_TITLE_WORDS) return undefined;
-  return words.replace(/\s*([\p{S}%])\s*/gu, '$1').replace(/\s+/g, ' ');
+    // Each symbol on its own, so that "BMI<25" and "BMI < 25" read alike.
+    .replace(/[\p{S}%]/gu, ' $& ')
+    .trim()
+    .split(/\s+/);
+  const words = tokens.filter((token) => /[\p{L}\p{N}]/u.test(token));
+  return words.length < MIN_TITLE_WORDS ? undefined : tokens.join(' ');
 }
 
 function workKeys(article: Partial<RankedArticle>): string[] {

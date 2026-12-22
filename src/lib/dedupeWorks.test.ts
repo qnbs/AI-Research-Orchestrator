@@ -58,4 +58,11 @@ describe('newWorksOnly', () => {
 
     expect(newWorksOnly(published, [preprint])).toEqual([]);
   });
+
+  it('counts words alike however a symbol is spaced', () => {
+    const published = [work('1', 'BMI < 25 predicts adult mortality', '10.1/x')];
+    const preprint = work('a', 'BMI<25 predicts adult mortality', '10.2/y');
+
+    expect(newWorksOnly(published, [preprint])).toEqual([]);
+  });
 });

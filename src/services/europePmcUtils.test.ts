@@ -132,6 +132,24 @@ describe('searchPreprints', () => {
     expect(mockFetch).toHaveBeenCalledTimes(6);
   });
 
+  it('does not count a cancellation against the source, whatever it rejects with', async () => {
+    for (let run = 0; run < 5; run += 1) {
+      const controller = new AbortController();
+      mockFetch.mockImplementationOnce(() => {
+        controller.abort();
+        return Promise.reject(new Error('socket closed'));
+      });
+      await expect(searchPreprints('quantum', 5, controller.signal)).rejects.toMatchObject({
+        name: 'AbortError',
+      });
+    }
+    respond([]);
+
+    await expect(searchPreprints('quantum', 5)).resolves.toMatchObject({
+      outcome: 'success_empty',
+    });
+  });
+
   it('passes an abort on', async () => {
     const controller = new AbortController();
     controller.abort();

@@ -152,12 +152,18 @@ async function requestRecords(
   url: string,
   signal: AbortSignal | undefined,
 ): Promise<EuropePmcRecord[] | PreprintFetchResult> {
-  const res = await fetchWithExternalPolicy(
-    url,
-    {},
-    { retries: 3, baseMs: 1200, timeoutMs: TIMEOUT_MS, signal },
-  );
-  return res.ok ? readRecords(res, signal) : failure('http_error', res.status);
+  try {
+    const res = await fetchWithExternalPolicy(
+      url,
+      {},
+      { retries: 3, baseMs: 1200, timeoutMs: TIMEOUT_MS, signal },
+    );
+    return res.ok ? await readRecords(res, signal) : failure('http_error', res.status);
+  } catch (error) {
+    // The breaker must see a cancellation as one, not as a failure of the source.
+    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+    throw error;
+  }
 }
 
 /** Records that can be cited and that cover the topic, up to the requested number. */
