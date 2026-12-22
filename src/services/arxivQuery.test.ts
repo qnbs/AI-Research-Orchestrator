@@ -60,4 +60,36 @@ describe('coversTopic', () => {
   it('matches plural and hyphenation variants', () => {
     expect(coversTopic('A GLP1 receptor agonist study', ['glp-1', 'agonists'])).toBe(true);
   });
+
+  it('matches singular and plural in both directions', () => {
+    expect(coversTopic('Screening for cancers', ['cancer'])).toBe(true);
+    expect(coversTopic('A cancer registry', ['cancers'])).toBe(true);
+    expect(coversTopic('Diabetic retinopathy', ['diabetes'])).toBe(true);
+  });
+
+  it('matches hyphenated, spaced and joined spellings', () => {
+    const breast = extractArxivTerms('breast-cancer treatment');
+    expect(coversTopic('New treatment for breast cancer', breast)).toBe(true);
+    const covid = extractArxivTerms('COVID-19 treatment');
+    expect(coversTopic('Treatment of COVID 19', covid)).toBe(true);
+    expect(coversTopic('COVID19 treatment options', covid)).toBe(true);
+    expect(coversTopic('A breast-cancer cohort', ['breast', 'cancer'])).toBe(true);
+  });
+
+  it('keeps the letter that tells vitamins and hepatitis types apart', () => {
+    const hepatitis = extractArxivTerms('hepatitis B');
+    expect(hepatitis).toEqual(['hepatitis b']);
+    expect(coversTopic('Modelling hepatitis B transmission', hepatitis)).toBe(true);
+    expect(coversTopic('Modelling hepatitis C transmission', hepatitis)).toBe(false);
+
+    const vitamin = extractArxivTerms('vitamin D');
+    expect(coversTopic('Serum vitamin-D levels', vitamin)).toBe(true);
+    expect(coversTopic('Serum vitamin C levels', vitamin)).toBe(false);
+    expect(buildArxivSearchQuery(vitamin)).toBe('all:"vitamin d"');
+  });
+
+  it('does not match a term inside an unrelated word', () => {
+    expect(coversTopic('Painting and maintenance', ['pain'])).toBe(false);
+    expect(coversTopic('Pains in the lower back', ['pain'])).toBe(true);
+  });
 });

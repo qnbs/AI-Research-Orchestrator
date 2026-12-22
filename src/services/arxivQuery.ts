@@ -5,29 +5,21 @@
  * researcher's topic, never with a PubMed Boolean query: tags such as
  * `[Title/Abstract]` were matched as plain words and returned unrelated preprints.
  */
+import { searchWords } from './nonAi/searchWords';
 import { QUERY_STOPWORDS } from './nonAi/stopwords';
-import { stem } from './nonAi/utils';
 
 const MAX_TERMS = 12;
-/** Shorter words are compared exactly; stemming them leaves too little to match on. */
-const MIN_STEM_LENGTH = 4;
-const MIN_PREFIX_LENGTH = 5;
+/** Word parts up to this length take only a plural ending. */
+const MAX_EXACT_LENGTH = 5;
+
 /** Topic terms a preprint must mention: at least two, or a third of a long topic. */
 function requiredMatches(termCount: number): number {
   return Math.min(termCount, Math.max(2, Math.ceil(termCount / 3)));
 }
 
-function splitWords(text: string): string[] {
-  return text
-    .toLowerCase()
-    .split(/[^\p{L}\p{N}-]+/u)
-    .map((word) => word.replace(/^-+|-+$/g, ''))
-    .filter((word) => word.length > 0);
-}
-
 /** Content words of a topic; falls back to every word when all are stopwords. */
 export function extractArxivTerms(topic: string): string[] {
-  const words = splitWords(topic);
+  const words = searchWords(topic);
   const content = words.filter((word) => word.length > 1 && !QUERY_STOPWORDS.has(word));
   return [...new Set(content.length > 0 ? content : words)].slice(0, MAX_TERMS);
 }
@@ -40,21 +32,26 @@ export function buildArxivSearchQuery(terms: string[]): string {
   return terms.map((term) => `all:"${term}"`).join(' OR ');
 }
 
-function matchKey(word: string): string {
-  const joined = word.replace(/-/g, '');
-  return joined.length > MIN_STEM_LENGTH ? stem(joined) : joined;
+/** One word part as a pattern that also accepts its plural and common endings. */
+function partPattern(part: string): string {
+  if (part.length <= 2 || /\p{N}/u.test(part)) return part;
+  if (part.length <= MAX_EXACT_LENGTH) return `${part}(?:e?s)?`;
+  // "hypertension" also finds "hypertensive", "cancers" also finds "cancer".
+  return `${part.slice(0, Math.max(MAX_EXACT_LENGTH, part.length - 2))}\\p{L}*`;
+}
+
+/**
+ * Matches a term however it is written: "covid-19", "COVID 19" and "COVID19";
+ * "vitamin d" only with its letter.
+ */
+function termPattern(term: string): RegExp {
+  const parts = term.match(/\p{L}+|\p{N}+/gu) ?? [term];
+  return new RegExp(` ${parts.map(partPattern).join(' ?')} `, 'u');
 }
 
 /** True when `text` mentions enough of the topic terms to be worth keeping. */
 export function coversTopic(text: string, terms: string[]): boolean {
-  const tokens = splitWords(text)
-    .flatMap((word) => (word.includes('-') ? [word, ...word.split('-')] : [word]))
-    .map(matchKey);
-  const matched = terms.filter((term) => {
-    const key = matchKey(term);
-    return tokens.some(
-      (token) => token === key || (key.length >= MIN_PREFIX_LENGTH && token.startsWith(key)),
-    );
-  });
+  const normalized = ` ${text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ')} `;
+  const matched = terms.filter((term) => termPattern(term).test(normalized));
   return matched.length >= requiredMatches(terms.length);
 }
