@@ -293,7 +293,9 @@ export const useSettingsViewLogic = (
       }
       // Imported values pass the same gate as typed ones.
       setTempSettings(newSettings);
-      const partly = Object.keys(heldRef.current).length > 0;
+      // A blank model is not applied even where a provider switch supplies the default.
+      const blankModel = importedSettings.ai?.model?.toString().trim() === '';
+      const partly = blankModel || Object.keys(heldRef.current).length > 0;
       setNotification({
         id: Date.now(),
         message: t(
