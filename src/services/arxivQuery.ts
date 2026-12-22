@@ -9,8 +9,6 @@ import { searchWords } from './nonAi/searchWords';
 import { QUERY_STOPWORDS } from './nonAi/stopwords';
 
 const MAX_TERMS = 12;
-/** Word parts up to this length take only a plural ending. */
-const MAX_EXACT_LENGTH = 5;
 
 /** Topic terms a preprint must mention: at least two, or a third of a long topic. */
 function requiredMatches(termCount: number): number {
@@ -32,26 +30,35 @@ export function buildArxivSearchQuery(terms: string[]): string {
   return terms.map((term) => `all:"${term}"`).join(' OR ');
 }
 
-/** One word part as a pattern that also accepts its plural and common endings. */
-function partPattern(part: string): string {
-  if (part.length <= 2 || /\p{N}/u.test(part)) return part;
-  if (part.length <= MAX_EXACT_LENGTH) return `${part}(?:e?s)?`;
-  // "hypertension" also finds "hypertensive", "cancers" also finds "cancer".
-  return `${part.slice(0, Math.max(MAX_EXACT_LENGTH, part.length - 2))}\\p{L}*`;
+/** The same plural rule is applied to topic terms and preprint text. */
+function singular(word: string): string {
+  if (word.length <= 3) return word;
+  if (word.endsWith('ies')) return `${word.slice(0, -3)}y`;
+  if (/(?:ss|ch|sh|x|irus|atus)es$/.test(word)) return word.slice(0, -2);
+  if (/(?:ss|us)$/.test(word) || !word.endsWith('s')) return word;
+  return word.slice(0, -1);
 }
 
-/**
- * Matches a term however it is written: "covid-19", "COVID 19" and "COVID19";
- * "vitamin d" only with its letter.
- */
-function termPattern(term: string): RegExp {
-  const parts = term.match(/\p{L}+|\p{N}+/gu) ?? [term];
-  return new RegExp(` ${parts.map(partPattern).join(' ?')} `, 'u');
+/** Letter and digit runs, so that "COVID-19", "COVID 19" and "covid19" agree. */
+function wordParts(text: string): string[] {
+  return (text.toLowerCase().match(/\p{L}+|\p{N}+/gu) ?? []).map(singular);
+}
+
+/** True when consecutive word parts of the text spell the term, however spaced. */
+function containsTerm(parts: string[], term: string): boolean {
+  const target = wordParts(term).join('');
+  return parts.some((_, start) => {
+    let joined = '';
+    for (let end = start; end < parts.length && joined.length < target.length; end++) {
+      joined += parts[end];
+    }
+    return joined === target;
+  });
 }
 
 /** True when `text` mentions enough of the topic terms to be worth keeping. */
 export function coversTopic(text: string, terms: string[]): boolean {
-  const normalized = ` ${text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ')} `;
-  const matched = terms.filter((term) => termPattern(term).test(normalized));
+  const parts = wordParts(text);
+  const matched = terms.filter((term) => containsTerm(parts, term));
   return matched.length >= requiredMatches(terms.length);
 }

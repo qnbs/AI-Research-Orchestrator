@@ -44,8 +44,8 @@ describe('coversTopic', () => {
     expect(coversTopic('A new treatment for migraine', terms)).toBe(false);
   });
 
-  it('requires the single term of a one-word topic, including word variants', () => {
-    expect(coversTopic('Outcomes in hypertensive adults', ['hypertension'])).toBe(true);
+  it('requires the single term of a one-word topic', () => {
+    expect(coversTopic('Hypertension in adults', ['hypertension'])).toBe(true);
     expect(coversTopic('Two-dimensional magnetic interactions', ['hypertension'])).toBe(false);
   });
 
@@ -64,7 +64,9 @@ describe('coversTopic', () => {
   it('matches singular and plural in both directions', () => {
     expect(coversTopic('Screening for cancers', ['cancer'])).toBe(true);
     expect(coversTopic('A cancer registry', ['cancers'])).toBe(true);
-    expect(coversTopic('Diabetic retinopathy', ['diabetes'])).toBe(true);
+    expect(coversTopic('A stem cell atlas', extractArxivTerms('stem cells'))).toBe(true);
+    expect(coversTopic('Cancer risk prediction', extractArxivTerms('cancer risks'))).toBe(true);
+    expect(coversTopic('Two viruses', ['virus'])).toBe(true);
   });
 
   it('matches hyphenated, spaced and joined spellings', () => {
@@ -88,7 +90,18 @@ describe('coversTopic', () => {
     expect(buildArxivSearchQuery(vitamin)).toBe('all:"vitamin d"');
   });
 
+  it('keeps the letter in front of cell and protein names', () => {
+    const lymphoma = extractArxivTerms('relapsed B cell lymphoma');
+    expect(lymphoma).toEqual(['relapsed', 'b cell', 'lymphoma']);
+    expect(coversTopic('B-cell lymphoma after relapse, relapsed cases', lymphoma)).toBe(true);
+    expect(coversTopic('A B cell lymphoma atlas', extractArxivTerms('B cell lymphoma'))).toBe(true);
+    expect(coversTopic('A T cell lymphoma atlas', extractArxivTerms('B cell lymphoma'))).toBe(
+      false,
+    );
+  });
+
   it('does not match a term inside an unrelated word', () => {
+    expect(coversTopic('Noise cancellation techniques', ['cancer'])).toBe(false);
     expect(coversTopic('Painting and maintenance', ['pain'])).toBe(false);
     expect(coversTopic('Pains in the lower back', ['pain'])).toBe(true);
   });
