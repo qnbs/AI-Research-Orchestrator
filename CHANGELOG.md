@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- **es-toolkit:** Raise the override to **1.53.2** for GHSA-mc5p-3gj7-h877 (code injection through `template`). It comes with Recharts, which does not use that function.
 - **undici and fflate:** Raise the overrides to `undici` **7.30.5** and `fflate` **0.8.4** (used by the PDF export). The fixes come from the packages' own advisories and releases; `pnpm audit` does not list them yet.
 - **Snyk:** Add a weekly advisory dependency scan on `main`. It is not a merge gate and reports a missing token as skipped (`docs/audit-governance.md`).
 - **pnpm audit (GHSA-wp8c-jm64-5g84):** Refresh the development-only `@types/jsdom` → `parse5` lock entry from **8.0.1** to the patched **8.1.1**. No runtime or distributed component changes.
