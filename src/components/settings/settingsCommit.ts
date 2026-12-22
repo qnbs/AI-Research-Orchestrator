@@ -6,7 +6,7 @@ import type { Settings } from '../../types';
 import { deriveSettingsErrors } from './deriveSettingsErrors';
 
 export interface HeldSettings {
-  defaults?: Pick<Settings['defaults'], 'maxArticlesToScan' | 'topNToSynthesize'>;
+  defaults?: Partial<Pick<Settings['defaults'], 'maxArticlesToScan' | 'topNToSynthesize'>>;
   endpoint?: Pick<Settings['ai'], 'customBaseUrl' | 'approvedEndpointOrigin'>;
   model?: Pick<Settings['ai'], 'model'>;
 }
@@ -18,6 +18,25 @@ export function withHeldSettings(applied: Settings, held: HeldSettings): Setting
     defaults: { ...applied.defaults, ...held.defaults },
     ai: { ...applied.ai, ...held.endpoint, ...held.model },
   };
+}
+
+/** Each number is applied if it is valid next to what is applied; otherwise held. */
+function holdInvalidNumbers(
+  next: Settings,
+  applied: Settings,
+  apply: Settings,
+  held: HeldSettings,
+): void {
+  apply.defaults.maxArticlesToScan = applied.defaults.maxArticlesToScan;
+  apply.defaults.topNToSynthesize = applied.defaults.topNToSynthesize;
+  for (const key of ['maxArticlesToScan', 'topNToSynthesize'] as const) {
+    const defaults = { ...apply.defaults, [key]: next.defaults[key] };
+    if (deriveSettingsErrors({ ...apply, defaults }, (k) => k).formDefaults) {
+      held.defaults = { ...held.defaults, [key]: next.defaults[key] };
+    } else {
+      apply.defaults = defaults;
+    }
+  }
 }
 
 export function splitHeldSettings(
@@ -32,12 +51,7 @@ export function splitHeldSettings(
     ai: { ...next.ai, ncbiApiKey: '' },
   };
 
-  if (errors.formDefaults) {
-    const { maxArticlesToScan, topNToSynthesize } = next.defaults;
-    held.defaults = { maxArticlesToScan, topNToSynthesize };
-    apply.defaults.maxArticlesToScan = applied.defaults.maxArticlesToScan;
-    apply.defaults.topNToSynthesize = applied.defaults.topNToSynthesize;
-  }
+  if (errors.formDefaults) holdInvalidNumbers(next, applied, apply, held);
   if (errors.endpoint) {
     const { customBaseUrl, approvedEndpointOrigin } = next.ai;
     held.endpoint = { customBaseUrl, approvedEndpointOrigin };

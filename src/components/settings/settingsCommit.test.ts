@@ -32,6 +32,23 @@ describe('splitHeldSettings', () => {
     expect(withHeldSettings(apply, held).defaults.maxArticlesToScan).toBe(maxArticlesToScan);
   });
 
+  it('applies the valid number next to an invalid one', () => {
+    const next = withDefaults({ maxArticlesToScan: 500, topNToSynthesize: 12 });
+    const { apply, held } = splitHeldSettings(next, applied);
+
+    expect(apply.defaults.topNToSynthesize).toBe(12);
+    expect(held.defaults).toEqual({ maxArticlesToScan: 500 });
+  });
+
+  it('holds a number that contradicts the applied one', () => {
+    const current = withDefaults({ maxArticlesToScan: 50, topNToSynthesize: 20 });
+    const next = withDefaults({ maxArticlesToScan: 15, topNToSynthesize: 20 });
+    const { apply, held } = splitHeldSettings(next, current);
+
+    expect(apply.defaults.maxArticlesToScan).toBe(50);
+    expect(held.defaults).toEqual({ maxArticlesToScan: 15 });
+  });
+
   it('applies other changes while a number is still unfinished', () => {
     const next = withDefaults({ maxArticlesToScan: Number.NaN, autoSaveReports: false });
     const { apply } = splitHeldSettings(next, applied);
