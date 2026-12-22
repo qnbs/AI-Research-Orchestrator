@@ -85,6 +85,24 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-playwright-${{ steps.pw.outputs.target }}-
 
+      - name: Cache OS packages
+        # actions/cache@v6.1.0 — WebKit alone needs about 220 MB of apt archives
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.cache/apt-archives
+          key: ubuntu-24.04-apt-${{ steps.pw.outputs.target }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            ubuntu-24.04-apt-${{ steps.pw.outputs.target }}-
+
+      - name: Keep apt packages and abort stalled downloads
+        # Mirror connections can stall for minutes; give up after 15 s without data and retry.
+        run: |
+          mkdir -p "$HOME/.cache/apt-archives/partial"
+          printf '%s\n' 'Acquire::http::Timeout "15";' 'Acquire::Retries "5";' \
+            'APT::Keep-Downloaded-Packages "true";' \
+            "Dir::Cache::archives \"$HOME/.cache/apt-archives\";" \
+            | sudo tee /etc/apt/apt.conf.d/99-ci-downloads
+
       - name: Install Playwright browser and OS deps
         # Split browser download (cacheable) from apt OS deps; retry on apt stalls.
         run: |
@@ -109,6 +127,13 @@ jobs:
             sudo apt-get update -y || true
             sleep 25
           done
+
+      - name: Prepare OS packages for the cache
+        # Drop superseded packages; apt leaves root-owned files the cache step cannot read.
+        run: |
+          sudo apt-get autoclean -y
+          sudo rm -rf "$HOME/.cache/apt-archives/partial" "$HOME/.cache/apt-archives/lock"
+          sudo chown -R "$USER" "$HOME/.cache/apt-archives"
 
       - name: Run cross-browser E2E suite
         env:
