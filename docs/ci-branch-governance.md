@@ -192,7 +192,8 @@ Until 2026-12-22 `.gitleaks.toml` did not extend the default rules, so the requi
 
 ## Pull requests from forks
 
-- Fork runs get no secrets and a read-only token. No workflow uses `pull_request_target` or `workflow_run`; keep it that way, because both would run with the rights of `main`.
+- Runs started by the `pull_request` event of a fork get no secrets and a read-only token. This does not cover comments: a maintainer's `@claude` comment on a fork pull request (`issue_comment`) starts `claude.yml` from `main`, with `CLAUDE_CODE_OAUTH_TOKEN` and write access to issues and pull requests. The checkout is `main`, not the fork, and only the action's own `allow_fork_prs` check stops the run. Do not remove that setting, and do not check out fork code in that job.
+- No workflow uses `pull_request_target` or `workflow_run`; keep it that way, because both would run with the rights of `main`.
 - Claude skips them: `claude-code-review.yml` through its job condition, and both Claude workflows set `allow_fork_prs: 'false'`. A skipped run ends green, so it is never evidence of a review.
 - Since 2026-12-22 the repository's default workflow token is read-only and workflows cannot approve pull requests. A job that writes has to declare it under `permissions:`. Read back with `gh api repos/qnbs/AI-Research-Orchestrator/actions/permissions/workflow`.
 - First-time contributors need a manual approval before CI starts. Read the diff first, above all `.github/`, `package.json`, the lockfile and `scripts/`.
