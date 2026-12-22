@@ -40,6 +40,9 @@ async function settle(page: Page): Promise<void> {
   await page.waitForTimeout(hasChart ? 1_800 : 400);
 }
 
+/** Endless animations never settle; their last measurement counts. */
+const MAX_AUDIT_REPEATS = 4;
+
 /** Scrolls through the page once, because some content appears only when it enters the viewport. */
 async function revealAll(page: Page): Promise<void> {
   await page.evaluate(async () => {
@@ -52,17 +55,16 @@ async function revealAll(page: Page): Promise<void> {
   });
 }
 
-/** Audits twice and keeps failures seen both times; text caught in a fade fails only once. */
+/** Repeats the audit until two in a row agree, so text caught in a fade is not judged halfway. */
 async function auditSettled(page: Page): Promise<PageAudit> {
-  const first = await auditPage(page);
-  if (first.contrast.length === 0) return first;
-  await page.waitForTimeout(700);
-  const second = await auditPage(page);
-  const repeated = new Set(first.contrast.map((failure) => `${failure.target} ${failure.ratio}`));
-  return {
-    ...second,
-    contrast: second.contrast.filter((f) => repeated.has(`${f.target} ${f.ratio}`)),
-  };
+  let audit = await auditPage(page);
+  for (let attempt = 0; attempt < MAX_AUDIT_REPEATS && audit.contrast.length > 0; attempt += 1) {
+    await page.waitForTimeout(700);
+    const previous = JSON.stringify(audit.contrast);
+    audit = await auditPage(page);
+    if (JSON.stringify(audit.contrast) === previous) break;
+  }
+  return audit;
 }
 
 async function recordSurface(page: Page, surface: string): Promise<void> {

@@ -5,6 +5,7 @@ import {
   navigateToView,
   seedFakeGeminiApiKey,
   skipOnboarding,
+  waitForDemoKbSeed,
 } from '../e2eHelpers';
 import { mockGeminiHangingSynthesis } from '../fixtures/networkMocks';
 import {
@@ -148,7 +149,7 @@ async function openWithDemoLibrary(page: Page, variant: Variant): Promise<void> 
   await page.goto('/');
   await page.getByRole('button', { name: /start researching/i }).click();
   await page.locator('header').waitFor({ state: 'visible' });
-  await page.waitForFunction(() => localStorage.getItem('aro.demoDataSeeded') === '1');
+  await waitForDemoKbSeed(page);
   await applyVariant(page, variant, true);
 }
 
