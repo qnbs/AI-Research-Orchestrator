@@ -46,8 +46,9 @@ const AUDIT_PAUSES = [700, 1_100];
 /** Scrolls through the page once, because some content appears only when it enters the viewport. */
 async function revealAll(page: Page): Promise<void> {
   await page.evaluate(async () => {
-    const height = document.documentElement.scrollHeight;
-    for (let top = 0; top < height; top += window.innerHeight / 2) {
+    // The height is read again each step, because revealed content can make the page longer.
+    const isBelowEnd = (top: number) => top < document.documentElement.scrollHeight;
+    for (let top = 0, step = 0; isBelowEnd(top) && step < 200; top += innerHeight / 2, step += 1) {
       window.scrollTo({ top, behavior: 'instant' });
       await new Promise((resolve) => requestAnimationFrame(resolve));
     }
@@ -155,6 +156,10 @@ test.describe('audit self-check', () => {
       <div style="background:linear-gradient(#000,#fff)"><p class="text-between-stops" style="color:#757575">Between</p></div>
       <div style="background:linear-gradient(#000 50%,#fff 50%)"><p class="text-hard-edge" style="color:#757575">Edge</p></div>
       <div style="background:linear-gradient(#000,#000),linear-gradient(#fff,#fff)"><p class="text-layers" style="color:#757575">Layers</p></div>
+      <div style="background:linear-gradient(#000,#000),linear-gradient(#fff,#fff)"><p class="text-top-layer" style="color:#fff">Top</p></div>
+      <div style="background:linear-gradient(#010101 0%,#101010 48%,#202020 96%,transparent 96%)"><p class="text-gap" style="color:#fff">Gap</p></div>
+      <svg width="100" height="40"><g opacity="0"><rect width="100" height="40" fill="#000" /></g>
+        <text class="text-hidden-tile" x="10" y="25" fill="#fff">Tile</text></svg>
       <div style="position:relative">
         <div style="position:absolute;inset:0;z-index:2;background:#000"></div>
         <div style="position:absolute;inset:0;z-index:1;background:#fff"></div>
@@ -176,11 +181,13 @@ test.describe('audit self-check', () => {
       'p.text-clipped',
       'p.text-composited',
       'p.text-faded',
+      'p.text-gap',
       'p.text-gradient',
       'p.text-pale',
       'select.text-choice',
       'span.text-on-stack',
       'text.text-beside-tile',
+      'text.text-hidden-tile',
       'text.text-thin-fill',
       'textarea.text-area',
     ]);

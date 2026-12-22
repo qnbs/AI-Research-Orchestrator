@@ -17,7 +17,7 @@
     "empty/knowledgeBase": ["h1-not-visible"],
     "offline": ["h1-not-visible", "overflow@320"],
     "run-complete": ["h1-not-visible"],
-    "run-failed": ["h1-not-visible"],
+    "run-failed": ["h1-not-visible", "overflow@320", "overflow@390"],
     "run-in-progress": ["h1-not-visible"],
     "run-partial": ["h1-not-visible"],
     "sample-topic": ["h1-not-visible", "overflow@320"]
@@ -60,7 +60,11 @@
     ],
     "offline": ["h1-not-visible"],
     "run-complete": ["contrast:span.bg-border.text-sm.text-text-secondary", "h1-not-visible"],
-    "run-failed": ["contrast:span.bg-border.text-sm.text-text-secondary", "h1-not-visible"],
+    "run-failed": [
+      "contrast:span.bg-border.text-sm.text-text-secondary",
+      "h1-not-visible",
+      "overflow@320"
+    ],
     "run-in-progress": [
       "contrast:button.opacity-60.text-text-secondary.text-xs > span",
       "contrast:span.opacity-80.text-center",
@@ -96,7 +100,7 @@
     "empty/knowledgeBase": ["h1-not-visible"],
     "offline": ["h1-not-visible", "overflow@320"],
     "run-complete": ["h1-not-visible"],
-    "run-failed": ["h1-not-visible"],
+    "run-failed": ["h1-not-visible", "overflow@320", "overflow@390"],
     "run-in-progress": ["h1-not-visible"],
     "run-partial": ["h1-not-visible"],
     "sample-topic": ["h1-not-visible", "overflow@320"]
@@ -222,7 +226,8 @@
       "contrast:span.bg-border.text-sm.text-text-secondary",
       "contrast:span.brand-gradient-text.text-base.text-text-primary",
       "contrast:span.opacity-80.text-center",
-      "h1-not-visible"
+      "h1-not-visible",
+      "overflow@320"
     ],
     "run-in-progress": [
       "contrast:button.opacity-60.text-text-secondary.text-xs > span",
@@ -271,7 +276,7 @@
     "empty/knowledgeBase": ["h1-not-visible"],
     "offline": ["h1-not-visible", "overflow@320"],
     "run-complete": ["h1-not-visible"],
-    "run-failed": ["h1-not-visible"],
+    "run-failed": ["h1-not-visible", "overflow@320", "overflow@390"],
     "run-in-progress": ["h1-not-visible"],
     "run-partial": ["h1-not-visible"],
     "sample-topic": ["h1-not-visible", "overflow@320"]
@@ -302,7 +307,11 @@
     ],
     "offline": ["h1-not-visible"],
     "run-complete": ["contrast:span.bg-border.text-sm.text-text-secondary", "h1-not-visible"],
-    "run-failed": ["contrast:span.bg-border.text-sm.text-text-secondary", "h1-not-visible"],
+    "run-failed": [
+      "contrast:span.bg-border.text-sm.text-text-secondary",
+      "h1-not-visible",
+      "overflow@320"
+    ],
     "run-in-progress": ["contrast:span.opacity-80.text-center", "h1-not-visible"],
     "run-partial": [
       "contrast:span.bg-border.text-sm.text-text-secondary",

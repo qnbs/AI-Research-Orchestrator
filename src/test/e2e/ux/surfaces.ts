@@ -32,6 +32,7 @@ export interface Variant {
 
 const TOPIC = 'aspirin cardiovascular prevention';
 const REPORT_HEADING = /Research Report|Forschungsbericht/i;
+const RUN_ACTIVE = /Running literature|Streaming|Literaturrecherche läuft|gestreamt/i;
 
 type PubMedBehavior = 'respond' | 'fail' | 'hang';
 
@@ -167,6 +168,12 @@ async function runSearch(page: Page, variant: Variant, pubmed: PubMedBehavior): 
   if (pubmed !== 'hang') {
     await page
       .getByRole('heading', { name: REPORT_HEADING })
+      .waitFor({ state: 'visible', timeout: 60_000 });
+    // The heading already shows while the report streams; the brief says when the run has ended.
+    await page
+      .getByTestId('research-brief-summary')
+      .getByRole('status')
+      .filter({ hasNotText: RUN_ACTIVE })
       .waitFor({ state: 'visible', timeout: 60_000 });
   }
 }

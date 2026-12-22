@@ -29,7 +29,6 @@ export interface PageAudit {
 function auditDocument(): PageAudit {
   type Rgba = [number, number, number, number];
   type Pair = { fg: Rgba; bg: Rgba };
-  const MAX_CANDIDATES = 24;
   const GRADIENT_STEPS = 16;
 
   const canvas = document.createElement('canvas');
@@ -60,6 +59,9 @@ function auditDocument(): PageAudit {
     const mix = (i: 0 | 1 | 2) => (top[i] * top[3] + bottom[i] * bottom[3] * (1 - top[3])) / a;
     return [mix(0), mix(1), mix(2), a];
   };
+  /** Colors that differ by less than one 8-bit step look the same. */
+  const colorKey = (c: Rgba): string =>
+    `${c.slice(0, 3).map(Math.round).join()},${c[3].toFixed(2)}`;
   const fade = (c: Rgba, opacity: number): Rgba => [c[0], c[1], c[2], c[3] * opacity];
   const luminance = (c: Rgba): number => {
     const [r, g, b] = [c[0], c[1], c[2]].map((v) => {
@@ -97,22 +99,28 @@ function auditDocument(): PageAudit {
     const unit = (position: string) => position.replace(/^-?[\d.]+/, '');
     return unit(end) === unit(start) && Number.parseFloat(start) <= Number.parseFloat(end);
   };
-  /** The colors of every gradient: its stops and samples between neighboring stops. */
-  const gradientColors = (image: string): Rgba[] =>
-    // Layered gradients are split first, so colors of different layers never blend.
-    image
-      .split('gradient(')
-      .slice(1)
-      .map(parseStops)
-      .flatMap((stops) =>
-        stops.flatMap((stop, index) => {
-          const next = stops[index + 1];
-          if (!next || isHardEdge(stop, next)) return [stop.color];
-          return Array.from({ length: GRADIENT_STEPS }, (_, step) =>
-            blend(stop.color, next.color, step / GRADIENT_STEPS),
-          );
-        }),
+  const sampleGradient = (stops: Stop[]): Rgba[] =>
+    stops.flatMap((stop, index) => {
+      const next = stops[index + 1];
+      if (!next || isHardEdge(stop, next)) return [stop.color];
+      return Array.from({ length: GRADIENT_STEPS }, (_, step) =>
+        blend(stop.color, next.color, step / GRADIENT_STEPS),
       );
+    });
+  const unique = (colors: Rgba[]): Rgba[] => [
+    ...new Map(colors.map((color) => [colorKey(color), color])).values(),
+  ];
+  /** Every color the layered gradients can show; CSS paints the first layer on top. */
+  const gradientColors = (image: string): Rgba[] => {
+    const layers = image.split('gradient(').slice(1).map(parseStops).map(sampleGradient);
+    return layers.reduceRight<Rgba[]>(
+      (below, layer) =>
+        below.length === 0
+          ? layer
+          : unique(layer.flatMap((top) => below.map((bottom) => over(top, bottom)))),
+      [],
+    );
+  };
 
   const isPainted = (el: Element): boolean => {
     const rect = el.getBoundingClientRect();
@@ -121,6 +129,19 @@ function auditDocument(): PageAudit {
   };
   const isInactive = (el: Element): boolean =>
     el.closest(':disabled, [aria-disabled="true"], [inert]') !== null;
+
+  /** Opacity of `shape` and its groups, up to the ancestor it shares with `text`. */
+  const opacityBelow = (shape: Element, text: Element): number => {
+    let opacity = 1;
+    for (
+      let node: Element | null = shape;
+      node && !node.contains(text);
+      node = node.parentElement
+    ) {
+      opacity *= Number(getComputedStyle(node).opacity);
+    }
+    return opacity;
+  };
 
   /** Fill of the chart shapes painted before `text` at its center, e.g. a treemap tile. */
   const shapesBehind = (text: SVGElement): Rgba => {
@@ -132,9 +153,8 @@ function auditDocument(): PageAudit {
       if (!(shape.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
       const matrix = shape.getScreenCTM();
       if (!matrix || !shape.isPointInFill(center.matrixTransform(matrix.inverse()))) continue;
-      const style = getComputedStyle(shape);
-      const opacity = Number(style.fillOpacity) * Number(style.opacity);
-      result = over(fade(parse(style.fill), opacity), result);
+      const { fill, fillOpacity } = getComputedStyle(shape);
+      result = over(fade(parse(fill), Number(fillOpacity) * opacityBelow(shape, text)), result);
     }
     return result;
   };
@@ -192,20 +212,17 @@ function auditDocument(): PageAudit {
     // A gradient covers the background color, so the bare color is only visible without one.
     return stops.length > 0 ? stops.map((stop) => over(stop, color)) : [color];
   };
-  /** Drops duplicates and keeps the worst candidates so nested gradients stay affordable. */
-  const worstCandidates = (pairs: Pair[]): Pair[] => {
-    const key = (pair: Pair) => [...pair.fg, ...pair.bg].map((v) => v.toFixed(2)).join();
-    return [...new Map(pairs.map((pair) => [key(pair), pair])).values()]
-      .sort((a, b) => ratioOf(a) - ratioOf(b))
-      .slice(0, MAX_CANDIDATES);
-  };
+  /** Drops duplicates only: an ancestor can still turn any translucent pair into the worst one. */
+  const distinctPairs = (pairs: Pair[]): Pair[] => [
+    ...new Map(pairs.map((pair) => [`${colorKey(pair.fg)}|${colorKey(pair.bg)}`, pair])).values(),
+  ];
   /** Paints the background and opacity of `node`, an ancestor of `el` or `el` itself. */
   const compose = (pairs: Pair[], node: Element, el: Element): Pair[] => {
     const style = getComputedStyle(node);
     const behind = siblingsBehind(node, el);
     const paint = (color: Rgba, layer: Rgba): Rgba =>
       over(fade(over(color, layer), Number(style.opacity)), behind);
-    return worstCandidates(
+    return distinctPairs(
       backgroundLayers(style).flatMap((layer) =>
         pairs.map((pair) => ({ fg: paint(pair.fg, layer), bg: paint(pair.bg, layer) })),
       ),
