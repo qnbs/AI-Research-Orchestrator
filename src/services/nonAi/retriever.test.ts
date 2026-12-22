@@ -12,14 +12,13 @@ vi.mock('../pubmedUtils', () => ({
   fetchArticleDetails: (...args: unknown[]) => mockPubMed.fetchArticleDetails(...args),
 }));
 
-const mockArxiv = vi.hoisted(() => ({
-  searchAndFetchArxivDetailed: vi.fn(),
+const mockPreprints = vi.hoisted(() => ({
+  searchPreprints: vi.fn(),
 }));
 
-vi.mock('../arxivUtils', () => ({
-  searchAndFetchArxivDetailed: (...args: unknown[]) =>
-    mockArxiv.searchAndFetchArxivDetailed(...args),
-  isArxivRetrievalFailure: (outcome: string) =>
+vi.mock('../europePmcUtils', () => ({
+  searchPreprints: (...args: unknown[]) => mockPreprints.searchPreprints(...args),
+  isPreprintRetrievalFailure: (outcome: string) =>
     outcome !== 'success_with_results' && outcome !== 'success_empty',
 }));
 
@@ -37,7 +36,7 @@ describe('retrieveArticles', () => {
   beforeEach(() => {
     resetAllCircuitBreakers();
     vi.clearAllMocks();
-    mockArxiv.searchAndFetchArxivDetailed.mockResolvedValue({
+    mockPreprints.searchPreprints.mockResolvedValue({
       articles: [],
       outcome: 'success_empty',
     });
@@ -50,7 +49,7 @@ describe('retrieveArticles', () => {
       { pmid: '2', title: 'Title 2', isOpenAccess: true },
     ]);
 
-    const result = await retrieveArticles([query('cancer')], { topic: 't', maxArxiv: 0 });
+    const result = await retrieveArticles([query('cancer')], { topic: 't', maxPreprints: 0 });
 
     expect(result.pubmedCount).toBe(2);
     expect(result.pubmedArticles[0]).toMatchObject({
@@ -61,7 +60,7 @@ describe('retrieveArticles', () => {
       isOpenAccess: false,
     });
     expect(result.pubmedArticles[1].isOpenAccess).toBe(true);
-    expect(result.arxivCount).toBe(0);
+    expect(result.preprintCount).toBe(0);
   });
 
   it('deduplicates PMIDs across multiple queries', async () => {
@@ -74,38 +73,47 @@ describe('retrieveArticles', () => {
       { pmid: '3', title: 'C' },
     ]);
 
-    await retrieveArticles([query('a'), query('b')], { topic: 't', maxArxiv: 0 });
+    await retrieveArticles([query('a'), query('b')], { topic: 't', maxPreprints: 0 });
 
     const fetchedIds = mockPubMed.fetchArticleDetails.mock.calls[0][0];
     expect(fetchedIds).toEqual(['1', '2', '3']);
   });
 
-  it('skips arXiv entirely when maxArxiv is 0', async () => {
+  it('skips arXiv entirely when maxPreprints is 0', async () => {
     mockPubMed.searchPubMedForIds.mockResolvedValue([]);
     mockPubMed.fetchArticleDetails.mockResolvedValue([]);
 
-    const result = await retrieveArticles([query('x')], { topic: 't', maxArxiv: 0 });
+    const result = await retrieveArticles([query('x')], { topic: 't', maxPreprints: 0 });
 
-    expect(mockArxiv.searchAndFetchArxivDetailed).not.toHaveBeenCalled();
-    expect(result.arxivCount).toBe(0);
+    expect(mockPreprints.searchPreprints).not.toHaveBeenCalled();
+    expect(result.preprintCount).toBe(0);
   });
 
-  it('fetches and defaults arXiv results with a preprint score/type', async () => {
+  it('keeps the preprint provenance and sets the initial score', async () => {
     mockPubMed.searchPubMedForIds.mockResolvedValue([]);
     mockPubMed.fetchArticleDetails.mockResolvedValue([]);
-    mockArxiv.searchAndFetchArxivDetailed.mockResolvedValue({
-      articles: [{ pmid: 'arxiv:1', title: 'Preprint A' }],
+    mockPreprints.searchPreprints.mockResolvedValue({
+      articles: [
+        {
+          pmid: 'doi:10.1101/a',
+          title: 'Preprint A',
+          doi: '10.1101/a',
+          sourceClass: 'preprint-retrieved',
+          articleType: 'Preprint',
+        },
+      ],
       outcome: 'success_with_results',
     });
 
-    const result = await retrieveArticles([query('x')], { topic: 't', maxArxiv: 5 });
+    const result = await retrieveArticles([query('x')], { topic: 't', maxPreprints: 5 });
 
-    expect(result.arxivCount).toBe(1);
-    expect(result.arxivArticles[0]).toMatchObject({
+    expect(result.preprintCount).toBe(1);
+    expect(result.preprintArticles[0]).toMatchObject({
       relevanceScore: 50,
-      relevanceExplanation: 'arXiv preprint (initial score)',
+      relevanceExplanation: 'Preprint (initial score)',
+      doi: '10.1101/a',
+      sourceClass: 'preprint-retrieved',
       articleType: 'Preprint',
-      isOpenAccess: true,
     });
   });
 
@@ -126,7 +134,7 @@ describe('retrieveArticles', () => {
 
     const result = await retrieveArticles([query('bad'), query('good')], {
       topic: 't',
-      maxArxiv: 0,
+      maxPreprints: 0,
     });
 
     expect(result.pubmedCount).toBe(1);
@@ -136,15 +144,15 @@ describe('retrieveArticles', () => {
   it('isolates a fetchArticleDetails failure and still attempts arXiv', async () => {
     mockPubMed.searchPubMedForIds.mockResolvedValue(['1']);
     mockPubMed.fetchArticleDetails.mockRejectedValue(new Error('fetch failed'));
-    mockArxiv.searchAndFetchArxivDetailed.mockResolvedValue({
+    mockPreprints.searchPreprints.mockResolvedValue({
       articles: [{ pmid: 'arxiv:1', title: 'Preprint' }],
       outcome: 'success_with_results',
     });
 
-    const result = await retrieveArticles([query('x')], { topic: 't', maxArxiv: 5 });
+    const result = await retrieveArticles([query('x')], { topic: 't', maxPreprints: 5 });
 
     expect(result.pubmedArticles).toEqual([]);
-    expect(result.arxivArticles).toHaveLength(1);
+    expect(result.preprintArticles).toHaveLength(1);
   });
 
   it('still throws when the signal aborts mid fetchArticleDetails', async () => {
@@ -152,93 +160,93 @@ describe('retrieveArticles', () => {
     const abortError = new DOMException('Aborted', 'AbortError');
     mockPubMed.fetchArticleDetails.mockRejectedValue(abortError);
 
-    await expect(retrieveArticles([query('x')], { topic: 't', maxArxiv: 0 })).rejects.toMatchObject(
-      {
-        code: 'STREAM_ABORTED',
-      },
-    );
+    await expect(
+      retrieveArticles([query('x')], { topic: 't', maxPreprints: 0 }),
+    ).rejects.toMatchObject({
+      code: 'STREAM_ABORTED',
+    });
   });
 
   it('still throws when the signal aborts mid PubMed-search', async () => {
     const abortError = new DOMException('Aborted', 'AbortError');
     mockPubMed.searchPubMedForIds.mockRejectedValue(abortError);
 
-    await expect(retrieveArticles([query('x')], { topic: 't', maxArxiv: 0 })).rejects.toMatchObject(
-      {
-        code: 'STREAM_ABORTED',
-      },
-    );
+    await expect(
+      retrieveArticles([query('x')], { topic: 't', maxPreprints: 0 }),
+    ).rejects.toMatchObject({
+      code: 'STREAM_ABORTED',
+    });
   });
 
   it('still throws when the signal aborts mid arXiv search', async () => {
     mockPubMed.searchPubMedForIds.mockResolvedValue([]);
     mockPubMed.fetchArticleDetails.mockResolvedValue([]);
     const abortError = new DOMException('Aborted', 'AbortError');
-    mockArxiv.searchAndFetchArxivDetailed.mockRejectedValue(abortError);
+    mockPreprints.searchPreprints.mockRejectedValue(abortError);
 
-    await expect(retrieveArticles([query('x')], { topic: 't', maxArxiv: 5 })).rejects.toMatchObject(
-      {
-        code: 'STREAM_ABORTED',
-      },
-    );
+    await expect(
+      retrieveArticles([query('x')], { topic: 't', maxPreprints: 5 }),
+    ).rejects.toMatchObject({
+      code: 'STREAM_ABORTED',
+    });
   });
 
   it('counts arXiv network failure toward retrievalErrorCount without conflating empty search', async () => {
     mockPubMed.searchPubMedForIds.mockResolvedValue(['1']);
     mockPubMed.fetchArticleDetails.mockResolvedValue([{ pmid: '1', title: 'Pub' }]);
-    mockArxiv.searchAndFetchArxivDetailed.mockResolvedValue({
+    mockPreprints.searchPreprints.mockResolvedValue({
       articles: [],
       outcome: 'network_error',
     });
 
-    const result = await retrieveArticles([query('x')], { topic: 't', maxArxiv: 5 });
+    const result = await retrieveArticles([query('x')], { topic: 't', maxPreprints: 5 });
 
     expect(result.pubmedCount).toBe(1);
-    expect(result.arxivCount).toBe(0);
+    expect(result.preprintCount).toBe(0);
     expect(result.retrievalErrorCount).toBe(1);
-    expect(result.arxivFetchOutcome).toBe('network_error');
+    expect(result.preprintFetchOutcome).toBe('network_error');
   });
 
   it('does not count arXiv zero-hit search as a retrieval error', async () => {
     mockPubMed.searchPubMedForIds.mockResolvedValue(['1']);
     mockPubMed.fetchArticleDetails.mockResolvedValue([{ pmid: '1', title: 'Pub' }]);
-    mockArxiv.searchAndFetchArxivDetailed.mockResolvedValue({
+    mockPreprints.searchPreprints.mockResolvedValue({
       articles: [],
       outcome: 'success_empty',
     });
 
-    const result = await retrieveArticles([query('x')], { topic: 't', maxArxiv: 5 });
+    const result = await retrieveArticles([query('x')], { topic: 't', maxPreprints: 5 });
 
     expect(result.retrievalErrorCount).toBe(0);
-    expect(result.arxivFetchOutcome).toBe('success_empty');
+    expect(result.preprintFetchOutcome).toBe('success_empty');
   });
 
   it('rethrows STREAM_ABORTED when signal is aborted after a generic arXiv error', async () => {
     mockPubMed.searchPubMedForIds.mockResolvedValue([]);
     mockPubMed.fetchArticleDetails.mockResolvedValue([]);
     const controller = new AbortController();
-    mockArxiv.searchAndFetchArxivDetailed.mockImplementation(async () => {
+    mockPreprints.searchPreprints.mockImplementation(async () => {
       controller.abort();
       throw new Error('network flake');
     });
 
     await expect(
-      retrieveArticles([query('x')], { topic: 't', maxArxiv: 5, signal: controller.signal }),
+      retrieveArticles([query('x')], { topic: 't', maxPreprints: 5, signal: controller.signal }),
     ).rejects.toMatchObject({ code: 'STREAM_ABORTED' });
-    expect(mockArxiv.searchAndFetchArxivDetailed).toHaveBeenCalled();
+    expect(mockPreprints.searchPreprints).toHaveBeenCalled();
   });
 
-  it('swallows an arXiv thrown failure and returns empty arxivArticles', async () => {
+  it('swallows an arXiv thrown failure and returns empty preprintArticles', async () => {
     mockPubMed.searchPubMedForIds.mockResolvedValue([]);
     mockPubMed.fetchArticleDetails.mockResolvedValue([]);
-    mockArxiv.searchAndFetchArxivDetailed.mockRejectedValue(new Error('arxiv down'));
+    mockPreprints.searchPreprints.mockRejectedValue(new Error('arxiv down'));
 
-    const result = await retrieveArticles([query('x')], { topic: 't', maxArxiv: 5 });
+    const result = await retrieveArticles([query('x')], { topic: 't', maxPreprints: 5 });
 
-    expect(result.arxivCount).toBe(0);
-    expect(result.arxivArticles).toEqual([]);
+    expect(result.preprintCount).toBe(0);
+    expect(result.preprintArticles).toEqual([]);
     expect(result.retrievalErrorCount).toBe(1);
-    expect(result.arxivFetchOutcome).toBe('network_error');
+    expect(result.preprintFetchOutcome).toBe('network_error');
   });
 
   it('opens the circuit breaker after repeated pubmed-search failures and keeps degrading gracefully', async () => {
@@ -246,7 +254,7 @@ describe('retrieveArticles', () => {
     mockPubMed.fetchArticleDetails.mockResolvedValue([]);
 
     const manyQueries = Array.from({ length: 6 }, (_, i) => query(`q${i}`));
-    const result = await retrieveArticles(manyQueries, { topic: 't', maxArxiv: 0 });
+    const result = await retrieveArticles(manyQueries, { topic: 't', maxPreprints: 0 });
 
     // The first 5 queries each fail and trip the breaker (failureThreshold defaults to 5);
     // once open, withCircuitBreaker's assertClosed() throws before ever calling the
@@ -262,7 +270,7 @@ describe('retrieveArticles', () => {
     mockPubMed.searchPubMedForIds.mockResolvedValue([]);
     mockPubMed.fetchArticleDetails.mockResolvedValue([]);
 
-    const result = await retrieveArticles([query('x')], { topic: 't', maxArxiv: 0 });
+    const result = await retrieveArticles([query('x')], { topic: 't', maxPreprints: 0 });
 
     expect(result.pubmedCount).toBe(0);
     expect(mockPubMed.searchPubMedForIds).toHaveBeenCalledWith(
@@ -278,10 +286,10 @@ describe('retrieveArticles', () => {
 
     await retrieveArticles([query('("Hypertension"[MeSH Terms]) AND ("english"[Language])')], {
       topic: 'hypertension treatment',
-      maxArxiv: 5,
+      maxPreprints: 5,
     });
 
-    expect(mockArxiv.searchAndFetchArxivDetailed).toHaveBeenCalledWith(
+    expect(mockPreprints.searchPreprints).toHaveBeenCalledWith(
       'hypertension treatment',
       5,
       undefined,

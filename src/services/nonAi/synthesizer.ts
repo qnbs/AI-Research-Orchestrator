@@ -235,6 +235,7 @@ export function describeRetrievedSourceLabels(articles: RankedArticle[]): string
   const labels: string[] = [];
   if (classes.has('pubmed-retrieved')) labels.push('PubMed');
   if (classes.has('arxiv-retrieved')) labels.push('arXiv');
+  if (classes.has('preprint-retrieved')) labels.push('Europe PMC preprints');
   if (labels.length === 0) return 'retrieved sources';
   return labels.join(' and ');
 }

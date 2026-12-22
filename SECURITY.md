@@ -34,7 +34,7 @@ This application is a **local-first, zero-backend PWA**. There is no application
 | Anthropic           | Same                                         | Anthropic API key     |
 | Ollama (loopback)   | Same                                         | None (local)          |
 | NCBI E-utilities    | PubMed queries, PMID lookups                 | Optional NCBI key     |
-| arXiv               | Search queries                               | None                  |
+| Europe PMC          | Topic search terms (only with preprints on)  | None                  |
 
 Custom endpoints require explicit user approval of the destination **origin** and must match the static CSP `connect-src` allowlist unless the app is self-hosted with a tailored CSP.
 

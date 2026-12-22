@@ -12,14 +12,13 @@ vi.mock('../pubmedUtils', () => ({
   fetchArticleDetails: (...args: unknown[]) => mockPubMed.fetchArticleDetails(...args),
 }));
 
-const mockArxiv = vi.hoisted(() => ({
-  searchAndFetchArxivDetailed: vi.fn(),
+const mockPreprints = vi.hoisted(() => ({
+  searchPreprints: vi.fn(),
 }));
 
-vi.mock('../arxivUtils', () => ({
-  searchAndFetchArxivDetailed: (...args: unknown[]) =>
-    mockArxiv.searchAndFetchArxivDetailed(...args),
-  isArxivRetrievalFailure: (outcome: string) =>
+vi.mock('../europePmcUtils', () => ({
+  searchPreprints: (...args: unknown[]) => mockPreprints.searchPreprints(...args),
+  isPreprintRetrievalFailure: (outcome: string) =>
     outcome !== 'success_with_results' && outcome !== 'success_empty',
 }));
 
@@ -54,11 +53,21 @@ async function collectEvents(
   return events;
 }
 
+const preprint = (title: string, summary: string) => ({
+  pmid: 'doi:10.1101/a',
+  title,
+  summary,
+  authors: 'Doe J',
+  journal: 'medRxiv (preprint)',
+  pubYear: '2026',
+  sourceClass: 'preprint-retrieved' as const,
+});
+
 describe('generateNonAiResearchReportStream', () => {
   beforeEach(() => {
     resetAllCircuitBreakers();
     vi.clearAllMocks();
-    mockArxiv.searchAndFetchArxivDetailed.mockResolvedValue({
+    mockPreprints.searchPreprints.mockResolvedValue({
       articles: [],
       outcome: 'success_empty',
     });
@@ -113,7 +122,7 @@ describe('generateNonAiResearchReportStream', () => {
         isOpenAccess: true,
       },
     ]);
-    mockArxiv.searchAndFetchArxivDetailed.mockResolvedValue({
+    mockPreprints.searchPreprints.mockResolvedValue({
       articles: [],
       outcome: 'network_error',
     });
@@ -229,35 +238,31 @@ describe('generateNonAiResearchReportStream', () => {
     expect(reportEvent?.report?.rankedArticles.length).toBe(2);
   });
 
-  it('still attempts arXiv when the PubMed article-detail fetch fails', async () => {
+  it('still attempts preprints when the PubMed article-detail fetch fails', async () => {
     mockPubMed.searchPubMedForIds.mockResolvedValue(['1']);
     mockPubMed.fetchArticleDetails.mockRejectedValue(new Error('details fetch failed'));
-    mockArxiv.searchAndFetchArxivDetailed.mockResolvedValue({
-      articles: [
-        { pmid: 'arxiv:1', title: 'A preprint', summary: 'Preprint summary about the topic.' },
-      ],
+    mockPreprints.searchPreprints.mockResolvedValue({
+      articles: [preprint('A preprint', 'Preprint summary about the topic.')],
       outcome: 'success_with_results',
     });
 
     const events = await collectEvents(makeInput({ includeArxiv: true }));
 
     const reportEvent = events.find((e) => e.report);
-    expect(reportEvent?.report?.rankedArticles.some((a) => a.pmid === 'arxiv:1')).toBe(true);
+    expect(reportEvent?.report?.rankedArticles.some((a) => a.pmid === 'doi:10.1101/a')).toBe(true);
   });
 
-  it('includes arXiv results when includeArxiv is true', async () => {
+  it('includes preprint results when includeArxiv is true', async () => {
     mockPubMed.searchPubMedForIds.mockResolvedValue([]);
     mockPubMed.fetchArticleDetails.mockResolvedValue([]);
-    mockArxiv.searchAndFetchArxivDetailed.mockResolvedValue({
-      articles: [
-        { pmid: 'arxiv:1', title: 'A preprint', summary: 'Preprint summary about the topic.' },
-      ],
+    mockPreprints.searchPreprints.mockResolvedValue({
+      articles: [preprint('A preprint', 'Preprint summary about the topic.')],
       outcome: 'success_with_results',
     });
 
     const events = await collectEvents(makeInput({ includeArxiv: true }));
 
     const reportEvent = events.find((e) => e.report);
-    expect(reportEvent?.report?.rankedArticles.some((a) => a.pmid === 'arxiv:1')).toBe(true);
+    expect(reportEvent?.report?.rankedArticles.some((a) => a.pmid === 'doi:10.1101/a')).toBe(true);
   });
 });

@@ -116,7 +116,7 @@
       "copyright": "Copyright 2024-2026 qnbs",
       "source": "First-party PWA static asset",
       "distributedInBuild": true,
-      "sha256": "898f3eb2be8183b52e8fd2766ad6e15760d34cb2bcc202c8fe2502540513aab3"
+      "sha256": "134e5ebff59dab82fdc22f08c2130d8b0cc36ed38e19a5916928d5787341ac0c"
     },
     {
       "path": "public/register-sw.js",

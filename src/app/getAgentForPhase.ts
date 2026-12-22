@@ -31,7 +31,7 @@ export function getAgentForPhase(phase: string, phaseId?: PipelinePhaseId): Agen
   ) {
     return 'PubMedFetcher';
   }
-  if (normalized.includes('arxiv') || normalized.includes('preprint')) return 'ArxivFetcher';
+  if (normalized.includes('arxiv') || normalized.includes('preprint')) return 'PreprintFetcher';
   if (
     normalized.includes('pubmed') ||
     normalized.includes('search') ||

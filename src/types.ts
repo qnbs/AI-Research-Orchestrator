@@ -45,7 +45,8 @@ export type SourceIdentifier =
 /** How an article entered the corpus (P0 synthetic-demo quarantine). */
 export type ArticleSourceClass =
   | 'pubmed-retrieved'
-  | 'arxiv-retrieved'
+  | 'arxiv-retrieved' // kept for saved reports; arXiv is no longer queried
+  | 'preprint-retrieved'
   | 'user-imported'
   | 'demo-synthetic'
   | 'offline-placeholder';
@@ -398,35 +399,11 @@ export interface WebContent {
   title: string;
 }
 
-// ── arXiv Types ─────────────────────────────────────────────────────────────
-
-export interface ArxivArticle {
-  arxivId: string;
-  title: string;
-  authors: string;
-  abstract: string;
-  published: string; // ISO date string
-  updated: string;
-  categories: string[];
-  pdfUrl: string;
-  htmlUrl: string;
-  journalRef?: string;
-  doi?: string;
-  source: 'arxiv';
-}
-
 export interface UnifiedArticle extends RankedArticle {
   source: 'pubmed' | 'arxiv';
   arxivId?: string;
   categories?: string[];
   pdfUrl?: string;
-}
-
-export interface MultiDbSearchResult {
-  pubmedArticles: RankedArticle[];
-  arxivArticles: ArxivArticle[];
-  query: string;
-  timestamp: number;
 }
 
 // ── Research Collections ──────────────────────────────────────────────────────
@@ -452,7 +429,7 @@ export type AgentName =
   | 'PubMedFetcher'
   | 'Ranker'
   | 'Synthesizer'
-  | 'ArxivFetcher'
+  | 'PreprintFetcher'
   | 'ResearchAnalyst';
 export type AgentStatus = 'idle' | 'running' | 'done' | 'error' | 'skipped';
 

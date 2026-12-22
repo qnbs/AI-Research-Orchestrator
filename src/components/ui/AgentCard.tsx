@@ -37,7 +37,7 @@ const STATUS_DOT_COLORS: Record<AgentStatus, string> = {
 const AGENT_ICONS: Record<AgentName, string> = {
   QueryGenerator: '🔍',
   PubMedFetcher: '📚',
-  ArxivFetcher: '📡',
+  PreprintFetcher: '📡',
   Ranker: '⚡',
   Synthesizer: '🧬',
   ResearchAnalyst: '🔬',

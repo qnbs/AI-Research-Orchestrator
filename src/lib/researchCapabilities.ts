@@ -13,7 +13,7 @@ export interface RetrievalReadiness {
 export interface ResearchCapabilities {
   providerReadiness: ProviderReadiness;
   retrieval: RetrievalReadiness;
-  /** New PubMed/arXiv fetch for a literature review (requires network). */
+  /** New PubMed/Europe PMC fetch for a literature review (requires network). */
   canRunFullLiteratureReview: boolean;
   /** KB, saved reports, heuristic chat on existing corpus, etc. */
   canAnalyzeLocalContent: boolean;
@@ -27,7 +27,7 @@ export interface DeriveResearchCapabilitiesInput {
 
 /**
  * Pure capability matrix: separates inference backend from literature retrieval.
- * Does not probe PubMed/arXiv reachability — only browser online + settings.
+ * Does not probe PubMed/Europe PMC reachability — only browser online + settings.
  */
 export function deriveResearchCapabilities(
   input: DeriveResearchCapabilitiesInput,

@@ -75,8 +75,9 @@ vi.mock('./pubmedUtils', () => ({
   fetchArticleDetails: (...args: unknown[]) => mockPubMed.fetchArticleDetails(...args),
 }));
 
-vi.mock('./arxivUtils', () => ({
-  searchAndFetchArxiv: vi.fn().mockResolvedValue([]),
+vi.mock('./europePmcUtils', () => ({
+  searchPreprints: vi.fn().mockResolvedValue({ articles: [], outcome: 'success_empty' }),
+  isPreprintRetrievalFailure: () => false,
 }));
 
 vi.mock('../lib/promptBudget', async (importOriginal) => {

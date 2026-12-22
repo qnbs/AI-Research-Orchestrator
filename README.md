@@ -12,7 +12,7 @@
 ![License](https://img.shields.io/badge/License-Apache_2.0-blue?style=flat-square)
 ![Privacy](https://img.shields.io/badge/Privacy-Local_First-green?style=flat-square)
 
-> **Client-only PWA for biomedical literature review:** PubMed/arXiv retrieval, multi-provider AI (or heuristic fallback), a local knowledge base, and scientometric exploration.
+> **Client-only PWA for biomedical literature review:** PubMed and preprint retrieval, multi-provider AI (or heuristic fallback), a local knowledge base, and scientometric exploration.
 
 **[Live Demo](https://qnbs.github.io/AI-Research-Orchestrator/)** · [SECURITY.md](./SECURITY.md) · [CONTRIBUTING.md](./CONTRIBUTING.md) · [CHANGELOG.md](./CHANGELOG.md) · [NOTICE](./NOTICE) · [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) · [AGENTS.md](./AGENTS.md) · [PR merge gate](./docs/pr-merge-gate.md)
 
@@ -24,13 +24,13 @@ Provider keys (optional): [Gemini](https://aistudio.google.com/) · OpenAI · An
 
 ### Executive overview
 
-**AI Research Orchestrator** is a **client-only** React Progressive Web App. It couples **PubMed** (NCBI E-utilities) and optional **arXiv** retrieval with a pluggable AI layer — default live model **Google Gemini `gemini-2.5-flash`**, plus OpenAI, Anthropic, local **Ollama**, or a deterministic **heuristic** engine.
+**AI Research Orchestrator** is a **client-only** React Progressive Web App. It couples **PubMed** (NCBI E-utilities) and optional preprint retrieval (**Europe PMC**) with a pluggable AI layer — default live model **Google Gemini `gemini-2.5-flash`**, plus OpenAI, Anthropic, local **Ollama**, or a deterministic **heuristic** engine.
 
 The orchestrator runs a multi-phase pipeline: natural-language intent → Boolean/MeSH-oriented query formulation → live fetch → relevance ranking (semantic when live; lexical in heuristic mode) → streaming, cited synthesis where the runtime supports it.
 
 **Core principles**
 
-- **Local-first storage** — Reports, history, settings, collections, and the knowledge base live in IndexedDB (Dexie). There is **no application backend** that stores your research. In live mode the browser still sends prompts and article metadata to the **selected AI provider**, and search traffic to NCBI/arXiv — see [SECURITY.md](./SECURITY.md).
+- **Local-first storage** — Reports, history, settings, collections, and the knowledge base live in IndexedDB (Dexie). There is **no application backend** that stores your research. In live mode the browser still sends prompts and article metadata to the **selected AI provider**, and search traffic to NCBI/Europe PMC — see [SECURITY.md](./SECURITY.md).
 - **Progressive enhancement** — A configured live provider is the high-fidelity path; the heuristic layer keeps every AI-backed surface usable offline or without a cloud key (ADR [0007](docs/adr/0007-heuristic-inference-layer.md) / [0009](docs/adr/0009-non-ai-programmatic-research-engine.md)).
 - **Agentic pipeline** — Conceptual agent roles (query, fetch, rank, synthesize) for the debugger UI map to phases of one stream, not separate OS processes.
 - **Grounding with honest labels** — Ranked insights and exports are corpus-validated **where implemented**. Narrative synthesis is labeled **corpus-supported** / **claim-supported** or **unverified narrative draft** from claim-level lexical checks (ADR [0012](docs/adr/0012-corpus-citation-grounding.md), [0018](docs/adr/0018-synthesis-trust-terminology.md)). That is **not** a guarantee that every sentence is fully verified against primary literature.
@@ -50,7 +50,7 @@ Without a usable live-provider key, while offline, or with **Force Heuristic Mod
 #### 1. Orchestrator (agentic pipeline)
 
 - **Query formulation** — Natural language → Boolean strings oriented toward PubMed/MeSH.
-- **Live retrieval** — NCBI E-utilities (and optional arXiv), with rate limits and backoff.
+- **Live retrieval** — NCBI E-utilities (and optional Europe PMC preprints), with rate limits and backoff.
 - **Relevance ranking** — Scores 0–100 from titles and available abstracts (metadata-only records ranked accordingly). Live providers may use model reasoning budgets; heuristic mode uses lexical ranking.
 - **Synthesis** — Streams a cited executive summary when possible. Treat unverified narrative sections as drafts pending primary-source review.
 - **Cancel anytime** — Stop a running pipeline and keep whatever was collected so far. Partial results are `'partial'`, never `'done'` (ADR [0021](docs/adr/0021-partial-report-completion-state.md)): UI banner, no report chat, and exports watermark `PARTIAL REPORT — RESEARCH DID NOT FINISH`. A saved checkpoint remains resumable.
@@ -148,13 +148,13 @@ GitHub Pages upload/deploy runs only on `refs/heads/main` (not on pull requests)
 
 **Settings → AI Configuration → AI Provider**
 
-| Provider          | Key format | Notes                                                                                                                                                                                                                                                                      |
-| ----------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Google Gemini     | `AIza…`    | Default live model `gemini-2.5-flash`; optional Google Search grounding                                                                                                                                                                                                    |
-| OpenAI            | `sk-…`     | Official API or OpenRouter-compatible proxies via **Base URL**                                                                                                                                                                                                             |
-| Anthropic         | `sk-ant-…` | Claude models via the Messages API                                                                                                                                                                                                                                         |
-| Local AI (Ollama) | none       | Default `http://localhost:11434` (or custom Base URL); prompt budgets prefer the model's real runtime context window (`/api/show`) over a parameter-count guess; PubMed/arXiv still use the network when online — ADR [0019](docs/adr/0019-ollama-first-class-local-ai.md) |
-| Heuristic (local) | none       | Deterministic fallback; `$0`; no provider network                                                                                                                                                                                                                          |
+| Provider          | Key format | Notes                                                                                                                                                                                                                                                                           |
+| ----------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Google Gemini     | `AIza…`    | Default live model `gemini-2.5-flash`; optional Google Search grounding                                                                                                                                                                                                         |
+| OpenAI            | `sk-…`     | Official API or OpenRouter-compatible proxies via **Base URL**                                                                                                                                                                                                                  |
+| Anthropic         | `sk-ant-…` | Claude models via the Messages API                                                                                                                                                                                                                                              |
+| Local AI (Ollama) | none       | Default `http://localhost:11434` (or custom Base URL); prompt budgets prefer the model's real runtime context window (`/api/show`) over a parameter-count guess; PubMed/Europe PMC still use the network when online — ADR [0019](docs/adr/0019-ollama-first-class-local-ai.md) |
+| Heuristic (local) | none       | Deterministic fallback; `$0`; no provider network                                                                                                                                                                                                                               |
 
 OpenRouter example: Base URL `https://openrouter.ai/api/v1` + an OpenRouter API key.
 
@@ -173,7 +173,7 @@ Granular AI settings (provider-dependent where noted):
 ### Privacy & security
 
 - **Local storage** — research data in IndexedDB; no app server stores it.
-- **Direct-to-API** — live mode talks to the selected AI provider, NCBI, and optionally arXiv.
+- **Direct-to-API** — live mode talks to the selected AI provider, NCBI, and optionally Europe PMC.
 - **Portability** — export JSON, CSV, RIS, BibTeX, or PDF anytime.
 
 Threat model and residual risks: [SECURITY.md](./SECURITY.md).
@@ -224,7 +224,7 @@ Reconnect, save any open work, and hard reload the app. If the screen stays blan
 
 ### License
 
-Licensed under the **Apache License, Version 2.0** — see [`LICENSE`](./LICENSE), [`NOTICE`](./NOTICE), and [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md). Prior releases through `v0.4.7` remain available under their original MIT License grant. Software licensing covers this application only; retrieved PubMed/arXiv content and AI provider outputs remain governed by their respective source and provider terms.
+Licensed under the **Apache License, Version 2.0** — see [`LICENSE`](./LICENSE), [`NOTICE`](./NOTICE), and [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md). Prior releases through `v0.4.7` remain available under their original MIT License grant. Software licensing covers this application only; retrieved PubMed/Europe PMC content and AI provider outputs remain governed by their respective source and provider terms.
 
 ### Further reading
 
@@ -242,13 +242,13 @@ Licensed under the **Apache License, Version 2.0** — see [`LICENSE`](./LICENSE
 
 ### Überblick
 
-**AI Research Orchestrator** ist eine **clientseitige** Progressive Web App für biomedizinische Literaturrecherchen: **PubMed** (NCBI) und optional **arXiv**, plus austauschbare KI — Standard-Live-Modell **Google Gemini `gemini-2.5-flash`**, außerdem OpenAI, Anthropic, lokales **Ollama** oder eine deterministische **Heuristik**.
+**AI Research Orchestrator** ist eine **clientseitige** Progressive Web App für biomedizinische Literaturrecherchen: **PubMed** (NCBI) und optional Preprints (**Europe PMC**), plus austauschbare KI — Standard-Live-Modell **Google Gemini `gemini-2.5-flash`**, außerdem OpenAI, Anthropic, lokales **Ollama** oder eine deterministische **Heuristik**.
 
 Die Pipeline: natürliche Sprache → boolesche/MeSH-orientierte Query → Live-Abruf → Relevanzranking (semantisch live; lexikalisch in der Heuristik) → gestreamte, zitierte Synthese, soweit der Runtime-Pfad das unterstützt.
 
 **Kernprinzipien**
 
-- **Local-First-Speicher** — Berichte, Historie, Einstellungen, Collections und Wissensdatenbank in IndexedDB. Es gibt **kein Anwendungs-Backend**, das Ihre Recherche speichert. Im Live-Modus gehen Prompts und Artikelmetadaten an den **gewählten KI-Anbieter** sowie Suchtraffic an NCBI/arXiv — siehe [SECURITY.md](./SECURITY.md).
+- **Local-First-Speicher** — Berichte, Historie, Einstellungen, Collections und Wissensdatenbank in IndexedDB. Es gibt **kein Anwendungs-Backend**, das Ihre Recherche speichert. Im Live-Modus gehen Prompts und Artikelmetadaten an den **gewählten KI-Anbieter** sowie Suchtraffic an NCBI/Europe PMC — siehe [SECURITY.md](./SECURITY.md).
 - **Progressive Enhancement** — Live-Anbieter für hohe Treue; die Heuristik hält alle KI-Flächen offline/ohne Cloud-Key nutzbar (ADR [0007](docs/adr/0007-heuristic-inference-layer.md) / [0009](docs/adr/0009-non-ai-programmatic-research-engine.md)).
 - **Agentische Pipeline** — Debugger-Rollen entsprechen Phasen eines Streams, nicht separaten OS-Prozessen.
 - **Grounding mit ehrlichen Labels** — Korpusvalidierung **wo umgesetzt**. Narrative Synthese heißt **corpus-supported** / **claim-supported** oder **unverified narrative draft** (ADR [0012](docs/adr/0012-corpus-citation-grounding.md), [0018](docs/adr/0018-synthesis-trust-terminology.md)) — **keine** Garantie, dass jeder Satz vollständig verifiziert ist.
@@ -261,7 +261,7 @@ Ohne nutzbaren Live-Key, offline oder mit **Force Heuristic Mode** (Einstellunge
 
 #### 1. Orchestrator
 
-- Query-Formulierung, NCBI-/arXiv-Abruf mit Rate-Limits, Ranking 0–100 aus Titel/Abstracts, gestreamte Synthese. Unverifizierte Narrative als Entwurf behandeln. Jederzeit abbrechbar — Teilergebnisse bleiben erhalten, sind aber eindeutig `'partial'` (nie `'done'`; ADR [0021](docs/adr/0021-partial-report-completion-state.md)): Banner, kein Report-Chat, Export-Wasserzeichen `PARTIAL REPORT — RESEARCH DID NOT FINISH`. Ein gespeicherter Checkpoint bleibt fortsetzbar.
+- Query-Formulierung, NCBI-/Europe-PMC-Abruf mit Rate-Limits, Ranking 0–100 aus Titel/Abstracts, gestreamte Synthese. Unverifizierte Narrative als Entwurf behandeln. Jederzeit abbrechbar — Teilergebnisse bleiben erhalten, sind aber eindeutig `'partial'` (nie `'done'`; ADR [0021](docs/adr/0021-partial-report-completion-state.md)): Banner, kein Report-Chat, Export-Wasserzeichen `PARTIAL REPORT — RESEARCH DID NOT FINISH`. Ein gespeicherter Checkpoint bleibt fortsetzbar.
 
 #### 2. Wissensdatenbank
 
@@ -345,7 +345,7 @@ Push/PR gegen `main`: `deploy.yml`, blockierendes Chromium-E2E, blockierendes Cr
 
 ### Datenschutz & Sicherheit
 
-Local-First, kein App-Backend für Forschungsdaten; Live-Modus = Direkt-zu-API (Anbieter + NCBI/arXiv); Export jederzeit. Bedrohungsmodell: [SECURITY.md](./SECURITY.md).
+Local-First, kein App-Backend für Forschungsdaten; Live-Modus = Direkt-zu-API (Anbieter + NCBI/Europe PMC); Export jederzeit. Bedrohungsmodell: [SECURITY.md](./SECURITY.md).
 
 #### Leere Seite nach der Navigation
 
@@ -368,7 +368,7 @@ Wie im englischen Abschnitt: GitHub Pages über `deploy.yml`; portable `dist/` m
 
 ### Lizenz
 
-Lizenziert unter der **Apache-Lizenz, Version 2.0** — siehe [`LICENSE`](./LICENSE), [`NOTICE`](./NOTICE) und [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md). Frühere Releases bis `v0.4.7` bleiben unter ihrer ursprünglichen MIT-Lizenz verfügbar. Die Softwarelizenz gilt ausschließlich für diese Anwendung; abgerufene PubMed-/arXiv-Inhalte sowie KI-Anbieter-Ausgaben unterliegen den jeweiligen Quell- und Anbieterbedingungen.
+Lizenziert unter der **Apache-Lizenz, Version 2.0** — siehe [`LICENSE`](./LICENSE), [`NOTICE`](./NOTICE) und [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md). Frühere Releases bis `v0.4.7` bleiben unter ihrer ursprünglichen MIT-Lizenz verfügbar. Die Softwarelizenz gilt ausschließlich für diese Anwendung; abgerufene PubMed-/Europe-PMC-Inhalte sowie KI-Anbieter-Ausgaben unterliegen den jeweiligen Quell- und Anbieterbedingungen.
 
 ### Haftungsausschluss
 

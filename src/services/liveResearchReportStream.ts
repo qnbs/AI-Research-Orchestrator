@@ -1,5 +1,5 @@
 /**
- * Live (provider-backed) research report stream — query → PubMed/arXiv → rank → synthesis.
+ * Live (provider-backed) research report stream — query → PubMed/Europe PMC → rank → synthesis.
  * Public façade remains `generateResearchReportStream` in `geminiService.ts` (ADR 0008).
  */
 import type {
@@ -16,7 +16,7 @@ import type { AIJsonSchema } from './providers/types';
 import { probeOllamaHealth } from './providers/ollamaHealth';
 import { probeOllamaModelMetadata } from '../lib/ollamaModelMetadata';
 import { searchPubMedForIds, fetchArticleDetails } from './pubmedUtils';
-import { searchAndFetchArxivDetailed, isArxivRetrievalFailure } from './arxivUtils';
+import { searchPreprints, isPreprintRetrievalFailure } from './europePmcUtils';
 import { safeLogWarn } from '../lib/safeLog';
 import { sanitizePromptFragment } from '../lib/promptSanitize';
 import { resolveApprovedBaseUrl } from '../lib/endpointPolicy';
@@ -141,23 +141,21 @@ Research Topic: ${wrapUntrustedTextBlock('research_topic', topicSafe)}
     }
 
     throwIfAborted(signal);
-    // STEP 3b: Fetch arXiv Preprints (if enabled, non-blocking)
-    let arxivRetrievalFailed = false;
+    // STEP 3b: Fetch preprints (if enabled, non-blocking). The stored flag keeps its old name.
+    let preprintRetrievalFailed = false;
     if (input.includeArxiv) {
       yield makePipelineEvent('arxiv-fetch');
-      const arxivMax = Math.min(Math.floor(input.maxArticlesToScan / 2), 15);
-      const arxivFetch = await searchAndFetchArxivDetailed(topicSafe, arxivMax, signal);
-      if (isArxivRetrievalFailure(arxivFetch.outcome)) {
-        arxivRetrievalFailed = true;
+      const preprintMax = Math.min(Math.floor(input.maxArticlesToScan / 2), 15);
+      const preprints = await searchPreprints(topicSafe, preprintMax, signal);
+      if (isPreprintRetrievalFailure(preprints.outcome)) {
+        preprintRetrievalFailed = true;
         safeLogWarn(
-          'arXiv retrieval unavailable during live run:',
-          arxivFetch.outcome,
-          arxivFetch.httpStatus,
+          'Preprint retrieval unavailable during live run:',
+          preprints.outcome,
+          preprints.httpStatus,
         );
       }
-      if (arxivFetch.articles.length > 0) {
-        articleDetails.push(...arxivFetch.articles);
-      }
+      articleDetails.push(...preprints.articles);
     }
 
     throwIfAborted(signal);
@@ -325,7 +323,7 @@ Research Topic: ${wrapUntrustedTextBlock('research_topic', topicSafe)}
       rankedArticles: grounded.rankedArticles,
       aiGeneratedInsights: grounded.insights,
       overallKeywords: analysisData.overallKeywords,
-      retrievalOutcome: arxivRetrievalFailed ? 'partial_failure' : 'ok',
+      retrievalOutcome: preprintRetrievalFailed ? 'partial_failure' : 'ok',
     };
     yield makePipelineEvent('synthesis', { report: partialReport });
 

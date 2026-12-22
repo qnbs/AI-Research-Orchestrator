@@ -79,7 +79,7 @@ describe('dashboardArticleMetrics', () => {
           sourceClass: 'arxiv-retrieved',
         }),
       ),
-    ).toBe('arxiv');
+    ).toBe('preprint');
   });
 
   it('does not label legacy PMID-only records as PubMed without retrieval provenance', () => {
@@ -110,6 +110,6 @@ describe('dashboardArticleMetrics', () => {
       }),
       base({ pmid: '99999' }),
     ]);
-    expect(sources).toEqual({ pubmed: 1, arxiv: 1, other: 2 });
+    expect(sources).toEqual({ pubmed: 1, preprint: 1, other: 2 });
   });
 });

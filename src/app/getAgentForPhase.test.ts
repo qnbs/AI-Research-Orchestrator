@@ -5,7 +5,7 @@ describe('getAgentForPhaseId', () => {
   it('maps typed IDs without free-text heuristics', () => {
     expect(getAgentForPhaseId('query-generation')).toBe('QueryGenerator');
     expect(getAgentForPhaseId('retrieval')).toBe('PubMedFetcher');
-    expect(getAgentForPhaseId('arxiv-fetch')).toBe('ArxivFetcher');
+    expect(getAgentForPhaseId('arxiv-fetch')).toBe('PreprintFetcher');
     expect(getAgentForPhaseId('ranking')).toBe('Ranker');
     expect(getAgentForPhaseId('synthesis-stream')).toBe('Synthesizer');
     expect(getAgentForPhaseId('execution-provenance')).toBeNull();
@@ -33,9 +33,9 @@ describe('getAgentForPhase', () => {
     expect(getAgentForPhase('ignored', 'query-generation')).toBe('QueryGenerator');
   });
 
-  it('maps arXiv / preprint phases to ArxivFetcher', () => {
-    expect(getAgentForPhase('Fetching arXiv preprints')).toBe('ArxivFetcher');
-    expect(getAgentForPhase('Scanning preprint servers')).toBe('ArxivFetcher');
+  it('maps arXiv / preprint phases to PreprintFetcher', () => {
+    expect(getAgentForPhase('Fetching arXiv preprints')).toBe('PreprintFetcher');
+    expect(getAgentForPhase('Scanning preprint servers')).toBe('PreprintFetcher');
   });
 
   it('maps PubMed / search / fetch phases to PubMedFetcher', () => {

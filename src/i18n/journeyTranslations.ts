@@ -13,7 +13,7 @@ export const journeyTranslations = {
     'home.welcome': 'Start a literature review, or take a quick look at one paper.',
     'home.hero.title': 'New literature review',
     'home.hero.desc':
-      'Full pipeline: topic → PubMed/arXiv → rank → cited synthesis. Works without an API key.',
+      'Full pipeline: topic → PubMed/Europe PMC → rank → cited synthesis. Works without an API key.',
     'home.secondary.title': 'Quick research',
     'home.secondary.desc':
       'TL;DR, similar articles, and a focused look at one question or abstract.',
@@ -25,7 +25,8 @@ export const journeyTranslations = {
     'home.status.no_report': 'No saved review yet',
     'home.how.title': 'How this app works',
     'home.how.1': 'Describe a biomedical topic. Defaults are already set for a literature review.',
-    'home.how.2': 'The pipeline retrieves PubMed (and optional arXiv), then ranks and synthesizes.',
+    'home.how.2':
+      'The pipeline retrieves PubMed (and optional preprints), then ranks and synthesizes.',
     'home.how.3': 'Heuristic mode needs no key. Add a provider in Settings when you want live AI.',
     'home.how.4':
       'Keyboard: Ctrl+K or ⌘K opens commands. On a phone, More → Search commands. There is no extra command-palette walkthrough (first-run onboarding is separate).',
@@ -36,7 +37,7 @@ export const journeyTranslations = {
 
     'inputForm.options': 'Review options',
     'inputForm.options.hint':
-      'Date range, article types, scan caps, arXiv, educational demo, presets.',
+      'Date range, article types, scan caps, preprints, educational demo, presets.',
     'inputForm.hint.heuristic':
       'Heuristic engine is active. Same phases, local ranking — not a live model.',
     'inputForm.chip.covid': 'Long-term neurocognitive effects of COVID-19',
@@ -50,13 +51,13 @@ export const journeyTranslations = {
     'provider.status.offline': 'Heuristic · offline',
     'provider.status.ollama': 'Local Ollama · {model}',
     'provider.status.ollama_privacy':
-      'Generation stays on this machine. PubMed and arXiv retrieval still use the network when you are online.',
+      'Generation stays on this machine. PubMed and Europe PMC retrieval still use the network when you are online.',
     'provider.status.ollama_privacy_remote':
-      'Generation is sent to the configured Ollama endpoint. PubMed and arXiv retrieval still use the network when you are online.',
+      'Generation is sent to the configured Ollama endpoint. PubMed and Europe PMC retrieval still use the network when you are online.',
     'provider.status.retrieval_online':
-      'Literature retrieval (PubMed / optional arXiv) uses the network even when inference runs locally or heuristically.',
+      'Literature retrieval (PubMed / optional Europe PMC preprints) uses the network even when inference runs locally or heuristically.',
     'provider.status.retrieval_offline':
-      'Browser offline — new PubMed/arXiv fetch is unavailable. Saved Knowledge Base and heuristic tools on existing reports still work.',
+      'Browser offline — new PubMed/Europe PMC fetch is unavailable. Saved Knowledge Base and heuristic tools on existing reports still work.',
   },
   de: {
     'nav.more': 'Mehr',
@@ -72,7 +73,7 @@ export const journeyTranslations = {
       'Starten Sie eine Literaturrecherche oder werfen Sie einen schnellen Blick auf ein Paper.',
     'home.hero.title': 'Neue Literaturrecherche',
     'home.hero.desc':
-      'Volle Pipeline: Thema → PubMed/arXiv → Ranking → zitierte Synthese. Funktioniert ohne API-Schlüssel.',
+      'Volle Pipeline: Thema → PubMed/Europe PMC → Ranking → zitierte Synthese. Funktioniert ohne API-Schlüssel.',
     'home.secondary.title': 'Schnellrecherche',
     'home.secondary.desc':
       'TL;DR, ähnliche Artikel und ein gezielter Blick auf eine Frage oder ein Abstract.',
@@ -85,7 +86,7 @@ export const journeyTranslations = {
     'home.how.title': 'So funktioniert diese App',
     'home.how.1':
       'Beschreiben Sie ein biomedizinisches Thema. Die Standardwerte passen für eine Literaturrecherche.',
-    'home.how.2': 'Die Pipeline holt PubMed (optional arXiv), bewertet und synthetisiert.',
+    'home.how.2': 'Die Pipeline holt PubMed (optional Preprints), bewertet und synthetisiert.',
     'home.how.3':
       'Der Heuristikmodus braucht keinen Schlüssel. Einen Anbieter später in den Einstellungen hinzufügen.',
     'home.how.4':
@@ -97,7 +98,7 @@ export const journeyTranslations = {
 
     'inputForm.options': 'Rechercheoptionen',
     'inputForm.options.hint':
-      'Zeitraum, Artikeltypen, Scan-Limits, arXiv, Bildungs-Demo, Vorgaben.',
+      'Zeitraum, Artikeltypen, Scan-Limits, Preprints, Bildungs-Demo, Vorgaben.',
     'inputForm.hint.heuristic':
       'Heuristische Engine aktiv. Dieselben Phasen, lokales Ranking — kein Live-Modell.',
     'inputForm.chip.covid': 'Langfristige neurokognitive Effekte von COVID-19',
@@ -111,12 +112,12 @@ export const journeyTranslations = {
     'provider.status.offline': 'Heuristik · offline',
     'provider.status.ollama': 'Lokales Ollama · {model}',
     'provider.status.ollama_privacy':
-      'Die Generierung bleibt auf diesem Rechner. PubMed- und arXiv-Abfragen nutzen weiterhin das Netzwerk, solange Sie online sind.',
+      'Die Generierung bleibt auf diesem Rechner. PubMed- und Europe-PMC-Abfragen nutzen weiterhin das Netzwerk, solange Sie online sind.',
     'provider.status.ollama_privacy_remote':
-      'Die Generierung geht an den konfigurierten Ollama-Endpunkt. PubMed- und arXiv-Abfragen nutzen weiterhin das Netzwerk, solange Sie online sind.',
+      'Die Generierung geht an den konfigurierten Ollama-Endpunkt. PubMed- und Europe-PMC-Abfragen nutzen weiterhin das Netzwerk, solange Sie online sind.',
     'provider.status.retrieval_online':
-      'Literaturabruf (PubMed / optional arXiv) nutzt das Netzwerk — auch bei lokaler oder heuristischer Inferenz.',
+      'Literaturabruf (PubMed / optional Europe PMC preprints) nutzt das Netzwerk — auch bei lokaler oder heuristischer Inferenz.',
     'provider.status.retrieval_offline':
-      'Browser offline — kein neuer PubMed-/arXiv-Abruf. Gespeicherte Wissensbasis und heuristische Werkzeuge auf vorhandenen Berichten bleiben nutzbar.',
+      'Browser offline — kein neuer PubMed-/Europe-PMC-Abruf. Gespeicherte Wissensbasis und heuristische Werkzeuge auf vorhandenen Berichten bleiben nutzbar.',
   },
 } as const;

@@ -169,7 +169,7 @@ export const helpTranslations = {
       "All data, including your research history, saved articles, and settings, is stored exclusively in your browser's",
     'help.faq.privacy.storage': 'IndexedDB',
     'help.faq.privacy.answer.end':
-      'database. There is no app backend that stores your research. In live mode, prompts and article metadata go to the AI provider you configure, and search queries go to NCBI/arXiv.',
+      'database. There is no app backend that stores your research. In live mode, prompts and article metadata go to the AI provider you configure, and search queries go to NCBI/Europe PMC.',
     'help.faq.privacy.backup.start':
       'Because the data is stored locally, it can be lost if you clear your browser data. Use the export features in',
     'help.faq.privacy.backup.settings': 'Settings → Data Management & Privacy',
@@ -226,7 +226,7 @@ export const helpTranslations = {
     'help.glossary.synthesis.title': 'Synthesis Focus',
     'help.glossary.literature_review.title': 'Literature review',
     'help.glossary.literature_review.desc':
-      'The full pipeline: topic → PubMed and optional arXiv → relevance ranking → cited synthesis. This is the primary job of the app.',
+      'The full pipeline: topic → PubMed and optional preprints → relevance ranking → cited synthesis. This is the primary job of the app.',
     'help.glossary.quick_research.title': 'Quick research',
     'help.glossary.quick_research.desc':
       'The rapid assistant: TL;DR, similar articles, and a focused look at one question or abstract. It is not the full literature-review pipeline.',
@@ -237,7 +237,7 @@ export const helpTranslations = {
     'help.glossary.heuristic.keywords': 'heuristic heuristics offline no key bm25',
     'help.glossary.live.title': 'Live mode',
     'help.glossary.live.desc':
-      'Inference through the provider you configure. Prompts and article metadata leave the browser to that provider; PubMed and arXiv queries still go to NCBI/arXiv.',
+      'Inference through the provider you configure. Prompts and article metadata leave the browser to that provider; PubMed and Europe PMC queries still go to NCBI/Europe PMC.',
     'help.glossary.live.keywords': 'live provider gemini openai anthropic ollama',
     'help.glossary.partial.title': 'Partial report',
     'help.glossary.partial.desc':
@@ -245,11 +245,11 @@ export const helpTranslations = {
     'help.glossary.partial.keywords': 'partial cancelled restored watermark chat',
     'help.glossary.demo.title': 'Educational demo',
     'help.glossary.demo.desc':
-      'A synthetic practice corpus. The app never silently substitutes it for a failed live PubMed or arXiv retrieval.',
+      'A synthetic practice corpus. The app never silently substitutes it for a failed live PubMed or Europe PMC retrieval.',
     'help.glossary.demo.keywords': 'demo educational corpus synthetic practice',
     'help.glossary.offline.title': 'Offline',
     'help.glossary.offline.desc':
-      'Saved Knowledge Base articles and heuristic tools on already fetched reports stay usable. New PubMed or arXiv retrieval and live-provider calls need a network. A failed service-worker registration does not take live features down.',
+      'Saved Knowledge Base articles and heuristic tools on already fetched reports stay usable. New PubMed or Europe PMC retrieval and live-provider calls need a network. A failed service-worker registration does not take live features down.',
     'help.glossary.offline.keywords': 'offline pwa service worker pubmed fetch already fetched',
     'help.glossary.web_grounding.title': 'Web grounding',
     'help.glossary.web_grounding.desc':
@@ -264,7 +264,7 @@ export const helpTranslations = {
     'help.about.principles.title': 'Core Principles',
     'help.about.principles.privacy.label': 'Privacy First:',
     'help.about.principles.privacy.desc':
-      'Reports, history, and settings stay in your browser (IndexedDB). There is no app backend storing your research. In live mode, prompts and article metadata are sent to the AI provider you configure, and search queries go to NCBI/arXiv — see Settings and SECURITY.md.',
+      'Reports, history, and settings stay in your browser (IndexedDB). There is no app backend storing your research. In live mode, prompts and article metadata are sent to the AI provider you configure, and search queries go to NCBI/Europe PMC — see Settings and SECURITY.md.',
     'help.about.principles.assistant.label': 'AI as an Assistant:',
     'help.about.principles.assistant.desc':
       'The AI is a powerful tool, but it is meant to augment, not replace, human intelligence. Always critically evaluate its output.',
@@ -280,7 +280,7 @@ export const helpTranslations = {
     'help.about.license.third_party':
       'Distributed runtime dependencies are permissive and Apache-2.0 compatible (including Dexie.js Apache-2.0 NOTICE and self-hosted Google Workbox MIT modules). See LICENSE, NOTICE, and THIRD_PARTY_NOTICES.md in the repository.',
     'help.about.license.content_boundary':
-      'Software licensing applies only to this application: retrieved PubMed/arXiv articles remain subject to their respective publishers and source terms, and AI provider prompts/outputs follow your configured provider terms.',
+      'Software licensing applies only to this application: retrieved PubMed/Europe PMC articles remain subject to their respective publishers and source terms, and AI provider prompts/outputs follow your configured provider terms.',
   },
   de: {
     // ── Help ──
@@ -457,7 +457,7 @@ export const helpTranslations = {
       'Alle Daten, einschließlich Rechercheverlauf, gespeicherter Artikel und Einstellungen, werden ausschließlich in der Browser-Datenbank',
     'help.faq.privacy.storage': 'IndexedDB',
     'help.faq.privacy.answer.end':
-      'gespeichert. Es gibt kein App-Backend, das Ihre Recherche speichert. Im Live-Modus gehen Prompts und Artikelmetadaten an den konfigurierten KI-Anbieter sowie Suchanfragen an NCBI/arXiv.',
+      'gespeichert. Es gibt kein App-Backend, das Ihre Recherche speichert. Im Live-Modus gehen Prompts und Artikelmetadaten an den konfigurierten KI-Anbieter sowie Suchanfragen an NCBI/Europe PMC.',
     'help.faq.privacy.backup.start':
       'Da die Daten lokal gespeichert werden, können sie verloren gehen, wenn Sie Browserdaten löschen. Nutzen Sie regelmäßig die Exportfunktionen unter',
     'help.faq.privacy.backup.settings': 'Einstellungen → Datenverwaltung & Datenschutz',
@@ -515,7 +515,7 @@ export const helpTranslations = {
     'help.glossary.synthesis.title': 'Synthesefokus',
     'help.glossary.literature_review.title': 'Literaturrecherche',
     'help.glossary.literature_review.desc':
-      'Die volle Pipeline: Thema → PubMed und optional arXiv → Relevanzranking → zitierte Synthese. Das ist die primäre Aufgabe der App.',
+      'Die volle Pipeline: Thema → PubMed und optional Preprints → Relevanzranking → zitierte Synthese. Das ist die primäre Aufgabe der App.',
     'help.glossary.quick_research.title': 'Schnellrecherche',
     'help.glossary.quick_research.desc':
       'Der schnelle Assistent: TL;DR, ähnliche Artikel und ein gezielter Blick auf eine Frage oder ein Abstract. Das ist nicht die volle Literaturrecherche-Pipeline.',
@@ -526,7 +526,7 @@ export const helpTranslations = {
     'help.glossary.heuristic.keywords': 'heuristik heuristikmodus offline kein schlüssel bm25',
     'help.glossary.live.title': 'Live-Modus',
     'help.glossary.live.desc':
-      'Inferenz über den konfigurierten Anbieter. Prompts und Artikelmetadaten verlassen den Browser zu diesem Anbieter; PubMed- und arXiv-Anfragen gehen weiterhin an NCBI/arXiv.',
+      'Inferenz über den konfigurierten Anbieter. Prompts und Artikelmetadaten verlassen den Browser zu diesem Anbieter; PubMed- und Europe-PMC-Anfragen gehen weiterhin an NCBI/Europe PMC.',
     'help.glossary.live.keywords': 'live-modus anbieter gemini openai anthropic ollama',
     'help.glossary.partial.title': 'Teilbericht',
     'help.glossary.partial.desc':
@@ -535,11 +535,11 @@ export const helpTranslations = {
       'teilbericht abgebrochen wiederhergestellt kennzeichnung chat',
     'help.glossary.demo.title': 'Bildungs-Demo',
     'help.glossary.demo.desc':
-      'Ein synthetischer Übungskorpus. Die App ersetzt einen fehlgeschlagenen Live-Abruf von PubMed oder arXiv niemals stillschweigend durch diese Demo.',
+      'Ein synthetischer Übungskorpus. Die App ersetzt einen fehlgeschlagenen Live-Abruf von PubMed oder Europe PMC niemals stillschweigend durch diese Demo.',
     'help.glossary.demo.keywords': 'bildungs-demo übung korpus synthetisch praxis',
     'help.glossary.offline.title': 'Offline-Betrieb',
     'help.glossary.offline.desc':
-      'Gespeicherte Wissensdatenbank-Artikel und Heuristik-Werkzeuge auf bereits abgerufenen Berichten bleiben nutzbar. Neue PubMed- oder arXiv-Abfragen und Live-Anbieter brauchen ein Netzwerk. Eine fehlgeschlagene Service-Worker-Registrierung nimmt Live-Funktionen nicht vom Netz.',
+      'Gespeicherte Wissensdatenbank-Artikel und Heuristik-Werkzeuge auf bereits abgerufenen Berichten bleiben nutzbar. Neue PubMed- oder Europe-PMC-Abfragen und Live-Anbieter brauchen ein Netzwerk. Eine fehlgeschlagene Service-Worker-Registrierung nimmt Live-Funktionen nicht vom Netz.',
     'help.glossary.offline.keywords': 'offline pwa service worker pubmed abruf bereits abgerufen',
     'help.glossary.web_grounding.title': 'Web-Grounding',
     'help.glossary.web_grounding.desc':
@@ -554,7 +554,7 @@ export const helpTranslations = {
     'help.about.principles.title': 'Grundprinzipien',
     'help.about.principles.privacy.label': 'Datenschutz zuerst:',
     'help.about.principles.privacy.desc':
-      'Berichte, Historie und Einstellungen bleiben in Ihrem Browser (IndexedDB). Es gibt kein App-Backend, das Ihre Recherche speichert. Im Live-Modus gehen Prompts und Artikelmetadaten an den konfigurierten KI-Anbieter sowie Suchanfragen an NCBI/arXiv — siehe Einstellungen und SECURITY.md.',
+      'Berichte, Historie und Einstellungen bleiben in Ihrem Browser (IndexedDB). Es gibt kein App-Backend, das Ihre Recherche speichert. Im Live-Modus gehen Prompts und Artikelmetadaten an den konfigurierten KI-Anbieter sowie Suchanfragen an NCBI/Europe PMC — siehe Einstellungen und SECURITY.md.',
     'help.about.principles.assistant.label': 'KI als Assistent:',
     'help.about.principles.assistant.desc':
       'Die KI ist ein leistungsfähiges Werkzeug, soll menschliche Intelligenz aber ergänzen, nicht ersetzen. Bewerten Sie ihre Ausgaben immer kritisch.',
@@ -570,7 +570,7 @@ export const helpTranslations = {
     'help.about.license.third_party':
       'Alle verteilten Laufzeitabhängigkeiten sind permissiv und Apache-2.0-kompatibel (einschließlich Dexie.js Apache-2.0 NOTICE und lokal gehosteter Google-Workbox-MIT-Module). Details in LICENSE, NOTICE und THIRD_PARTY_NOTICES.md im Repository.',
     'help.about.license.content_boundary':
-      'Die Softwarelizenz gilt ausschließlich für diese Anwendung: Abgerufene PubMed-/arXiv-Artikel unterliegen den jeweiligen Verlags- und Quellbedingungen; KI-Prompts und -Ausgaben unterliegen den Bedingungen Ihres konfigurierten Anbieters.',
+      'Die Softwarelizenz gilt ausschließlich für diese Anwendung: Abgerufene PubMed-/Europe-PMC-Artikel unterliegen den jeweiligen Verlags- und Quellbedingungen; KI-Prompts und -Ausgaben unterliegen den Bedingungen Ihres konfigurierten Anbieters.',
   },
 } as const;
 

@@ -60,7 +60,7 @@ export function resetAIInstance(): void {
 }
 
 /**
- * Multi-phase PubMed/arXiv literature orchestrator (AsyncGenerator).
+ * Multi-phase PubMed/Europe PMC literature orchestrator (AsyncGenerator).
  * Yields progress `phase` strings, optional `synthesisChunk` tokens, and a final `report`.
  * Abort via `signal` throws `AppError` with code `STREAM_ABORTED`.
  * Live vs heuristic switching lives in `researchOrchestratorAdapter` (ADR 0007).

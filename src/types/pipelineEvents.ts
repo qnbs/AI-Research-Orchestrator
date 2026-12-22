@@ -20,7 +20,7 @@ export const PIPELINE_PHASE_AGENT: Record<PipelinePhaseId, AgentName | null> = {
   'query-generation': 'QueryGenerator',
   'pubmed-search': 'PubMedFetcher',
   'pubmed-fetch': 'PubMedFetcher',
-  'arxiv-fetch': 'ArxivFetcher',
+  'arxiv-fetch': 'PreprintFetcher',
   ranking: 'Ranker',
   synthesis: 'Synthesizer',
   'synthesis-stream': 'Synthesizer',

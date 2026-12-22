@@ -110,7 +110,7 @@ export const translations = {
     'charts.no_topic_data': 'No topic data available.',
     'charts.no_publication_years': 'No publication years available.',
     'offline.banner':
-      'You are offline. The Knowledge Base and heuristic tools on already fetched reports stay usable. New PubMed/arXiv retrieval and live-provider calls need a network.',
+      'You are offline. The Knowledge Base and heuristic tools on already fetched reports stay usable. New PubMed/Europe PMC retrieval and live-provider calls need a network.',
     'sw.update.available': 'A new version of this app is available.',
     'sw.update.reload': 'Reload',
     'sw.registration.failed':
@@ -228,7 +228,7 @@ export const translations = {
     'settings.ai.ollama.refresh': 'Refresh',
     'settings.ai.ollama.probing': 'Checking…',
     'settings.ai.ollama.privacy_note':
-      'Local AI runs the model on your machine, but literature retrieval still uses the network (PubMed / arXiv) unless you are offline.',
+      'Local AI runs the model on your machine, but literature retrieval still uses the network (PubMed / Europe PMC) unless you are offline.',
     'settings.ai.ollama.status_ok': 'Connected to {origin} (Ollama {version}).',
     'settings.ai.ollama.last_checked': 'Last successful check: {time}',
     'settings.ai.ollama.discovery_checked': 'Model list probe: {time}',
@@ -400,7 +400,7 @@ export const translations = {
     'charts.no_topic_data': 'Keine Themendaten verfügbar.',
     'charts.no_publication_years': 'Keine Erscheinungsjahre verfügbar.',
     'offline.banner':
-      'Sie sind offline. Die Wissensdatenbank und Heuristik-Werkzeuge auf bereits abgerufenen Berichten bleiben nutzbar. Neue PubMed-/arXiv-Abfragen und Live-Anbieter brauchen ein Netzwerk.',
+      'Sie sind offline. Die Wissensdatenbank und Heuristik-Werkzeuge auf bereits abgerufenen Berichten bleiben nutzbar. Neue PubMed-/Europe-PMC-Abfragen und Live-Anbieter brauchen ein Netzwerk.',
     'sw.update.available': 'Eine neue Version dieser App ist verfügbar.',
     'sw.update.reload': 'Neu laden',
     'sw.registration.failed':
@@ -524,7 +524,7 @@ export const translations = {
     'settings.ai.ollama.refresh': 'Aktualisieren',
     'settings.ai.ollama.probing': 'Prüfe…',
     'settings.ai.ollama.privacy_note':
-      'Local AI führt das Modell lokal aus, aber die Literaturabfrage nutzt weiterhin das Netzwerk (PubMed / arXiv), sofern Sie nicht offline sind.',
+      'Local AI führt das Modell lokal aus, aber die Literaturabfrage nutzt weiterhin das Netzwerk (PubMed / Europe PMC), sofern Sie nicht offline sind.',
     'settings.ai.ollama.status_ok': 'Verbunden mit {origin} (Ollama {version}).',
     'settings.ai.ollama.last_checked': 'Letzte erfolgreiche Prüfung: {time}',
     'settings.ai.ollama.discovery_checked': 'Modelllisten-Abfrage: {time}',

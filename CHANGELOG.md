@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Preprints come from Europe PMC instead of arXiv (#401):** arXiv does not allow requests from a browser, so the preprint option returned nothing in the hosted app, and in heuristic mode it had been sent the PubMed Boolean query. Preprints are now searched with the topic's words across medRxiv, bioRxiv, Research Square and other servers indexed by Europe PMC, cited by DOI and labelled as preprints. The CSP allows `www.ebi.ac.uk` and no longer allows `export.arxiv.org`. Saved reports that cite arXiv records still display.
+
 ### Security
 
 - **pnpm audit (GHSA-wp8c-jm64-5g84):** Refresh the development-only `@types/jsdom` → `parse5` lock entry from **8.0.1** to the patched **8.1.1**. No runtime or distributed component changes.
@@ -25,7 +29,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **PubMed query without an API key (#401):** The heuristic query builder now requires every concept of the topic. Before, a multi-word topic without a dictionary match became one exact phrase (often zero hits), and with a match every other word was dropped ("exercise and depression" searched depression only). Synonyms now widen one concept, concepts are joined with AND, unknown words are left to PubMed's term mapping, and a few common German search words are translated.
-- **arXiv retrieval (#401):** Heuristic mode no longer sends the PubMed Boolean query to arXiv, which returned unrelated preprints (field tags such as `[Title/Abstract]` were matched as words). Heuristic and live runs now search arXiv with the topic's content words and keep only preprints whose title or abstract mentions the topic.
 - **Offline startup (#404, #416)** now caches the built app and its views on first installation. README and Help explain how to recover from a blank page while preserving local research.
 - **Knowledge Base (#421):** Citation toolbar button was labeled “Export as RIS” while exporting BibTeX only; RIS export was unreachable from the UI.
 - **Knowledge Base (#403, WS-28 / #463 F-01):** Saving reports, profiles, and imports now uses `dispatch(…).unwrap()` so rejected IndexedDB writes surface an error instead of resolving; orchestrator auto-save and manual save no longer mark the run “saved” when persistence fails. Added EN/DE `settings.kb.notification.save_failed` copy and a Vitest guard in `KnowledgeBaseContext.test.tsx`.
