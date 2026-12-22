@@ -1,4 +1,4 @@
-import React, { memo } from 'react';
+import React, { memo, useRef } from 'react';
 import type { ReportStatus, ResearchInput, ResearchReport } from '../types';
 import { useTranslation } from '../hooks/useTranslation';
 import {
@@ -38,6 +38,13 @@ const ResearchBriefSummaryComponent: React.FC<ResearchBriefSummaryProps> = ({
     retrievalOutcome,
   });
   const statusKey = orchestratorBriefStatusKey(phase, isSaved);
+  const statusRef = useRef<HTMLParagraphElement>(null);
+
+  // The button disappears once the run starts, so keep keyboard focus in the brief.
+  const handleRetry = () => {
+    statusRef.current?.focus();
+    onRetry();
+  };
 
   return (
     <section
@@ -54,6 +61,8 @@ const ResearchBriefSummaryComponent: React.FC<ResearchBriefSummaryProps> = ({
             {input.researchTopic}
           </p>
           <p
+            ref={statusRef}
+            tabIndex={-1}
             role="status"
             className={`text-xs font-medium ${phase === 'complete' ? 'text-brand-accent' : 'text-text-primary'}`}
           >
@@ -64,7 +73,7 @@ const ResearchBriefSummaryComponent: React.FC<ResearchBriefSummaryProps> = ({
           {canRetryRun(phase) ? (
             <button
               type="button"
-              onClick={onRetry}
+              onClick={handleRetry}
               className="px-3 py-2 text-sm font-medium rounded-md border border-brand-accent/40 text-brand-accent hover:bg-brand-accent/10 focus-ring-aa touch-target-aa"
             >
               {t('orchestrator.brief.retry')}

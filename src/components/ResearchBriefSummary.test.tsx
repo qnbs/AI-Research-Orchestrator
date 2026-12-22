@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { ResearchBriefSummary } from './ResearchBriefSummary';
-import type { ResearchInput, ResearchReport } from '../types';
+import type { ReportStatus, ResearchInput, ResearchReport } from '../types';
 
 vi.mock('../hooks/useTranslation', () => ({
   useTranslation: () => ({
@@ -60,15 +60,18 @@ describe('ResearchBriefSummary', () => {
     expect(onEdit).not.toHaveBeenCalled();
   });
 
-  const renderFinished = (retrievalOutcome: ResearchReport['retrievalOutcome'], isSaved = true) => {
+  const renderFinished = (
+    retrievalOutcome: ResearchReport['retrievalOutcome'],
+    reportStatus: ReportStatus = 'done',
+  ) => {
     const onRetry = vi.fn();
     render(
       <ResearchBriefSummary
         input={sampleInput}
-        reportStatus="done"
-        hasReport
+        reportStatus={reportStatus}
+        hasReport={reportStatus === 'done'}
         retrievalOutcome={retrievalOutcome}
-        isSaved={isSaved}
+        isSaved={reportStatus === 'done'}
         isProcessing={false}
         onRetry={onRetry}
         onEdit={vi.fn()}
@@ -89,6 +92,20 @@ describe('ResearchBriefSummary', () => {
     expect(button).toBeInTheDocument();
     if (button) fireEvent.click(button);
     expect(onRetry).toHaveBeenCalledOnce();
+  });
+
+  it('offers a retry after a run that stopped with an error', () => {
+    renderFinished(undefined, 'error');
+    expect(screen.getByRole('status')).toHaveTextContent('orchestrator.brief.status.error');
+    expect(retryButton()).toBeInTheDocument();
+  });
+
+  it('moves focus to the status line, because the retry button disappears', () => {
+    renderFinished('retrieval_failed');
+    const button = retryButton();
+    button?.focus();
+    if (button) fireEvent.click(button);
+    expect(screen.getByRole('status')).toHaveFocus();
   });
 
   it('reports a search without hits and does not offer the same search again', () => {
