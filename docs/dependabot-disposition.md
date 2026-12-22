@@ -412,3 +412,19 @@ The same resulting-main run of `security.yml` failed `pnpm audit (high+)`: the a
 | Package  | Change                 | Scope and evidence                                                                                                                                                                                                                                                                    |
 | -------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `parse5` | lock `8.0.1` → `8.1.1` | Type-definition dependency only (`@types/jsdom@30.0.0` accepts `^8.0.0`; `jsdom` already resolved `8.1.1`). Lockfile refresh only: no override, no new audit ignore, no manifest change. The orphaned `entities@8.0.0` entry is removed. No runtime or distributed component changes. |
+
+## 2026-12-22 — First Snyk baseline (`b0e1bcc`)
+
+`snyk test --all-projects --dev --severity-threshold=high` (CLI 1.1310.0) read 852 packages, the
+number in `pnpm-lock.yaml`. `pnpm audit` and OSV-Scanner reported nothing on the same lockfile.
+The `undici` advisories are published in the `nodejs/undici` repository, but the ones checked are
+missing from the global GitHub Advisory Database. The `fflate` CVE is there only as unreviewed.
+
+| Package | Lock   | Fixed in | Path                                                           | Disposition                                                                                |
+| ------- | ------ | -------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| undici  | 7.30.1 | 7.30.4   | Peer of `openai`; jsdom and test tooling                       | **Fixed:** override 7.30.5. Confirmed by the advisories in `nodejs/undici`                 |
+| fflate  | 0.8.3  | 0.8.4    | `jspdf` (PDF export)                                           | **Fixed:** override 0.8.4 (CVE-2026-142183)                                                |
+| open    | 8.4.2  | 11.0.0   | `@lhci/cli`, development only                                  | **Ignored until 2027-03-22** in `.snyk`: only `lhci open` calls it, which is not used here |
+| uri-js  | 4.4.1  | none     | `ajv` in ESLint, `ajv-formats-draft2019` in the SBOM validator | **Ignored until 2027-03-22** in `.snyk`: no fixed release; the input is not external       |
+
+Findings below high are not part of this signal.

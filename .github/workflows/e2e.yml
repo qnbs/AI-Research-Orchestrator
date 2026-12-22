@@ -54,6 +54,12 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Abort stalled apt downloads
+        # Mirror connections can stall for minutes; give up after 15 s without data and retry.
+        run: |
+          printf '%s\n' 'Acquire::http::Timeout "15";' 'Acquire::Retries "5";' \
+            | sudo tee /etc/apt/apt.conf.d/99-ci-downloads
+
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
 
