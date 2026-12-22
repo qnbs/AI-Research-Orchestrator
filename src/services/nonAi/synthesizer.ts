@@ -194,9 +194,13 @@ export function generateNarrativeSections(
   });
 
   // Methods Overview section
-  const studyDesigns = articles.filter((a) =>
-    /randomi[sz]ed|trial|systematic review|meta[\s-]?analysis/i.test(a.articleType ?? ''),
-  );
+  const studyDesigns = articles.filter((a) => {
+    // PubMed lists several types, often "Journal Article" first.
+    const labels = a.publicationTypes?.length ? a.publicationTypes : [a.articleType ?? ''];
+    return labels.some((label) =>
+      /randomi[sz]ed|trial|systematic review|meta[\s-]?analysis/i.test(label),
+    );
+  });
   const designSummary =
     studyDesigns.length > 0
       ? `${studyDesigns.length} of ${articles.length} articles are labelled as trials, ` +

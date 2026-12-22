@@ -64,6 +64,22 @@ describe('retrieveArticles', () => {
     expect(result.arxivCount).toBe(0);
   });
 
+  it('keeps the provenance fields of PubMed articles', async () => {
+    const provenance = {
+      doi: '10.1000/x',
+      publicationTypes: ['Journal Article', 'Meta-Analysis'],
+      abstractStatus: 'available',
+      retrievalSource: 'pubmed_efetch',
+      retrievedAt: '2026-01-01T00:00:00.000Z',
+    };
+    mockPubMed.searchPubMedForIds.mockResolvedValue(['1']);
+    mockPubMed.fetchArticleDetails.mockResolvedValue([{ pmid: '1', title: 'A', ...provenance }]);
+
+    const result = await retrieveArticles([query('cancer')], { topic: 't', maxArxiv: 0 });
+
+    expect(result.pubmedArticles[0]).toMatchObject(provenance);
+  });
+
   it('deduplicates PMIDs across multiple queries', async () => {
     mockPubMed.searchPubMedForIds
       .mockResolvedValueOnce(['1', '2'])
