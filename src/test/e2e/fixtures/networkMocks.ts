@@ -1,5 +1,5 @@
 /**
- * Shared Playwright network mocks for PubMed, arXiv, and Gemini.
+ * Shared Playwright network mocks for PubMed, Europe PMC, and Gemini.
  *
  * Prefer hostname predicates over unanchored regex/globs so evil hostnames
  * that merely contain the substring cannot hijack the mock.
@@ -70,18 +70,27 @@ export async function mockGeminiUnavailable(page: Page): Promise<void> {
   );
 }
 
-export async function mockArxivRoutes(page: Page): Promise<void> {
+export async function mockEuropePmcRoutes(page: Page): Promise<void> {
   await page.route(
-    (url) => url.hostname === 'export.arxiv.org' || url.hostname === 'corsproxy.io',
+    (url) => url.hostname === 'www.ebi.ac.uk',
     async (route: Route) => {
       await route.fulfill({
         status: 200,
-        contentType: 'application/atom+xml',
-        body: `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><entry>
-        <id>http://arxiv.org/abs/2404.00001v1</id><title>COVID arXiv Study</title>
-        <summary>Neurological findings.</summary><author><name>Author A</name></author>
-        <published>2024-04-01T00:00:00Z</published><updated>2024-04-01T00:00:00Z</updated>
-        <category term="q-bio.NC"/></entry></feed>`,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          resultList: {
+            result: [
+              {
+                doi: '10.1101/2024.04.00001',
+                title: 'COVID preprint study',
+                authorString: 'Author A.',
+                abstractText: 'Neurological findings.',
+                pubYear: '2024',
+                bookOrReportDetails: { publisher: 'medRxiv' },
+              },
+            ],
+          },
+        }),
       });
     },
   );
@@ -163,9 +172,9 @@ export async function mockGeminiHangingSynthesis(page: Page): Promise<void> {
   );
 }
 
-/** Orchestrator pipeline happy-path mocks (PubMed + Gemini + arXiv). */
+/** Orchestrator pipeline happy-path mocks (PubMed + Gemini + Europe PMC). */
 export async function mockAgentPipelineApis(page: Page): Promise<void> {
   await mockPubMedRoutes(page);
   await mockGeminiRoutes(page);
-  await mockArxivRoutes(page);
+  await mockEuropePmcRoutes(page);
 }

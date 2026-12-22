@@ -218,7 +218,7 @@ test.describe('3. Orchestrator Form', () => {
     await expect(page.getByRole('alert')).toBeVisible();
   });
 
-  test('arXiv checkbox exists in form', async ({ page }) => {
+  test('preprint checkbox exists in form', async ({ page }) => {
     await expect(page.locator('#includeArxiv')).toBeAttached();
   });
 });
