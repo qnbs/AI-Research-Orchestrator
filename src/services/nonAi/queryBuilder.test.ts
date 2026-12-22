@@ -65,6 +65,56 @@ describe('buildQuery', () => {
   });
 });
 
+describe('buildQuery asks for every concept of the topic', () => {
+  /** Top-level AND operands, ignoring ANDs nested inside a concept group. */
+  const concepts = (topic: string) => buildQuery(topic).query.slice(1, -1).split(' AND ');
+
+  it('does not turn a multi-word topic into one exact phrase', () => {
+    expect(concepts('intermittent fasting insulin sensitivity')).toEqual([
+      'intermittent',
+      'fasting',
+      'insulin',
+      'sensitivity',
+    ]);
+  });
+
+  it('keeps words that the MeSH dictionary does not know', () => {
+    const parts = concepts('exercise and depression');
+    expect(parts).toHaveLength(2);
+    expect(parts[0]).toBe('exercise');
+    expect(parts[1]).toContain('"Depressive Disorder"[MeSH Terms]');
+    expect(parts[1]).toContain('depression');
+  });
+
+  it('keeps population and qualifier words next to a matched concept', () => {
+    const query = buildQuery('long covid fatigue in children').query;
+    expect(query).toContain('"COVID-19"[MeSH Terms]');
+    for (const word of ['long', 'fatigue', 'children']) {
+      expect(query).toContain(` ${word}`.trim());
+    }
+    expect(concepts('long covid fatigue in children')).toHaveLength(4);
+  });
+
+  it('keeps single-letter and numeric qualifiers with their word', () => {
+    expect(concepts('vitamin d supplementation')).toEqual(['(vitamin d)', 'supplementation']);
+    expect(buildQuery('hepatitis b screening').query).toContain('(hepatitis b)');
+  });
+
+  it('translates common German search words and drops grammar words', () => {
+    expect(concepts('Behandlung von Bluthochdruck bei Kindern')).toEqual([
+      'treatment',
+      expect.stringContaining('"Hypertension"[MeSH Terms]'),
+      'children',
+    ]);
+  });
+
+  it('cannot be steered by operators or field tags typed into the topic', () => {
+    const query = buildQuery('cancer) OR "x"[Author] NOT (y').query;
+    expect(query).not.toMatch(/\bNOT\b|\[Author\]/);
+    expect(validatePubMedQuery(query).valid).toBe(true);
+  });
+});
+
 describe('MeSH dictionary query property', () => {
   it('every dictionary entry produces a non-empty MeSH clause', () => {
     for (const entry of Object.values(MESH_DICTIONARY)) {
