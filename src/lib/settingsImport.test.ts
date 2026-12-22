@@ -35,11 +35,21 @@ describe('normalizeAiSettingsAfterImport', () => {
     expect(result.model).toBe('claude-sonnet-4-5');
   });
 
-  it('preserves current model when import explicitly sets model to blank', () => {
+  it('keeps a blank imported model blank, so that it is held and reported', () => {
     const merged = { ...openAiBefore, model: '' };
     const result = normalizeAiSettingsAfterImport(merged, { model: '' }, openAiBefore);
     expect(result.provider).toBe('openai');
-    expect(result.model).toBe('gpt-5');
+    expect(result.model).toBe('');
+  });
+
+  it('uses the default model when a provider switch comes with a blank model', () => {
+    const imported = { provider: 'anthropic' as const, model: ' ' };
+    const result = normalizeAiSettingsAfterImport(
+      { ...openAiBefore, ...imported },
+      imported,
+      openAiBefore,
+    );
+    expect(result.model).toBe(getProviderMeta('anthropic').defaultModel);
   });
 
   it('rejects unknown imported provider and keeps the active provider/model', () => {

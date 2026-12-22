@@ -20,7 +20,9 @@ export function deriveSettingsErrors(tempSettings: Settings, t: Translate): Sett
   const maxScan = tempSettings.defaults.maxArticlesToScan;
   const topN = tempSettings.defaults.topNToSynthesize;
   const next: SettingsFormErrors = {};
-  const inRange = (value: number, min: number, max: number) => value >= min && value <= max;
+  // An imported file can hold "50" as text, which would compare like a number here.
+  const inRange = (value: number, min: number, max: number) =>
+    Number.isInteger(value) && value >= min && value <= max;
   if (
     !inRange(maxScan, MAX_ARTICLES_SCAN_MIN, MAX_ARTICLES_SCAN_MAX) ||
     !inRange(topN, TOP_N_SYNTHESIZE_MIN, TOP_N_SYNTHESIZE_MAX) ||

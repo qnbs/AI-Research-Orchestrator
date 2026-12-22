@@ -43,6 +43,8 @@ export function normalizeAiSettingsAfterImport(
     providerInImport !== beforeImport.provider
   ) {
     model = getProviderMeta(provider).defaultModel;
+  } else if (typeof modelInImport === 'string') {
+    model = modelInImport; // blank: held by the settings gate and reported as not applied
   }
 
   if (provider === 'heuristic') {

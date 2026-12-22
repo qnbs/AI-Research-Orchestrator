@@ -64,7 +64,7 @@ export const translations = {
       'Scan 10–200 and synthesize 1–20 articles; synthesize cannot exceed scan.',
     'settings.error.model_required': 'Enter a model name.',
     'settings.error.endpoint_not_approved':
-      'Approve the custom API endpoint before saving settings.',
+      'Approve the custom API endpoint so that it takes effect.',
     // ── Themes ──
     'theme.cyber_dark': 'Cyber-Dark',
     'theme.neon_light': 'Neon-Light',
@@ -358,7 +358,7 @@ export const translations = {
       'Durchsuchen 10–200 und zusammenfassen 1–20 Artikel; nicht mehr zusammenfassen als durchsuchen.',
     'settings.error.model_required': 'Geben Sie einen Modellnamen ein.',
     'settings.error.endpoint_not_approved':
-      'Genehmigen Sie den benutzerdefinierten API-Endpunkt, bevor Sie die Einstellungen speichern.',
+      'Genehmigen Sie den benutzerdefinierten API-Endpunkt, damit er verwendet wird.',
     // ── Themes ──
     'theme.cyber_dark': 'Cyber-Dunkel',
     'theme.neon_light': 'Neon-Hell',

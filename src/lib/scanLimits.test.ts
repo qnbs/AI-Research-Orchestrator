@@ -27,4 +27,8 @@ describe('clampScanDefaults', () => {
 
     expect(result.defaultArticleTypes).toEqual(defaultSettings.defaults.defaultArticleTypes);
   });
+
+  it('reads a limit that was stored as text', () => {
+    expect(clamped('50' as unknown as number, 5)).toEqual([50, 5]);
+  });
 });

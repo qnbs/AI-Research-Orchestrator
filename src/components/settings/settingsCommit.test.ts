@@ -99,4 +99,12 @@ describe('splitHeldSettings', () => {
     expect(apply.defaults).toMatchObject({ maxArticlesToScan: 15, topNToSynthesize: 10 });
     expect(held).toEqual({});
   });
+
+  it('holds a scan limit that arrives as text', () => {
+    const next = withDefaults({ maxArticlesToScan: '50' as unknown as number });
+    const { apply, held } = splitHeldSettings(next, applied);
+
+    expect(apply.defaults.maxArticlesToScan).toBe(applied.defaults.maxArticlesToScan);
+    expect(held.defaults).toEqual({ maxArticlesToScan: '50' });
+  });
 });
