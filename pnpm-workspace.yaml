@@ -100,6 +100,9 @@ overrides:
   # GHSA (jspdf): fflate <=0.8.2 — patch 0.8.3 (production PDF export path).
   # CVE-2026-142183: unzip can hang; fixed in 0.8.4.
   'fflate@^0.8.0': 0.8.4
+  # GHSA-mc5p-3gj7-h877 (HIGH, >=1.26.0 <1.53.1): `compat/template` compiles options into code.
+  # Runtime transitive via recharts (^1.39.3), which does not import `template`.
+  es-toolkit: 1.53.2
   # @lhci/cli pulls tmp@0.0.33 / 0.1.0 (GHSA-ph9p-34f9-6g65); pin patched release
   tmp: 0.2.7
   # GHSA-c475-qrg2-pj4r (<=6.2.0), GHSA-r4jh-29pc-gfqr (<=6.2.2), GHSA-5pm8-86m8-9m6r (<=6.2.3).
