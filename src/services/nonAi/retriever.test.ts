@@ -310,6 +310,7 @@ describe('retrieveArticles', () => {
       'hypertension treatment',
       5,
       undefined,
+      undefined,
     );
   });
 });

@@ -17,6 +17,7 @@ import { probeOllamaHealth } from './providers/ollamaHealth';
 import { probeOllamaModelMetadata } from '../lib/ollamaModelMetadata';
 import { searchPubMedForIds, fetchArticleDetails } from './pubmedUtils';
 import { searchPreprints, isPreprintRetrievalFailure } from './europePmcUtils';
+import { minPublicationYear } from './preprintQuery';
 import { newWorksOnly } from '../lib/dedupeWorks';
 import { safeLogWarn } from '../lib/safeLog';
 import { sanitizePromptFragment } from '../lib/promptSanitize';
@@ -153,7 +154,8 @@ Research Topic: ${wrapUntrustedTextBlock('research_topic', topicSafe)}
     if (input.includeArxiv) {
       yield makePipelineEvent('arxiv-fetch');
       const preprintMax = Math.min(Math.floor(input.maxArticlesToScan / 2), 15);
-      const preprints = await searchPreprints(topicSafe, preprintMax, signal);
+      const minYear = minPublicationYear(input.dateRange);
+      const preprints = await searchPreprints(topicSafe, preprintMax, signal, minYear);
       if (isPreprintRetrievalFailure(preprints.outcome)) {
         preprintRetrievalFailed = true;
         safeLogWarn(

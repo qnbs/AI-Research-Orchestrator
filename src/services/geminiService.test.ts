@@ -907,6 +907,26 @@ describe('geminiService with mocked SDK', () => {
     expect(mockPubMed.fetchArticleDetails).not.toHaveBeenCalled();
   });
 
+  it('searches preprints in the selected date range', async () => {
+    mockPubMed.searchPubMedForIds.mockResolvedValueOnce([]);
+    hoisted.generateContent.mockResolvedValueOnce({
+      text: JSON.stringify({ generatedQueries: [{ query: 'sleep[Title]', explanation: 'e' }] }),
+    });
+    const stream = generateResearchReportStream(
+      { ...mockInput, includeArxiv: true, dateRange: '5' },
+      mockAi,
+    );
+    try {
+      for await (const _chunk of stream) {
+        // Drain; with no hit anywhere the run ends in an error.
+      }
+    } catch {
+      // Expected: nothing to rank.
+    }
+
+    expect(mockSearchPreprints.mock.calls[0]?.[3]).toBe(new Date().getFullYear() - 5);
+  });
+
   it('reports no results when neither PubMed nor the preprint search has a hit', async () => {
     mockPubMed.searchPubMedForIds.mockResolvedValueOnce([]);
     hoisted.generateContent.mockResolvedValueOnce({

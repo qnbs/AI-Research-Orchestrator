@@ -30,13 +30,20 @@ function sameTerm(one: string, other: string): boolean {
   return sameWord(wordParts(one).join(''), wordParts(other).join(''));
 }
 
+/** First publication year of the form's date range; `any` has none. */
+export function minPublicationYear(dateRange: string): number | undefined {
+  const years = parseInt(dateRange, 10);
+  return Number.isNaN(years) ? undefined : new Date().getFullYear() - years;
+}
+
 /**
  * Europe PMC query for preprints: any term in title or abstract. The terms hold
  * letters, digits, spaces and hyphens only, so quoting them is safe.
  */
-export function buildPreprintQuery(terms: string[]): string {
+export function buildPreprintQuery(terms: string[], minYear?: number): string {
   const anyTerm = terms.map((term) => `TITLE:"${term}" OR ABSTRACT:"${term}"`).join(' OR ');
-  return `(${anyTerm}) AND SRC:PPR`;
+  const period = minYear ? ` AND FIRST_PDATE:[${minYear}-01-01 TO 3000-12-31]` : '';
+  return `(${anyTerm}) AND SRC:PPR${period}`;
 }
 
 /**
