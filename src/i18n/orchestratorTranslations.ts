@@ -79,7 +79,13 @@ export const orchestratorTranslations = {
     'orchestrator.brief.status.running': 'Running literature review…',
     'orchestrator.brief.status.streaming': 'Streaming synthesis…',
     'orchestrator.brief.status.partial': 'Partial report — review or resume from checkpoint',
-    'orchestrator.brief.status.error': 'Run failed — edit criteria or start a new search',
+    'orchestrator.brief.status.error':
+      'Run failed — try again, edit criteria or start a new search',
+    'orchestrator.brief.retry': 'Try again',
+    'orchestrator.brief.status.no_results': 'No results — nothing matched these criteria',
+    'orchestrator.brief.status.retrieval_failed':
+      'Search failed — the literature databases could not be reached',
+    'orchestrator.brief.status.offline': 'Offline — no literature was retrieved',
     'orchestrator.brief.status.complete_saved': 'Complete — saved to Knowledge Base',
     'orchestrator.brief.status.complete_unsaved': 'Complete — save to keep in Knowledge Base',
   },
@@ -164,7 +170,13 @@ export const orchestratorTranslations = {
     'orchestrator.brief.status.running': 'Literaturrecherche läuft…',
     'orchestrator.brief.status.streaming': 'Synthese wird gestreamt…',
     'orchestrator.brief.status.partial': 'Teilbericht — prüfen oder vom Checkpoint fortsetzen',
-    'orchestrator.brief.status.error': 'Lauf fehlgeschlagen — Kriterien ändern oder neue Suche',
+    'orchestrator.brief.status.error':
+      'Lauf fehlgeschlagen — erneut versuchen, Kriterien ändern oder neue Suche',
+    'orchestrator.brief.retry': 'Erneut versuchen',
+    'orchestrator.brief.status.no_results': 'Keine Treffer — nichts passt zu diesen Kriterien',
+    'orchestrator.brief.status.retrieval_failed':
+      'Suche fehlgeschlagen — die Literaturdatenbanken waren nicht erreichbar',
+    'orchestrator.brief.status.offline': 'Offline — es wurde keine Literatur abgerufen',
     'orchestrator.brief.status.complete_saved': 'Abgeschlossen — in Wissensdatenbank gespeichert',
     'orchestrator.brief.status.complete_unsaved':
       'Abgeschlossen — speichern, um in der Wissensdatenbank zu behalten',
