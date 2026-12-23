@@ -138,4 +138,31 @@ describe('numberCitations', () => {
       number('**Bold [PMID: 111]**\n\n> Quote [PMID: 222]\n\n| a |\n| - |\n| [PMID: 111] |'),
     ).toBe('**Bold [1]**\n\n> Quote [2]\n\n| a |\n| - |\n| [1] |');
   });
+
+  it('leaves the title of a link definition alone', () => {
+    expect(number('[study]: https://example.org/ "PMID: 111"\nResult PMID: 111.')).toBe(
+      '[study]: https://example.org/ "PMID: 111"\nResult [1].',
+    );
+  });
+
+  it('numbers citations after code in a quote and in a list', () => {
+    expect(number('> ```\n> PMID: 111\n> ```\n\nResult PMID: 111.')).toBe(
+      '> ```\n> PMID: 111\n> ```\n\nResult [1].',
+    );
+    expect(number('- Item\n\n  ```\n  PMID: 111\n  ```\n- Result PMID: 111')).toBe(
+      '- Item\n\n  ```\n  PMID: 111\n  ```\n- Result [1]',
+    );
+  });
+
+  it('numbers a citation list that is wrapped inside a quote', () => {
+    expect(number('> Result [PMID: 111,\n> PMID: 222].')).toBe('> Result [1, 2].');
+    expect(number('> Result [PMID: 111,\n> 222].')).toBe('> Result [1, 2].');
+  });
+
+  it('does not take the end of code or emphasis for part of a DOI', () => {
+    const doi = 'DOI: 10.1101/2024.01.02.(3)';
+    expect(number(`\`${doi}\` **${doi}** ![${doi}](a.png)`)).toBe(
+      `\`${doi}\` **[1]** ![${doi}](a.png)`,
+    );
+  });
 });

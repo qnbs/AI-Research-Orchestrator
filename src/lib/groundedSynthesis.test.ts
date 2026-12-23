@@ -36,6 +36,22 @@ describe('extractGroundedClaimsFromMarkdown', () => {
   });
 });
 
+describe('code blocks with blank lines', () => {
+  it('keeps the claim after the code and ignores identifiers inside it', () => {
+    const text = '~~~text\nPMID: 222\n\n~~~\nResult [PMID: 111].';
+    expect(extractGroundedClaimsFromMarkdown(text, ['111', '222'])).toEqual([
+      { text, pmids: ['111'] },
+    ]);
+  });
+
+  it('keeps the claims after a fence that is never closed', () => {
+    const text = '~~~text\nexample\n\nResult [PMID: 111].';
+    expect(extractGroundedClaimsFromMarkdown(text, ['111'])).toEqual([
+      { text: 'Result [PMID: 111].', pmids: ['111'] },
+    ]);
+  });
+});
+
 describe('sanitizeGroundedClaims', () => {
   it('drops claims with no valid corpus PMIDs', () => {
     const corpus = new Set(['1']);

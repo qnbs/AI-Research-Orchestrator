@@ -82,16 +82,24 @@ export function buildAssessedGroundedSynthesis(
   };
 }
 
+/** A code block with its closing fence; without one, the rest of the text stays readable. */
+const CLOSED_FENCE = /^([ \t>]*)(`{3,}|~{3,})[^`\n]*\n(?:[\s\S]*?\n)??[ \t>]*\2[`~]*[ \t]*$/gm;
+
+/** The blocks between blank lines. Blank lines inside a code block do not split it. */
+const splitBlocks = (markdown: string): string[] =>
+  markdown
+    .replace(CLOSED_FENCE, (fence) => fence.replace(/\n(?=\n)/g, '\n\uE002'))
+    .split(/\n\n+/)
+    .map((block) => block.replace(/\uE002/g, '').trim())
+    .filter(Boolean);
+
 /** Extract corpus-bound claims from streamed/live markdown synthesis. */
 export function extractGroundedClaimsFromMarkdown(
   synthesis: string,
   corpusPmids: readonly string[],
 ): GroundedClaim[] {
   const index = buildCitationIndex(corpusPmids.map((pmid) => ({ pmid })));
-  const blocks = synthesis
-    .split(/\n\n+/)
-    .map((b) => b.trim())
-    .filter(Boolean);
+  const blocks = splitBlocks(synthesis);
 
   const claims: GroundedClaim[] = [];
 
@@ -139,10 +147,7 @@ export function rebuildSynthesisFromClaims(
 }
 
 function extractHeadingOnlyBlocks(synthesis: string): string[] {
-  return synthesis
-    .split(/\n\n+/)
-    .map((b) => b.trim())
-    .filter((b) => b.length > 0 && isHeadingOnlyBlock(b));
+  return splitBlocks(synthesis).filter(isHeadingOnlyBlock);
 }
 
 const HEADING_ONLY_PATTERN = /^#{1,6}\s+\S/;
@@ -160,10 +165,7 @@ export function isHeadingOnlyBlock(block: string): boolean {
 
 /** Count non-empty synthesis blocks, excluding heading-only lines. */
 export function countSubstantiveBlocks(synthesis: string): number {
-  return synthesis
-    .split(/\n\n+/)
-    .map((b) => b.trim())
-    .filter((b) => b.length > 0 && !isHeadingOnlyBlock(b)).length;
+  return splitBlocks(synthesis).filter((block) => !isHeadingOnlyBlock(block)).length;
 }
 
 /**

@@ -35,9 +35,16 @@ const BIBTEX_ESCAPES: Record<string, string> = {
 const bibtexText = (text: string): string =>
   `{${stripHtmlTags(text).replace(/[\\&%$#_{}~^]/g, (char) => BIBTEX_ESCAPES[char] ?? char)}}`;
 
-/** Identifiers keep every character; those that would end the field are percent-encoded. */
+// Reference managers read a bare `~` as a space and remove unescaped braces.
+const BIBTEX_IDENTIFIER_ESCAPES: Record<string, string> = {
+  ...BIBTEX_ESCAPES,
+  '\\': '{\\textbackslash}',
+  '~': '{\\textasciitilde}',
+};
+
+/** Identifiers keep every character; only those with a meaning in BibTeX are escaped. */
 const bibtexIdentifier = (value: string): string =>
-  `{${value.trim().replace(/[\s{}\\%]/g, encodeURIComponent)}}`;
+  `{${value.trim().replace(/[\\{}%$~]/g, (char) => BIBTEX_IDENTIFIER_ESCAPES[char] ?? char)}}`;
 
 /** RIS is line-based, so a value must stay on one line. */
 const risLine = (value: string): string => value.replace(/\s+/g, ' ').trim();

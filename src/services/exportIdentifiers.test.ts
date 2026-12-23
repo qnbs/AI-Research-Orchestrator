@@ -76,14 +76,29 @@ describe('BibTeX identifiers', () => {
   it('keeps a citation key valid when the DOI has reserved characters', async () => {
     const bib = await cite(article({ pmid: 'doi:10.1016/S0140-6736(20)1,2{x}' }), 'bib');
     expect(bib.split('\n')[0]).toBe('@article{DOI:10.1016/S0140-6736-20-1-2-x-,');
-    // The field keeps every character; those that would end it are percent-encoded.
-    expect(bib).toContain('doi     = {10.1016/S0140-6736(20)1,2%7Bx%7D}');
+    expect(bib).toContain('doi     = {10.1016/S0140-6736(20)1,2\\{x\\}}');
   });
 
   it('keeps every character of a DOI with angle brackets', async () => {
     const bib = await cite(article({ doi: '10.1000/a<abc>b' }), 'bib');
     expect(bib).toContain('doi     = {10.1000/a<abc>b}');
   });
+
+  it.each(['10.1000/a%b', '10.1000/a{b}c', '10.1000/a\\b', '10.1000/a$b~c_d#e&f'])(
+    'gives back the DOI %s when a reference manager reads the file',
+    async (doi) => {
+      const bib = await cite(article({ doi }), 'bib');
+      const field = /doi {5}= \{(.*)\},?$/m.exec(bib)?.[1] ?? '';
+      // As in Zotero's importer: symbols first, then braces, then backslashes.
+      const read = field
+        .replaceAll('{\\textasciitilde}', '~')
+        .replaceAll('{\\textbackslash}', '\uE000')
+        .replace(/(?<!\\)[{}]/g, '')
+        .replace(/\\([#$%&~_^\\{}])/g, '$1')
+        .replaceAll('\uE000', '\\');
+      expect(read).toBe(doi);
+    },
+  );
 
   it('escapes the year like every other field', async () => {
     expect(await cite(article({ pubYear: '2024}' }), 'bib')).toContain('year    = {2024\\}}');

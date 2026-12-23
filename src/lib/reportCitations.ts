@@ -208,22 +208,26 @@ export const createCitationExtension = (
 
 const isCitation = (token: Token): token is CitationToken => token.type === 'citation';
 
-/** Visits the tokens of the text in reading order. */
-const walkMarkdown = (
+/** Visits the citations of the text in reading order. */
+const walkCitations = <T extends CitationToken>(
   markdown: string,
-  index: CitationIndex<unknown>,
-  visit: (token: Token) => void,
+  extension: TokenizerAndRendererExtension,
+  visit: (citation: T) => void,
 ): void => {
-  const reader = new Marked({ extensions: [createCitationExtension(index, (key) => key)] });
-  reader.walkTokens(reader.lexer(markdown), visit);
+  const reader = new Marked({ extensions: [extension] });
+  reader.walkTokens(reader.lexer(markdown), (token) => {
+    if (isCitation(token)) visit(token as T);
+  });
 };
 
 /** Every identifier the text cites, in reading order and with repetitions. */
 const citedKeys = (markdown: string, index: CitationIndex<unknown>): string[] => {
   const keys: string[] = [];
-  walkMarkdown(markdown, index, (token) => {
-    if (isCitation(token)) keys.push(...token.keys);
-  });
+  walkCitations(
+    markdown,
+    createCitationExtension(index, (key) => key),
+    (citation) => keys.push(...citation.keys),
+  );
   return keys;
 };
 
@@ -237,10 +241,68 @@ export const citedCorpusKeys = (markdown: string, index: CitationIndex<Citable>)
   return [...new Set(cited)].filter((key): key is string => key !== undefined);
 };
 
-/** Tokens whose text may look like a citation but is none. */
-const VERBATIM = new Set(['code', 'codespan', 'link', 'image', 'html']);
+/** A citation with its place in the original text. */
+interface PlacedCitation extends CitationToken {
+  source: string;
+  start: number;
+}
 
-const childTokens = (token: Token): Token[] => ('tokens' in token && token.tokens) || [];
+const MARK = /\uE000(\d+)\uE001/g;
+const MARKED_START = /([[(]?)\uE000(\d+)\uE001/;
+
+/** The start of a marked text that has the given length without its marks. */
+const markedPrefix = (text: string, length: number): string => {
+  let end = 0;
+  for (let left = length; left > 0; left--) {
+    end += /^(?:\uE000\d+\uE001)*/.exec(text.slice(end))?.[0].length ?? 0;
+    end += 1;
+  }
+  return text.slice(0, end);
+};
+
+/** The length of a citation in the original, where a line may start with the `>` of a quote. */
+const originalLength = (markdown: string, { source, start }: PlacedCitation): number => {
+  const lines = source
+    .split('\n')
+    .map((line) => line.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const pattern = new RegExp(lines.join('[ \\t]*\\r?\\n[ \\t>]*'), 'y');
+  pattern.lastIndex = start;
+  return pattern.exec(markdown)?.[0].length ?? 0;
+};
+
+/**
+ * Finds the citations and their places. Tokens do not know where they came from and lack the
+ * markers of quotes and lists, so each possible citation gets a mark that names its place.
+ */
+const placeCitations = (markdown: string, index: CitationIndex<unknown>): PlacedCitation[] => {
+  const labels: number[] = [];
+  const marked = markdown.replace(new RegExp(CITATION_START, 'gi'), (text, offset: number) => {
+    const bracket = /^[[(]?/.exec(text)?.[0] ?? '';
+    labels.push(offset + bracket.length);
+    return `${bracket}\uE000${labels.length - 1}\uE001${text.slice(bracket.length)}`;
+  });
+  const placed: PlacedCitation[] = [];
+  const extension: TokenizerAndRendererExtension = {
+    name: 'citation',
+    level: 'inline',
+    start: (text) => MARKED_START.exec(text)?.index,
+    tokenizer(text): PlacedCitation | undefined {
+      const mark = MARKED_START.exec(text);
+      if (this.lexer.state.inLink || mark?.index !== 0) return undefined;
+      const run = readCitationRun(text.replace(MARK, ''), index);
+      if (!run) return undefined;
+      return {
+        type: 'citation',
+        raw: markedPrefix(text, run.raw.length),
+        keys: run.keys,
+        source: run.raw,
+        start: labels[Number(mark[2])] - mark[1].length,
+      };
+    },
+  };
+  walkCitations<PlacedCitation>(marked, extension, (citation) => placed.push(citation));
+  return placed;
+};
 
 /** The Markdown text with every citation replaced by the number of its source. */
 export const numberCitations = (
@@ -255,23 +317,14 @@ export const numberCitations = (
     const number = article && numbers.get(article);
     return number ? String(number) : renderUnknown(key);
   };
-  // Parts of a link: the text of the link already contains them.
-  const copied = new Set<Token>();
   let result = '';
   let position = 0;
-  walkMarkdown(markdown, index, (token) => {
-    if (copied.has(token)) {
-      childTokens(token).forEach((child) => copied.add(child));
-      return;
-    }
-    if (!isCitation(token) && !VERBATIM.has(token.type)) return;
-    childTokens(token).forEach((child) => copied.add(child));
-    const start = markdown.indexOf(token.raw, position);
-    if (start < 0) return;
-    const text = isCitation(token) ? `[${token.keys.map(renderKey).join(', ')}]` : token.raw;
-    result += markdown.slice(position, start) + text;
-    position = start + token.raw.length;
-  });
+  for (const citation of placeCitations(markdown, index)) {
+    const length = originalLength(markdown, citation);
+    if (length === 0) continue;
+    result += `${markdown.slice(position, citation.start)}[${citation.keys.map(renderKey).join(', ')}]`;
+    position = citation.start + length;
+  }
   return result + markdown.slice(position);
 };
 
