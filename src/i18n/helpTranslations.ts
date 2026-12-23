@@ -199,7 +199,7 @@ export const helpTranslations = {
     'help.faq.missing.reason.ranking':
       'The article abstract may not have contained enough relevant keywords for the AI to rank it highly, causing it to fall below your chosen "Top N" articles for synthesis.',
     'help.faq.missing.try':
-      'Try broadening your research topic or adjusting the filters. You can also review the "Generated PubMed Queries" in a report to see how the AI searched.',
+      'Try broadening your research topic or adjusting the filters. You can also review the "Searches" in a report to see what was sent and how many results it had.',
     'help.faq.shortcuts.title': 'Keyboard Shortcuts',
     'help.faq.shortcuts.intro': 'Speed up your workflow with these keyboard shortcuts:',
     'help.faq.shortcuts.command_palette': 'Open Command Palette',

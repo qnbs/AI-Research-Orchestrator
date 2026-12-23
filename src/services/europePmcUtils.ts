@@ -3,7 +3,7 @@
  * other servers). Chosen over arXiv, whose API does not allow browser requests.
  * https://europepmc.org/RestfulWebService
  */
-import type { RankedArticle } from '../types';
+import type { GeneratedQuery, RankedArticle } from '../types';
 import { fetchWithExternalPolicy } from '../lib/externalFetch';
 import { isAbortError } from '../lib/errors';
 import { withCircuitBreaker } from '../lib/circuitBreaker';
@@ -30,6 +30,26 @@ export interface PreprintFetchResult {
   outcome: PreprintFetchOutcome;
   /** Present when outcome is `http_error`. */
   httpStatus?: number;
+  /** The query as it was sent; absent when the topic has no searchable word. */
+  query?: string;
+  /** All matches at the source, before the coverage filter. */
+  total?: number;
+}
+
+/** The search as it appears in the report. */
+export function describePreprintSearch(result: PreprintFetchResult): GeneratedQuery[] {
+  if (!result.query) return [];
+  const outcome = isPreprintRetrievalFailure(result.outcome)
+    ? { status: 'failed' as const }
+    : { hits: result.total ?? result.articles.length };
+  return [
+    {
+      query: result.query,
+      explanation: `Preprints that name any of the topic's words; ${result.articles.length} of the loaded records cover enough of the topic and were used.`,
+      source: 'europepmc',
+      ...outcome,
+    },
+  ];
 }
 
 /** True when preprints were requested but could not be retrieved (not a zero-hit search). */
@@ -130,12 +150,17 @@ const failure = (outcome: PreprintFetchOutcome, httpStatus?: number): PreprintFe
   httpStatus,
 });
 
+interface RecordPage {
+  records: EuropePmcRecord[];
+  total?: number;
+}
+
 /** The records in a successful response, or why they cannot be read. */
 async function readRecords(
   res: Response,
   signal: AbortSignal | undefined,
-): Promise<EuropePmcRecord[] | PreprintFetchResult> {
-  let payload: { resultList?: { result?: unknown } } | null;
+): Promise<RecordPage | PreprintFetchResult> {
+  let payload: { hitCount?: unknown; resultList?: { result?: unknown } } | null;
   try {
     payload = (await res.json()) as typeof payload;
   } catch (error) {
@@ -144,14 +169,19 @@ async function readRecords(
     return failure('parse_error');
   }
   const records = payload?.resultList?.result;
-  return Array.isArray(records) ? (records as EuropePmcRecord[]) : failure('parse_error');
+  if (!Array.isArray(records)) return failure('parse_error');
+  const total = payload?.hitCount;
+  return {
+    records: records as EuropePmcRecord[],
+    total: typeof total === 'number' ? total : undefined,
+  };
 }
 
 /** The raw records, or the reason there are none. */
 async function requestRecords(
   url: string,
   signal: AbortSignal | undefined,
-): Promise<EuropePmcRecord[] | PreprintFetchResult> {
+): Promise<RecordPage | PreprintFetchResult> {
   try {
     const res = await fetchWithExternalPolicy(
       url,
@@ -200,8 +230,9 @@ export async function searchPreprints(
   const terms = extractTopicTerms(topic);
   if (terms.length === 0) return failure('success_empty');
 
+  const query = buildPreprintQuery(terms, minYear);
   const parameters = new URLSearchParams({
-    query: buildPreprintQuery(terms, minYear),
+    query,
     format: 'json',
     resultType: 'core',
     pageSize: String(Math.min(maxResults * OVERFETCH, MAX_FETCH)),
@@ -209,15 +240,15 @@ export async function searchPreprints(
 
   try {
     // One breaker for both pipeline paths, so an outage is not retried on every run.
-    const records = await withCircuitBreaker(
+    const page = await withCircuitBreaker(
       'europepmc',
       () => requestRecords(`${EUROPE_PMC_SEARCH}?${parameters.toString()}`, signal),
-      { isFailure: (result) => !Array.isArray(result) },
+      { isFailure: (result) => 'outcome' in result },
     );
-    if (!Array.isArray(records)) return records;
+    if ('outcome' in page) return { ...page, query };
 
-    return selectPreprints(records, terms, maxResults);
+    return { ...selectPreprints(page.records, terms, maxResults), query, total: page.total };
   } catch (error) {
-    return unreachable(error, signal);
+    return { ...unreachable(error, signal), query };
   }
 }

@@ -28,6 +28,12 @@ export interface ResearchInput {
 export interface GeneratedQuery {
   query: string;
   explanation: string;
+  /** Where the query was sent. Absent in reports saved before searches were logged. */
+  source?: 'pubmed' | 'europepmc';
+  /** All matches the source reported, not only the records that were loaded. */
+  hits?: number;
+  /** Set when there is no number of matches: the source failed or was never asked. */
+  status?: 'failed' | 'not-sent';
 }
 
 export type AbstractStatus = 'available' | 'missing' | 'structured';

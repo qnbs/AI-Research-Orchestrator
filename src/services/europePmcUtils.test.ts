@@ -5,7 +5,7 @@ vi.mock('../lib/externalFetch', () => ({ fetchWithExternalPolicy: mockFetch }));
 
 import { resetAllCircuitBreakers } from '../lib/circuitBreaker';
 
-import { plainText, searchPreprints } from './europePmcUtils';
+import { describePreprintSearch, plainText, searchPreprints } from './europePmcUtils';
 
 const record = (doi: string, abstractText: string) => ({
   doi,
@@ -55,6 +55,28 @@ describe('searchPreprints', () => {
     expect(url.origin).toBe('https://www.ebi.ac.uk');
     expect(url.searchParams.get('query')).toContain('AND SRC:PPR');
     expect(url.searchParams.get('pageSize')).toBe('15');
+  });
+
+  it('reports the query it sent and all matches at the source', async () => {
+    mockFetch.mockResolvedValue(
+      new Response(JSON.stringify({ hitCount: 812, resultList: { result: [] } })),
+    );
+
+    const result = await searchPreprints('quantum sleep', 5);
+
+    expect(result).toMatchObject({ outcome: 'success_empty', total: 812 });
+    expect(describePreprintSearch(result)).toEqual([
+      expect.objectContaining({ query: result.query, source: 'europepmc', hits: 812 }),
+    ]);
+  });
+
+  it('reports a search without an answer as failed, not as empty', async () => {
+    mockFetch.mockResolvedValue(new Response('', { status: 500 }));
+
+    const [search] = describePreprintSearch(await searchPreprints('quantum sleep', 5));
+
+    expect(search).toMatchObject({ source: 'europepmc', status: 'failed' });
+    expect(search).not.toHaveProperty('hits');
   });
 
   it('limits preprints to the selected period', async () => {

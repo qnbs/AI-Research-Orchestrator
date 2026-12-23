@@ -72,6 +72,10 @@ const mockPubMed = vi.hoisted(() => ({
 
 vi.mock('./pubmedUtils', () => ({
   searchPubMedForIds: (...args: unknown[]) => mockPubMed.searchPubMedForIds(...args),
+  searchPubMed: async (...args: unknown[]) => {
+    const ids = (await mockPubMed.searchPubMedForIds(...args)) as string[];
+    return { ids, total: ids.length };
+  },
   fetchArticleDetails: (...args: unknown[]) => mockPubMed.fetchArticleDetails(...args),
 }));
 
@@ -381,7 +385,10 @@ describe('geminiService with mocked SDK', () => {
     hoisted.generateContent
       .mockResolvedValueOnce({
         text: JSON.stringify({
-          generatedQueries: [{ query: 'cancer[Title]', explanation: 'e' }],
+          generatedQueries: [
+            { query: 'cancer[Title]', explanation: 'e' },
+            { query: 'never sent', explanation: 'x' },
+          ],
         }),
       })
       .mockResolvedValueOnce({
@@ -395,12 +402,17 @@ describe('geminiService with mocked SDK', () => {
     );
 
     const phases: string[] = [];
+    let searches: unknown;
     for await (const chunk of generateResearchReportStream(mockInput, mockAi)) {
       phases.push(chunk.phase);
+      searches = chunk.report?.generatedQueries ?? searches;
       if (chunk.phase.includes('Finalizing')) break;
     }
     expect(phases.some((p) => p.includes('Phase 1'))).toBe(true);
     expect(phases.some((p) => p.includes('Phase 5') || p.includes('Streaming'))).toBe(true);
+    expect(searches).toEqual([
+      { query: 'cancer[Title]', explanation: 'e', source: 'pubmed', hits: 1 },
+    ]);
     expect(mockPubMed.searchPubMedForIds).toHaveBeenCalledWith(
       'cancer[Title]',
       10,

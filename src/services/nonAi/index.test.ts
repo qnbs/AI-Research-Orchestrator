@@ -9,6 +9,10 @@ const mockPubMed = vi.hoisted(() => ({
 
 vi.mock('../pubmedUtils', () => ({
   searchPubMedForIds: (...args: unknown[]) => mockPubMed.searchPubMedForIds(...args),
+  searchPubMed: async (...args: unknown[]) => {
+    const ids = (await mockPubMed.searchPubMedForIds(...args)) as string[];
+    return { ids, total: ids.length };
+  },
   fetchArticleDetails: (...args: unknown[]) => mockPubMed.fetchArticleDetails(...args),
 }));
 
@@ -16,7 +20,8 @@ const mockPreprints = vi.hoisted(() => ({
   searchPreprints: vi.fn(),
 }));
 
-vi.mock('../europePmcUtils', () => ({
+vi.mock('../europePmcUtils', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../europePmcUtils')>()),
   searchPreprints: (...args: unknown[]) => mockPreprints.searchPreprints(...args),
   isPreprintRetrievalFailure: (outcome: string) =>
     outcome !== 'success_with_results' && outcome !== 'success_empty',
@@ -169,6 +174,9 @@ describe('generateNonAiResearchReportStream', () => {
     expect(reportEvent?.report?.rankedArticles).toEqual([]);
     expect(reportEvent?.report?.corpusClass).toBe('empty-retrieval');
     expect(reportEvent?.report?.retrievalOutcome).toBe('offline_without_demo');
+    expect(reportEvent?.report?.generatedQueries).toEqual([
+      expect.objectContaining({ source: 'pubmed', status: 'not-sent' }),
+    ]);
   });
 
   it('uses stamped synthetic demo corpus only when educationalDemoMode is explicit', async () => {

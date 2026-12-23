@@ -10,6 +10,10 @@ const mockPubMed = vi.hoisted(() => ({
 
 vi.mock('../pubmedUtils', () => ({
   searchPubMedForIds: (...args: unknown[]) => mockPubMed.searchPubMedForIds(...args),
+  searchPubMed: async (...args: unknown[]) => {
+    const ids = (await mockPubMed.searchPubMedForIds(...args)) as string[];
+    return { ids, total: ids.length };
+  },
   fetchArticleDetails: (...args: unknown[]) => mockPubMed.fetchArticleDetails(...args),
 }));
 
@@ -17,7 +21,8 @@ const mockPreprints = vi.hoisted(() => ({
   searchPreprints: vi.fn(),
 }));
 
-vi.mock('../europePmcUtils', () => ({
+vi.mock('../europePmcUtils', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../europePmcUtils')>()),
   searchPreprints: (...args: unknown[]) => mockPreprints.searchPreprints(...args),
   isPreprintRetrievalFailure: (outcome: string) =>
     outcome !== 'success_with_results' && outcome !== 'success_empty',
@@ -78,6 +83,26 @@ describe('retrieveArticles', () => {
     const result = await retrieveArticles([query('cancer')], { topic: 't', maxPreprints: 0 });
 
     expect(result.pubmedArticles[0]).toMatchObject(provenance);
+  });
+
+  it('logs every search with its number of matches, also when one fails', async () => {
+    mockPubMed.searchPubMedForIds
+      .mockResolvedValueOnce([])
+      .mockRejectedValueOnce(new Error('down'));
+    mockPreprints.searchPreprints.mockResolvedValue({
+      articles: [],
+      outcome: 'success_empty',
+      query: 'TITLE:"x"',
+      total: 4,
+    });
+
+    const result = await retrieveArticles([query('a'), query('b')], { topic: 't' });
+
+    expect(result.searches).toEqual([
+      { query: 'a', explanation: '', source: 'pubmed', hits: 0 },
+      { query: 'b', explanation: '', source: 'pubmed', status: 'failed' },
+      expect.objectContaining({ query: 'TITLE:"x"', source: 'europepmc', hits: 4 }),
+    ]);
   });
 
   it('deduplicates PMIDs across multiple queries', async () => {
