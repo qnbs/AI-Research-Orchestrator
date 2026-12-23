@@ -45,10 +45,10 @@ const ArticleHeader: React.FC<{
             {article.title}
           </a>
         ) : (
-          <h3 className="text-lg font-semibold text-text-primary">
+          <h4 className="text-lg font-semibold text-text-primary">
             <span className="text-text-secondary">{rank}. </span>
             {article.title}
-          </h3>
+          </h4>
         )}
         <div className="mt-1 text-xs text-text-secondary">
           <span>{article.authors}</span> &mdash;{' '}

@@ -29,6 +29,8 @@ Text on a tint uses the tint's own token, for example `bg-warning/10 text-warnin
 
 - Interface text and chart labels are at least 12 px (`text-xs`). Lint rejects smaller classes.
 - Reading text (reports, abstracts, help) uses `text-text-primary` and at most 70 characters per line (`max-w-[70ch]`).
+- Markdown is rendered only by `ScientificProse` (`src/components/ui/`). It sanitizes last, and `topHeading` puts the headings one level below the section title. Static JSX uses the class `scientific-prose`.
+- The styles are written by hand in `src/index.css` instead of using `@tailwindcss/typography`: they need few rules, use our tokens in all three themes, and add no dependency.
 
 ## Charts
 

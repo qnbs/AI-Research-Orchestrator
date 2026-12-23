@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Structured reports (#534):** headings, lists, quotes, tables and links in reports, article analyses, author profiles and chat answers are visibly styled, and screen readers get the correct heading levels. The copy button of the synthesis is always visible.
 - **Readable text (#507, #537):** interface text and chart labels are at least 12 px, reports and abstracts have at most 70 characters per line, and pie chart percentages are no longer cut off.
 - **Calm surfaces (#507):** cards, menus and dialogs are opaque, so text never sits on content showing through. Blur, glow and flicker are gone from the interface; the soft background stays.
 - **Readable colors (#507):** warnings, status messages, tags, navigation labels and chart labels now meet the 4.5:1 text contrast in the light, dark and matrix themes. Status colors follow the theme, and headings and buttons no longer use gradients.

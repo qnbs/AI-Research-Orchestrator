@@ -31,7 +31,7 @@ const Note: React.FC<{
   const selectedStyle = NOTE_STYLES[type];
 
   return (
-    <div className={`p-4 my-4 rounded-lg border not-prose flex gap-3 ${selectedStyle}`}>
+    <div className={`p-4 my-4 rounded-lg border flex gap-3 ${selectedStyle}`}>
       <InfoIcon className="mt-0.5 h-5 w-5 flex-shrink-0" aria-hidden="true" />
       <div className="min-w-0 wrap-anywhere">
         {title && <h4 className="text-sm font-bold mb-1">{title}</h4>}
@@ -336,7 +336,7 @@ export const getFaqItems = (t: Translator): HelpTopic[] => [
     content: (
       <>
         <p>{t('help.faq.shortcuts.intro')}</p>
-        <div className="mt-4 space-y-3 not-prose">
+        <div className="mt-4 space-y-3">
           <div className="grid grid-cols-[auto,1fr] items-center gap-x-4 gap-y-2">
             <Kbd>⌘ + K</Kbd>
             <span className="ml-4">{t('help.faq.shortcuts.command_palette')}</span>
@@ -422,7 +422,7 @@ export const getGlossaryItems = (t: Translator): HelpTopic[] => [
 ];
 
 export const AboutSection: React.FC<{ t: Translator }> = ({ t }) => (
-  <div className="prose prose-sm prose-invert max-w-[70ch] text-text-primary leading-relaxed">
+  <div className="scientific-prose max-w-[70ch] text-text-primary">
     <h3 className="text-xl font-bold text-text-primary">{t('help.about.title')}</h3>
     <p>{t('help.about.description')}</p>
     <p>
@@ -449,7 +449,7 @@ export const AboutSection: React.FC<{ t: Translator }> = ({ t }) => (
     <p>{t('help.about.license.software')}</p>
     <p>{t('help.about.license.third_party')}</p>
     <p>{t('help.about.license.content_boundary')}</p>
-    <p className="flex flex-wrap gap-3 not-prose text-xs mt-2">
+    <p className="flex flex-wrap gap-3 text-xs mt-2">
       <a
         href="./LICENSE"
         target="_blank"

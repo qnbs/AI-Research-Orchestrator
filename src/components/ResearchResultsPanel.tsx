@@ -1,7 +1,6 @@
-import React, { useMemo, useId, useState } from 'react';
+import React, { useId, useState } from 'react';
 import type { ResearchAnalysis, SimilarArticle, OnlineFindings } from '../types';
-import { marked } from 'marked';
-import DOMPurify from 'dompurify';
+import { ScientificProse } from './ui/ScientificProse';
 import { SparklesIcon } from './icons/SparklesIcon';
 import { BookOpenIcon } from './icons/BookOpenIcon';
 import { GlobeAltIcon } from './icons/GlobeAltIcon';
@@ -9,13 +8,6 @@ import { DocumentIcon } from './icons/DocumentIcon';
 import { XCircleIcon } from './icons/XCircleIcon';
 import { ChevronDownIcon } from './icons/ChevronDownIcon';
 import { useTranslation } from '../hooks/useTranslation';
-
-/** Markdown → HTML via marked, then DOMPurify (same pattern as ReportDisplay). */
-const secureMarkdownToHtml = (text: string): string => {
-  if (!text) return '';
-  const rawMarkup = marked.parse(text.trim(), { breaks: true, gfm: true }) as string;
-  return DOMPurify.sanitize(rawMarkup);
-};
 
 const AccordionSection: React.FC<{
   title: React.ReactNode;
@@ -29,19 +21,21 @@ const AccordionSection: React.FC<{
 
   return (
     <div className="border-b border-border last:border-b-0">
-      <button
-        type="button"
-        id={buttonId}
-        onClick={() => setIsOpen(!isOpen)}
-        aria-expanded={isOpen}
-        aria-controls={panelId}
-        className="w-full flex justify-between items-center p-4 text-left text-lg font-semibold text-brand-accent hover:bg-surface-hover focus-ring-aa transition-colors"
-      >
-        <div className="flex items-center">{title}</div>
-        <ChevronDownIcon
-          className={`h-6 w-6 transform transition-transform duration-300 text-text-secondary ${isOpen ? 'rotate-180' : ''}`}
-        />
-      </button>
+      <h4>
+        <button
+          type="button"
+          id={buttonId}
+          onClick={() => setIsOpen(!isOpen)}
+          aria-expanded={isOpen}
+          aria-controls={panelId}
+          className="w-full flex justify-between items-center p-4 text-left text-lg font-semibold text-brand-accent hover:bg-surface-hover focus-ring-aa transition-colors"
+        >
+          <span className="flex items-center">{title}</span>
+          <ChevronDownIcon
+            className={`h-6 w-6 transform transition-transform duration-300 text-text-secondary ${isOpen ? 'rotate-180' : ''}`}
+          />
+        </button>
+      </h4>
       <div
         id={panelId}
         role="region"
@@ -240,10 +234,6 @@ export const ResearchResultsPanel: React.FC<ResearchResultsPanelProps> = ({
 }) => {
   const { t } = useTranslation();
 
-  const summaryHtml = useMemo(() => {
-    return analysis.summary ? secureMarkdownToHtml(analysis.summary) : '';
-  }, [analysis.summary]);
-
   return (
     <div className="mt-8 bg-surface rounded-lg border border-border shadow-2xl shadow-black/20 animate-fadeIn">
       <div className="p-4 flex justify-between items-center border-b border-border">
@@ -259,9 +249,10 @@ export const ResearchResultsPanel: React.FC<ResearchResultsPanelProps> = ({
       </div>
       {analysis.summary && (
         <AccordionSection title={t('research.section.summary')} defaultOpen>
-          <div
-            className="prose prose-sm prose-invert max-w-[70ch] text-text-primary leading-relaxed"
-            dangerouslySetInnerHTML={{ __html: summaryHtml }} // skipcq: JS-0440
+          <ScientificProse
+            markdown={analysis.summary}
+            topHeading={5}
+            className="max-w-[70ch] text-text-primary"
           />
         </AccordionSection>
       )}
