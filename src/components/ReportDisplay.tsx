@@ -2,6 +2,7 @@ import React, { useState, useId, useEffect, useRef, useCallback, useMemo } from 
 import type { ResearchReport, ResearchInput, AggregatedArticle, ChatMessage } from '../types';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
+import { ScientificProse } from './ui/ScientificProse';
 import { ChevronDownIcon } from './icons/ChevronDownIcon';
 import { SearchIcon } from './icons/SearchIcon';
 import { BookmarkSquareIcon } from './icons/BookmarkSquareIcon';
@@ -49,12 +50,6 @@ interface ReportDisplayProps {
   chatEnabled?: boolean;
 }
 
-const secureMarkdownToHtml = (text: string): string => {
-  if (!text) return '';
-  const rawMarkup = marked.parse(text.trim(), { breaks: true, gfm: true }) as string;
-  return DOMPurify.sanitize(rawMarkup);
-};
-
 /** Exported for unit tests (`ReportDisplay.test.tsx`); used internally for the copy-plain-text action. */
 export const stripMarkdown = (markdown: string): string => {
   if (!markdown) return '';
@@ -87,28 +82,30 @@ const AccordionSection: React.FC<{
 
   return (
     <div className="border-b border-border last:border-b-0">
-      <div className="group relative flex items-center">
-        <button
-          type="button"
-          id={buttonId}
-          onClick={() => setIsOpen(!isOpen)}
-          aria-expanded={isOpen}
-          aria-controls={panelId}
-          className="w-full flex justify-between items-center p-4 text-left text-lg font-semibold text-text-primary hover:bg-surface-hover focus-ring-aa transition-colors"
-        >
-          <div className="flex items-center gap-3">
-            {title}
-            {count !== undefined && (
-              <span className="text-sm font-medium bg-surface-hover border border-border-subtle text-text-primary px-2 py-0.5 rounded-full">
-                {count}
-              </span>
-            )}
-          </div>
-          <ChevronDownIcon
-            className={`h-6 w-6 transform transition-transform duration-300 text-text-secondary mr-10 ${isOpen ? 'rotate-180' : ''}`}
-          />
-        </button>
-        {actions && <div className="absolute right-4">{actions}</div>}
+      <div className="relative flex items-center">
+        <h3 className="w-full">
+          <button
+            type="button"
+            id={buttonId}
+            onClick={() => setIsOpen(!isOpen)}
+            aria-expanded={isOpen}
+            aria-controls={panelId}
+            className="w-full flex justify-between items-center p-4 text-left text-lg font-semibold text-text-primary hover:bg-surface-hover focus-ring-aa transition-colors"
+          >
+            <span className="flex items-center gap-3">
+              {title}
+              {count !== undefined && (
+                <span className="text-sm font-medium bg-surface-hover border border-border-subtle text-text-primary px-2 py-0.5 rounded-full">
+                  {count}
+                </span>
+              )}
+            </span>
+            <ChevronDownIcon
+              className={`h-6 w-6 transform transition-transform duration-300 text-text-secondary ${actions ? 'mr-10' : ''} ${isOpen ? 'rotate-180' : ''}`}
+            />
+          </button>
+        </h3>
+        {actions && <div className="absolute right-1">{actions}</div>}
       </div>
       <div
         id={panelId}
@@ -391,7 +388,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
               <button
                 type="button"
                 onClick={handleCopySynthesis}
-                className="p-1.5 rounded-md text-text-secondary hover:bg-background hover:text-brand-accent opacity-0 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent transition-opacity"
+                className="touch-target-aa flex items-center justify-center rounded-md text-text-secondary hover:bg-background hover:text-brand-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent transition-colors"
                 aria-label={t('report.synthesis.copyAria')}
               >
                 <ClipboardIcon className="h-4 w-4" />
@@ -414,10 +411,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
                 {t('report.synthesis.corpusSupportedBanner')}
               </p>
             ) : null}
-            <div
-              className="prose prose-sm prose-invert max-w-[70ch] text-text-primary leading-relaxed"
-              dangerouslySetInnerHTML={{ __html: secureMarkdownToHtml(report.synthesis) }} // skipcq: JS-0440
-            />
+            <ScientificProse markdown={report.synthesis} topHeading={4} />
           </AccordionSection>
           <AccordionSection
             title={t('report.accordion.insights')}

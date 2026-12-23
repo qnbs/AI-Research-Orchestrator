@@ -340,7 +340,7 @@ export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
             <h4 className="text-sm font-bold text-text-primary mb-2 uppercase tracking-wide text-xs">
               {t('article.ai_summary')}
             </h4>
-            <div className="prose prose-sm prose-invert max-w-[70ch] text-text-primary leading-relaxed">
+            <div className="scientific-prose max-w-[70ch] text-text-primary">
               <p>{article.aiSummary || t('article.no_ai_summary')}</p>
             </div>
           </div>
@@ -349,7 +349,7 @@ export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
             <h4 className="text-sm font-bold text-text-primary mb-2 uppercase tracking-wide text-xs">
               {t('article.abstract')}
             </h4>
-            <div className="prose prose-sm prose-invert max-w-[70ch] text-text-primary leading-relaxed">
+            <div className="scientific-prose max-w-[70ch] text-text-primary">
               <p>{article.summary ? article.summary : t('report.article.abstractMissing')}</p>
             </div>
           </div>

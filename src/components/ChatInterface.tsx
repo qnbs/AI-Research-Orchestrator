@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import type { ChatMessage } from '../types';
-import { marked } from 'marked';
-import DOMPurify from 'dompurify';
+import { ScientificProse } from './ui/ScientificProse';
 import { SparklesIcon } from './icons/SparklesIcon';
 import { useTranslation } from '../hooks/useTranslation';
 
@@ -31,11 +30,6 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     setInput('');
   };
 
-  const secureMarkdown = (text: string) => {
-    const raw = marked.parse(text) as string;
-    return { __html: DOMPurify.sanitize(raw) };
-  };
-
   return (
     <div className="flex flex-col h-[500px] bg-background rounded-lg border border-border">
       <div className="flex-grow overflow-y-auto p-4 space-y-4">
@@ -54,13 +48,13 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
               className={`max-w-[80%] rounded-lg p-3 text-sm ${
                 msg.role === 'user'
                   ? 'bg-brand-accent text-brand-text-on-accent'
-                  : 'bg-surface border border-border text-text-primary prose prose-sm prose-invert max-w-none'
+                  : 'bg-surface border border-border text-text-primary'
               }`}
             >
               {msg.role === 'user' ? (
                 msg.parts[0].text
               ) : (
-                <div dangerouslySetInnerHTML={secureMarkdown(msg.parts[0].text)} /> // skipcq: JS-0440
+                <ScientificProse markdown={msg.parts[0].text} topHeading={4} />
               )}
             </div>
           </div>

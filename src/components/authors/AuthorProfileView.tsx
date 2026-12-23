@@ -15,16 +15,9 @@ import {
 } from 'recharts';
 import { useSettings } from '../../contexts/SettingsContext';
 import { useTranslation } from '../../hooks/useTranslation';
-import { marked } from 'marked';
-import DOMPurify from 'dompurify';
+import { ScientificProse } from '../ui/ScientificProse';
 import { computePublicationsPerYear, isSameAuthorIdentity } from '../../lib/authorIdentity';
 import { ChartAccessibleTable } from '../charts/ChartAccessibleTable';
-
-const secureMarkdownToHtml = (text: string): string => {
-  if (!text) return '';
-  const rawMarkup = marked.parse(text.trim(), { breaks: true, gfm: true }) as string;
-  return DOMPurify.sanitize(rawMarkup);
-};
 
 const ProfileAccordion: React.FC<{
   title: React.ReactNode;
@@ -283,11 +276,9 @@ export const AuthorProfileView: React.FC = () => {
               <h3 className="text-xl font-bold text-text-primary mb-4">
                 {t('authors.profile.career_synthesis')}
               </h3>
-              {/* skipcq: JS-0337 - sanitized via secureMarkdownToHtml */}
-              <div
-                className="prose prose-sm prose-invert max-w-[70ch] text-text-primary leading-relaxed bg-background p-6 rounded-lg border border-border shadow-inner"
-                dangerouslySetInnerHTML={{ __html: secureMarkdownToHtml(profile.careerSummary) }}
-              />
+              <div className="bg-background p-6 rounded-lg border border-border">
+                <ScientificProse markdown={profile.careerSummary} topHeading={4} />
+              </div>
             </div>
 
             <div>

@@ -417,6 +417,91 @@
     transform: translateY(-2px);
   }
 
+  /* ── Reading text: sanitized Markdown and long static text ── */
+  .scientific-prose {
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+  }
+  .scientific-prose > :first-child {
+    margin-top: 0;
+  }
+  .scientific-prose > :last-child {
+    margin-bottom: 0;
+  }
+  .scientific-prose :is(p, ul, ol, blockquote, pre, table) {
+    margin-block: 0.75em;
+  }
+  .scientific-prose :is(h2, h3, h4, h5, h6) {
+    margin-block: 1.5em 0.4em;
+    color: var(--color-text-primary);
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  /* Section titles are 18 px, so the headings below them stay smaller. */
+  .scientific-prose h4 {
+    font-size: 1.0625em;
+  }
+  .scientific-prose :is(h5, h6) {
+    font-size: 1em;
+  }
+  .scientific-prose h6 {
+    font-weight: 600;
+  }
+  .scientific-prose :is(ul, ol) {
+    padding-inline-start: 1.5em;
+  }
+  .scientific-prose ul {
+    list-style: disc;
+  }
+  .scientific-prose ol {
+    list-style: decimal;
+  }
+  .scientific-prose li {
+    margin-block: 0.3em;
+  }
+  .scientific-prose a {
+    color: var(--color-brand-accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .scientific-prose blockquote {
+    border-inline-start: 3px solid var(--color-border);
+    padding-inline-start: 1em;
+    color: var(--color-text-secondary);
+  }
+  .scientific-prose :is(code, pre) {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+  }
+  .scientific-prose pre {
+    overflow-x: auto;
+    padding: 0.75em 1em;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-input-bg);
+  }
+  .scientific-prose .table-scroll {
+    margin-block: 0.75em;
+    overflow-x: auto;
+  }
+  .scientific-prose table {
+    margin-block: 0;
+    border-collapse: collapse;
+  }
+  .scientific-prose :is(th, td) {
+    padding: 0.4em 0.75em;
+    border: 1px solid var(--color-border);
+    vertical-align: top;
+    overflow-wrap: normal;
+  }
+  .scientific-prose :is(th, td):not([align]) {
+    text-align: start;
+  }
+  .scientific-prose th {
+    background: var(--color-surface-hover);
+    font-weight: 600;
+  }
+
   /* ── Agent Status Badges ── */
   .agent-badge {
     @apply inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-medium;
