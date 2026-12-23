@@ -71,7 +71,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.131.0",
-    "@google/genai": "^2.32.0",
+    "@google/genai": "^3.12.0",
     "@reduxjs/toolkit": "^2.16.0",
     "@tanstack/react-virtual": "^3.14.32",
     "dexie": "^4.4.6",
