@@ -217,7 +217,6 @@ const OrchestratorViewComponent: React.FC<OrchestratorViewProps> = ({
 
       {showLoadingIndicator && (
         <LoadingIndicator
-          title={t('orchestrator.title')}
           phase={currentPhase}
           phaseId={currentPhaseId ?? undefined}
           phases={loadingPhases}

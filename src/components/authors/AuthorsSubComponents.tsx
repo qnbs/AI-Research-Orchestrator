@@ -12,7 +12,6 @@ import { ChartBarIcon } from '../icons/ChartBarIcon';
 import { SearchIcon } from '../icons/SearchIcon';
 import { useTranslation, type TranslationKey } from '../../hooks/useTranslation';
 import { stableAuthorClusterKey } from '../../lib/stableReactKeys';
-import { PageHeader } from '../ui/PageHeader';
 
 export { AuthorProfileView } from './AuthorProfileView';
 
@@ -293,7 +292,6 @@ export const LandingView: React.FC = () => {
   return (
     <div className="pt-2 space-y-12">
       <div className="space-y-8">
-        <PageHeader title={t('authors.title')} description={t('authors.subtitle')} />
         <div className="max-w-2xl mx-auto">
           <form
             onSubmit={handleSubmit}

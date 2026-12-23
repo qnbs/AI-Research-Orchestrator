@@ -52,7 +52,7 @@ const KnowledgeBaseViewLayout: React.FC = () => {
 
   if (uniqueArticles.length === 0) {
     return (
-      <div>
+      <div data-testid="empty-view" className="grid min-h-[calc(100vh-200px)] grid-rows-[auto_1fr]">
         <PageHeader title={t('nav.knowledgeBase')} />
         <EmptyState
           icon={<DatabaseIcon className="h-24 w-24" />}

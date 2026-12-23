@@ -9,7 +9,8 @@ const ACTIVE_CHIP_PULSE_ANIMATE = { scaleX: [1, 0.4, 1] };
 const ACTIVE_CHIP_PULSE_TRANSITION = { repeat: Infinity, duration: 1.4 };
 
 interface LoadingIndicatorProps {
-  title: string;
+  /** Leave it out where the page heading already says it. */
+  title?: string;
   phase: string;
   phases: readonly string[];
   phaseDetails: Record<string, string[]>;
@@ -271,7 +272,7 @@ export const LoadingIndicator: React.FC<LoadingIndicatorProps> = ({
     <div className="flex flex-col items-center justify-center text-center p-8 bg-surface rounded-lg border border-border">
       <CyberneticSpinner />
 
-      <h2 className="text-xl font-semibold text-text-primary mt-6 mb-2">{title}</h2>
+      {title && <h2 className="text-xl font-semibold text-text-primary mt-6 mb-2">{title}</h2>}
 
       {/* Progress bar */}
       <div className="w-full max-w-2xl mx-auto mt-4 text-center">

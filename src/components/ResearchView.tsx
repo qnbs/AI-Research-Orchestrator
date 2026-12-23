@@ -142,7 +142,6 @@ const ResearchBody: React.FC<{
     return (
       <div className="mt-8">
         <LoadingIndicator
-          title={t('research.title')}
           phase={displayPhase}
           phases={researchPhases}
           phaseDetails={researchPhaseDetails}
