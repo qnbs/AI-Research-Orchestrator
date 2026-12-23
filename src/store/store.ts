@@ -1,6 +1,6 @@
 import { configureStore, createListenerMiddleware, isAnyOf } from '@reduxjs/toolkit';
 import type { Middleware, UnknownAction } from '@reduxjs/toolkit';
-import type { Settings } from '../types';
+import type { KnowledgeBaseEntry, Settings } from '../types';
 import settingsReducer, { setSettings, updateSettings } from './slices/settingsSlice';
 import uiReducer, { setNotification, setSettingsSaveFailed } from './slices/uiSlice';
 import knowledgeBaseReducer, {
@@ -15,19 +15,27 @@ import { researchApi } from './slices/apiSlice';
 import { geminiApi } from './slices/geminiApiSlice';
 import { saveSettings } from '../services/databaseService';
 import { safeLogError } from '../lib/safeLog';
+import { translateSync } from '../i18n/translate';
 
 // --- Listener Middleware ---
 // Reacts to actions to trigger side effects (logging, notifications, etc.)
 const listenerMiddleware = createListenerMiddleware();
 
-// Example: Show notification when an entry is added
+/** A search without literature is kept in the history, but adds nothing to the Knowledge Base. */
+const addsKnowledge = (entry: KnowledgeBaseEntry): boolean =>
+  entry.sourceType !== 'research' || entry.articles.length > 0;
+
 listenerMiddleware.startListening({
   matcher: isAnyOf(addKbEntry.fulfilled, importKbEntries.fulfilled),
   effect: (action, listenerApi) => {
+    let entries: KnowledgeBaseEntry[] = [];
+    if (addKbEntry.fulfilled.match(action)) entries = [action.payload];
+    else if (importKbEntries.fulfilled.match(action)) entries = action.payload;
+    if (!entries.some(addsKnowledge)) return;
     listenerApi.dispatch(
       setNotification({
         id: Date.now(),
-        message: 'Knowledge Base updated successfully.',
+        message: translateSync('settings.kb.notification.updated'),
         type: 'success',
       }),
     );
@@ -40,7 +48,7 @@ listenerMiddleware.startListening({
     listenerApi.dispatch(
       setNotification({
         id: Date.now(),
-        message: 'Items deleted from Knowledge Base.',
+        message: translateSync('settings.kb.notification.deleted'),
         type: 'success',
       }),
     );
