@@ -109,7 +109,7 @@ const CollectionPortableExportModal: React.FC<{
           <button
             type="button"
             onClick={onClose}
-            className="text-text-secondary hover:text-red-400 transition-colors text-lg leading-none"
+            className="text-text-secondary hover:text-danger transition-colors text-lg leading-none"
             aria-label={t('chrome.aria.close_modal')}
           >
             ✕
@@ -222,7 +222,7 @@ const CollectionCard: React.FC<{
               <button
                 type="button"
                 onClick={() => onDelete(collection.id)}
-                className="p-1.5 rounded-md text-text-secondary hover:text-red-400 transition-colors text-xs"
+                className="p-1.5 rounded-md text-text-secondary hover:text-danger transition-colors text-xs"
                 aria-label={t('collections.delete_aria')}
               >
                 🗑️
@@ -499,7 +499,7 @@ const CollectionsView: React.FC = () => {
         className="flex flex-wrap items-center justify-between gap-3"
       >
         <div className="min-w-0">
-          <h1 className="text-xl sm:text-2xl font-bold brand-gradient-text break-words">
+          <h1 className="text-xl sm:text-2xl font-bold text-text-primary break-words">
             {t('collections.title')}
           </h1>
           <p className="text-sm text-text-secondary mt-0.5">{t('collections.subtitle')}</p>

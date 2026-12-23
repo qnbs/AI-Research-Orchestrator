@@ -84,7 +84,7 @@ class ErrorBoundary extends Component<Props, State> {
           {/* Background Ambient Effects */}
           <div className="absolute inset-0 pointer-events-none overflow-hidden">
             <div
-              className="absolute top-1/4 left-1/4 w-96 h-96 bg-red-500/10 rounded-full blur-3xl animate-pulse"
+              className="absolute top-1/4 left-1/4 w-96 h-96 bg-danger/10 rounded-full blur-3xl animate-pulse"
               style={{ animationDuration: '4s' }}
             ></div>
             <div
@@ -93,9 +93,9 @@ class ErrorBoundary extends Component<Props, State> {
             ></div>
           </div>
 
-          <div className="max-w-xl w-full bg-surface/80 backdrop-blur-xl border border-red-500/30 rounded-2xl shadow-[0_0_50px_rgba(239,68,68,0.15)] p-8 text-center relative z-10">
-            <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-red-500/10 border border-red-500/20 mb-4 shadow-[0_0_15px_rgba(239,68,68,0.2)]">
-              <BugAntIcon className="h-10 w-10 text-red-400 animate-pulse" />
+          <div className="max-w-xl w-full bg-surface/80 backdrop-blur-xl border border-danger/30 rounded-2xl p-8 text-center relative z-10">
+            <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-danger/10 border border-danger/20 mb-4">
+              <BugAntIcon className="h-10 w-10 text-danger animate-pulse" />
             </div>
             <AppBrandMark size="sm" showEmoji className="mx-auto mb-6 opacity-80" aria-hidden />
 
@@ -123,7 +123,7 @@ class ErrorBoundary extends Component<Props, State> {
               </button>
               <button
                 onClick={this.handleHardReload}
-                className="inline-flex items-center justify-center px-5 py-2.5 border border-transparent text-white bg-red-600 hover:bg-red-700 shadow-lg shadow-red-600/20 rounded-lg font-medium transition-all duration-200"
+                className="inline-flex items-center justify-center px-5 py-2.5 border border-transparent text-background bg-danger hover:bg-danger/90 shadow-lg shadow-danger/20 rounded-lg font-medium transition-all duration-200"
               >
                 {errorBoundaryCopy.reloadPage}
               </button>
@@ -146,8 +146,8 @@ class ErrorBoundary extends Component<Props, State> {
                         {errorBoundaryCopy.copyStackTrace}
                       </button>
                     </div>
-                    <pre className="text-[10px] leading-relaxed whitespace-pre-wrap break-all text-red-300 font-mono bg-black/20 p-3 rounded border border-red-500/10 max-h-64 overflow-y-auto scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent">
-                      <strong className="block mb-2 text-red-400">
+                    <pre className="text-[10px] leading-relaxed whitespace-pre-wrap break-all text-danger font-mono bg-black/20 p-3 rounded border border-danger/10 max-h-64 overflow-y-auto scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent">
+                      <strong className="block mb-2 text-danger">
                         {this.state.error.toString()}
                       </strong>
                       {this.state.errorInfo?.componentStack}

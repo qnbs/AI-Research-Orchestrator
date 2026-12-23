@@ -202,10 +202,7 @@ export const OllamaHealthPanel: React.FC = () => {
                 {t('settings.ai.ollama.models_label')}
               </label>
               {discoveryFailed ? (
-                <p
-                  className="text-amber-700 dark:text-amber-300 mt-1"
-                  data-testid="ollama-discovery-failed"
-                >
+                <p className="text-warning mt-1" data-testid="ollama-discovery-failed">
                   {t('settings.ai.ollama.models_discovery_failed')}
                 </p>
               ) : health.models.length === 0 ? (
@@ -235,7 +232,7 @@ export const OllamaHealthPanel: React.FC = () => {
         )}
 
         {health?.ok === false && (
-          <p className="text-xs text-red-600 dark:text-red-400" data-testid="ollama-health-fail">
+          <p className="text-xs text-danger" data-testid="ollama-health-fail">
             {t(ollamaHealthFailTeachingKey(health.reason), {
               message: health.message,
             })}
@@ -244,10 +241,7 @@ export const OllamaHealthPanel: React.FC = () => {
       </div>
 
       {modelMissing && (
-        <p
-          className="text-xs text-amber-700 dark:text-amber-300"
-          data-testid="ollama-model-missing"
-        >
+        <p className="text-xs text-warning" data-testid="ollama-model-missing">
           {t('settings.ai.ollama.model_missing', { model: selectedModel })}
         </p>
       )}
@@ -262,7 +256,7 @@ export const OllamaHealthPanel: React.FC = () => {
       )}
 
       {budgetHint.warnTooSmall && (
-        <p className="text-xs text-amber-700 dark:text-amber-300" data-testid="ollama-model-small">
+        <p className="text-xs text-warning" data-testid="ollama-model-small">
           {t('settings.ai.ollama.model_small_warn', {
             model: selectedModel,
             budget: String(budgetHint.budget),

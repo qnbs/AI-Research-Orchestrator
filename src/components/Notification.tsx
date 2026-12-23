@@ -47,8 +47,8 @@ export const Notification: React.FC<NotificationProps> = ({
 
   const typeClasses =
     type === 'success'
-      ? 'bg-green-500/10 border-green-500/20 text-green-300 dark:text-green-200'
-      : 'bg-red-500/10 border-red-500/20 text-red-400 dark:text-red-200';
+      ? 'bg-success/10 border-success/20 text-success'
+      : 'bg-danger/10 border-danger/20 text-danger';
 
   const animationClasses = exiting ? 'opacity-0 translate-y-4' : 'opacity-100 translate-y-0';
 

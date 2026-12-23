@@ -256,7 +256,7 @@ const HelpView: React.FC<HelpViewProps> = ({ initialTab, onTabConsumed }) => {
   return (
     <div className="max-w-4xl mx-auto wrap-anywhere animate-fadeIn">
       <div className="text-center mb-12">
-        <h1 className="text-4xl font-bold brand-gradient-text">{t('help.title')}</h1>
+        <h1 className="text-4xl font-bold text-text-primary">{t('help.title')}</h1>
         <p className="mt-2 text-lg text-text-secondary">{t('help.subtitle')}</p>
       </div>
 
@@ -336,7 +336,7 @@ const HelpView: React.FC<HelpViewProps> = ({ initialTab, onTabConsumed }) => {
         <button
           onClick={scrollToTop}
           aria-label={t('help.scroll_top')}
-          className="fixed bottom-6 right-6 z-40 p-3 rounded-full bg-brand-accent text-brand-text-on-accent shadow-lg hover:bg-opacity-90 transition-all duration-300 animate-fadeIn"
+          className="fixed bottom-6 right-6 z-40 p-3 rounded-full bg-brand-accent text-brand-text-on-accent shadow-lg hover:bg-brand-accent/90 transition-all duration-300 animate-fadeIn"
         >
           <ChevronUpIcon className="h-6 w-6" aria-hidden="true" />
         </button>

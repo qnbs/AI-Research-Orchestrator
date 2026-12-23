@@ -196,11 +196,11 @@ export const ApiKeySettings: React.FC<ApiKeySettingsProps> = ({ onKeyChange }) =
 
   return (
     <div className="space-y-6">
-      <div className="bg-amber-500/10 border border-amber-500/30 rounded-lg p-4">
+      <div className="bg-warning/10 border border-warning/30 rounded-lg p-4">
         <div className="flex items-start gap-3">
-          <ExclamationTriangleIcon className="h-5 w-5 text-amber-500 flex-shrink-0 mt-0.5" />
+          <ExclamationTriangleIcon className="h-5 w-5 text-warning flex-shrink-0 mt-0.5" />
           <div className="text-sm">
-            <p className="font-semibold text-amber-500 mb-1">{t('apikey.security.title')}</p>
+            <p className="font-semibold text-warning mb-1">{t('apikey.security.title')}</p>
             <p className="text-text-secondary">
               {t('apikey.security.text_start')} <strong>{t('apikey.security.encrypted')}</strong>{' '}
               {t('apikey.security.text_end')}
@@ -224,7 +224,7 @@ export const ApiKeySettings: React.FC<ApiKeySettingsProps> = ({ onKeyChange }) =
 
       {provider === 'heuristic' || !providerMeta.capabilities.requiresApiKey ? (
         <div className="flex items-center gap-3 p-4 rounded-lg border border-border bg-surface-hover/30">
-          <ShieldCheckIcon className="h-6 w-6 text-green-500" />
+          <ShieldCheckIcon className="h-6 w-6 text-success" />
           <div>
             <p className="font-medium text-text-primary">{providerMeta.label}</p>
             <p className="text-sm text-text-secondary">
@@ -239,7 +239,7 @@ export const ApiKeySettings: React.FC<ApiKeySettingsProps> = ({ onKeyChange }) =
           <div className="flex items-center gap-3 p-4 rounded-lg border border-border bg-surface-hover/30">
             {hasStoredKey ? (
               <>
-                <ShieldCheckIcon className="h-6 w-6 text-green-500" />
+                <ShieldCheckIcon className="h-6 w-6 text-success" />
                 <div className="flex-1">
                   <p className="font-medium text-text-primary">
                     {t('apikey.status.provider_configured', { provider: providerMeta.label })}
@@ -309,13 +309,13 @@ export const ApiKeySettings: React.FC<ApiKeySettingsProps> = ({ onKeyChange }) =
             </div>
 
             {error && (
-              <p className="text-sm text-red-400 flex items-center gap-2">
+              <p className="text-sm text-danger flex items-center gap-2">
                 <ExclamationTriangleIcon className="h-4 w-4" />
                 {error}
               </p>
             )}
             {success && (
-              <p className="text-sm text-green-400 flex items-center gap-2">
+              <p className="text-sm text-success flex items-center gap-2">
                 <ShieldCheckIcon className="h-4 w-4" />
                 {success}
               </p>
@@ -333,7 +333,7 @@ export const ApiKeySettings: React.FC<ApiKeySettingsProps> = ({ onKeyChange }) =
                 <button
                   onClick={handleRemove}
                   disabled={isSaving}
-                  className="px-4 py-2.5 bg-red-500/10 text-red-400 border border-red-500/30 font-medium rounded-lg hover:bg-red-500/20 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                  className="px-4 py-2.5 bg-danger/10 text-danger border border-danger/30 font-medium rounded-lg hover:bg-danger/20 focus:outline-none focus:ring-2 focus:ring-danger focus:ring-offset-2 focus:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                 >
                   {t('apikey.remove')}
                 </button>
@@ -361,7 +361,7 @@ export const ApiKeySettings: React.FC<ApiKeySettingsProps> = ({ onKeyChange }) =
         </p>
         <div className="flex items-center gap-3 p-4 rounded-lg border border-border bg-surface-hover/30">
           {hasStoredNcbiKey ? (
-            <ShieldCheckIcon className="h-5 w-5 text-green-500" />
+            <ShieldCheckIcon className="h-5 w-5 text-success" />
           ) : (
             <KeyIcon className="h-5 w-5 text-text-secondary" />
           )}
@@ -394,13 +394,13 @@ export const ApiKeySettings: React.FC<ApiKeySettingsProps> = ({ onKeyChange }) =
           </button>
         </div>
         {ncbiError && (
-          <p className="text-sm text-red-400 flex items-center gap-2">
+          <p className="text-sm text-danger flex items-center gap-2">
             <ExclamationTriangleIcon className="h-4 w-4" />
             {ncbiError}
           </p>
         )}
         {ncbiSuccess && (
-          <p className="text-sm text-green-400 flex items-center gap-2">
+          <p className="text-sm text-success flex items-center gap-2">
             <ShieldCheckIcon className="h-4 w-4" />
             {ncbiSuccess}
           </p>
@@ -417,7 +417,7 @@ export const ApiKeySettings: React.FC<ApiKeySettingsProps> = ({ onKeyChange }) =
             <button
               onClick={handleRemoveNcbi}
               disabled={isNcbiSaving}
-              className="px-4 py-2.5 bg-red-500/10 text-red-400 border border-red-500/30 font-medium rounded-lg hover:bg-red-500/20 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              className="px-4 py-2.5 bg-danger/10 text-danger border border-danger/30 font-medium rounded-lg hover:bg-danger/20 focus:outline-none focus:ring-2 focus:ring-danger focus:ring-offset-2 focus:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed transition-all"
             >
               {t('apikey.remove')}
             </button>

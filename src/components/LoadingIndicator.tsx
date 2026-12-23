@@ -201,7 +201,7 @@ const PipelineTimeline: React.FC<{
               'flex flex-col items-center gap-1 px-3 py-2.5 rounded-xl border',
               'text-[11px] font-medium w-[120px] text-center leading-tight',
               'transition-colors duration-300',
-              isDone ? 'border-green-500/30 bg-green-500/10 text-green-400' : '',
+              isDone ? 'border-success/30 bg-success/10 text-success' : '',
               isActive
                 ? 'border-brand-accent/60 bg-brand-accent/10 text-brand-accent shadow-glow'
                 : '',
@@ -275,7 +275,7 @@ export const LoadingIndicator: React.FC<LoadingIndicatorProps> = ({
     <div className="flex flex-col items-center justify-center text-center p-8 bg-surface/50 rounded-lg border border-border">
       <CyberneticSpinner />
 
-      <h2 className="text-xl font-semibold brand-gradient-text mt-6 mb-2">{title}</h2>
+      <h2 className="text-xl font-semibold text-text-primary mt-6 mb-2">{title}</h2>
 
       {/* Progress bar */}
       <div className="w-full max-w-2xl mx-auto mt-4 text-center">

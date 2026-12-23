@@ -40,7 +40,7 @@ const TldrCard: React.FC<TldrCardProps> = ({ tldr, isGenerating, error, onGenera
       </button>
     </div>
     {isGenerating && <div className="h-4 w-3/4 rounded bg-border animate-pulse" />}
-    {error && <p className="text-xs text-red-400">{t(error)}</p>}
+    {error && <p className="text-xs text-danger">{t(error)}</p>}
     {tldr && <p className="text-sm text-text-secondary italic">“{tldr}”</p>}
   </div>
 );
@@ -76,7 +76,7 @@ const SimilarArticlesCard: React.FC<SimilarArticlesCardProps> = ({
     </div>
     <div className="space-y-3">
       {isFinding && <SkeletonLines lines={2} />}
-      {error && <p className="text-red-400 text-sm">{t(error)}</p>}
+      {error && <p className="text-danger text-sm">{t(error)}</p>}
       {articles?.map((similar) => (
         <div key={similar.pmid} className="bg-background/50 p-3 rounded-md border border-border">
           <a
@@ -127,7 +127,7 @@ const OnlineFindingsCard: React.FC<OnlineFindingsCardProps> = ({
     </div>
     <div>
       {isFinding && <SkeletonLines lines={1} />}
-      {error && <p className="text-red-400 text-sm">{t(error)}</p>}
+      {error && <p className="text-danger text-sm">{t(error)}</p>}
       {findings && (
         <div className="bg-background/50 p-3 rounded-md border border-border">
           <p className="text-sm text-text-secondary mb-3">{findings.summary}</p>
@@ -185,7 +185,7 @@ export const ArticleDetailDiscovery: React.FC<ArticleDetailDiscoveryProps> = ({
   t,
 }) => (
   <div className="pt-6 border-t border-border">
-    <h3 className="text-lg font-bold brand-gradient-text mb-6">{t('article.discovery')}</h3>
+    <h3 className="text-lg font-bold text-text-primary mb-6">{t('article.discovery')}</h3>
     <div className="grid grid-cols-1 gap-6">
       {enableTldr && (
         <TldrCard

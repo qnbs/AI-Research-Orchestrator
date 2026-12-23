@@ -133,7 +133,7 @@ export const AuthorProfileView: React.FC = () => {
         {persistSaveFailed ? (
           <div
             role="alert"
-            className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-text-primary"
+            className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-text-primary"
           >
             <span className="flex-1">{t('authors.profile.save_failed_banner')}</span>
             <button
@@ -147,7 +147,7 @@ export const AuthorProfileView: React.FC = () => {
                   setIsRetryingSave(false);
                 }
               }}
-              className="shrink-0 rounded-md border border-amber-600/50 bg-background/80 px-3 py-1.5 text-sm font-medium text-text-primary hover:bg-surface-hover focus:outline-none focus:ring-2 focus:ring-brand-accent disabled:opacity-60"
+              className="shrink-0 rounded-md border border-warning/50 bg-background/80 px-3 py-1.5 text-sm font-medium text-text-primary hover:bg-surface-hover focus:outline-none focus:ring-2 focus:ring-brand-accent disabled:opacity-60"
             >
               {isRetryingSave
                 ? t('authors.profile.retrying_save')
@@ -159,7 +159,7 @@ export const AuthorProfileView: React.FC = () => {
 
       <div className="bg-surface p-8 rounded-xl border border-border shadow-lg">
         <div className="flex flex-col md:flex-row md:items-start gap-6 mb-8 border-b border-border pb-8">
-          <div className="h-20 w-20 rounded-full bg-gradient-to-br from-brand-primary to-brand-accent flex items-center justify-center text-white text-2xl font-bold shadow-md">
+          <div className="h-20 w-20 rounded-full bg-brand-accent flex items-center justify-center text-brand-text-on-accent text-2xl font-bold shadow-md">
             {profile.name
               .split(' ')
               .map((n) => n[0])

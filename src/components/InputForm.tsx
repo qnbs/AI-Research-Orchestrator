@@ -288,7 +288,7 @@ const InputFormComponent: React.FC<InputFormProps> = ({
               <p
                 id="input-form-topic-error"
                 role="alert"
-                className="mt-2 text-xs text-red-400 font-medium bg-red-500/10 border border-red-500/20 p-2 rounded-md"
+                className="mt-2 text-xs text-danger font-medium bg-danger/10 border border-danger/20 p-2 rounded-md"
               >
                 {errors.topic}
               </p>
@@ -346,7 +346,7 @@ const InputFormComponent: React.FC<InputFormProps> = ({
             <p
               id={TOPN_ERROR_ID}
               role="alert"
-              className="text-xs text-red-400 font-medium bg-red-500/10 border border-red-500/20 p-2 rounded-md text-center"
+              className="text-xs text-danger font-medium bg-danger/10 border border-danger/20 p-2 rounded-md text-center"
             >
               {errors.topN}
             </p>
@@ -365,7 +365,7 @@ const InputFormComponent: React.FC<InputFormProps> = ({
           <button
             type="submit"
             disabled={isLoading || hasErrors || topicBlank}
-            className="w-full inline-flex justify-center items-center py-3.5 px-4 border border-transparent shadow-lg shadow-brand-accent/20 text-base font-bold rounded-lg text-brand-text-on-accent bg-gradient-to-r from-brand-primary to-accent-cyan hover:shadow-glow-lg focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-surface focus:ring-brand-accent disabled:from-border disabled:to-border disabled:text-text-secondary disabled:cursor-not-allowed transition-all duration-300 motion-reduce:hover:scale-100 hover:scale-[1.01] active:scale-[0.99]"
+            className="w-full inline-flex justify-center items-center py-3.5 px-4 border border-transparent shadow-lg shadow-brand-accent/20 text-base font-bold rounded-lg text-brand-text-on-accent bg-brand-accent hover:bg-brand-accent/90 hover:shadow-glow-lg focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-surface focus:ring-brand-accent disabled:bg-surface-hover disabled:text-text-secondary disabled:cursor-not-allowed transition-all duration-300 motion-reduce:hover:scale-100 hover:scale-[1.01] active:scale-[0.99]"
           >
             {isLoading ? (
               <span className="tracking-wide">{t('inputForm.submit.loading')}</span>
@@ -390,7 +390,7 @@ const InputFormComponent: React.FC<InputFormProps> = ({
             aria-modal="true"
             aria-labelledby="save-preset-modal-title"
           >
-            <h3 id="save-preset-modal-title" className="text-lg font-bold brand-gradient-text">
+            <h3 id="save-preset-modal-title" className="text-lg font-bold text-text-primary">
               {t('preset.save_title')}
             </h3>
             <div className="mt-4">
@@ -423,7 +423,7 @@ const InputFormComponent: React.FC<InputFormProps> = ({
                 type="button"
                 onClick={handleSavePreset}
                 disabled={!newPresetName.trim()}
-                className="px-4 py-2 border border-transparent text-sm font-medium rounded-lg shadow-sm text-white bg-brand-accent hover:bg-opacity-90 disabled:opacity-50 transition-colors"
+                className="px-4 py-2 border border-transparent text-sm font-medium rounded-lg shadow-sm text-brand-text-on-accent bg-brand-accent hover:bg-brand-accent/90 disabled:opacity-50 transition-colors"
               >
                 {t('preset.save')}
               </button>

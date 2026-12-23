@@ -103,7 +103,7 @@ const ProviderSelect: React.FC = () => {
 };
 
 const defaultsInputClass = (hasError: boolean) =>
-  `block w-full bg-input-bg border rounded-md shadow-sm py-2 px-3 focus:outline-none focus-visible:ring-2 sm:text-sm ${hasError ? 'border-red-500 focus-visible:ring-red-500' : 'border-border focus-visible:ring-brand-accent'}`;
+  `block w-full bg-input-bg border rounded-md shadow-sm py-2 px-3 focus:outline-none focus-visible:ring-2 sm:text-sm ${hasError ? 'border-danger focus-visible:ring-danger' : 'border-border focus-visible:ring-brand-accent'}`;
 
 const ModelField: React.FC = () => {
   const { tempSettings, setTempSettings, errors, t } = useSettingsView();
@@ -125,7 +125,7 @@ const ModelField: React.FC = () => {
         className={`mt-1 ${defaultsInputClass(Boolean(errors.model))}`}
       />
       {errors.model && (
-        <p id="ai-model-error" className="text-xs text-red-400 mt-1">
+        <p id="ai-model-error" className="text-xs text-danger mt-1">
           {errors.model}
         </p>
       )}
@@ -634,7 +634,7 @@ const FormDefaultsCard: React.FC = () => {
     >
       <div className="space-y-6">
         <DefaultScanFields />
-        {errors.formDefaults && <p className="text-xs text-red-400 mt-2">{errors.formDefaults}</p>}
+        {errors.formDefaults && <p className="text-xs text-danger mt-2">{errors.formDefaults}</p>}
         <DefaultArticleTypes />
         <AutoSaveReportsToggle />
       </div>

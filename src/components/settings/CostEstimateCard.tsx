@@ -108,9 +108,7 @@ export const CostEstimateCard: React.FC = () => {
             {t('settings.cost.warn')}
           </p>
         )}
-        <p className="text-[11px] text-text-secondary opacity-80">
-          {t('settings.cost.disclaimer')}
-        </p>
+        <p className="text-[11px] text-text-secondary">{t('settings.cost.disclaimer')}</p>
       </div>
     </SettingCard>
   );

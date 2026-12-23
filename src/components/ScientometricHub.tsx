@@ -213,7 +213,7 @@ const ScientometricHub: React.FC<Props> = ({ articles, keywords = [], title }) =
     <div className="glass-panel rounded-2xl overflow-hidden">
       {/* Header */}
       <div className="px-5 py-4 border-b border-border">
-        <h2 className="text-base font-semibold brand-gradient-text">
+        <h2 className="text-base font-semibold text-text-primary">
           {title ?? t('scientometrics.title')}
         </h2>
         <p className="text-xs text-text-secondary mt-0.5">

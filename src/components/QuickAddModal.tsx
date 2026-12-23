@@ -57,7 +57,7 @@ const QuickAddModal: React.FC<QuickAddModalProps> = ({ onClose }) => {
         <div className="flex justify-between items-center mb-4">
           <h3
             id="quick-add-modal-title"
-            className="text-lg font-bold brand-gradient-text flex items-center"
+            className="text-lg font-bold text-text-primary flex items-center"
           >
             <DocumentPlusIcon className="w-6 h-6 mr-2" />
             {t('quickAdd.title')}
@@ -86,7 +86,7 @@ const QuickAddModal: React.FC<QuickAddModalProps> = ({ onClose }) => {
             // eslint-disable-next-line jsx-a11y/no-autofocus -- this is the sole input of a focus-trapped modal (useFocusTrap above); focusing it on open is expected, not page-load autofocus.
             autoFocus
           />
-          {error && <p className="text-xs text-red-400 mt-2">{error}</p>}
+          {error && <p className="text-xs text-danger mt-2">{error}</p>}
           <div className="mt-6 flex justify-end space-x-3">
             <button
               type="button"
@@ -98,7 +98,7 @@ const QuickAddModal: React.FC<QuickAddModalProps> = ({ onClose }) => {
             <button
               type="submit"
               disabled={isLoading || !identifier.trim()}
-              className="px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-brand-accent hover:bg-opacity-90 disabled:opacity-50 flex items-center"
+              className="px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-brand-text-on-accent bg-brand-accent hover:bg-brand-accent/90 disabled:opacity-50 flex items-center"
             >
               {isLoading ? (
                 <>

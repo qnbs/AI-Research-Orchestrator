@@ -1,0 +1,38 @@
+# Design system
+
+The app is a calm instrument for searching and reading scientific literature. Type, spacing and line length carry the design. Color carries meaning.
+
+Tokens live in `src/index.css`. `scripts/check-contrast.mjs` checks them, and the [UX baseline](ux-baseline.md) measures the rendered pages.
+
+## Rules
+
+1. **Use tokens, not palette classes.** `text-red-400` ignores the theme and fails lint. `text-danger` switches with it, so no `dark:` pair is needed.
+2. **Turquoise means action or selection.** Headings use `text-text-primary`.
+3. **Status is never color alone.** Add a word or an icon with a label.
+4. **Do not dim text with opacity.** Use `text-text-secondary`. An unavailable target dims its icon and explains why.
+5. **Effects belong to the page background.** No gradients, glow or glass on text, buttons and content.
+
+## Color roles
+
+| Role                                  | Classes                                                                                        |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Page, card, hovered row               | `bg-background`, `bg-surface`, `bg-surface-hover`                                              |
+| Main and supporting text              | `text-text-primary`, `text-text-secondary`                                                     |
+| Component edge, decorative line       | `border-border`, `border-border-subtle`                                                        |
+| Action or selection                   | `text-brand-accent`, `bg-brand-accent text-brand-text-on-accent`                               |
+| Success, warning, danger, information | `text-success`, `bg-success/10`, `border-success/20`; the same for `warning`, `danger`, `info` |
+| Destructive button                    | `bg-danger text-background`                                                                    |
+
+Text on a tint uses the tint's own token, for example `bg-warning/10 text-warning`. Tints stay at 15 % or below, because contrast is checked up to there.
+
+## Charts
+
+- Axis, legend and slice labels use `var(--color-text-secondary)` or `var(--color-text-primary)`, never the series color.
+- Text inside a colored tile is dark in every theme, and the tile is opaque.
+- Every chart has a table with the same data for screen readers.
+
+## Before a pull request
+
+1. Run `pnpm run lint` and `pnpm run check:contrast`.
+2. Look at the change in light, dark and matrix, in English and German, at 1440, 390 and 320 px. The UX baseline job uploads these images.
+3. Remove fixed entries from `src/test/e2e/ux/known-issues.json`. Never add one.

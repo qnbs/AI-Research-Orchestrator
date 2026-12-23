@@ -81,7 +81,7 @@ const NodeIcon: React.FC<{ status: AgentStatus; icon?: React.ReactNode; label: s
   if (status === 'error') {
     return (
       <svg
-        className="w-4 h-4 text-red-400"
+        className="w-4 h-4 text-danger"
         viewBox="0 0 20 20"
         fill="currentColor"
         aria-hidden="true"
@@ -133,7 +133,7 @@ const HStepNode: React.FC<{
               : status === 'done'
                 ? 'text-accent-green'
                 : status === 'error'
-                  ? 'text-red-400'
+                  ? 'text-danger'
                   : 'text-text-secondary'
           }`}
         >
@@ -222,7 +222,7 @@ const VPipelineStep: React.FC<PipelineStepProps & { stepsAriaLabel: string }> = 
                     : stepStatus === 'done'
                       ? 'text-accent-green'
                       : stepStatus === 'error'
-                        ? 'text-red-400'
+                        ? 'text-danger'
                         : 'text-text-secondary'
                 }`}
               >

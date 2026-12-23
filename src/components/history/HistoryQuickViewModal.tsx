@@ -22,7 +22,7 @@ const QuickViewKeywords: React.FC<{ keywords: string[] }> = ({ keywords }) => {
       {keywords.map((kw) => (
         <span
           key={kw}
-          className="bg-sky-500/10 text-sky-300 text-xs font-medium px-2 py-0.5 rounded-full border border-sky-500/20"
+          className="bg-info/10 text-info text-xs font-medium px-2 py-0.5 rounded-full border border-info/20"
         >
           {kw}
         </span>
@@ -100,7 +100,7 @@ const QuickViewActions: React.FC<{
       <button
         type="button"
         onClick={onOpen}
-        className="px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-brand-text-on-accent bg-brand-accent hover:bg-opacity-90"
+        className="px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-brand-text-on-accent bg-brand-accent hover:bg-brand-accent/90"
       >
         {viewAction}
       </button>

@@ -33,8 +33,8 @@ export function formatRelativeRelevanceScore(score: number): string {
 /** Shared ring/text colors so the score ring matches Knowledge Base bands. */
 export function relevanceBandChrome(score: number): { textClass: string; ringColor: string } {
   const band = relevanceBand(score);
-  if (band === 'high') return { textClass: 'text-green-400', ringColor: '#4ade80' };
-  if (band === 'medium') return { textClass: 'text-cyan-400', ringColor: '#22d3ee' };
-  if (band === 'possible') return { textClass: 'text-amber-400', ringColor: '#fbbf24' };
-  return { textClass: 'text-red-400', ringColor: '#f87171' };
+  if (band === 'high') return { textClass: 'text-success', ringColor: 'var(--color-success)' };
+  if (band === 'medium') return { textClass: 'text-info', ringColor: 'var(--color-info)' };
+  if (band === 'possible') return { textClass: 'text-warning', ringColor: 'var(--color-warning)' };
+  return { textClass: 'text-danger', ringColor: 'var(--color-danger)' };
 }

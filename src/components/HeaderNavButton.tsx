@@ -41,7 +41,7 @@ export const HeaderNavButton: React.FC<{
             ? 'text-brand-accent bg-brand-accent/10 border border-brand-accent/25 shadow-glow'
             : 'text-text-secondary hover:text-text-primary hover:bg-surface-hover border border-transparent'
         }
-        ${muted ? 'opacity-60' : ''} ${className}`}
+        ${muted ? '[&_svg]:opacity-60' : ''} ${className}`}
   >
     {isActive && (
       <span className="absolute inset-x-0 bottom-0 h-0.5 bg-brand-accent/80" aria-hidden />

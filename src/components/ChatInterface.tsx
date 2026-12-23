@@ -102,7 +102,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
         <button
           type="submit"
           disabled={!input.trim() || isChatting}
-          className="bg-brand-accent text-brand-text-on-accent px-4 py-2 rounded-md text-sm font-semibold disabled:opacity-50 hover:bg-opacity-90 transition-colors"
+          className="bg-brand-accent text-brand-text-on-accent px-4 py-2 rounded-md text-sm font-semibold disabled:opacity-50 hover:bg-brand-accent/90 transition-colors"
         >
           {t('report.chat.send')}
         </button>

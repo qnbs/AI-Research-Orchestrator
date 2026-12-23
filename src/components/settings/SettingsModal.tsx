@@ -25,7 +25,7 @@ export const Modal: React.FC<{ onClose: () => void; title: string; children: Rea
         aria-labelledby="settings-shared-modal-title"
       >
         <div className="flex justify-between items-center mb-4">
-          <h3 id="settings-shared-modal-title" className="text-lg font-bold brand-gradient-text">
+          <h3 id="settings-shared-modal-title" className="text-lg font-bold text-text-primary">
             {title}
           </h3>
           <button

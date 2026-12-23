@@ -216,8 +216,8 @@ export const EventRow: React.FC<{
                   </div>
                 )}
                 {event.error && (
-                  <div className="bg-red-400/10 rounded-lg p-2 border border-red-400/30">
-                    <span className="text-red-400 font-mono break-words">{event.error}</span>
+                  <div className="bg-danger/10 rounded-lg p-2 border border-danger/30">
+                    <span className="text-danger font-mono break-words">{event.error}</span>
                   </div>
                 )}
               </div>

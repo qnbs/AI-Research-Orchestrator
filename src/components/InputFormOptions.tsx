@@ -81,7 +81,7 @@ export const CustomCheckbox: React.FC<{
         aria-hidden="true"
         className={`w-5 h-5 rounded-md border transition-all duration-200 flex items-center justify-center ${checked ? 'bg-brand-accent border-brand-accent shadow-glow' : 'bg-input-bg border-border group-hover:border-brand-accent/50'}`}
       >
-        {checked && <CheckIcon className="w-3.5 h-3.5 text-white" />}
+        {checked && <CheckIcon className="w-3.5 h-3.5 text-brand-text-on-accent" />}
       </div>
     </div>
     <span
@@ -228,7 +228,7 @@ export const InputFormOptions: React.FC<InputFormOptionsProps> = ({
         <div className="space-y-2">
           <div className="flex items-center p-2 rounded-lg bg-brand-accent/5 border border-brand-accent/20 gap-2.5">
             <div className="w-5 h-5 rounded-md bg-brand-accent border border-brand-accent flex items-center justify-center flex-shrink-0">
-              <CheckIcon className="w-3.5 h-3.5 text-white" />
+              <CheckIcon className="w-3.5 h-3.5 text-brand-text-on-accent" />
             </div>
             <span className="text-sm font-medium text-text-primary">
               {t('inputForm.sources.pubmed')}
@@ -257,7 +257,7 @@ export const InputFormOptions: React.FC<InputFormOptionsProps> = ({
             label={t('inputForm.sources.educationalDemo')}
           />
           {formData.educationalDemoMode && (
-            <p className="text-[11px] text-amber-700 dark:text-amber-300 pl-2 leading-relaxed">
+            <p className="text-[11px] text-warning pl-2 leading-relaxed">
               {t('inputForm.sources.educationalDemo_hint')}
             </p>
           )}

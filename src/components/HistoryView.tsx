@@ -63,7 +63,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onViewEntry }) => {
   return (
     <div className="animate-fadeIn">
       <div className="text-center mb-12">
-        <h1 className="text-4xl font-bold brand-gradient-text">{t('history.page.title')}</h1>
+        <h1 className="text-4xl font-bold text-text-primary">{t('history.page.title')}</h1>
         <p className="mt-2 text-lg text-text-secondary">{t('history.page.subtitle')}</p>
       </div>
 

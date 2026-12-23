@@ -164,7 +164,7 @@ const PresetRow: React.FC<{ id: string; name: string }> = ({ id, name }) => {
       <button
         type="button"
         onClick={() => setModalState({ type: 'deletePreset', data: preset })}
-        className="p-1.5 rounded-full text-text-secondary hover:bg-surface-hover hover:text-red-400"
+        className="p-1.5 rounded-full text-text-secondary hover:bg-surface-hover hover:text-danger"
         aria-label={t('settings.kb.presets.delete_aria', { name })}
       >
         <TrashIcon className="h-4 w-4" />

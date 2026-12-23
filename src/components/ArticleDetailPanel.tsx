@@ -330,14 +330,14 @@ export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
           </div>
 
           {article.isOpenAccess && (
-            <div className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-green-500/10 text-green-400 border border-green-500/20 shadow-[0_0_10px_rgba(74,222,128,0.2)]">
+            <div className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-success/10 text-success border border-success/20">
               <UnlockIcon className="h-3 w-3 mr-1.5" />
               <span>{t('article.open_access')}</span>
             </div>
           )}
 
           <div className="glass-panel rounded-lg p-5 shadow-none bg-surface/30">
-            <h4 className="text-sm font-bold text-text-primary mb-2 uppercase tracking-wide text-xs opacity-80">
+            <h4 className="text-sm font-bold text-text-primary mb-2 uppercase tracking-wide text-xs">
               {t('article.ai_summary')}
             </h4>
             <div className="prose prose-sm prose-invert max-w-none text-text-secondary/90 leading-relaxed">
@@ -346,7 +346,7 @@ export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
           </div>
 
           <div>
-            <h4 className="text-sm font-bold text-text-primary mb-2 uppercase tracking-wide text-xs opacity-80">
+            <h4 className="text-sm font-bold text-text-primary mb-2 uppercase tracking-wide text-xs">
               {t('article.abstract')}
             </h4>
             <div className="prose prose-sm prose-invert max-w-none text-text-secondary/90 leading-relaxed">
@@ -421,7 +421,7 @@ export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
               type="button"
               onClick={scrollToTop}
               aria-label={t('article.scroll_top')}
-              className="absolute bottom-6 right-6 p-3 rounded-full bg-brand-accent text-brand-text-on-accent shadow-lg hover:bg-opacity-90 transition-all duration-300 animate-fadeIn"
+              className="absolute bottom-6 right-6 p-3 rounded-full bg-brand-accent text-brand-text-on-accent shadow-lg hover:bg-brand-accent/90 transition-all duration-300 animate-fadeIn"
             >
               <ChevronUpIcon className="h-5 w-5" />
             </button>

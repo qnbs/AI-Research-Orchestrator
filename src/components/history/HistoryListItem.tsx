@@ -37,14 +37,14 @@ const HistoryTitleEditor: React.FC<{
       <button
         type="button"
         onClick={onSaveTitle}
-        className="p-1.5 rounded-full text-green-400 hover:bg-green-500/10"
+        className="p-1.5 rounded-full text-success hover:bg-success/10"
       >
         <CheckCircleIcon className="h-5 w-5" />
       </button>
       <button
         type="button"
         onClick={onCancelEdit}
-        className="p-1.5 rounded-full text-red-400 hover:bg-red-500/10"
+        className="p-1.5 rounded-full text-danger hover:bg-danger/10"
       >
         <XCircleIcon className="h-5 w-5" />
       </button>

@@ -195,7 +195,7 @@ const MobileOverflowMenu: React.FC<MobileOverflowMenuProps> = ({
             title={!hasReports ? reportHint : undefined}
             aria-describedby={!hasReports ? reportHintId : undefined}
             onClick={() => onMenuSelect(() => onViewChange('dashboard'))}
-            className={`w-full text-left flex items-center gap-3 px-4 py-3 text-sm hover:bg-surface-hover focus-ring-aa border-b border-border/50 ${!hasReports ? 'opacity-60' : ''}`}
+            className={`w-full text-left flex items-center gap-3 px-4 py-3 text-sm hover:bg-surface-hover focus-ring-aa border-b border-border/50 ${!hasReports ? '[&_svg]:opacity-60' : ''}`}
           >
             <ChartBarIcon className="h-5 w-5" /> {t('nav.dashboard')}
           </button>
@@ -204,7 +204,7 @@ const MobileOverflowMenu: React.FC<MobileOverflowMenuProps> = ({
             title={!hasReports ? reportHint : undefined}
             aria-describedby={!hasReports ? reportHintId : undefined}
             onClick={() => onMenuSelect(() => onViewChange('history'))}
-            className={`w-full text-left flex items-center gap-3 px-4 py-3 text-sm hover:bg-surface-hover focus-ring-aa border-b border-border/50 ${!hasReports ? 'opacity-60' : ''}`}
+            className={`w-full text-left flex items-center gap-3 px-4 py-3 text-sm hover:bg-surface-hover focus-ring-aa border-b border-border/50 ${!hasReports ? '[&_svg]:opacity-60' : ''}`}
           >
             <HistoryIcon className="h-5 w-5" /> {t('nav.history')}
           </button>
@@ -264,9 +264,7 @@ const MobileHeaderBar: React.FC<MobileHeaderBarProps> = ({
         aria-label={menuProps.t('chrome.aria.go_home')}
       >
         <AppBrandMark size="sm" idPrefix="mobile-header-logo" className="shrink-0" aria-hidden />
-        <span className="font-bold text-base sm:text-lg text-text-primary truncate brand-gradient-text">
-          {title}
-        </span>
+        <span className="font-bold text-base sm:text-lg text-text-primary truncate">{title}</span>
       </button>
       <div className="flex items-center gap-0.5 shrink-0">
         {showDeveloperTools && <AgentDebuggerToggle />}
@@ -529,7 +527,7 @@ const HeaderComponent: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={onQuickAdd}
-              className="flex items-center gap-1.5 px-2.5 py-2 text-sm font-medium text-brand-text-on-accent bg-gradient-to-r from-brand-primary to-brand-accent rounded-lg focus-ring-aa touch-target-aa"
+              className="flex items-center gap-1.5 px-2.5 py-2 text-sm font-medium text-brand-text-on-accent bg-brand-accent hover:bg-brand-accent/90 rounded-lg focus-ring-aa touch-target-aa"
               aria-label={t('chrome.aria.quick_add_article')}
               title={t('nav.quick_add')}
             >

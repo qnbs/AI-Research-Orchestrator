@@ -99,7 +99,7 @@ const AccordionSection: React.FC<{
           <div className="flex items-center gap-3">
             {title}
             {count !== undefined && (
-              <span className="text-sm font-medium bg-border text-text-secondary px-2 py-0.5 rounded-full">
+              <span className="text-sm font-medium bg-surface-hover border border-border-subtle text-text-primary px-2 py-0.5 rounded-full">
                 {count}
               </span>
             )}
@@ -271,7 +271,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
           {isDemoCorpus && (
             <div
               role="status"
-              className="mb-4 rounded-md border border-amber-500/60 bg-amber-500/10 px-3 py-2 text-sm font-semibold text-amber-900 dark:text-amber-100"
+              className="mb-4 rounded-md border border-warning/60 bg-warning/10 px-3 py-2 text-sm font-semibold text-warning"
             >
               {t('report.demoCorpus.banner')}
             </div>
@@ -287,7 +287,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
           {isPartialSourceRetrieval && (
             <div
               role="status"
-              className="mb-4 rounded-md border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-sm text-amber-900 dark:text-amber-100"
+              className="mb-4 rounded-md border border-warning/50 bg-warning/10 px-3 py-2 text-sm text-warning"
             >
               {t('report.partialRetrieval.banner')}
             </div>
@@ -323,7 +323,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
                 <button
                   onClick={() => setIsExportMenuOpen((prev) => !prev)}
                   title={t('report.export.optionsTitle')}
-                  className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-brand-text-on-accent bg-brand-primary hover:bg-brand-secondary"
+                  className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-brand-text-on-accent bg-brand-accent hover:bg-brand-accent/90"
                 >
                   <ExportIcon className="h-5 w-5 mr-2" />
                   {t('report.export')}
@@ -367,14 +367,14 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
                 )}
               </div>
               {isSaved ? (
-                <div className="flex items-center px-4 py-2 text-sm font-medium rounded-md text-green-300 bg-green-500/10 border border-green-500/20">
+                <div className="flex items-center px-4 py-2 text-sm font-medium rounded-md text-success bg-success/10 border border-success/20">
                   <CheckCircleIcon className="h-5 w-5 mr-2" />
                   {t('report.saved')}
                 </div>
               ) : canSaveReport ? (
                 <button
                   onClick={() => setModalState({ type: 'save' })}
-                  className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-brand-text-on-accent bg-brand-accent hover:bg-opacity-90"
+                  className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-brand-text-on-accent bg-brand-accent hover:bg-brand-accent/90"
                 >
                   <BookmarkSquareIcon className="h-5 w-5 mr-2" />
                   {t('report.save')}
@@ -401,14 +401,14 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
           >
             {showNarrativeDraftBanner ? (
               <p
-                className="mb-3 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-200"
+                className="mb-3 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning"
                 role="status"
               >
                 {t('report.synthesis.narrativeDraftBanner')}
               </p>
             ) : showCorpusSupportedBanner ? (
               <p
-                className="mb-3 rounded-md border border-green-500/30 bg-green-500/10 px-3 py-2 text-sm text-green-200"
+                className="mb-3 rounded-md border border-success/30 bg-success/10 px-3 py-2 text-sm text-success"
                 role="status"
               >
                 {t('report.synthesis.corpusSupportedBanner')}
@@ -494,7 +494,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
                       <div className="col-span-3 flex items-center">
                         <div className="w-full bg-border rounded-full h-2.5 relative overflow-hidden">
                           <div
-                            className="bg-gradient-to-r from-brand-secondary to-brand-accent h-2.5 rounded-full transition-all duration-500 ease-out"
+                            className="bg-brand-accent h-2.5 rounded-full transition-all duration-500 ease-out"
                             style={{
                               width: `${(kw.frequency / Math.max(1, report.rankedArticles.length)) * 100}%`,
                             }}
@@ -616,8 +616,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
           title={t('report.saveModal.title')}
           message={t(isPartial ? 'report.saveModal.messagePartial' : 'report.saveModal.message')}
           confirmText={t('report.saveModal.confirm')}
-          confirmButtonClass="bg-brand-accent hover:bg-opacity-90"
-          titleClass="text-brand-accent"
+          tone="accent"
         />
       )}
       {(modalState?.type === 'pdf' ||
@@ -641,8 +640,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
           }
           confirmText={isExporting ? t('kb.export.exporting') : t('kb.export.confirm')}
           isConfirming={isExporting}
-          confirmButtonClass="bg-brand-accent hover:bg-opacity-90"
-          titleClass="text-brand-accent"
+          tone="accent"
         />
       )}
     </>
