@@ -11,8 +11,8 @@
     {
       "id": "inline-react-svg-icons",
       "category": "ui-icons",
-      "status": "mixed-first-party-and-heroicons-mit",
-      "notes": "UI icons under src/components/icons/ combine first-party SVG components with MIT-licensed Heroicons v2 outline paths (Copyright (c) Tailwind Labs, Inc.; e.g., AcademicCapIcon, BeakerIcon), attributed in THIRD_PARTY_NOTICES.md."
+      "status": "mixed-first-party-heroicons-mit-lucide-isc",
+      "notes": "UI icons under src/components/icons/ combine first-party SVG components with MIT-licensed Heroicons v2 outline paths (Copyright (c) Tailwind Labs, Inc.; e.g., AcademicCapIcon, BeakerIcon) and ISC-licensed Lucide paths (BrainIcon, CitationIcon, DnaIcon), attributed in THIRD_PARTY_NOTICES.md."
     },
     {
       "id": "pdf-standard-14-fonts",
@@ -54,7 +54,7 @@
       "provenance": "first-party-derived",
       "license": "Apache-2.0",
       "copyright": "Copyright 2024-2026 qnbs",
-      "source": "Generated from public/icons/app-icon.svg via scripts/generate-pwa-icons.mjs",
+      "source": "Generated from public/icons/favicon.svg via scripts/generate-pwa-icons.mjs",
       "distributedInBuild": true,
       "sha256": "ac5ba8b7ce5a67badc23cae406090dfb263324e3cb5a305a0538f29d61e05e76"
     },

@@ -171,7 +171,7 @@ export function classifyPublicAsset(relPath) {
       provenance: 'first-party-derived',
       license: 'Apache-2.0',
       copyright: 'Copyright 2024-2026 qnbs',
-      source: 'Generated from public/icons/app-icon.svg via scripts/generate-pwa-icons.mjs',
+      source: `Generated from public/icons/${relPath === 'public/icons/favicon-16.png' ? 'favicon.svg' : 'app-icon.svg'} via scripts/generate-pwa-icons.mjs`,
     };
   }
   if (KNOWN_FIRST_PARTY_SHELL_ASSETS.has(relPath)) {
