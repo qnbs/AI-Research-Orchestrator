@@ -241,7 +241,6 @@ const OrchestratorViewComponent: React.FC<OrchestratorViewProps> = ({
           input={researchInput}
           isSaved={isCurrentReportSaved}
           onSave={handleSaveReport}
-          onNewSearch={handleNewSearch}
           onUpdateInput={onUpdateResearchInput}
           onTagsUpdate={handleTagsUpdate}
           chatHistory={chatHistory}

@@ -13,7 +13,6 @@ import { CsvIcon } from './icons/CsvIcon';
 import { ConfirmationModal } from './ConfirmationModal';
 import { exportToPdf, exportToCsv, exportInsightsToCsv } from '../services/exportService';
 import { exportErrorUserMessage } from '../lib/exportSafety';
-import { XCircleIcon } from './icons/XCircleIcon';
 import { SparklesIcon } from './icons/SparklesIcon';
 import { useSettings } from '../contexts/SettingsContext';
 import { GlobeAltIcon } from './icons/GlobeAltIcon';
@@ -40,7 +39,6 @@ interface ReportDisplayProps {
   input: ResearchInput;
   isSaved: boolean;
   onSave: () => void;
-  onNewSearch: () => void;
   onUpdateInput: (newInput: ResearchInput) => void;
   onTagsUpdate: (pmid: string, newTags: string[]) => void;
   chatHistory: ChatMessage[];
@@ -70,11 +68,13 @@ const AccordionSection: React.FC<{
   children: React.ReactNode;
   defaultOpen?: boolean;
   count?: number;
+  /** Explains the section when `count` is 0, instead of opening to blank space. */
+  emptyText?: string;
   /** Interactive controls (e.g. a copy button) rendered in the header but
    * outside the toggle <button>, since nesting a button inside a button
    * is invalid HTML and breaks click/keyboard semantics for both. */
   actions?: React.ReactNode;
-}> = ({ title, children, defaultOpen = false, count, actions }) => {
+}> = ({ title, children, defaultOpen = false, count, emptyText, actions }) => {
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const id = useId();
   const panelId = `accordion-panel-${id}`;
@@ -115,7 +115,13 @@ const AccordionSection: React.FC<{
         className={`grid transition-all duration-500 ease-in-out ${isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
       >
         <div className="overflow-hidden">
-          <div className="p-4 bg-background/50">{children}</div>
+          <div className="p-4 bg-background/50">
+            {count === 0 && emptyText ? (
+              <p className="max-w-[70ch] text-sm text-text-secondary">{emptyText}</p>
+            ) : (
+              children
+            )}
+          </div>
         </div>
       </div>
     </div>
@@ -127,7 +133,6 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
   input,
   isSaved,
   onSave,
-  onNewSearch,
   onUpdateInput,
   onTagsUpdate,
   chatHistory,
@@ -308,14 +313,6 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
               </div>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
-              <button
-                onClick={onNewSearch}
-                title={t('report.newSearch.title')}
-                className="inline-flex items-center px-4 py-2 border border-border text-sm font-medium rounded-md shadow-sm text-text-primary bg-surface hover:bg-surface-hover"
-              >
-                <XCircleIcon className="h-5 w-5 mr-2" />
-                {t('report.newSearch')}
-              </button>
               <div className="relative" ref={exportMenuRef}>
                 <button
                   onClick={() => setIsExportMenuOpen((prev) => !prev)}
@@ -416,6 +413,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
           <AccordionSection
             title={t('report.accordion.insights')}
             count={report.aiGeneratedInsights.length}
+            emptyText={t('report.insights.empty')}
           >
             <div className="space-y-4">
               {report.aiGeneratedInsights.map((insight) => (
@@ -468,46 +466,44 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
           <AccordionSection
             title={t('report.accordion.keywords')}
             count={report.overallKeywords.length}
+            emptyText={t('report.keywords.empty')}
           >
             <div className="space-y-3 p-2">
-              {report.overallKeywords && report.overallKeywords.length > 0 ? (
-                [...report.overallKeywords]
-                  .sort((a, b) => b.frequency - a.frequency)
-                  .map((kw, index) => (
-                    <div
-                      key={kw.keyword}
-                      className="grid grid-cols-4 items-center gap-4 text-sm animate-fadeIn"
-                      style={{ animationDelay: `${index * 50}ms` }}
+              {[...report.overallKeywords]
+                .sort((a, b) => b.frequency - a.frequency)
+                .map((kw, index) => (
+                  <div
+                    key={kw.keyword}
+                    className="grid grid-cols-4 items-center gap-4 text-sm animate-fadeIn"
+                    style={{ animationDelay: `${index * 50}ms` }}
+                  >
+                    <span
+                      className="col-span-1 text-text-primary truncate font-medium"
+                      title={kw.keyword}
                     >
-                      <span
-                        className="col-span-1 text-text-primary truncate font-medium"
-                        title={kw.keyword}
-                      >
-                        {kw.keyword}
-                      </span>
-                      <div className="col-span-3 flex items-center">
-                        <div className="w-full bg-border rounded-full h-2.5 relative overflow-hidden">
-                          <div
-                            className="bg-brand-accent h-2.5 rounded-full transition-all duration-500 ease-out"
-                            style={{
-                              width: `${(kw.frequency / Math.max(1, report.rankedArticles.length)) * 100}%`,
-                            }}
-                          ></div>
-                        </div>
-                        <span className="ml-3 font-mono text-xs text-text-secondary w-10 text-right">
-                          {kw.frequency} / {report.rankedArticles.length}
-                        </span>
+                      {kw.keyword}
+                    </span>
+                    <div className="col-span-3 flex items-center">
+                      <div className="w-full bg-border rounded-full h-2.5 relative overflow-hidden">
+                        <div
+                          className="bg-brand-accent h-2.5 rounded-full transition-all duration-500 ease-out"
+                          style={{
+                            width: `${(kw.frequency / Math.max(1, report.rankedArticles.length)) * 100}%`,
+                          }}
+                        ></div>
                       </div>
+                      <span className="ml-3 font-mono text-xs text-text-secondary w-10 text-right">
+                        {kw.frequency} / {report.rankedArticles.length}
+                      </span>
                     </div>
-                  ))
-              ) : (
-                <p className="text-text-secondary italic">{t('report.keywords.empty')}</p>
-              )}
+                  </div>
+                ))}
             </div>
           </AccordionSection>
           <AccordionSection
             title={t('report.accordion.articles')}
             count={report.rankedArticles.length}
+            emptyText={t('report.articles.empty')}
           >
             <div className="space-y-4">
               {report.rankedArticles.map((article, index) => (
@@ -523,6 +519,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
           <AccordionSection
             title={t('report.accordion.queries')}
             count={report.generatedQueries.length}
+            emptyText={t('report.queries.empty')}
           >
             <div className="space-y-4">
               {report.generatedQueries.map((q) => (
