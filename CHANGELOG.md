@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Page headings (#536):** every view starts with one visible heading in the same place and size. The hidden second heading is gone.
 - **Consistent buttons (#508):** search, report and dialogs share one set of buttons with the same height, corners and focus ring. Unavailable buttons stay readable.
 - **Printed reports (#534):** printing a report gives dark text on white in every theme, without controls. It opens all sections the PDF settings include and shows summaries in full, with the identifier of every article.
 - **Section navigation (#534):** a list of sections stays beside the report on wide screens and folds up above it on small ones; choosing one opens it.

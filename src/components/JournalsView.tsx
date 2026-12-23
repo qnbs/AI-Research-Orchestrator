@@ -9,6 +9,7 @@ import {
 } from './journals/JournalsSubComponents';
 import { JournalProfileView } from './journals/JournalProfileView';
 import { LoadingIndicator } from './LoadingIndicator';
+import { PageHeader } from './ui/PageHeader';
 import { useTranslation } from '../hooks/useTranslation';
 
 interface JournalsViewProps {
@@ -25,31 +26,44 @@ const JournalsViewContent: React.FC<{ onStartResearch: (topic: string) => void }
   const { view, isLoading, loadingPhase, journalLoadingPhases, journalPhaseDetails } =
     useJournalsView();
   const { t } = useTranslation();
+  // A profile has its own heading, the name of the journal.
+  const header = <PageHeader title={t('journals.title')} description={t('journals.subtitle')} />;
 
   if (isLoading) {
     return (
-      <LoadingIndicator
-        title={t('journals.loading.title')}
-        phase={loadingPhase}
-        phases={journalLoadingPhases}
-        phaseDetails={journalPhaseDetails}
-        footerText={t('journals.loading.footer')}
-      />
+      <>
+        {header}
+        <LoadingIndicator
+          title={t('journals.loading.title')}
+          phase={loadingPhase}
+          phases={journalLoadingPhases}
+          phaseDetails={journalPhaseDetails}
+          footerText={t('journals.loading.footer')}
+        />
+      </>
     );
   }
 
   switch (view) {
     case 'disambiguation':
-      return <JournalDisambiguationView />;
+      return (
+        <>
+          {header}
+          <JournalDisambiguationView />
+        </>
+      );
     case 'profile':
       return <JournalProfileView onStartResearch={onStartResearch} />;
     case 'landing':
     default:
       return (
-        <div className="space-y-12">
-          <JournalLandingView />
-          <div className="my-12 h-px w-1/2 mx-auto bg-border"></div>
-          <FeaturedJournalsView />
+        <div>
+          {header}
+          <div className="space-y-12">
+            <JournalLandingView />
+            <div className="my-12 h-px w-1/2 mx-auto bg-border"></div>
+            <FeaturedJournalsView />
+          </div>
         </div>
       );
   }

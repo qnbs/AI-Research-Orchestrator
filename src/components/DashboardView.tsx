@@ -41,6 +41,7 @@ import {
   CHART_PALETTE,
 } from './dashboard/DashboardSubComponents';
 import { ChartAccessibleTable } from './charts/ChartAccessibleTable';
+import { PageHeader } from './ui/PageHeader';
 
 interface DashboardViewProps {
   onFilterChange: (f: Partial<KnowledgeBaseFilter>) => void;
@@ -152,7 +153,11 @@ const DashboardViewComponent: React.FC<DashboardViewProps> = ({ onFilterChange, 
 
   if (!data) {
     return (
-      <div className="h-[calc(100vh-200px)]">
+      <div
+        data-testid="empty-view"
+        className="grid min-h-[calc(100vh-200px)] grid-cols-1 grid-rows-[auto_1fr]"
+      >
+        <PageHeader title={t('dashboard.title')} />
         <EmptyState
           icon={<DatabaseIcon className="h-24 w-24" />}
           title={t('dashboard.empty.title')}
@@ -169,14 +174,12 @@ const DashboardViewComponent: React.FC<DashboardViewProps> = ({ onFilterChange, 
 
   return (
     <div className="space-y-6 pb-8 animate-fadeIn">
-      <div className="text-center">
-        <h1 className="text-4xl font-bold text-text-primary">{t('dashboard.title')}</h1>
-        <p className="mt-1.5 text-sm text-text-secondary">
-          {t('dashboard.subtitle', {
-            count: articles.length.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US'),
-          })}
-        </p>
-      </div>
+      <PageHeader
+        title={t('dashboard.title')}
+        description={t('dashboard.subtitle', {
+          count: articles.length.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US'),
+        })}
+      />
 
       {/* Row 1: Years + Journals */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">

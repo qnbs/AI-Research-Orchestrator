@@ -22,7 +22,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   action,
 }) => {
   return (
-    <div className="flex flex-col items-center justify-center h-full text-center p-8 animate-fadeIn">
+    <div className="flex flex-col items-center justify-center h-full text-center px-2 py-8 sm:p-8 animate-fadeIn">
       <div className="relative mb-6">
         <div className="text-border">{icon}</div>
       </div>
