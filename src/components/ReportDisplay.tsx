@@ -415,7 +415,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
               </p>
             ) : null}
             <div
-              className="prose prose-sm prose-invert max-w-none text-text-secondary/90 leading-relaxed"
+              className="prose prose-sm prose-invert max-w-[70ch] text-text-primary leading-relaxed"
               dangerouslySetInnerHTML={{ __html: secureMarkdownToHtml(report.synthesis) }} // skipcq: JS-0440
             />
           </AccordionSection>
@@ -430,7 +430,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
                   className="bg-background p-3 rounded-md border border-border"
                 >
                   <p className="font-semibold text-brand-accent text-sm">{insight.question}</p>
-                  <p className="mt-1 text-sm text-text-primary/90 leading-relaxed">
+                  <p className="mt-1 max-w-[70ch] text-sm text-text-primary leading-relaxed">
                     {insight.answer}
                   </p>
                   <div className="mt-3 pt-2 border-t border-border/50">

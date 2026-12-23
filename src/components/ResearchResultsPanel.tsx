@@ -98,7 +98,7 @@ const KeyFindingsList: React.FC<{ findings: string[] }> = ({ findings }) => {
       }
       defaultOpen
     >
-      <ul className="list-disc pl-5 space-y-2 text-text-primary/90">
+      <ul className="max-w-[70ch] list-disc pl-5 space-y-2 text-text-primary">
         {findings.map((finding) => (
           <li key={finding}>{finding}</li>
         ))}
@@ -142,7 +142,7 @@ const SimilarArticlesSection: React.FC<{
             >
               {similar.title}
             </a>
-            <p className="mt-1 text-xs text-text-secondary/80 italic">PMID: {similar.pmid}</p>
+            <p className="mt-1 text-xs text-text-secondary italic">PMID: {similar.pmid}</p>
             <p className="mt-2 text-xs text-text-secondary">
               <strong>{t('research.similar.reasoning')}</strong> {similar.reason}
             </p>
@@ -175,7 +175,7 @@ const OnlineFindingsSection: React.FC<{
         {state.findings && (
           <div className="bg-surface p-3 rounded-md border border-border/70 animate-fadeIn">
             <h5 className="font-semibold text-text-primary mb-2">{t('research.online.summary')}</h5>
-            <p className="text-sm text-text-secondary/90 mb-3">{state.findings.summary}</p>
+            <p className="mb-3 max-w-[70ch] text-sm text-text-primary">{state.findings.summary}</p>
             {state.findings.sources.length > 0 && (
               <>
                 <h6 className="text-xs font-semibold text-text-secondary uppercase tracking-wider">
@@ -260,7 +260,7 @@ export const ResearchResultsPanel: React.FC<ResearchResultsPanelProps> = ({
       {analysis.summary && (
         <AccordionSection title={t('research.section.summary')} defaultOpen>
           <div
-            className="prose prose-sm prose-invert max-w-none text-text-secondary/90 leading-relaxed"
+            className="prose prose-sm prose-invert max-w-[70ch] text-text-primary leading-relaxed"
             dangerouslySetInnerHTML={{ __html: summaryHtml }} // skipcq: JS-0440
           />
         </AccordionSection>

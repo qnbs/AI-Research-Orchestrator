@@ -161,7 +161,7 @@ export const Tooltip: React.FC<TooltipProps> = ({ content, children, detailedCon
           </div>
           {isDetailVisible && detailedContent && (
             <div
-              className="mt-2 pt-2 border-t border-border/50 text-text-primary/90 animate-fadeIn"
+              className="mt-2 pt-2 border-t border-border/50 text-text-primary animate-fadeIn"
               style={{ animationDuration: '300ms' }}
             >
               {detailedContent}

@@ -67,7 +67,7 @@ const ResearchQueryForm: React.FC<{
           value={textQuery}
           onChange={(e) => setTextQuery(e.target.value)}
           rows={5}
-          className="block w-full bg-background border border-border rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-2 focus:ring-brand-accent focus:border-brand-accent sm:text-sm placeholder-text-secondary"
+          className="block w-full bg-background border border-border rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-2 focus:ring-brand-accent focus:border-brand-accent sm:text-sm placeholder:text-text-secondary"
           placeholder={t('research.placeholder')}
           disabled={isLoading || hasAnalysis}
         />

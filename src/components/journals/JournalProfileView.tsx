@@ -204,7 +204,7 @@ export const JournalProfileView: React.FC<JournalProfileViewProps> = ({ onStartR
               </span>
             </div>
           </div>
-          <p className="mt-6 text-text-secondary/90 max-w-3xl leading-relaxed">
+          <p className="mt-6 text-text-primary max-w-[70ch] leading-relaxed">
             {profile.description}
           </p>
 

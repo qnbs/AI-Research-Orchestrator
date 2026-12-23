@@ -15,7 +15,7 @@ export const TokenBudgetBar: React.FC<{
 
   return (
     <div className="space-y-1.5">
-      <div className="flex items-center justify-between text-[11px] font-mono">
+      <div className="flex items-center justify-between text-xs font-mono">
         <span className="text-text-secondary">
           <span className="text-text-primary font-semibold">{used.toLocaleString()}</span> /{' '}
           {TOKEN_BUDGET.toLocaleString()} {t('debugger.tokens')}

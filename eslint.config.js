@@ -11,6 +11,20 @@ const PALETTE_CLASS =
   '\\b(text|bg|border|ring|from|to|via|fill|stroke|shadow|divide|outline|accent|decoration|placeholder)-' +
   '(red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone)-\\d';
 
+/** Text below 12 px, e.g. text-[10px] or text-[0.7rem]. */
+const TINY_TEXT_CLASS =
+  '\\btext-\\[(([0-9]|1[01])?(\\.\\d+)?px|(0|0?\\.([0-6]\\d*|7([0-4]\\d*)?))rem)';
+
+/** Text dimmed below its checked contrast, e.g. text-text-secondary/50 or /[50%]. */
+const DIMMED_TEXT_CLASS = '\\b(text|placeholder)-text-(primary|secondary)\\/(\\d|\\[|\\()';
+
+/** Elements that carry text. Icons, spinners and status dots may use an opacity. */
+const TEXT_ELEMENT = 'JSXOpeningElement[name.name=/^(p|h[1-6]|li|a|button|label|dt|dd|th|td)$/]';
+const ELEMENT_OPACITY_CLASS = '(^|\\s)opacity-[1-9]\\d?(\\s|$)';
+
+/** A surface that lets content show through, e.g. bg-surface/80 or /[80%]. */
+const TRANSLUCENT_SURFACE_CLASS = '\\bbg-surface(-hover)?\\/(\\d|\\[|\\()';
+
 export default tseslint.config(
   {
     ignores: [
@@ -73,11 +87,29 @@ export default tseslint.config(
     rules: {
       'no-restricted-syntax': [
         'error',
-        ...['Literal[value=', 'TemplateElement[value.raw='].map((node) => ({
-          selector: `${node}/${PALETTE_CLASS}/]`,
-          message:
-            'Use a semantic color token such as text-danger or bg-success/10 instead of a fixed Tailwind color.',
-        })),
+        ...['Literal[value=', 'TemplateElement[value.raw='].flatMap((node) => [
+          {
+            selector: `${node}/${PALETTE_CLASS}/]`,
+            message:
+              'Use a semantic color token such as text-danger or bg-success/10 instead of a fixed Tailwind color.',
+          },
+          {
+            selector: `${node}/${TINY_TEXT_CLASS}/]`,
+            message: 'Interface text is at least 12 px: use text-xs.',
+          },
+          {
+            selector: `${node}/${DIMMED_TEXT_CLASS}/]`,
+            message: 'Do not dim text with an opacity: use text-text-secondary.',
+          },
+          {
+            selector: `${TEXT_ELEMENT} > JSXAttribute[name.name='className'] ${node}/${ELEMENT_OPACITY_CLASS}/]`,
+            message: 'Do not dim text with an opacity: use text-text-secondary.',
+          },
+          {
+            selector: `${node}/${TRANSLUCENT_SURFACE_CLASS}/]`,
+            message: 'Surfaces are opaque: use bg-surface or bg-surface-hover without an opacity.',
+          },
+        ]),
       ],
     },
   },

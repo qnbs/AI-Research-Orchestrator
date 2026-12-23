@@ -88,7 +88,7 @@ const NavItem: React.FC<{
           </span>
         )}
         {badge !== undefined && badge > 0 && (
-          <span className="absolute top-1 right-1/2 translate-x-4 bg-brand-accent text-brand-text-on-accent text-[9px] font-bold px-1.5 py-0.5 rounded-full">
+          <span className="absolute top-1 right-1/2 translate-x-4 bg-brand-accent text-brand-text-on-accent text-xs font-bold px-1.5 py-0.5 rounded-full">
             {badge > 99 ? '99+' : badge}
           </span>
         )}

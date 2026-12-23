@@ -60,7 +60,7 @@ const relevanceLabel = (score: number): { labelKey: TranslationKey; className: s
 
 const OABadge: React.FC<{ label: string }> = ({ label }) => {
   return (
-    <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-accent-green/10 text-accent-green border border-accent-green/30">
+    <span className="inline-flex items-center gap-1 text-xs font-semibold px-1.5 py-0.5 rounded bg-accent-green/10 text-accent-green border border-accent-green/30">
       🔓 {label}
     </span>
   );
@@ -79,13 +79,13 @@ const TagList: React.FC<{ tags: string[]; max?: number }> = ({ tags, max = 5 }) 
       {visible.map((tag) => (
         <span
           key={tag}
-          className="text-[10px] px-1.5 py-0.5 rounded bg-border/40 text-text-secondary border border-border/60 hover:border-brand-accent/40 transition-colors"
+          className="text-xs px-1.5 py-0.5 rounded bg-border/40 text-text-secondary border border-border/60 hover:border-brand-accent/40 transition-colors"
         >
           {tag}
         </span>
       ))}
       {more > 0 && (
-        <span className="text-[10px] px-1.5 py-0.5 rounded bg-border/30 text-text-secondary">
+        <span className="text-xs px-1.5 py-0.5 rounded bg-border/30 text-text-secondary">
           +{more}
         </span>
       )}
@@ -165,10 +165,10 @@ const KnowledgeBaseItemInner: React.FC<KnowledgeBaseItemProps> = ({
         <div className="flex items-center gap-1.5 flex-wrap min-w-0">
           {isOpenAccess && <OABadge label={t('chrome.kb_item.open_access')} />}
           <SourcePill type={articleType} />
-          <span className="text-[10px] text-text-secondary font-mono">PMID {pmid}</span>
+          <span className="text-xs text-text-secondary font-mono">PMID {pmid}</span>
         </div>
         <span
-          className={`flex-shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded border ${relClass}`}
+          className={`flex-shrink-0 text-xs font-semibold px-2 py-0.5 rounded border ${relClass}`}
         >
           {t(relLabelKey)}
         </span>
@@ -213,7 +213,7 @@ const KnowledgeBaseItemInner: React.FC<KnowledgeBaseItemProps> = ({
               e.stopPropagation();
               onOpen();
             }}
-            className="btn-neon text-[11px] px-3 py-1"
+            className="btn-neon text-xs px-3 py-1"
             aria-label={t('chrome.kb_item.open_aria', { title })}
           >
             {t('chrome.kb_item.open')}

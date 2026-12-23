@@ -83,16 +83,16 @@ export const EventRow: React.FC<{
             {event.agentName}
           </span>
           <StatusDot status={event.status} />
-          <span className="text-[10px] text-text-secondary bg-surface px-1.5 py-0.5 rounded-md border border-border/60">
+          <span className="text-xs text-text-secondary bg-surface px-1.5 py-0.5 rounded-md border border-border/60">
             {t(STATUS_LABEL_KEYS[event.status])}
           </span>
-          {dur && <span className="ml-auto text-[11px] text-accent-cyan font-mono">{dur}</span>}
+          {dur && <span className="ml-auto text-xs text-accent-cyan font-mono">{dur}</span>}
         </div>
 
         <p className="text-xs text-text-secondary mt-0.5 line-clamp-2">{event.message}</p>
 
         {event.tokenUsage && (
-          <div className="mt-1.5 flex items-center gap-3 text-[10px] font-mono text-text-secondary">
+          <div className="mt-1.5 flex items-center gap-3 text-xs font-mono text-text-secondary">
             <span>
               ↑ {event.tokenUsage.inputTokens.toLocaleString()} {t('debugger.tokens.in')}
             </span>
@@ -107,7 +107,7 @@ export const EventRow: React.FC<{
 
         {promptBudget && (
           <div
-            className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-mono text-text-secondary"
+            className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono text-text-secondary"
             data-testid="prompt-budget-summary"
           >
             <span className="text-brand-accent/90">
@@ -127,7 +127,7 @@ export const EventRow: React.FC<{
               ~{promptBudget.estimatedPromptTokens.toLocaleString()}{' '}
               {t('debugger.promptBudget.estTokens')}
             </span>
-            <span className="text-text-secondary/80">
+            <span className="text-text-secondary">
               {t(PROMPT_BUDGET_MODE_KEYS[promptBudget.selectionMode])}
             </span>
           </div>
@@ -139,7 +139,7 @@ export const EventRow: React.FC<{
             onClick={() => setExpanded((e) => !e)}
             aria-expanded={expanded}
             aria-controls={detailsId}
-            className="flex items-center gap-1 text-[10px] text-brand-accent/80 hover:text-brand-accent mt-1 transition-colors"
+            className="flex items-center gap-1 text-xs text-brand-accent/80 hover:text-brand-accent mt-1 transition-colors"
           >
             <motion.span
               animate={{ rotate: expanded ? 90 : 0 }}
@@ -163,7 +163,7 @@ export const EventRow: React.FC<{
               transition={{ duration: 0.18 }}
               className="overflow-hidden"
             >
-              <div className="mt-1.5 space-y-1.5 text-[10px]">
+              <div className="mt-1.5 space-y-1.5 text-xs">
                 {event.inputSummary && (
                   <div className="bg-surface rounded-lg p-2 border border-border/50">
                     <span className="text-text-secondary font-semibold uppercase tracking-wide block mb-0.5">

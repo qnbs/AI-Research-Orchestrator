@@ -197,7 +197,7 @@ const PipelineTimeline: React.FC<{
             className={[
               'flex-shrink-0 snap-center select-none cursor-default',
               'flex flex-col items-center gap-1 px-3 py-2.5 rounded-xl border',
-              'text-[11px] font-medium w-[120px] text-center leading-tight',
+              'text-xs font-medium w-[120px] text-center leading-tight',
               'transition-colors duration-300',
               isDone ? 'border-success/30 bg-success/10 text-success' : '',
               isActive ? 'border-brand-accent/60 bg-brand-accent/10 text-brand-accent' : '',
@@ -317,7 +317,7 @@ export const LoadingIndicator: React.FC<LoadingIndicatorProps> = ({
         <PipelineTimeline phases={phases} currentIndex={currentPhaseIndex} />
 
         {swipeHintText && (
-          <p className="text-[10px] text-text-secondary/50 mt-1 md:hidden">{swipeHintText}</p>
+          <p className="text-xs text-text-secondary mt-1 md:hidden">{swipeHintText}</p>
         )}
 
         {footerText && <p className="text-xs text-text-secondary mt-4">{footerText}</p>}

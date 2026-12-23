@@ -118,7 +118,7 @@ const CollectionPortableExportModal: React.FC<{
         </p>
 
         <div className="bg-surface rounded-xl p-3 border border-border mb-3 max-h-40 overflow-y-auto">
-          <pre className="text-[10px] font-mono text-text-secondary whitespace-pre-wrap break-all leading-relaxed">
+          <pre className="text-xs font-mono text-text-secondary whitespace-pre-wrap break-all leading-relaxed">
             {exportText}
           </pre>
         </div>

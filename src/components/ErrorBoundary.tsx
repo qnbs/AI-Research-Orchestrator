@@ -140,13 +140,13 @@ class ErrorBoundary extends Component<Props, State> {
                     <div className="flex justify-end mb-2">
                       <button
                         onClick={this.handleCopyError}
-                        className="flex items-center text-[10px] text-brand-accent hover:text-brand-secondary uppercase tracking-wider font-bold"
+                        className="flex items-center text-xs text-brand-accent hover:text-brand-secondary uppercase tracking-wider font-bold"
                       >
                         <ClipboardIcon className="w-3 h-3 mr-1" />{' '}
                         {errorBoundaryCopy.copyStackTrace}
                       </button>
                     </div>
-                    <pre className="text-[10px] leading-relaxed whitespace-pre-wrap break-all text-danger font-mono bg-black/20 p-3 rounded border border-danger/10 max-h-64 overflow-y-auto scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent">
+                    <pre className="text-xs leading-relaxed whitespace-pre-wrap break-all text-danger font-mono bg-black/20 p-3 rounded border border-danger/10 max-h-64 overflow-y-auto scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent">
                       <strong className="block mb-2 text-danger">
                         {this.state.error.toString()}
                       </strong>
@@ -157,7 +157,7 @@ class ErrorBoundary extends Component<Props, State> {
               </div>
             )}
 
-            <div className="mt-8 pt-6 border-t border-border/50 text-xs text-text-secondary/50 font-mono">
+            <div className="mt-8 pt-6 border-t border-border/50 text-xs text-text-secondary font-mono">
               {errorBoundaryCopy.errorCodeLabel}: {this.state.error?.name || 'UNKNOWN'} |{' '}
               {new Date().toISOString()}
             </div>

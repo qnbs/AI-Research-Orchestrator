@@ -25,6 +25,11 @@ Tokens live in `src/index.css`. `scripts/check-contrast.mjs` checks them, and th
 
 Text on a tint uses the tint's own token, for example `bg-warning/10 text-warning`. Tints stay at 15 % or below, because contrast is checked up to there.
 
+## Type
+
+- Interface text and chart labels are at least 12 px (`text-xs`). Lint rejects smaller classes.
+- Reading text (reports, abstracts, help) uses `text-text-primary` and at most 70 characters per line (`max-w-[70ch]`).
+
 ## Charts
 
 - Axis, legend and slice labels use `var(--color-text-secondary)` or `var(--color-text-primary)`, never the series color.

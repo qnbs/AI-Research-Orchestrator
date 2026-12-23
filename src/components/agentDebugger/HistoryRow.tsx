@@ -41,9 +41,9 @@ export const HistoryRow: React.FC<{
           status={trace.status === 'done' ? 'done' : trace.status === 'error' ? 'error' : 'running'}
         />
         <span className="text-xs font-medium text-text-primary truncate flex-1">{trace.topic}</span>
-        <span className="text-[10px] text-text-secondary flex-shrink-0">{date}</span>
+        <span className="text-xs text-text-secondary flex-shrink-0">{date}</span>
       </div>
-      <div className="flex gap-3 mt-0.5 text-[10px] font-mono text-text-secondary">
+      <div className="flex gap-3 mt-0.5 text-xs font-mono text-text-secondary">
         <span>🪙 {trace.totalTokens.toLocaleString()}</span>
         <span>💵 ${trace.totalCostUsd.toFixed(4)}</span>
         <span>⏱ {dur}</span>

@@ -41,7 +41,7 @@ export const CostEstimateCard: React.FC = () => {
       <div className="space-y-3 text-sm">
         <dl className="grid grid-cols-2 gap-3">
           <div className="rounded-lg border border-border bg-surface px-3 py-2">
-            <dt className="text-[11px] uppercase tracking-wide text-text-secondary">
+            <dt className="text-xs uppercase tracking-wide text-text-secondary">
               {t('settings.cost.estimate')}
             </dt>
             <dd className="mt-1 font-mono text-lg text-text-primary">
@@ -53,7 +53,7 @@ export const CostEstimateCard: React.FC = () => {
             </dd>
           </div>
           <div className="rounded-lg border border-border bg-surface px-3 py-2">
-            <dt className="text-[11px] uppercase tracking-wide text-text-secondary">
+            <dt className="text-xs uppercase tracking-wide text-text-secondary">
               {t('settings.cost.provider')}
             </dt>
             <dd className="mt-1 font-medium text-text-primary">
@@ -61,7 +61,7 @@ export const CostEstimateCard: React.FC = () => {
             </dd>
           </div>
           <div className="rounded-lg border border-border bg-surface px-3 py-2">
-            <dt className="text-[11px] uppercase tracking-wide text-text-secondary">
+            <dt className="text-xs uppercase tracking-wide text-text-secondary">
               {t('settings.cost.tier')}
             </dt>
             <dd className="mt-1 font-medium text-text-primary capitalize">
@@ -69,7 +69,7 @@ export const CostEstimateCard: React.FC = () => {
             </dd>
           </div>
           <div className="rounded-lg border border-border bg-surface px-3 py-2">
-            <dt className="text-[11px] uppercase tracking-wide text-text-secondary">
+            <dt className="text-xs uppercase tracking-wide text-text-secondary">
               {t('settings.cost.input_tokens')}
             </dt>
             <dd className="mt-1 font-mono text-text-primary">
@@ -77,7 +77,7 @@ export const CostEstimateCard: React.FC = () => {
             </dd>
           </div>
           <div className="rounded-lg border border-border bg-surface px-3 py-2">
-            <dt className="text-[11px] uppercase tracking-wide text-text-secondary">
+            <dt className="text-xs uppercase tracking-wide text-text-secondary">
               {t('settings.cost.output_tokens')}
             </dt>
             <dd className="mt-1 font-mono text-text-primary">
@@ -108,7 +108,7 @@ export const CostEstimateCard: React.FC = () => {
             {t('settings.cost.warn')}
           </p>
         )}
-        <p className="text-[11px] text-text-secondary">{t('settings.cost.disclaimer')}</p>
+        <p className="text-xs text-text-secondary">{t('settings.cost.disclaimer')}</p>
       </div>
     </SettingCard>
   );

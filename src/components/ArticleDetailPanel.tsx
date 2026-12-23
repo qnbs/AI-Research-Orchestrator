@@ -340,7 +340,7 @@ export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
             <h4 className="text-sm font-bold text-text-primary mb-2 uppercase tracking-wide text-xs">
               {t('article.ai_summary')}
             </h4>
-            <div className="prose prose-sm prose-invert max-w-none text-text-secondary/90 leading-relaxed">
+            <div className="prose prose-sm prose-invert max-w-[70ch] text-text-primary leading-relaxed">
               <p>{article.aiSummary || t('article.no_ai_summary')}</p>
             </div>
           </div>
@@ -349,7 +349,7 @@ export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
             <h4 className="text-sm font-bold text-text-primary mb-2 uppercase tracking-wide text-xs">
               {t('article.abstract')}
             </h4>
-            <div className="prose prose-sm prose-invert max-w-none text-text-secondary/90 leading-relaxed">
+            <div className="prose prose-sm prose-invert max-w-[70ch] text-text-primary leading-relaxed">
               <p>{article.summary ? article.summary : t('report.article.abstractMissing')}</p>
             </div>
           </div>
@@ -374,7 +374,7 @@ export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
                 onChange={(e) => setTagDraft({ pmid: article.pmid, value: e.target.value })}
                 onKeyDown={handleTagInputKeyDown}
                 placeholder={t('article.add_tag')}
-                className="bg-transparent border border-border rounded-full py-0.5 px-3 text-sm focus-ring-aa focus:border-brand-accent text-text-primary w-24 focus:w-32 transition-all placeholder-text-secondary/50"
+                className="bg-transparent border border-border rounded-full py-0.5 px-3 text-sm focus-ring-aa focus:border-brand-accent text-text-primary w-24 focus:w-32 transition-all placeholder:text-text-secondary"
               />
             </div>
           </div>
@@ -393,7 +393,7 @@ export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
                     <p className="font-semibold text-brand-accent text-sm mb-1">
                       {insight.question}
                     </p>
-                    <p className="text-sm text-text-primary/90">{insight.answer}</p>
+                    <p className="max-w-[70ch] text-sm text-text-primary">{insight.answer}</p>
                   </div>
                 ))}
               </div>

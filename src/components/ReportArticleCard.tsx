@@ -184,7 +184,7 @@ const ArticleSummary: React.FC<{
   const { t } = useTranslation();
   return (
     <>
-      <p className="mt-3 text-sm text-text-secondary/90 leading-relaxed">
+      <p className="mt-3 max-w-[70ch] text-sm text-text-primary leading-relaxed">
         <strong className="text-text-secondary">{summaryLabel}: </strong>
         {isMetadataOnly ? (
           <span className="italic">{t('report.article.abstractMissing')}</span>
