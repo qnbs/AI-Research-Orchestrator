@@ -157,7 +157,7 @@ class ErrorBoundary extends Component<Props, State> {
               </div>
             )}
 
-            <div className="mt-8 pt-6 border-t border-border/50 text-xs text-text-secondary/50 font-mono">
+            <div className="mt-8 pt-6 border-t border-border/50 text-xs text-text-secondary font-mono">
               {errorBoundaryCopy.errorCodeLabel}: {this.state.error?.name || 'UNKNOWN'} |{' '}
               {new Date().toISOString()}
             </div>

@@ -80,6 +80,8 @@ export const TreemapCell = (props: TreemapNode) => {
   if (!width || !height || depth > 1) return <g />;
   const color = CHART_PALETTE[index % CHART_PALETTE.length];
   const showLabel = width > 48 && height > 22;
+  // Two lines of 12 px need more room than one.
+  const showValue = Boolean(value) && height > 38;
   // About 7 px per character at 12 px bold.
   const maxChars = Math.min(16, Math.floor((width - 12) / 7));
   const displayName = name.length > maxChars ? `${name.slice(0, maxChars - 1)}…` : name;
@@ -97,7 +99,7 @@ export const TreemapCell = (props: TreemapNode) => {
         <>
           <text
             x={x + width / 2}
-            y={y + height / 2 - (value ? 7 : 0)}
+            y={y + height / 2 - (showValue ? 7 : 0)}
             textAnchor="middle"
             dominantBaseline="middle"
             style={{
@@ -109,7 +111,7 @@ export const TreemapCell = (props: TreemapNode) => {
           >
             {displayName}
           </text>
-          {value && (
+          {showValue && (
             <text
               x={x + width / 2}
               y={y + height / 2 + 9}

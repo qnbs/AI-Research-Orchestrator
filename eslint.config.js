@@ -14,6 +14,9 @@ const PALETTE_CLASS =
 /** Text below 12 px, e.g. text-[10px]. */
 const TINY_TEXT_CLASS = '\\btext-\\[([0-9]|1[01])(\\.\\d+)?px';
 
+/** Text dimmed below its checked contrast, e.g. text-text-secondary/50. */
+const DIMMED_TEXT_CLASS = '\\btext-text-(primary|secondary)\\/\\d';
+
 /** A surface that lets content show through, e.g. bg-surface/80. */
 const TRANSLUCENT_SURFACE_CLASS = '\\bbg-surface(-hover)?\\/\\d';
 
@@ -88,6 +91,10 @@ export default tseslint.config(
           {
             selector: `${node}/${TINY_TEXT_CLASS}/]`,
             message: 'Interface text is at least 12 px: use text-xs.',
+          },
+          {
+            selector: `${node}/${DIMMED_TEXT_CLASS}/]`,
+            message: 'Do not dim text with an opacity: use text-text-secondary.',
           },
           {
             selector: `${node}/${TRANSLUCENT_SURFACE_CLASS}/]`,

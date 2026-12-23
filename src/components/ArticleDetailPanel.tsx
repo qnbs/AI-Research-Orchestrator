@@ -393,7 +393,7 @@ export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
                     <p className="font-semibold text-brand-accent text-sm mb-1">
                       {insight.question}
                     </p>
-                    <p className="text-sm text-text-primary/90">{insight.answer}</p>
+                    <p className="text-sm text-text-primary">{insight.answer}</p>
                   </div>
                 ))}
               </div>

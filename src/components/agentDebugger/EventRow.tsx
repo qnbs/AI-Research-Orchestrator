@@ -127,7 +127,7 @@ export const EventRow: React.FC<{
               ~{promptBudget.estimatedPromptTokens.toLocaleString()}{' '}
               {t('debugger.promptBudget.estTokens')}
             </span>
-            <span className="text-text-secondary/80">
+            <span className="text-text-secondary">
               {t(PROMPT_BUDGET_MODE_KEYS[promptBudget.selectionMode])}
             </span>
           </div>

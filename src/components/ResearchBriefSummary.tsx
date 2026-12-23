@@ -97,7 +97,7 @@ const ResearchBriefSummaryComponent: React.FC<ResearchBriefSummaryProps> = ({
         </div>
       </div>
       <details className="text-xs text-text-secondary">
-        <summary className="cursor-pointer select-none font-medium text-text-primary/90">
+        <summary className="cursor-pointer select-none font-medium text-text-primary">
           {t('orchestrator.brief.criteria_toggle')}
         </summary>
         <ul className="mt-2 space-y-1 list-disc pl-5">

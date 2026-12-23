@@ -294,7 +294,7 @@ export const ApiKeySettings: React.FC<ApiKeySettingsProps> = ({ onKeyChange }) =
                   setSuccess(null);
                 }}
                 placeholder={keyHint}
-                className="w-full bg-input-bg border border-border rounded-lg px-4 py-3 pr-20 text-text-primary placeholder:text-text-secondary/50 focus:outline-none focus:ring-2 focus:ring-brand-accent focus:border-transparent font-mono"
+                className="w-full bg-input-bg border border-border rounded-lg px-4 py-3 pr-20 text-text-primary placeholder:text-text-secondary focus:outline-none focus:ring-2 focus:ring-brand-accent focus:border-transparent font-mono"
                 autoComplete="off"
                 spellCheck={false}
               />
@@ -380,7 +380,7 @@ export const ApiKeySettings: React.FC<ApiKeySettingsProps> = ({ onKeyChange }) =
               setNcbiSuccess(null);
             }}
             placeholder={t('apikey.ncbi.placeholder')}
-            className="w-full bg-input-bg border border-border rounded-lg px-4 py-3 pr-20 text-text-primary placeholder:text-text-secondary/50 focus:outline-none focus:ring-2 focus:ring-brand-accent focus:border-transparent font-mono"
+            className="w-full bg-input-bg border border-border rounded-lg px-4 py-3 pr-20 text-text-primary placeholder:text-text-secondary focus:outline-none focus:ring-2 focus:ring-brand-accent focus:border-transparent font-mono"
             autoComplete="off"
             spellCheck={false}
           />
@@ -445,7 +445,7 @@ export const ApiKeySettings: React.FC<ApiKeySettingsProps> = ({ onKeyChange }) =
           <li>{t('apikey.instructions.step3')}</li>
           <li>{t('apikey.instructions.step4')}</li>
         </ol>
-        <p className="mt-3 text-xs text-text-secondary/70">{t('apikey.instructions.cost_note')}</p>
+        <p className="mt-3 text-xs text-text-secondary">{t('apikey.instructions.cost_note')}</p>
       </div>
     </div>
   );

@@ -317,7 +317,7 @@ export const LoadingIndicator: React.FC<LoadingIndicatorProps> = ({
         <PipelineTimeline phases={phases} currentIndex={currentPhaseIndex} />
 
         {swipeHintText && (
-          <p className="text-xs text-text-secondary/50 mt-1 md:hidden">{swipeHintText}</p>
+          <p className="text-xs text-text-secondary mt-1 md:hidden">{swipeHintText}</p>
         )}
 
         {footerText && <p className="text-xs text-text-secondary mt-4">{footerText}</p>}

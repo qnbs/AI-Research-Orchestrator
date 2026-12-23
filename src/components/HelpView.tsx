@@ -85,7 +85,7 @@ const AccordionItem: React.FC<AccordionItemProps> = ({ title, children, defaultO
         className={`grid transition-all duration-300 ease-in-out ${isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
       >
         <div className="overflow-hidden">
-          <div className="pb-4 pr-4 pl-2 text-text-secondary/90 leading-relaxed prose prose-sm prose-invert max-w-none">
+          <div className="pb-4 pr-4 pl-2 text-text-primary leading-relaxed prose prose-sm prose-invert max-w-[70ch]">
             {children}
           </div>
         </div>
