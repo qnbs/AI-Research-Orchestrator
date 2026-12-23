@@ -40,8 +40,10 @@ Buttons come from `src/components/ui/UiPrimitives.tsx`. A raw `<button>` is for 
 | Action that should stay in the background           | `<UiButton variant="ghost">`     |
 | The step that deletes something, after confirmation | `<UiButton variant="danger">`    |
 | Action shown only as an icon                        | `<UiIconButton label="…">`       |
+| Icon that deletes something                         | `<UiIconButton tone="danger">`   |
 
 - Sizes: `md` is 44 px high and the default. `sm` (36 px) is for banners and dense lists, `lg` for the one main action of a page.
+- An icon toggle sets `aria-pressed`; `UiIconButton` fills it while it is on.
 - `isBusy` shows a spinner and blocks a second click. Do not build another spinner.
 - The label says what happens: "Delete collection", not "OK".
 - An unavailable button keeps readable text, so `disabled` needs no extra classes.

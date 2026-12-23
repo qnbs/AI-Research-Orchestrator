@@ -15,6 +15,13 @@ import { useTranslation } from '../hooks/useTranslation';
 import { useUI } from '../hooks/useUI';
 import { ConfirmationModal } from './ConfirmationModal';
 import { CheckIcon } from './icons/CheckIcon';
+import { CollectionIcon } from './icons/CollectionIcon';
+import { ExportIcon } from './icons/ExportIcon';
+import { PencilIcon } from './icons/PencilIcon';
+import { TrashIcon } from './icons/TrashIcon';
+import { XIcon } from './icons/XIcon';
+import { PageHeader } from './ui/PageHeader';
+import { UiButton, UiIconButton } from './ui/UiPrimitives';
 import {
   buildCollectionPortablePayload,
   serializeCollectionPortablePayload,
@@ -103,14 +110,9 @@ const CollectionPortableExportModal: React.FC<{
             <h2 className="text-sm font-semibold text-text-primary truncate">{collection.name}</h2>
             <p className="text-xs text-text-secondary">{t('collections.export.title')}</p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-text-secondary hover:text-danger transition-colors text-lg leading-none"
-            aria-label={t('chrome.aria.close_modal')}
-          >
-            ✕
-          </button>
+          <UiIconButton label={t('chrome.aria.close_modal')} onClick={onClose}>
+            <XIcon className="h-5 w-5" />
+          </UiIconButton>
         </div>
 
         <p className="text-xs text-text-secondary mb-3 leading-relaxed">
@@ -122,19 +124,13 @@ const CollectionPortableExportModal: React.FC<{
             {exportText}
           </pre>
         </div>
-        <motion.button
-          type="button"
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.97 }}
+        <UiButton
+          variant={copied ? 'secondary' : 'primary'}
+          className="w-full"
           onClick={handleCopy}
-          className={`w-full py-2.5 rounded-xl text-sm font-semibold transition-all ${
-            copied
-              ? 'bg-accent-green/20 text-accent-green border border-accent-green/30'
-              : 'bg-brand-accent/90 hover:bg-brand-accent text-brand-text-on-accent'
-          }`}
         >
           {copied ? t('collections.export.copied_btn') : t('collections.export.copy')}
-        </motion.button>
+        </UiButton>
         <p className="text-xs text-text-secondary mt-2 text-center">
           {t('collections.export.hint')}
         </p>
@@ -203,33 +199,6 @@ const CollectionCard: React.FC<{
                 </p>
               )}
             </div>
-            <div className="flex gap-1 flex-shrink-0 pointer-events-auto">
-              <button
-                type="button"
-                onClick={() => onShare(collection)}
-                title={t('collections.export_aria')}
-                className="p-1.5 rounded-md text-text-secondary hover:text-brand-accent transition-colors text-xs"
-                aria-label={t('collections.export_aria')}
-              >
-                📤
-              </button>
-              <button
-                type="button"
-                onClick={() => onEdit(collection)}
-                className="p-1.5 rounded-md text-text-secondary hover:text-text-primary transition-colors text-xs"
-                aria-label={t('collections.edit_aria')}
-              >
-                ✏️
-              </button>
-              <button
-                type="button"
-                onClick={() => onDelete(collection.id)}
-                className="p-1.5 rounded-md text-text-secondary hover:text-danger transition-colors text-xs"
-                aria-label={t('collections.delete_aria')}
-              >
-                🗑️
-              </button>
-            </div>
           </div>
 
           {/* Stats */}
@@ -253,6 +222,21 @@ const CollectionCard: React.FC<{
                 {collection.tags.slice(0, 2).join(', ')}
               </span>
             )}
+          </div>
+          <div className="-mr-2 mt-2 flex justify-end pointer-events-auto">
+            <UiIconButton label={t('collections.export_aria')} onClick={() => onShare(collection)}>
+              <ExportIcon className="h-5 w-5" />
+            </UiIconButton>
+            <UiIconButton label={t('collections.edit_aria')} onClick={() => onEdit(collection)}>
+              <PencilIcon className="h-5 w-5" />
+            </UiIconButton>
+            <UiIconButton
+              tone="danger"
+              label={t('collections.delete_aria')}
+              onClick={() => onDelete(collection.id)}
+            >
+              <TrashIcon className="h-5 w-5" />
+            </UiIconButton>
           </div>
         </div>
       </div>
@@ -401,20 +385,12 @@ const CollectionModal: React.FC<{
 
           {/* Actions */}
           <div className="flex gap-3 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 px-4 py-2 rounded-lg glass-panel text-sm text-text-secondary hover:text-text-primary transition-colors"
-            >
+            <UiButton variant="secondary" className="flex-1" onClick={onClose}>
               {t('collections.form.cancel')}
-            </button>
-            <button
-              type="submit"
-              disabled={!name.trim()}
-              className="flex-1 px-4 py-2 rounded-lg bg-brand-accent/90 hover:bg-brand-accent text-brand-text-on-accent text-sm font-medium transition-colors disabled:opacity-50"
-            >
+            </UiButton>
+            <UiButton type="submit" className="flex-1" disabled={!name.trim()}>
               {initial?.name ? t('collections.form.save') : t('collections.form.create_btn')}
-            </button>
+            </UiButton>
           </div>
         </form>
       </motion.div>
@@ -500,21 +476,8 @@ const CollectionsView: React.FC = () => {
         animate={{ opacity: 1, y: 0 }}
         className="flex flex-wrap items-center justify-between gap-3"
       >
-        <div className="min-w-0">
-          <h1 className="text-xl sm:text-2xl font-bold text-text-primary break-words">
-            {t('collections.title')}
-          </h1>
-          <p className="text-sm text-text-secondary mt-0.5">{t('collections.subtitle')}</p>
-        </div>
-        <motion.button
-          type="button"
-          whileHover={{ scale: 1.04 }}
-          whileTap={{ scale: 0.96 }}
-          onClick={() => setIsModalOpen(true)}
-          className="px-4 py-2 rounded-xl bg-brand-accent/90 hover:bg-brand-accent text-brand-text-on-accent text-sm font-semibold transition-colors"
-        >
-          {t('collections.new')}
-        </motion.button>
+        <PageHeader title={t('collections.title')} description={t('collections.subtitle')} />
+        <UiButton onClick={() => setIsModalOpen(true)}>{t('collections.new')}</UiButton>
       </motion.div>
 
       {/* Grid */}
@@ -530,23 +493,19 @@ const CollectionsView: React.FC = () => {
           animate={{ opacity: 1 }}
           className="flex-1 flex flex-col items-center justify-center text-center py-16"
         >
-          <span className="text-5xl mb-4">📚</span>
+          <CollectionIcon className="mb-4 h-16 w-16 text-text-secondary" aria-hidden="true" />
           <p className="text-text-primary font-semibold">{t('collections.empty.title')}</p>
           <p className="text-sm text-text-secondary mt-1">{t('collections.empty.desc')}</p>
-          <button
-            type="button"
-            onClick={() => setIsModalOpen(true)}
-            className="mt-4 px-4 py-2 rounded-lg btn-neon text-sm"
-          >
+          <UiButton className="mt-4" onClick={() => setIsModalOpen(true)}>
             {t('collections.create')}
-          </button>
-          <button
-            type="button"
+          </UiButton>
+          <UiButton
+            variant="ghost"
+            className="mt-2"
             onClick={() => requestViewChange('orchestrator')}
-            className="mt-2 px-4 py-2 text-sm font-medium text-brand-accent hover:underline focus-ring-aa rounded-md"
           >
             {t('empty.cta.review')}
-          </button>
+          </UiButton>
         </motion.div>
       ) : (
         <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

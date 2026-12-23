@@ -44,4 +44,19 @@ describe('UiIconButton', () => {
     );
     expect(screen.getByRole('button', { name: 'Close' })).toHaveAttribute('title', 'Close');
   });
+
+  it('fills a toggle only while it is on', () => {
+    const { rerender } = render(<UiIconButton label="Grid" aria-pressed={false} />);
+    const toggle = screen.getByRole('button', { name: 'Grid', pressed: false });
+    expect(toggle).toHaveClass('aria-pressed:bg-brand-accent');
+    rerender(<UiIconButton label="Grid" aria-pressed />);
+    expect(screen.getByRole('button', { name: 'Grid', pressed: true })).toBe(toggle);
+  });
+
+  it('colors a button that deletes something', () => {
+    render(<UiIconButton label="Delete" tone="danger" />);
+    const button = screen.getByRole('button', { name: 'Delete' });
+    expect(button).toHaveClass('text-danger');
+    expect(button).not.toHaveClass('text-text-secondary');
+  });
 });
