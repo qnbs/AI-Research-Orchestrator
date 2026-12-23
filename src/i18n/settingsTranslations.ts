@@ -158,6 +158,9 @@ export const settingsTranslations = {
     'settings.kb.notification.no_prune_candidates':
       'No research articles found with a score below {score}.',
     'settings.kb.notification.prune_failed': 'Failed to prune articles.',
+    'settings.kb.notification.updated': 'Knowledge Base updated.',
+    'settings.kb.notification.deleted': 'Entries deleted from the Knowledge Base.',
+    'settings.kb.notification.title_updated': 'Title updated.',
     'settings.kb.notification.save_failed':
       'Could not save to the Knowledge Base. Your results are still visible; try again.',
     'settings.kb.notification.import_failed':
@@ -446,6 +449,9 @@ export const settingsTranslations = {
     'settings.kb.notification.no_prune_candidates':
       'Keine Recherche-Artikel mit einem Score unter {score} gefunden.',
     'settings.kb.notification.prune_failed': 'Bereinigung der Artikel fehlgeschlagen.',
+    'settings.kb.notification.updated': 'Wissensdatenbank aktualisiert.',
+    'settings.kb.notification.deleted': 'Einträge aus der Wissensdatenbank gelöscht.',
+    'settings.kb.notification.title_updated': 'Titel aktualisiert.',
     'settings.kb.notification.save_failed':
       'Speichern in der Wissensdatenbank fehlgeschlagen. Ihre Ergebnisse bleiben sichtbar; versuchen Sie es erneut.',
     'settings.kb.notification.import_failed':
