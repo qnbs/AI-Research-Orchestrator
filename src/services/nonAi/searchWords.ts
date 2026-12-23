@@ -20,6 +20,7 @@ const TAKES_LEADING_LETTER = new Set([
 
 /** A phrase in straight or typographic double quotes. */
 const QUOTED = /["“”„]([^"“”„]+)["“”„]/u;
+/** A longer quote is a sentence, which hardly any abstract repeats word for word. */
 const MAX_QUOTED_WORDS = 6;
 
 /** "Alzheimer's" is searched as "alzheimer"; the s is not a qualifier. */
@@ -48,17 +49,28 @@ function splitSearchWords(text: string): string[] {
 }
 
 /**
- * Words of a topic. Fixed phrases ("social media") and phrases in double quotes stay
- * together, and so do "vitamin d", "b cell" or "type 2": the single character is what
+ * Words of a topic. Fixed phrases ("social media") and phrases of up to six words in
+ * double quotes stay together, and so do "vitamin d", "b cell" or "type 2": the single character is what
  * distinguishes the subject.
  */
 export function searchWords(text: string): string[] {
-  return text.split(QUOTED).flatMap((part, index) => {
+  const result: string[] = [];
+  // Words since the last quoted phrase; a quoted single word is one of them.
+  let loose: string[] = [];
+  const addLoose = (): void => {
+    result.push(...joinPhrases(joinQualifiers(loose)));
+    loose = [];
+  };
+  text.split(QUOTED).forEach((part, index) => {
     const words = splitSearchWords(part);
     // split() puts the captured quoted parts at the odd positions.
-    const isQuoted = index % 2 === 1 && words.length > 1 && words.length <= MAX_QUOTED_WORDS;
-    return isQuoted ? [words.join(' ')] : joinPhrases(joinQualifiers(words));
+    if (index % 2 === 1 && words.length > 1 && words.length <= MAX_QUOTED_WORDS) {
+      addLoose();
+      result.push(words.join(' '));
+    } else loose.push(...words);
   });
+  addLoose();
+  return result;
 }
 
 function joinQualifiers(words: readonly string[]): string[] {

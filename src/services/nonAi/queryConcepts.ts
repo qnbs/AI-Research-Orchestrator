@@ -97,6 +97,7 @@ export function buildQueryConcepts(topic: string): QueryConcepts {
   >();
   // Position after the last concept word, to see what stands between two concepts.
   let previousEnd = -1;
+  let previousKey = '';
   const add = (
     key: string,
     spelling: string,
@@ -104,14 +105,18 @@ export function buildQueryConcepts(topic: string): QueryConcepts {
     at: number,
     entry?: MeshEntry,
   ): void => {
+    // A repeated concept keeps its first place, so the next one does not follow it.
+    const followsPrevious = [...concepts.keys()].at(-1) === previousKey;
     const concept = concepts.get(key) ?? {
       entry,
       spellings: new Set<string>(),
       label,
-      joinedToPrevious: at === previousEnd + 1 && CONJUNCTIONS.has(words[previousEnd] ?? ''),
+      joinedToPrevious:
+        followsPrevious && at === previousEnd + 1 && CONJUNCTIONS.has(words[previousEnd] ?? ''),
     };
     concept.spellings.add(spelling);
     concepts.set(key, concept);
+    previousKey = key;
   };
 
   for (let index = 0; index < words.length;) {

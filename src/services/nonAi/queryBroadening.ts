@@ -31,10 +31,21 @@ function groupAlternatives(concepts: readonly QueryConcept[]): ConceptGroup[] {
     if (concept.joinedToPrevious && previous) previous.push(concept);
     else groups.push([concept]);
   }
-  return groups.map((group) => ({
+  // "Exercise and depression" is the whole topic: one of the two would leave it.
+  const kept = groups.length > 1 ? groups : concepts.map((concept) => [concept]);
+  return kept.map((group) => ({
     expression: either(group.map(({ clause }) => clause)),
     label: group.map(({ label }) => `"${label}"`).join(' or '),
   }));
+}
+
+/** How many ways there are to pick `size` of `count` groups. */
+function countCombinations(count: number, size: number): number {
+  let result = 1;
+  for (let picked = 1; picked <= size; picked++) {
+    result = (result * (count - size + picked)) / picked;
+  }
+  return result;
 }
 
 /** Every way to pick `size` of the groups. */
@@ -48,8 +59,12 @@ function combinations<T>(items: readonly T[], size: number): T[][] {
 /** At least half of the concepts, and never a single one: that would leave the topic. */
 const fewestRequired = (count: number): number => Math.max(2, Math.ceil(count / 2));
 
-/** The strict query first, then one step wider at a time. */
-export function buildQuerySteps(concepts: readonly QueryConcept[]): QueryStep[] {
+/**
+ * The strict query first, then one step wider at a time. The number of combinations
+ * explodes with the number of concepts, so the steps end before one gets longer than
+ * `maxLength`; this is known without building it.
+ */
+export function buildQuerySteps(concepts: readonly QueryConcept[], maxLength: number): QueryStep[] {
   const steps: QueryStep[] = [
     { expression: `(${concepts.map(({ clause }) => clause).join(' AND ')})`, explanation: '' },
   ];
@@ -58,7 +73,11 @@ export function buildQuerySteps(concepts: readonly QueryConcept[]): QueryStep[] 
     const named = groups.filter(({ label }) => label.includes(' or ')).map(({ label }) => label);
     steps.push({ expression: allOf(groups), explanation: `${named.join('; ')} is enough` });
   }
+  const groupsLength = groups.reduce((sum, { expression }) => sum + expression.length, 0);
   for (let size = groups.length - 1; size >= fewestRequired(groups.length); size--) {
+    // Every group is part of this many combinations.
+    const repeats = countCombinations(groups.length - 1, size - 1);
+    if (repeats * groupsLength > maxLength) break;
     steps.push({
       expression: `(${combinations(groups, size).map(allOf).join(' OR ')})`,
       explanation: `any ${size} of these ${groups.length} are enough: ${groups.map(({ label }) => label).join(', ')}`,

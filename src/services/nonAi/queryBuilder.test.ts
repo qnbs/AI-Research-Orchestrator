@@ -3,6 +3,7 @@ import { buildQuery, buildQueryLadder, buildMultipleQueries, extractPhrases } fr
 import { findMeshTermsInQuery, MESH_DICTIONARY, formatMeshClause } from './meshDictionary';
 import { validatePubMedQuery } from '../../lib/pubmedQueryValidator';
 import { tokenize } from './utils';
+import { searchWords } from './searchWords';
 
 describe('buildQuery', () => {
   it('builds a basic query with an explanation', () => {
@@ -164,6 +165,55 @@ describe('buildQueryLadder', () => {
     expect(buildQueryLadder('insomnia')).toHaveLength(1);
   });
 
+  it('does not treat joined concepts as alternatives when nothing else is left', () => {
+    expect(buildQueryLadder('exercise and insomnia')).toHaveLength(1);
+    const [, wider, ...rest] = buildQueryLadder('sauna and yoga and tinnitus');
+    expect(wider?.query).toBe('((sauna AND yoga) OR (sauna AND tinnitus) OR (yoga AND tinnitus))');
+    expect(rest).toEqual([]);
+  });
+
+  it('joins a concept only with the one before it, not across a repetition', () => {
+    const wider = buildQueryLadder('sauna yoga of sauna and tinnitus').slice(1);
+    expect(wider.map(({ query }) => query)).toEqual([
+      '((sauna AND yoga) OR (sauna AND tinnitus) OR (yoga AND tinnitus))',
+    ]);
+  });
+
+  it.each([
+    ['breast cancer', 'Breast Neoplasms'],
+    ['colorectal cancer', 'Colorectal Neoplasms'],
+    ['lung cancer', 'Lung Neoplasms'],
+    ['prostate cancer', 'Prostatic Neoplasms'],
+    ['skin cancer', 'Skin Neoplasms'],
+    ['gut microbiota', 'Gastrointestinal Microbiome'],
+    ['heart failure', 'Heart Failure'],
+    ['heart rate', 'Heart Rate'],
+    ['immune response', 'Immunity'],
+    ['vaccine hesitancy', 'Vaccination Hesitancy'],
+  ])('searches the phrase "%s" with its MeSH heading as well', (phrase, heading) => {
+    const { query } = buildQuery(phrase);
+    expect(query).toContain(`"${heading}"[MeSH Terms]`);
+    expect(query).toContain(`"${phrase}"[Title/Abstract]`);
+  });
+
+  it('answers at once for a topic with very many concepts', () => {
+    const topic = Array.from({ length: 21 }, (_, index) => `concept${index}`).join(' ');
+    const start = performance.now();
+    const ladder = buildQueryLadder(topic);
+    expect(performance.now() - start).toBeLessThan(200);
+    expect(ladder[0]?.query).toContain('concept20');
+  });
+
+  it('drops the synonyms of the strict query before it gets too long', () => {
+    const topic = [...new Set(Object.values(MESH_DICTIONARY))]
+      .slice(0, 40)
+      .map(({ heading }) => heading)
+      .join('; ');
+    const [strict] = buildQueryLadder(topic);
+    expect(encodeURIComponent(strict?.query ?? '').length).toBeLessThanOrEqual(3500);
+    expect(strict?.explanation).toContain('without synonyms');
+  });
+
   it('sends no request that NCBI rejects as too long', () => {
     const topic = 'cancer depression stroke asthma obesity epilepsy aspirin inflammation liver';
     const ladder = buildQueryLadder(topic);
@@ -222,5 +272,12 @@ describe('findMeshTermsInQuery (via queryBuilder integration)', () => {
     const meshTerms = findMeshTermsInQuery('diabetes mellitus type 2');
     expect(Array.isArray(meshTerms)).toBe(true);
     expect(meshTerms.length).toBeGreaterThan(0);
+  });
+});
+
+describe('searchWords with quotes', () => {
+  it('keeps a single quoted letter with the word it belongs to', () => {
+    expect(searchWords('"B" cell lymphoma')).toEqual(searchWords('B cell lymphoma'));
+    expect(searchWords('"vitamin" D')).toEqual(['vitamin d']);
   });
 });

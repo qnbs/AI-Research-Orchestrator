@@ -6,7 +6,7 @@
 
 import { assertValidPubMedQuery } from '../../lib/pubmedQueryValidator';
 import type { BuiltQuery } from './types';
-import { buildQuerySteps } from './queryBroadening';
+import { buildQuerySteps, type QueryStep } from './queryBroadening';
 import { buildQueryConcepts } from './queryConcepts';
 import { searchWords } from './searchWords';
 import { normalizeText } from './utils';
@@ -30,6 +30,14 @@ export interface QueryBuildOptions {
 
 /** NCBI answers longer GET requests with "414 URI Too Long". */
 const MAX_ENCODED_QUERY = 3500;
+
+const fitsRequest = (query: string): boolean =>
+  encodeURIComponent(query).length <= MAX_ENCODED_QUERY;
+
+const checked = (built: BuiltQuery): BuiltQuery => {
+  assertValidPubMedQuery(built.query);
+  return built;
+};
 
 /** The form's filters as PubMed clauses. */
 function filterClauses(options: QueryBuildOptions): string[] {
@@ -89,10 +97,24 @@ export function buildQueryLadder(topic: string, options: QueryBuildOptions = {})
   }
 
   const filters = filterClauses(options);
+  const withFilters = (expression: string): string =>
+    filters.length > 0 ? `(${expression}) AND (${filters.join(' AND ')})` : expression;
+  const [strict, ...wider] = buildQuerySteps(concepts, MAX_ENCODED_QUERY);
+  if (strict && !fitsRequest(withFilters(strict.expression))) {
+    const labels = concepts.map(({ label }) => `"${label}"[Title/Abstract]`);
+    return [
+      checked({
+        query: withFilters(`(${labels.join(' AND ')})`),
+        explanation: 'Long topic: every term is searched in title and abstract, without synonyms.',
+        meshTerms: [],
+        expandedTerms: [],
+      }),
+    ];
+  }
+
   const explanation = explainQuery({ meshTerms, expandedTerms }, options);
-  const queries = buildQuerySteps(concepts).map((step) => ({
-    query:
-      filters.length > 0 ? `(${step.expression}) AND (${filters.join(' AND ')})` : step.expression,
+  const queries = [strict as QueryStep, ...wider].map((step) => ({
+    query: withFilters(step.expression),
     explanation: step.explanation
       ? `Wider search, because the one before found few articles: ${step.explanation}.`
       : explanation,
@@ -100,16 +122,8 @@ export function buildQueryLadder(topic: string, options: QueryBuildOptions = {})
     expandedTerms,
   }));
 
-  return queries
-    .filter(({ query }, index) => index === 0 || fitsRequest(query))
-    .map((built) => {
-      assertValidPubMedQuery(built.query);
-      return built;
-    });
+  return queries.filter(({ query }) => fitsRequest(query)).map(checked);
 }
-
-const fitsRequest = (query: string): boolean =>
-  encodeURIComponent(query).length <= MAX_ENCODED_QUERY;
 
 /**
  * Build a PubMed query from a research topic.
