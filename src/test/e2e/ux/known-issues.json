@@ -17,10 +17,12 @@
     "empty/knowledgeBase": ["h1-not-visible"],
     "offline": ["h1-not-visible"],
     "run-complete": ["h1-not-visible"],
+    "run-empty": ["h1-not-visible"],
     "run-failed": ["h1-not-visible"],
     "run-in-progress": ["h1-not-visible"],
     "run-partial": ["h1-not-visible"],
-    "sample-topic": ["h1-not-visible"]
+    "sample-topic": ["h1-not-visible"],
+    "stored-report": ["h1-not-visible"]
   },
   "dark-en": {
     "demo/authors": ["h1-count:2"],
@@ -40,10 +42,12 @@
     "empty/knowledgeBase": ["h1-not-visible"],
     "offline": ["h1-not-visible"],
     "run-complete": ["h1-not-visible"],
+    "run-empty": ["h1-not-visible"],
     "run-failed": ["h1-not-visible"],
     "run-in-progress": ["h1-not-visible"],
     "run-partial": ["h1-not-visible"],
-    "sample-topic": ["h1-not-visible"]
+    "sample-topic": ["h1-not-visible"],
+    "stored-report": ["h1-not-visible"]
   },
   "light-de": {
     "demo/authors": ["h1-count:2"],
@@ -63,10 +67,12 @@
     "empty/knowledgeBase": ["h1-not-visible"],
     "offline": ["h1-not-visible"],
     "run-complete": ["h1-not-visible"],
+    "run-empty": ["h1-not-visible"],
     "run-failed": ["h1-not-visible"],
     "run-in-progress": ["h1-not-visible"],
     "run-partial": ["h1-not-visible"],
-    "sample-topic": ["h1-not-visible"]
+    "sample-topic": ["h1-not-visible"],
+    "stored-report": ["h1-not-visible"]
   },
   "light-en": {
     "demo/authors": ["h1-count:2"],
@@ -86,10 +92,12 @@
     "empty/knowledgeBase": ["h1-not-visible"],
     "offline": ["h1-not-visible"],
     "run-complete": ["h1-not-visible"],
+    "run-empty": ["h1-not-visible"],
     "run-failed": ["h1-not-visible"],
     "run-in-progress": ["h1-not-visible"],
     "run-partial": ["h1-not-visible"],
-    "sample-topic": ["h1-not-visible"]
+    "sample-topic": ["h1-not-visible"],
+    "stored-report": ["h1-not-visible"]
   },
   "matrix-de": {
     "demo/authors": ["h1-count:2"],
@@ -109,10 +117,12 @@
     "empty/knowledgeBase": ["h1-not-visible"],
     "offline": ["h1-not-visible"],
     "run-complete": ["h1-not-visible"],
+    "run-empty": ["h1-not-visible"],
     "run-failed": ["h1-not-visible"],
     "run-in-progress": ["h1-not-visible"],
     "run-partial": ["h1-not-visible"],
-    "sample-topic": ["h1-not-visible"]
+    "sample-topic": ["h1-not-visible"],
+    "stored-report": ["h1-not-visible"]
   },
   "matrix-en": {
     "demo/authors": ["h1-count:2"],
@@ -132,9 +142,11 @@
     "empty/knowledgeBase": ["h1-not-visible"],
     "offline": ["h1-not-visible"],
     "run-complete": ["h1-not-visible"],
+    "run-empty": ["h1-not-visible"],
     "run-failed": ["h1-not-visible"],
     "run-in-progress": ["h1-not-visible"],
     "run-partial": ["h1-not-visible"],
-    "sample-topic": ["h1-not-visible"]
+    "sample-topic": ["h1-not-visible"],
+    "stored-report": ["h1-not-visible"]
   }
 }

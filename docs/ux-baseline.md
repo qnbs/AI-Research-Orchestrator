@@ -8,17 +8,19 @@ Workflow: `.github/workflows/ux-baseline.yml`. Code: `src/test/e2e/ux/`.
 Six parallel jobs cover dark, light and matrix in English and German. Each job visits every
 surface at 1440, 390 and 320 CSS px.
 
-| Scenario          | Surfaces                                                 |
-| ----------------- | -------------------------------------------------------- |
-| `onboarding`      | First-run screen                                         |
-| `demo/<view>`     | All eleven views with the demo library                   |
-| `empty/<view>`    | Library, history, dashboard and collections without data |
-| `sample-topic`    | Search form opened from the sample topic                 |
-| `run-in-progress` | Search waiting for PubMed                                |
-| `run-complete`    | Finished report, heuristic mode                          |
-| `run-partial`     | Report canceled during synthesis                         |
-| `run-failed`      | PubMed unreachable                                       |
-| `offline`         | Search form after the connection drops                   |
+| Scenario          | Surfaces                                                       |
+| ----------------- | -------------------------------------------------------------- |
+| `onboarding`      | First-run screen                                               |
+| `demo/<view>`     | All eleven views with the demo library                         |
+| `empty/<view>`    | Library, history, dashboard and collections without data       |
+| `sample-topic`    | Search form opened from the sample topic                       |
+| `run-empty`       | Search that finds no article                                   |
+| `stored-report`   | Saved report, all sections open, with a table and a long query |
+| `run-in-progress` | Search waiting for PubMed                                      |
+| `run-complete`    | Finished report, heuristic mode                                |
+| `run-partial`     | Report canceled during synthesis                               |
+| `run-failed`      | PubMed unreachable                                             |
+| `offline`         | Search form after the connection drops                         |
 
 `run-complete` is also captured with print styles. `run-complete-print.jpg` shows the styles in one
 piece at A4 width, `run-complete-print.pdf` the pages with their breaks. Every job, German ones
