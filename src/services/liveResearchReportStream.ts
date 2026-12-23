@@ -15,8 +15,12 @@ import { getProviderForSettings } from './providers/factory';
 import type { AIJsonSchema } from './providers/types';
 import { probeOllamaHealth } from './providers/ollamaHealth';
 import { probeOllamaModelMetadata } from '../lib/ollamaModelMetadata';
-import { searchPubMedForIds, fetchArticleDetails } from './pubmedUtils';
-import { searchPreprints, isPreprintRetrievalFailure } from './europePmcUtils';
+import { searchPubMed, fetchArticleDetails } from './pubmedUtils';
+import {
+  describePreprintSearch,
+  searchPreprints,
+  isPreprintRetrievalFailure,
+} from './europePmcUtils';
 import { minPublicationYear } from './preprintQuery';
 import { newWorksOnly } from '../lib/dedupeWorks';
 import { safeLogWarn } from '../lib/safeLog';
@@ -125,12 +129,15 @@ Research Topic: ${wrapUntrustedTextBlock('research_topic', topicSafe)}
     throwIfAborted(signal);
     // STEP 2: Execute Real PubMed Search
     yield makePipelineEvent('pubmed-search');
-    const pmids = await searchPubMedForIds(
-      generatedQueries[0].query,
+    const { query, explanation } = generatedQueries[0];
+    const { ids: pmids, total } = await searchPubMed(
+      query,
       input.maxArticlesToScan,
       signal,
       ncbiApiKey,
     );
+    // The model may propose more queries; the report lists the searches that were sent.
+    const searches: GeneratedQuery[] = [{ query, explanation, source: 'pubmed', hits: total }];
     // With preprints enabled, a topic PubMed does not know yet can still have sources.
     if (pmids.length === 0 && !input.includeArxiv) throw noSearchResults();
 
@@ -156,6 +163,7 @@ Research Topic: ${wrapUntrustedTextBlock('research_topic', topicSafe)}
       const preprintMax = Math.min(Math.floor(input.maxArticlesToScan / 2), 15);
       const minYear = minPublicationYear(input.dateRange);
       const preprints = await searchPreprints(topicSafe, preprintMax, signal, minYear);
+      searches.push(...describePreprintSearch(preprints));
       if (isPreprintRetrievalFailure(preprints.outcome)) {
         preprintRetrievalFailed = true;
         safeLogWarn(
@@ -329,7 +337,7 @@ Research Topic: ${wrapUntrustedTextBlock('research_topic', topicSafe)}
     );
 
     const partialReport: ResearchReport = {
-      generatedQueries,
+      generatedQueries: searches,
       synthesis: '',
       rankedArticles: grounded.rankedArticles,
       aiGeneratedInsights: grounded.insights,

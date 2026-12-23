@@ -7,7 +7,7 @@
  * supersedes the silent demo fallback documented in ADR 0007 / 0009).
  */
 
-import type { ResearchInput, ResearchReport, ReportCorpusClass } from '../../types';
+import type { GeneratedQuery, ResearchInput, ResearchReport, ReportCorpusClass } from '../../types';
 import {
   makePipelineEvent,
   type PipelinePhaseId,
@@ -74,14 +74,13 @@ function stampRetrievedArticles(articles: CuratedArticle[]): CuratedArticle[] {
 }
 
 function buildEmptyRetrievalReport(
-  topic: string,
-  primaryQuery: { query: string; explanation: string },
+  searches: GeneratedQuery[],
   outcome: NonNullable<ResearchReport['retrievalOutcome']>,
   message: string,
 ): ResearchReport {
   const corpusClass: ReportCorpusClass = 'empty-retrieval';
   return {
-    generatedQueries: [{ query: primaryQuery.query, explanation: primaryQuery.explanation }],
+    generatedQueries: searches,
     rankedArticles: [],
     synthesis: message,
     aiGeneratedInsights: [],
@@ -129,7 +128,14 @@ export async function* generateNonAiResearchReportStream(
     yield emit('synthesis', 'Phase 5: Generating extractive synthesis...');
     const report: ResearchReport = {
       ...generateResearchReport(topRanked, input.researchTopic),
-      generatedQueries: [{ query: primaryQuery.query, explanation: primaryQuery.explanation }],
+      generatedQueries: [
+        {
+          query: primaryQuery.query,
+          explanation: primaryQuery.explanation,
+          source: 'pubmed',
+          status: 'not-sent',
+        },
+      ],
       corpusClass: 'demo-only',
       retrievalOutcome: 'educational_demo',
     };
@@ -146,6 +152,9 @@ export async function* generateNonAiResearchReportStream(
   let curated: CuratedArticle[] = [];
   let retrievalFailed = false;
   let retrievalErrorCount = 0;
+  const { query, explanation } = primaryQuery;
+  // Stays like this offline and when the retrieval breaks before the first search.
+  let searches: GeneratedQuery[] = [{ query, explanation, source: 'pubmed', status: 'not-sent' }];
 
   if (isOnline) {
     yield emit('retrieval', 'Phase 2: Retrieving articles from PubMed and Europe PMC...');
@@ -159,6 +168,7 @@ export async function* generateNonAiResearchReportStream(
       });
       throwIfAborted(signal, 'Aborted');
       retrievalErrorCount = retrieval.retrievalErrorCount ?? 0;
+      searches = retrieval.searches;
       yield emit('curation', 'Phase 3: Curating and deduplicating results...');
       curated = stampRetrievedArticles(
         enrichArticles(mergeAndCurate(retrieval.pubmedArticles, retrieval.preprintArticles)),
@@ -208,12 +218,7 @@ export async function* generateNonAiResearchReportStream(
           : `No PubMed/Europe PMC articles matched "${input.researchTopic}" with the current filters. ` +
             `This is a genuine zero-result retrieval — not a demo corpus. Broaden the query or enable Educational Demo mode.`;
 
-    const emptyReport = buildEmptyRetrievalReport(
-      input.researchTopic,
-      primaryQuery,
-      outcome,
-      message,
-    );
+    const emptyReport = buildEmptyRetrievalReport(searches, outcome, message);
     yield emit('empty-retrieval', 'Empty retrieval — no scientific corpus assembled.', {
       report: emptyReport,
       // Emit as a chunk so orchestrator session accumulation keeps the explanation.
@@ -235,7 +240,7 @@ export async function* generateNonAiResearchReportStream(
   yield emit('synthesis', 'Phase 5: Generating extractive synthesis...');
   const report: ResearchReport = {
     ...generateResearchReport(topRanked, input.researchTopic),
-    generatedQueries: [{ query: primaryQuery.query, explanation: primaryQuery.explanation }],
+    generatedQueries: searches,
     corpusClass: resolveReportCorpusClass(topRanked, 'retrieved'),
     retrievalOutcome: retrievalErrorCount > 0 ? 'partial_failure' : 'ok',
   };

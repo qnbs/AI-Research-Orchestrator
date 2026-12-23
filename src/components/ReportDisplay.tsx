@@ -4,10 +4,10 @@ import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { ReportExportMenu } from './ReportExportMenu';
 import { ReportInsightCard } from './ReportInsightCard';
+import { PubmedEmptyNotice, ReportSearchLog } from './ReportSearchLog';
 import { ReportSection } from './ReportSection';
 import { ReportSectionNav } from './ReportSectionNav';
 import { ReportSynthesis } from './ReportSynthesis';
-import { SearchIcon } from './icons/SearchIcon';
 import { BookmarkSquareIcon } from './icons/BookmarkSquareIcon';
 import { CheckCircleIcon } from './icons/CheckCircleIcon';
 import { ClipboardIcon } from './icons/ClipboardIcon';
@@ -231,6 +231,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
               {t('report.partialRetrieval.banner')}
             </div>
           )}
+          <PubmedEmptyNotice report={report} />
           <div className="flex justify-between items-start flex-wrap gap-4">
             <div>
               <h2 className="text-2xl font-bold text-text-primary">{t('report.title')}</h2>
@@ -387,21 +388,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
               count={report.generatedQueries.length}
               emptyText={t('report.queries.empty')}
             >
-              <div className="space-y-4">
-                {report.generatedQueries.map((q) => (
-                  <div key={q.query} className="bg-background p-3 rounded-md border border-border">
-                    <div className="flex items-start">
-                      <SearchIcon className="h-5 w-5 text-brand-accent mr-3 mt-0.5 flex-shrink-0" />
-                      <div>
-                        <p className="font-mono text-sm text-text-primary bg-surface border border-border rounded px-2 py-1">
-                          {q.query}
-                        </p>
-                        <p className="mt-2 text-xs text-text-secondary">{q.explanation}</p>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <ReportSearchLog searches={report.generatedQueries} />
             </ReportSection>
             {report.sources && report.sources.length > 0 && (
               <ReportSection

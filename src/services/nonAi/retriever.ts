@@ -3,10 +3,11 @@
  * Orchestrates PubMed E-utilities and Europe PMC preprint retrieval with batching and rate limiting.
  */
 
-import type { RankedArticle } from '../../types';
+import type { GeneratedQuery, RankedArticle } from '../../types';
 import type { RetrievalResult, BuiltQuery } from './types';
-import { searchPubMedForIds, fetchArticleDetails } from '../pubmedUtils';
+import { searchPubMed, fetchArticleDetails } from '../pubmedUtils';
 import {
+  describePreprintSearch,
   searchPreprints,
   isPreprintRetrievalFailure,
   type PreprintFetchOutcome,
@@ -43,6 +44,7 @@ export async function retrieveArticles(
   const maxPreprints = options.maxPreprints ?? 10;
   const allPmids = new Set<string>();
   const allArticles: RankedArticle[] = [];
+  const searches: GeneratedQuery[] = [];
   let apiCalls = 0;
   let retrievalErrorCount = 0;
 
@@ -64,13 +66,19 @@ export async function retrieveArticles(
       });
     }
 
+    const sent = {
+      query: builtQuery.query,
+      explanation: builtQuery.explanation,
+      source: 'pubmed' as const,
+    };
     try {
-      const pmidBatch = await withCircuitBreaker('pubmed-search', () =>
-        searchPubMedForIds(builtQuery.query, maxPubmed, options.signal, ncbiApiKey ?? undefined),
+      const found = await withCircuitBreaker('pubmed-search', () =>
+        searchPubMed(builtQuery.query, maxPubmed, options.signal, ncbiApiKey ?? undefined),
       );
       apiCalls++;
+      searches.push({ ...sent, hits: found.total });
 
-      for (const pmid of pmidBatch) {
+      for (const pmid of found.ids) {
         if (!allPmids.has(pmid)) {
           allPmids.add(pmid);
         }
@@ -78,6 +86,7 @@ export async function retrieveArticles(
     } catch (error) {
       if (isAbortError(error)) throw toAppError(error, 'pubmed');
       // Continue with other queries on failure
+      searches.push({ ...sent, status: 'failed' });
       retrievalErrorCount += 1;
       safeLogWarn(`Query failed: ${builtQuery.query}`, error);
     }
@@ -133,6 +142,7 @@ export async function retrieveArticles(
       );
       apiCalls++;
       preprintFetchOutcome = fetched.outcome;
+      searches.push(...describePreprintSearch(fetched));
       if (isPreprintRetrievalFailure(fetched.outcome)) {
         retrievalErrorCount += 1;
         safeLogWarn('Preprint retrieval unavailable:', fetched.outcome, fetched.httpStatus);
@@ -158,6 +168,7 @@ export async function retrieveArticles(
     preprintArticles,
     pubmedCount: allArticles.length,
     preprintCount: preprintArticles.length,
+    searches,
     apiCalls,
     retrievalErrorCount,
     preprintFetchOutcome,
