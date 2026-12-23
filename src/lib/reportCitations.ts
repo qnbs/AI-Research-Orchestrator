@@ -33,7 +33,7 @@ const PATTERNS: readonly { type: SourceType; label: string; value: string }[] = 
   {
     type: 'arxiv',
     label: 'arXiv(?: IDs?)?[:\\s]+',
-    value: '\\d{4}\\.\\d{4,5}(?:v\\d+)?|[a-z-]+(?:\\.[a-z]+)?/\\d{7}',
+    value: '\\d{4}\\.\\d+(?:v\\d+)?|[a-z-]+(?:\\.[a-z]+)?/\\d{7}',
   },
   { type: 'demo', label: 'Demo IDs?:\\s*', value: '[^\\s,;\\]]+' },
 ];
@@ -73,27 +73,69 @@ export const findCitedArticle = (index: CitationIndex, key: string): RankedArtic
 const toKey = (type: SourceType, value: string): string =>
   type === 'pmid' ? value : canonicalArticleKey({ type, value });
 
-/** Reads one identifier; sentence punctuation at its end counts only if the corpus knows it. */
-const readIdentifier = (
-  text: string,
+/** Drops sentence punctuation from the end of a value, unless the corpus knows it with it. */
+const trimValue = (type: SourceType, value: string, index: CitationIndex): string => {
+  const shortest = value.replace(/[.):]+$/, '');
+  let candidate = value;
+  while (candidate !== shortest && !findCitedArticle(index, toKey(type, candidate))) {
+    candidate = candidate.slice(0, -1);
+  }
+  return candidate;
+};
+
+const toMatch = (
+  type: SourceType,
+  match: RegExpExecArray | null,
   index: CitationIndex,
-  continued?: SourceType,
 ): CitationMatch | null => {
-  for (const { type, labelled, bare } of LABELLED) {
-    const match = labelled.exec(text) ?? (type === continued ? bare.exec(text) : null);
-    if (!match) continue;
-    const value = match[1];
-    const shortest = value.replace(/[.):]+$/, '');
-    let candidate = value;
-    while (candidate !== shortest && !findCitedArticle(index, toKey(type, candidate))) {
-      candidate = candidate.slice(0, -1);
-    }
-    const key = toKey(type, candidate);
-    // "PMID 123, 45 patients": a value without its label counts only if the corpus knows it.
-    if (!labelled.test(text) && !findCitedArticle(index, key)) return null;
-    return { type, key, length: match[0].length - (value.length - candidate.length) };
+  if (!match) return null;
+  const value = trimValue(type, match[1], index);
+  const length = match[0].length - (match[1].length - value.length);
+  return { type, key: toKey(type, value), length };
+};
+
+const readLabelled = (text: string, index: CitationIndex): CitationMatch | null => {
+  for (const { type, labelled } of LABELLED) {
+    const match = toMatch(type, labelled.exec(text), index);
+    if (match) return match;
   }
   return null;
+};
+
+/** A short number is more likely a year or a count, and a demo ID can be any word. */
+const looksLikeIdentifier = ({ type, key }: CitationMatch): boolean =>
+  type !== 'demo' && !/^\d{1,4}$/.test(key);
+
+/** Reads a value that repeats no label, as in "PMID: 1, 2". */
+const readBare = (
+  text: string,
+  type: SourceType,
+  index: CitationIndex,
+  bracketed: boolean,
+): CitationMatch | null => {
+  const pattern = LABELLED.find((entry) => entry.type === type)?.bare;
+  const match = toMatch(type, pattern?.exec(text) ?? null, index);
+  if (!match || findCitedArticle(index, match.key)) return match;
+  // "PMID 123, 45 patients": outside of brackets only the corpus can tell.
+  return bracketed && looksLikeIdentifier(match) ? match : null;
+};
+
+/** Reads identifiers up to the first text that is none. */
+const readList = (text: string, index: CitationIndex, bracketed: boolean): CitationRun | null => {
+  let current = readLabelled(text, index);
+  if (!current) return null;
+  const keys: string[] = [];
+  let end = 0;
+  let separator = '';
+  while (current) {
+    keys.push(current.key);
+    end += separator.length + current.length;
+    separator = SEPARATOR.exec(text.slice(end))?.[0] ?? '';
+    if (!separator) break;
+    const rest = text.slice(end + separator.length);
+    current = readLabelled(rest, index) ?? readBare(rest, current.type, index, bracketed);
+  }
+  return { raw: text.slice(0, end), keys };
 };
 
 /** Index of the next possible citation in the text, or -1. */
@@ -101,29 +143,16 @@ export const findCitationStart = (text: string): number => text.search(CITATION_
 
 /** Reads the citation, or the list of citations, at the start of the text. */
 export const readCitationRun = (text: string, index: CitationIndex): CitationRun | null => {
-  const open = /^[[(]/.exec(text)?.[0] ?? '';
-  const first = readIdentifier(text.slice(open.length), index);
-  if (!first) return null;
+  const open = /^[[(]/.exec(text)?.[0];
+  if (!open) return readList(text, index, false);
 
-  const keys = [first.key];
-  let end = open.length + first.length;
-  let { type } = first;
-
-  for (;;) {
-    const separator = SEPARATOR.exec(text.slice(end));
-    if (!separator) break;
-    const next = readIdentifier(text.slice(end + separator[0].length), index, type);
-    if (!next) break;
-    keys.push(next.key);
-    type = next.type;
-    end += separator[0].length + next.length;
-  }
-
-  if (!open) return { raw: text.slice(0, end), keys };
+  const list = readList(text.slice(1), index, true);
+  if (!list) return null;
+  const end = 1 + list.raw.length;
   const close = open === '[' ? ']' : ')';
   // Other text inside the brackets, or a Markdown link: leave the brackets alone.
   if (text[end] !== close || text[end + 1] === '(') return null;
-  return { raw: text.slice(0, end + 1), keys };
+  return { raw: text.slice(0, end + 1), keys: list.keys };
 };
 
 /** Numbers the articles behind the keys in the order of their first citation. */

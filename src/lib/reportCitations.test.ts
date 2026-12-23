@@ -47,6 +47,7 @@ describe('readCitationRun', () => {
     '111',
     'doi:10.1101/2024.01.02.(3)',
     'arxiv:2401.01234v2',
+    'arxiv:2301.1',
     'pmcid:7654321',
     'demo:aspirin-1',
   ])('reads the label that the app itself writes for %s', (key) => {
@@ -67,6 +68,20 @@ describe('readCitationRun', () => {
   it('keeps an unknown identifier instead of dropping or guessing it', () => {
     expect(readCitationRun('[PMID: 999]', index)?.keys).toEqual(['999']);
     expect(readCitationRun('[PMID: 1111]', index)?.keys).toEqual(['1111']);
+  });
+
+  it('keeps a list together when one of its numbers is unknown', () => {
+    expect(readCitationRun('[PMID: 111, 39999999, 222]', index)?.keys).toEqual([
+      '111',
+      '39999999',
+      '222',
+    ]);
+  });
+
+  it('does not take a year or a demo word for an identifier', () => {
+    expect(readCitationRun('(PMID: 111, 2023)', index)).toBeNull();
+    expect(readCitationRun('PMID: 111, 2023)', index)?.keys).toEqual(['111']);
+    expect(readCitationRun('[Demo ID: aspirin-1, unclear]', index)).toBeNull();
   });
 
   it('does not read an ordinary number after a citation as an identifier', () => {

@@ -22,11 +22,14 @@ import { ScientificProse } from './ui/ScientificProse';
 const escapeHtml = (text: string): string =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** Title, journal, year and type, as far as the corpus has them. */
+const asSentence = (text: string): string => (/[.?!]$/.test(text) ? text : `${text}.`);
+
+/** Journal, year and type, as far as the corpus has them. */
+const publicationDetails = ({ journal, pubYear, articleType }: RankedArticle): string =>
+  [journal, pubYear, articleType].filter(Boolean).join(', ');
+
 const describeArticle = (article: RankedArticle): string =>
-  [article.title.replace(/\.$/, ''), article.journal, article.pubYear, article.articleType]
-    .filter(Boolean)
-    .join('. ');
+  `${asSentence(article.title)} ${publicationDetails(article)}`.trim();
 
 interface CitationToken extends Tokens.Generic {
   type: 'citation';
@@ -65,11 +68,11 @@ const ReferenceItem: React.FC<{ source: CitedSource; id: string }> = ({ source, 
   const { article } = source;
   const url = articleExternalUrl(article);
   const label = formatLegacyArticleKeyLabel(canonicalArticleKey(resolveArticleId(article)));
-  const details = [article.journal, article.pubYear, article.articleType].filter(Boolean);
+  const details = publicationDetails(article);
   return (
     <li id={id} tabIndex={-1} className="focus-ring-aa rounded-sm">
-      {article.authors && <>{article.authors}. </>}
-      <strong>{article.title}</strong> {details.join(', ')}.{' '}
+      {article.authors && <>{asSentence(article.authors)} </>}
+      <strong>{asSentence(article.title)}</strong> {details && `${details}. `}
       {url ? (
         <a href={url} target="_blank" rel="noopener noreferrer">
           {label}
@@ -81,6 +84,54 @@ const ReferenceItem: React.FC<{ source: CitedSource; id: string }> = ({ source, 
   );
 };
 
+const ReferenceList: React.FC<{ sources: readonly CitedSource[]; idPrefix: string }> = ({
+  sources,
+  idPrefix,
+}) => {
+  const { t } = useTranslation();
+  return (
+    <section
+      aria-labelledby={`${idPrefix}title`}
+      className="scientific-prose mt-6 max-w-[70ch] border-t border-border pt-4 text-text-primary"
+    >
+      <h4 id={`${idPrefix}title`}>{t('report.references.title')}</h4>
+      <ol className="text-sm">
+        {sources.map((source) => (
+          <ReferenceItem key={source.number} source={source} id={`${idPrefix}${source.number}`} />
+        ))}
+      </ol>
+    </section>
+  );
+};
+
+type Translate = ReturnType<typeof useTranslation>['t'];
+
+const renderUnknown = (key: string, t: Translate): string =>
+  escapeHtml(t('report.references.unknown', { identifier: formatLegacyArticleKeyLabel(key) }));
+
+const renderReference = ({ article, number }: CitedSource, idPrefix: string, t: Translate) => {
+  const description = describeArticle(article);
+  const label = t('report.references.citeAria', { number, source: description });
+  return `<a href="#${idPrefix}${number}" title="${escapeHtml(description)}" aria-label="${escapeHtml(label)}">${number}</a>`;
+};
+
+/** The address fragment selects the view in this app, so a citation moves the focus itself. */
+const useReferenceFocus = (idPrefix: string) => {
+  const textRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const text = textRef.current;
+    const showReference = (event: MouseEvent) => {
+      const link = (event.target as Element).closest(`a[href^="#${idPrefix}"]`);
+      if (!link) return;
+      event.preventDefault();
+      document.getElementById(link.getAttribute('href')?.slice(1) ?? '')?.focus();
+    };
+    text?.addEventListener('click', showReference);
+    return () => text?.removeEventListener('click', showReference);
+  }, [idPrefix]);
+  return textRef;
+};
+
 interface ReportSynthesisProps {
   synthesis: string;
   articles: readonly RankedArticle[];
@@ -90,63 +141,25 @@ interface ReportSynthesisProps {
 export const ReportSynthesis: React.FC<ReportSynthesisProps> = ({ synthesis, articles }) => {
   const { t } = useTranslation();
   const idPrefix = `reference-${useId()}-`;
-  const textRef = useRef<HTMLDivElement>(null);
+  const textRef = useReferenceFocus(idPrefix);
   const index = useMemo(() => buildCitationIndex(articles), [articles]);
   const sources = useMemo(() => findSources(synthesis, index), [synthesis, index]);
 
   const citationExtension = useMemo(() => {
-    const numbers = new Map(sources.map(({ article, number }) => [article, number]));
-    const renderKey = (key: string): string => {
+    const byArticle = new Map(sources.map((source) => [source.article, source]));
+    return createCitationExtension(index, (key) => {
       const article = findCitedArticle(index, key);
-      const number = article && numbers.get(article);
-      if (!article || !number) {
-        return escapeHtml(
-          t('report.references.unknown', { identifier: formatLegacyArticleKeyLabel(key) }),
-        );
-      }
-      const description = describeArticle(article);
-      const label = t('report.references.citeAria', { number, source: description });
-      return `<a href="#${idPrefix}${number}" title="${escapeHtml(description)}" aria-label="${escapeHtml(label)}">${number}</a>`;
-    };
-    return createCitationExtension(index, renderKey);
+      const source = article && byArticle.get(article);
+      return source ? renderReference(source, idPrefix, t) : renderUnknown(key, t);
+    });
   }, [idPrefix, index, sources, t]);
-
-  // The address fragment selects the view in this app, so a citation moves the focus itself.
-  useEffect(() => {
-    const text = textRef.current;
-    const showReference = (event: MouseEvent) => {
-      const link = (event.target as Element).closest('a');
-      const target = link?.getAttribute('href')?.replace(/^#/, '');
-      if (!target?.startsWith(idPrefix)) return;
-      event.preventDefault();
-      document.getElementById(target)?.focus();
-    };
-    text?.addEventListener('click', showReference);
-    return () => text?.removeEventListener('click', showReference);
-  }, [idPrefix]);
 
   return (
     <>
       <div ref={textRef}>
         <ScientificProse markdown={synthesis} topHeading={4} extension={citationExtension} />
       </div>
-      {sources.length > 0 && (
-        <section
-          aria-labelledby={`${idPrefix}title`}
-          className="scientific-prose mt-6 max-w-[70ch] border-t border-border pt-4 text-sm text-text-primary"
-        >
-          <h4 id={`${idPrefix}title`}>{t('report.references.title')}</h4>
-          <ol>
-            {sources.map((source) => (
-              <ReferenceItem
-                key={source.number}
-                source={source}
-                id={`${idPrefix}${source.number}`}
-              />
-            ))}
-          </ol>
-        </section>
-      )}
+      {sources.length > 0 && <ReferenceList sources={sources} idPrefix={idPrefix} />}
     </>
   );
 };

@@ -42,10 +42,12 @@ describe('ReportSynthesis', () => {
     const items = within(references).getAllByRole('listitem');
     expect(items).toHaveLength(2);
     expect(items[0]).toHaveTextContent('Title demo:aspirin-1');
-    expect(items[1]).toHaveTextContent('The Lancet, 2023, Meta-Analysis');
+    expect(items[1]).toHaveTextContent(
+      'Chen L. Title 111. The Lancet, 2023, Meta-Analysis. PMID: 111',
+    );
     expect(
       screen.getByRole('link', {
-        name: 'Reference 2: Title 111. The Lancet. 2023. Meta-Analysis',
+        name: 'Reference 2: Title 111. The Lancet, 2023, Meta-Analysis',
       }),
     ).toHaveTextContent('2');
     expect(screen.getByText(/^A/)).toHaveTextContent('A [1]. B [2, 1].');
