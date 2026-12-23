@@ -44,8 +44,11 @@ export const ReportSearchLog: React.FC<{ searches: readonly GeneratedQuery[] }> 
   searches,
 }) => (
   <div className="space-y-4">
-    {searches.map((search) => (
-      <div key={search.query} className="bg-background p-3 rounded-md border border-border">
+    {searches.map((search, index) => (
+      <div
+        key={`${index}-${search.query}`}
+        className="bg-background p-3 rounded-md border border-border"
+      >
         <div className="flex items-start">
           <SearchIcon className="h-5 w-5 text-brand-accent mr-3 mt-0.5 flex-shrink-0" />
           <div className="min-w-0">

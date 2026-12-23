@@ -38,18 +38,16 @@ export interface PreprintFetchResult {
 
 /** The search as it appears in the report. */
 export function describePreprintSearch(result: PreprintFetchResult): GeneratedQuery[] {
-  if (!result.query) return [];
-  const outcome = isPreprintRetrievalFailure(result.outcome)
-    ? { status: 'failed' as const }
-    : { hits: result.total ?? result.articles.length };
-  return [
-    {
-      query: result.query,
-      explanation: `Preprints that name any of the topic's words; ${result.articles.length} of the loaded records cover enough of the topic and were used.`,
-      source: 'europepmc',
-      ...outcome,
-    },
-  ];
+  const { query, outcome, total, articles } = result;
+  if (!query) return [];
+  const search = { query, source: 'europepmc' as const };
+  const scope = "Preprints that name any of the topic's words";
+  if (isPreprintRetrievalFailure(outcome)) {
+    return [{ ...search, explanation: `${scope}.`, status: 'failed' }];
+  }
+  const used = `${scope}; ${articles.length} that cover enough of the topic were used.`;
+  // Without a total from the source there is no number to report.
+  return [{ ...search, explanation: used, ...(total === undefined ? {} : { hits: total }) }];
 }
 
 /** True when preprints were requested but could not be retrieved (not a zero-hit search). */

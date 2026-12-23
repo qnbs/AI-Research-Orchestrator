@@ -488,7 +488,7 @@ export const helpTranslations = {
     'help.faq.missing.reason.ranking':
       'Der Abstract des Artikels enthielt möglicherweise nicht genug relevante Schlüsselwörter, damit die KI ihn hoch einstuft, sodass er unter Ihre gewählten "Top N" Artikel für die Synthese fiel.',
     'help.faq.missing.try':
-      'Versuchen Sie, Ihr Forschungsthema zu erweitern oder die Filter anzupassen. Sie können auch die "Generierten PubMed-Suchanfragen" in einem Bericht prüfen, um zu sehen, wie die KI gesucht hat.',
+      'Versuchen Sie, Ihr Forschungsthema zu erweitern oder die Filter anzupassen. Unter "Suchanfragen" im Bericht sehen Sie außerdem, was gesendet wurde und wie viele Treffer es gab.',
     'help.faq.shortcuts.title': 'Tastenkürzel',
     'help.faq.shortcuts.intro': 'Beschleunigen Sie Ihren Workflow mit diesen Tastenkürzeln:',
     'help.faq.shortcuts.command_palette': 'Befehlspalette öffnen',

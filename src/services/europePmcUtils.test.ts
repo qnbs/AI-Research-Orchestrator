@@ -77,6 +77,17 @@ describe('searchPreprints', () => {
 
     expect(search).toMatchObject({ source: 'europepmc', status: 'failed' });
     expect(search).not.toHaveProperty('hits');
+    expect(search?.explanation).not.toMatch(/used/);
+  });
+
+  it('gives no number of matches when the source names none', async () => {
+    respond([record('10.1101/abc', 'Quantum sleep study.')]);
+
+    const [search] = describePreprintSearch(await searchPreprints('quantum sleep', 5));
+
+    expect(search?.explanation).toContain('1 that cover');
+    expect(search).not.toHaveProperty('hits');
+    expect(search).not.toHaveProperty('status');
   });
 
   it('limits preprints to the selected period', async () => {
