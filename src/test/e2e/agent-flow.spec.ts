@@ -618,7 +618,8 @@ test.describe('11. Partial report cancel-mid-stream', () => {
     ).toBeVisible({ timeout: 15_000 });
 
     await page
-      .getByRole('button', { name: /Chat with this Report|Mit diesem Bericht chatten/i })
+      .getByRole('heading', { name: /Chat with this Report|Mit diesem Bericht chatten/i })
+      .getByRole('button')
       .click();
     await expect(
       page.getByText(

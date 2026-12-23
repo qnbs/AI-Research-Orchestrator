@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Section navigation (#534):** a list of sections stays beside the report on wide screens and folds up above it on small ones; choosing one opens it.
 - **One set of report actions (#534):** _New Search_ appears once, next to _Edit criteria_, and report sections without entries explain why they are empty.
 - **Structured reports (#534):** headings, lists, quotes, tables and links in reports, article analyses, author profiles and chat answers are visibly styled, and screen readers get the correct heading levels. The copy button of the synthesis is always visible.
 - **Readable text (#507, #537):** interface text and chart labels are at least 12 px, reports and abstracts have at most 70 characters per line, and pie chart percentages are no longer cut off.

@@ -1,7 +1,9 @@
-import React, { useState, useId, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import type { ResearchReport, ResearchInput, AggregatedArticle, ChatMessage } from '../types';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
+import { ReportSection } from './ReportSection';
+import { ReportSectionNav } from './ReportSectionNav';
 import { ReportSynthesis } from './ReportSynthesis';
 import { ChevronDownIcon } from './icons/ChevronDownIcon';
 import { SearchIcon } from './icons/SearchIcon';
@@ -23,6 +25,7 @@ import { ChatInterface } from './ChatInterface';
 import { ChatBubbleLeftRightIcon } from './icons/ChatBubbleLeftRightIcon';
 import { ReportArticleCard } from './ReportArticleCard';
 import { ReportPublicationChart } from './ReportPublicationChart';
+import { useReportSections } from '../hooks/useReportSections';
 import { stableInsightKey } from '../lib/stableReactKeys';
 import { isDemoSyntheticArticle } from '../lib/articleSourceClass';
 import { normalizeSynthesisTrustLevel } from '../lib/synthesisTrustTerminology';
@@ -63,71 +66,6 @@ export const stripMarkdown = (markdown: string): string => {
   return sanitizedFragment?.textContent || '';
 };
 
-const AccordionSection: React.FC<{
-  title: React.ReactNode;
-  children: React.ReactNode;
-  defaultOpen?: boolean;
-  count?: number;
-  /** Explains the section when `count` is 0, instead of opening to blank space. */
-  emptyText?: string;
-  /** Interactive controls (e.g. a copy button) rendered in the header but
-   * outside the toggle <button>, since nesting a button inside a button
-   * is invalid HTML and breaks click/keyboard semantics for both. */
-  actions?: React.ReactNode;
-}> = ({ title, children, defaultOpen = false, count, emptyText, actions }) => {
-  const [isOpen, setIsOpen] = useState(defaultOpen);
-  const id = useId();
-  const panelId = `accordion-panel-${id}`;
-  const buttonId = `accordion-button-${id}`;
-
-  return (
-    <div className="border-b border-border last:border-b-0">
-      <div className="relative flex items-center">
-        <h3 className="w-full">
-          <button
-            type="button"
-            id={buttonId}
-            onClick={() => setIsOpen(!isOpen)}
-            aria-expanded={isOpen}
-            aria-controls={panelId}
-            className="w-full flex justify-between items-center p-4 text-left text-lg font-semibold text-text-primary hover:bg-surface-hover focus-ring-aa transition-colors"
-          >
-            <span className="flex items-center gap-3">
-              {title}
-              {count !== undefined && (
-                <span className="text-sm font-medium bg-surface-hover border border-border-subtle text-text-primary px-2 py-0.5 rounded-full">
-                  {count}
-                </span>
-              )}
-            </span>
-            <ChevronDownIcon
-              className={`h-6 w-6 transform transition-transform duration-300 text-text-secondary ${actions ? 'mr-10' : ''} ${isOpen ? 'rotate-180' : ''}`}
-            />
-          </button>
-        </h3>
-        {actions && <div className="absolute right-1">{actions}</div>}
-      </div>
-      <div
-        id={panelId}
-        role="region"
-        aria-labelledby={buttonId}
-        inert={!isOpen}
-        className={`grid transition-all duration-500 ease-in-out ${isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
-      >
-        <div className="overflow-hidden">
-          <div className="p-4 bg-background/50">
-            {count === 0 && emptyText ? (
-              <p className="max-w-[70ch] text-sm text-text-secondary">{emptyText}</p>
-            ) : (
-              children
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
 export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function ReportDisplay({
   report,
   input,
@@ -140,6 +78,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
   onSendMessage,
   chatEnabled = false,
 }) {
+  const { sectionProps, showSection } = useReportSections('synthesis');
   const [modalState, setModalState] = useState<{
     type: 'pdf' | 'csv' | 'insights' | 'save';
   } | null>(null);
@@ -255,6 +194,21 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
       });
     });
   }, [report.synthesis, setNotification, t]);
+
+  const sectionLinks = [
+    { key: 'synthesis' },
+    { key: 'insights', count: report.aiGeneratedInsights.length },
+    { key: 'visualization' },
+    { key: 'keywords', count: report.overallKeywords.length },
+    { key: 'articles', count: report.rankedArticles.length },
+    { key: 'queries', count: report.generatedQueries.length },
+    ...(report.sources?.length ? [{ key: 'sources', count: report.sources.length }] : []),
+    { key: 'chat' },
+  ].map(({ key, count }) => ({
+    id: sectionProps(key).id,
+    label: t(`report.accordion.${key}`),
+    count,
+  }));
 
   return (
     <>
@@ -378,223 +332,237 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
           </div>
         </div>
 
-        <div className="flex-grow">
-          <AccordionSection
-            title={<span>{t('report.accordion.synthesis')}</span>}
-            actions={
-              <button
-                type="button"
-                onClick={handleCopySynthesis}
-                className="touch-target-aa flex items-center justify-center rounded-md text-text-secondary hover:bg-background hover:text-brand-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent transition-colors"
-                aria-label={t('report.synthesis.copyAria')}
-              >
-                <ClipboardIcon className="h-4 w-4" />
-              </button>
-            }
-            defaultOpen
-          >
-            {showNarrativeDraftBanner ? (
-              <p
-                className="mb-3 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning"
-                role="status"
-              >
-                {t('report.synthesis.narrativeDraftBanner')}
-              </p>
-            ) : showCorpusSupportedBanner ? (
-              <p
-                className="mb-3 rounded-md border border-success/30 bg-success/10 px-3 py-2 text-sm text-success"
-                role="status"
-              >
-                {t('report.synthesis.corpusSupportedBanner')}
-              </p>
-            ) : null}
-            <ReportSynthesis synthesis={report.synthesis} articles={report.rankedArticles} />
-          </AccordionSection>
-          <AccordionSection
-            title={t('report.accordion.insights')}
-            count={report.aiGeneratedInsights.length}
-            emptyText={t('report.insights.empty')}
-          >
-            <div className="space-y-4">
-              {report.aiGeneratedInsights.map((insight) => (
-                <div
-                  key={stableInsightKey(insight)}
-                  className="bg-background p-3 rounded-md border border-border"
+        <div className="flex-grow lg:grid lg:grid-cols-[13rem_minmax(0,1fr)]">
+          <ReportSectionNav sections={sectionLinks} onSelect={showSection} />
+          <div className="min-w-0 lg:border-l lg:border-border">
+            <ReportSection
+              {...sectionProps('synthesis')}
+              title={<span>{t('report.accordion.synthesis')}</span>}
+              actions={
+                <button
+                  type="button"
+                  onClick={handleCopySynthesis}
+                  className="touch-target-aa flex items-center justify-center rounded-md text-text-secondary hover:bg-background hover:text-brand-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent transition-colors"
+                  aria-label={t('report.synthesis.copyAria')}
                 >
-                  <p className="font-semibold text-brand-accent text-sm">{insight.question}</p>
-                  <p className="mt-1 max-w-[70ch] text-sm text-text-primary leading-relaxed">
-                    {insight.answer}
-                  </p>
-                  <div className="mt-3 pt-2 border-t border-border/50">
-                    <p className="text-xs text-text-secondary font-semibold mb-1">
-                      {t('report.insights.supportingEvidence')}
-                    </p>
-                    <div className="flex flex-wrap gap-x-3 gap-y-1 items-center">
-                      {(insight.supportingArticles || []).map((pmid) => {
-                        const id = parseLegacyArticleKey(pmid);
-                        const href = legacyArticleKeyUrl(pmid);
-                        const label = `${t(sourceIdentifierLabelKey(id))}: ${formatSourceIdentifierValue(id)}`;
-                        return href ? (
-                          <a
-                            href={href}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            key={pmid}
-                            className="text-xs text-text-secondary hover:text-brand-accent hover:underline"
-                          >
-                            {label}
-                          </a>
-                        ) : (
-                          <span key={pmid} className="text-xs text-text-secondary">
-                            {label}
-                          </span>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </AccordionSection>
-
-          <AccordionSection title={t('report.accordion.visualization')} defaultOpen={false}>
-            <div className="p-2">
-              <ReportPublicationChart data={chartData} />
-            </div>
-          </AccordionSection>
-
-          <AccordionSection
-            title={t('report.accordion.keywords')}
-            count={report.overallKeywords.length}
-            emptyText={t('report.keywords.empty')}
-          >
-            <div className="space-y-3 p-2">
-              {[...report.overallKeywords]
-                .sort((a, b) => b.frequency - a.frequency)
-                .map((kw, index) => (
-                  <div
-                    key={kw.keyword}
-                    className="grid grid-cols-4 items-center gap-4 text-sm animate-fadeIn"
-                    style={{ animationDelay: `${index * 50}ms` }}
-                  >
-                    <span
-                      className="col-span-1 text-text-primary truncate font-medium"
-                      title={kw.keyword}
-                    >
-                      {kw.keyword}
-                    </span>
-                    <div className="col-span-3 flex items-center">
-                      <div className="w-full bg-border rounded-full h-2.5 relative overflow-hidden">
-                        <div
-                          className="bg-brand-accent h-2.5 rounded-full transition-all duration-500 ease-out"
-                          style={{
-                            width: `${(kw.frequency / Math.max(1, report.rankedArticles.length)) * 100}%`,
-                          }}
-                        ></div>
-                      </div>
-                      <span className="ml-3 font-mono text-xs text-text-secondary w-10 text-right">
-                        {kw.frequency} / {report.rankedArticles.length}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-            </div>
-          </AccordionSection>
-          <AccordionSection
-            title={t('report.accordion.articles')}
-            count={report.rankedArticles.length}
-            emptyText={t('report.articles.empty')}
-          >
-            <div className="space-y-4">
-              {report.rankedArticles.map((article, index) => (
-                <ReportArticleCard
-                  key={article.pmid}
-                  article={article}
-                  rank={index + 1}
-                  onTagsUpdate={onTagsUpdate}
-                />
-              ))}
-            </div>
-          </AccordionSection>
-          <AccordionSection
-            title={t('report.accordion.queries')}
-            count={report.generatedQueries.length}
-            emptyText={t('report.queries.empty')}
-          >
-            <div className="space-y-4">
-              {report.generatedQueries.map((q) => (
-                <div key={q.query} className="bg-background p-3 rounded-md border border-border">
-                  <div className="flex items-start">
-                    <SearchIcon className="h-5 w-5 text-brand-accent mr-3 mt-0.5 flex-shrink-0" />
-                    <div>
-                      <p className="font-mono text-sm text-text-primary bg-surface border border-border rounded px-2 py-1">
-                        {q.query}
-                      </p>
-                      <p className="mt-2 text-xs text-text-secondary">{q.explanation}</p>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </AccordionSection>
-          {report.sources && report.sources.length > 0 && (
-            <AccordionSection
-              title={
-                <>
-                  <GlobeAltIcon className="h-5 w-5 mr-3 text-brand-accent" />
-                  {t('report.accordion.sources')}
-                </>
+                  <ClipboardIcon className="h-4 w-4" />
+                </button>
               }
-              count={report.sources.length}
             >
-              <div className="space-y-2">
-                <p className="text-xs text-text-secondary mb-3">{t('report.sources.intro')}</p>
-                {report.sources.map((source) => (
+              {showNarrativeDraftBanner ? (
+                <p
+                  className="mb-3 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning"
+                  role="status"
+                >
+                  {t('report.synthesis.narrativeDraftBanner')}
+                </p>
+              ) : showCorpusSupportedBanner ? (
+                <p
+                  className="mb-3 rounded-md border border-success/30 bg-success/10 px-3 py-2 text-sm text-success"
+                  role="status"
+                >
+                  {t('report.synthesis.corpusSupportedBanner')}
+                </p>
+              ) : null}
+              <ReportSynthesis synthesis={report.synthesis} articles={report.rankedArticles} />
+            </ReportSection>
+            <ReportSection
+              {...sectionProps('insights')}
+              title={t('report.accordion.insights')}
+              count={report.aiGeneratedInsights.length}
+              emptyText={t('report.insights.empty')}
+            >
+              <div className="space-y-4">
+                {report.aiGeneratedInsights.map((insight) => (
                   <div
-                    key={source.uri}
-                    className="bg-background p-2 rounded-md border border-border text-sm flex items-center gap-3"
+                    key={stableInsightKey(insight)}
+                    className="bg-background p-3 rounded-md border border-border"
                   >
-                    <GlobeAltIcon className="h-4 w-4 text-text-secondary flex-shrink-0" />
-                    <a
-                      href={source.uri}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-brand-accent hover:underline break-all"
-                      title={source.title}
-                    >
-                      {source.title || source.uri}
-                    </a>
+                    <p className="font-semibold text-brand-accent text-sm">{insight.question}</p>
+                    <p className="mt-1 max-w-[70ch] text-sm text-text-primary leading-relaxed">
+                      {insight.answer}
+                    </p>
+                    <div className="mt-3 pt-2 border-t border-border/50">
+                      <p className="text-xs text-text-secondary font-semibold mb-1">
+                        {t('report.insights.supportingEvidence')}
+                      </p>
+                      <div className="flex flex-wrap gap-x-3 gap-y-1 items-center">
+                        {(insight.supportingArticles || []).map((pmid) => {
+                          const id = parseLegacyArticleKey(pmid);
+                          const href = legacyArticleKeyUrl(pmid);
+                          const label = `${t(sourceIdentifierLabelKey(id))}: ${formatSourceIdentifierValue(id)}`;
+                          return href ? (
+                            <a
+                              href={href}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              key={pmid}
+                              className="text-xs text-text-secondary hover:text-brand-accent hover:underline"
+                            >
+                              {label}
+                            </a>
+                          ) : (
+                            <span key={pmid} className="text-xs text-text-secondary">
+                              {label}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </div>
                   </div>
                 ))}
               </div>
-            </AccordionSection>
-          )}
-          <AccordionSection
-            title={
-              <div className="flex items-center gap-3">
-                <ChatBubbleLeftRightIcon className="h-5 w-5 text-accent-cyan" />
-                <span>{t('report.accordion.chat')}</span>
+            </ReportSection>
+
+            <ReportSection
+              {...sectionProps('visualization')}
+              title={t('report.accordion.visualization')}
+            >
+              <div className="p-2">
+                <ReportPublicationChart data={chartData} />
               </div>
-            }
-          >
-            {isPartial || !chatEnabled ? (
-              // useChat only creates a session once reportStatus === 'done'
-              // (deliberately, see useChat.ts) - rendering the interactive
-              // ChatInterface here would let users type messages that
-              // sendMessage silently drops (no session to send through).
-              <p className="text-sm text-text-secondary p-2">
-                {t(
-                  isPartial ? 'report.partial.chatUnavailable' : 'report.chat.unavailableUntilDone',
-                )}
-              </p>
-            ) : (
-              <ChatInterface
-                history={chatHistory}
-                isChatting={isChatting}
-                onSendMessage={onSendMessage}
-              />
+            </ReportSection>
+
+            <ReportSection
+              {...sectionProps('keywords')}
+              title={t('report.accordion.keywords')}
+              count={report.overallKeywords.length}
+              emptyText={t('report.keywords.empty')}
+            >
+              <div className="space-y-3 p-2">
+                {[...report.overallKeywords]
+                  .sort((a, b) => b.frequency - a.frequency)
+                  .map((kw, index) => (
+                    <div
+                      key={kw.keyword}
+                      className="grid grid-cols-4 items-center gap-4 text-sm animate-fadeIn"
+                      style={{ animationDelay: `${index * 50}ms` }}
+                    >
+                      <span
+                        className="col-span-1 text-text-primary truncate font-medium"
+                        title={kw.keyword}
+                      >
+                        {kw.keyword}
+                      </span>
+                      <div className="col-span-3 flex items-center">
+                        <div className="w-full bg-border rounded-full h-2.5 relative overflow-hidden">
+                          <div
+                            className="bg-brand-accent h-2.5 rounded-full transition-all duration-500 ease-out"
+                            style={{
+                              width: `${(kw.frequency / Math.max(1, report.rankedArticles.length)) * 100}%`,
+                            }}
+                          ></div>
+                        </div>
+                        <span className="ml-3 font-mono text-xs text-text-secondary w-10 text-right">
+                          {kw.frequency} / {report.rankedArticles.length}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            </ReportSection>
+            <ReportSection
+              {...sectionProps('articles')}
+              title={t('report.accordion.articles')}
+              count={report.rankedArticles.length}
+              emptyText={t('report.articles.empty')}
+            >
+              <div className="space-y-4">
+                {report.rankedArticles.map((article, index) => (
+                  <ReportArticleCard
+                    key={article.pmid}
+                    article={article}
+                    rank={index + 1}
+                    onTagsUpdate={onTagsUpdate}
+                  />
+                ))}
+              </div>
+            </ReportSection>
+            <ReportSection
+              {...sectionProps('queries')}
+              title={t('report.accordion.queries')}
+              count={report.generatedQueries.length}
+              emptyText={t('report.queries.empty')}
+            >
+              <div className="space-y-4">
+                {report.generatedQueries.map((q) => (
+                  <div key={q.query} className="bg-background p-3 rounded-md border border-border">
+                    <div className="flex items-start">
+                      <SearchIcon className="h-5 w-5 text-brand-accent mr-3 mt-0.5 flex-shrink-0" />
+                      <div>
+                        <p className="font-mono text-sm text-text-primary bg-surface border border-border rounded px-2 py-1">
+                          {q.query}
+                        </p>
+                        <p className="mt-2 text-xs text-text-secondary">{q.explanation}</p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </ReportSection>
+            {report.sources && report.sources.length > 0 && (
+              <ReportSection
+                {...sectionProps('sources')}
+                title={
+                  <>
+                    <GlobeAltIcon className="h-5 w-5 mr-3 text-brand-accent" />
+                    {t('report.accordion.sources')}
+                  </>
+                }
+                count={report.sources.length}
+              >
+                <div className="space-y-2">
+                  <p className="text-xs text-text-secondary mb-3">{t('report.sources.intro')}</p>
+                  {report.sources.map((source) => (
+                    <div
+                      key={source.uri}
+                      className="bg-background p-2 rounded-md border border-border text-sm flex items-center gap-3"
+                    >
+                      <GlobeAltIcon className="h-4 w-4 text-text-secondary flex-shrink-0" />
+                      <a
+                        href={source.uri}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-brand-accent hover:underline break-all"
+                        title={source.title}
+                      >
+                        {source.title || source.uri}
+                      </a>
+                    </div>
+                  ))}
+                </div>
+              </ReportSection>
             )}
-          </AccordionSection>
+            <ReportSection
+              {...sectionProps('chat')}
+              title={
+                <div className="flex items-center gap-3">
+                  <ChatBubbleLeftRightIcon className="h-5 w-5 text-accent-cyan" />
+                  <span>{t('report.accordion.chat')}</span>
+                </div>
+              }
+            >
+              {isPartial || !chatEnabled ? (
+                // useChat only creates a session once reportStatus === 'done'
+                // (deliberately, see useChat.ts) - rendering the interactive
+                // ChatInterface here would let users type messages that
+                // sendMessage silently drops (no session to send through).
+                <p className="text-sm text-text-secondary p-2">
+                  {t(
+                    isPartial
+                      ? 'report.partial.chatUnavailable'
+                      : 'report.chat.unavailableUntilDone',
+                  )}
+                </p>
+              ) : (
+                <ChatInterface
+                  history={chatHistory}
+                  isChatting={isChatting}
+                  onSendMessage={onSendMessage}
+                />
+              )}
+            </ReportSection>
+          </div>
         </div>
       </div>
       {modalState?.type === 'save' && (

@@ -26,7 +26,8 @@ const asSentence = (text: string): string => (/[.?!]$/.test(text) ? text : `${te
 
 /** Journal, year and type, as far as the corpus has them. */
 const publicationDetails = ({ journal, pubYear, articleType }: RankedArticle): string =>
-  [journal, pubYear, articleType].filter(Boolean).join(', ');
+  // "Other" is the value for an unknown study type and tells the reader nothing.
+  [journal, pubYear, articleType === 'Other' ? '' : articleType].filter(Boolean).join(', ');
 
 const describeArticle = (article: RankedArticle): string =>
   `${asSentence(article.title)} ${publicationDetails(article)}`.trim();
