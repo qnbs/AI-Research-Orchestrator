@@ -10,6 +10,7 @@ import {
   AuthorProfileView,
 } from './authors/AuthorsSubComponents';
 import { LoadingIndicator } from './LoadingIndicator';
+import { PageHeader } from './ui/PageHeader';
 import { useAuthorsView } from './authors/AuthorsViewContext';
 
 interface AuthorsViewProps {
@@ -21,32 +22,45 @@ const AuthorsViewContent: React.FC = () => {
   const { view, isLoading, loadingPhase, authorLoadingPhases, authorPhaseDetails } =
     useAuthorsView();
   const { t } = useTranslation();
+  // A profile has its own heading, the name of the author.
+  const header = <PageHeader title={t('authors.title')} description={t('authors.subtitle')} />;
 
   if (isLoading) {
     return (
-      <LoadingIndicator
-        title={t('authors.loading.title')}
-        phase={loadingPhase}
-        phases={authorLoadingPhases}
-        phaseDetails={authorPhaseDetails}
-        footerText={t('authors.loading.footer')}
-        swipeHintText={t('authors.loading.swipe_hint')}
-      />
+      <>
+        {header}
+        <LoadingIndicator
+          title={t('authors.loading.title')}
+          phase={loadingPhase}
+          phases={authorLoadingPhases}
+          phaseDetails={authorPhaseDetails}
+          footerText={t('authors.loading.footer')}
+          swipeHintText={t('authors.loading.swipe_hint')}
+        />
+      </>
     );
   }
 
   switch (view) {
     case 'disambiguation':
-      return <DisambiguationView />;
+      return (
+        <>
+          {header}
+          <DisambiguationView />
+        </>
+      );
     case 'profile':
       return <AuthorProfileView />;
     case 'landing':
     default:
       return (
-        <div className="space-y-12">
-          <LandingView />
-          <div className="my-12 h-px w-1/2 mx-auto bg-border"></div>
-          <FeaturedAuthorsView />
+        <div>
+          {header}
+          <div className="space-y-12">
+            <LandingView />
+            <div className="my-12 h-px w-1/2 mx-auto bg-border"></div>
+            <FeaturedAuthorsView />
+          </div>
         </div>
       );
   }

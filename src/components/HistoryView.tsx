@@ -9,6 +9,7 @@ import { useUI } from '../contexts/UIContext';
 import { useTranslation } from '../hooks/useTranslation';
 import { HistoryListItem } from './history/HistoryListItem';
 import { HistoryQuickViewModal } from './history/HistoryQuickViewModal';
+import { PageHeader } from './ui/PageHeader';
 
 interface HistoryViewProps {
   onViewEntry: (entry: KnowledgeBaseEntry) => void;
@@ -45,7 +46,11 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onViewEntry }) => {
 
   if (knowledgeBase.length === 0) {
     return (
-      <div className="h-[calc(100vh-200px)]">
+      <div
+        data-testid="empty-view"
+        className="grid min-h-[calc(100vh-200px)] grid-cols-1 grid-rows-[auto_1fr]"
+      >
+        <PageHeader title={t('history.page.title')} />
         <EmptyState
           icon={<HistoryIcon className="h-24 w-24" />}
           title={t('history.empty.title')}
@@ -62,10 +67,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onViewEntry }) => {
 
   return (
     <div className="animate-fadeIn">
-      <div className="text-center mb-12">
-        <h1 className="text-4xl font-bold text-text-primary">{t('history.page.title')}</h1>
-        <p className="mt-2 text-lg text-text-secondary">{t('history.page.subtitle')}</p>
-      </div>
+      <PageHeader title={t('history.page.title')} description={t('history.page.subtitle')} />
 
       <div className="max-w-3xl mx-auto mb-6">
         <div className="relative">
