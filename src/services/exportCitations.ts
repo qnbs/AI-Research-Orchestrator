@@ -35,12 +35,17 @@ const BIBTEX_ESCAPES: Record<string, string> = {
 const bibtexText = (text: string): string =>
   `{${stripHtmlTags(text).replace(/[\\&%$#_{}~^]/g, (char) => BIBTEX_ESCAPES[char] ?? char)}}`;
 
-/** Identifiers are read verbatim; characters that would end the field are percent-encoded. */
+/** Identifiers keep every character; those that would end the field are percent-encoded. */
 const bibtexIdentifier = (value: string): string =>
-  `{${stripHtmlTags(value).replace(/[\s{}\\%]/g, encodeURIComponent)}}`;
+  `{${value.trim().replace(/[\s{}\\%]/g, encodeURIComponent)}}`;
 
 /** RIS is line-based, so a value must stay on one line. */
-const risText = (text: string): string => cleanText(text).replace(/\s+/g, ' ').trim();
+const risLine = (value: string): string => value.replace(/\s+/g, ' ').trim();
+
+/** Identifiers may contain `<` and `>`, so only prose is cleaned of HTML. */
+const RIS_IDENTIFIER_TAGS: ReadonlySet<string> = new Set(['ID', 'DO', 'UR']);
+const risValue = (tag: string, value: string): string =>
+  risLine(RIS_IDENTIFIER_TAGS.has(tag) ? value : cleanText(value));
 
 const selected = <T>(include: boolean, values: readonly T[] | undefined): readonly T[] =>
   include && values ? values : [];
@@ -143,7 +148,7 @@ const risEntry = (article: AggregatedArticle, settings: CitationSettings): strin
     // N1 is often used for notes.
     ...(pmcid ? [['N1', `PMCID: ${pmcid}`] as const] : []),
   ];
-  return `${fields.map(([tag, value]) => `${tag}  - ${risText(value)}\n`).join('')}ER  - \n`;
+  return `${fields.map(([tag, value]) => `${tag}  - ${risValue(tag, value)}\n`).join('')}ER  - \n`;
 };
 
 export const exportCitations = (

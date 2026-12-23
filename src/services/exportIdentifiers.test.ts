@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AggregatedArticle, Settings } from '../types';
+import { formatSourceList } from '../lib/exportIdentifiers';
 import { exportCitations, exportInsightsToCsv, exportToCsv } from './exportService';
 
 const article = (overrides: Partial<AggregatedArticle>): AggregatedArticle => ({
@@ -79,6 +80,11 @@ describe('BibTeX identifiers', () => {
     expect(bib).toContain('doi     = {10.1016/S0140-6736(20)1,2%7Bx%7D}');
   });
 
+  it('keeps every character of a DOI with angle brackets', async () => {
+    const bib = await cite(article({ doi: '10.1000/a<abc>b' }), 'bib');
+    expect(bib).toContain('doi     = {10.1000/a<abc>b}');
+  });
+
   it('escapes the year like every other field', async () => {
     expect(await cite(article({ pubYear: '2024}' }), 'bib')).toContain('year    = {2024\\}}');
   });
@@ -140,6 +146,17 @@ describe('RIS identifiers', () => {
     expect(ris).not.toContain('ID  - ');
   });
 
+  it('keeps every character of a DOI and links to all of it', async () => {
+    const ris = await cite(article({ pmid: 'doi:10.1000/a<abc>b#c?d' }), 'ris');
+    expect(ris).toContain('DO  - 10.1000/a<abc>b#c?d\n');
+    expect(ris).toContain('UR  - https://doi.org/10.1000/a%3Cabc%3Eb%23c%3Fd\n');
+  });
+
+  it('keeps an identifier on one line', async () => {
+    const ris = await cite(article({ doi: '10.1000/a\nER  - ' }), 'ris');
+    expect(ris).toContain('DO  - 10.1000/a ER -\n');
+  });
+
   it('names the type of any other identifier', async () => {
     expect(await cite(arxiv, 'ris')).toContain('ID  - arXiv: 2401.01234\n');
     expect(await cite(pmc, 'ris')).toContain('ID  - PMCID: PMC777\n');
@@ -166,6 +183,11 @@ describe('CSV identifiers', () => {
       ',DOI: 10.1101/2024.01.02.573,Title',
     ]);
     expect((await csv([pubmed], ['pmid', 'title']))[0]).toBe('pmid,title');
+  });
+
+  it('skips blank sources of an insight', () => {
+    expect(formatSourceList(['', ' ', '123'])).toBe('PMID: 123');
+    expect(formatSourceList([' '])).toBe('');
   });
 
   it('labels the sources of an insight with their type', async () => {
