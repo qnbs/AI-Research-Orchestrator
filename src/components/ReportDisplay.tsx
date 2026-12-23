@@ -354,7 +354,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
                             }}
                           ></div>
                         </div>
-                        <span className="ml-3 font-mono text-xs text-text-secondary w-10 text-right">
+                        <span className="ml-3 shrink-0 whitespace-nowrap font-mono text-xs text-text-secondary">
                           {kw.frequency} / {report.rankedArticles.length}
                         </span>
                       </div>
