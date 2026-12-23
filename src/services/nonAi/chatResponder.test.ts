@@ -64,6 +64,24 @@ describe('answerFromReport', () => {
     expect(answer).toMatch(/ask a question/i);
   });
 
+  it('names the identifier of a preprint as a DOI, not as a PMID', () => {
+    const preprint = { ...makeReport().rankedArticles[0], pmid: 'doi:10.1101/x' };
+    const report = makeReport({
+      rankedArticles: [preprint],
+      aiGeneratedInsights: [
+        {
+          question: 'Does fasting help?',
+          answer: 'Insulin sensitivity improved.',
+          supportingArticles: ['doi:10.1101/x', '12345678'],
+        },
+      ],
+    });
+    const fromInsight = answerFromReport(report, 'does fasting help insulin sensitivity');
+    expect(fromInsight).toContain('Supporting sources: DOI: 10.1101/x; PMID: 12345678');
+    const fromArticle = answerFromReport(report, 'aspirin cardiovascular prevention bleeding');
+    expect(fromArticle).toContain('(DOI: 10.1101/x, ');
+  });
+
   it('answers a PMID-specific question from ranked articles', () => {
     const answer = answerFromReport(makeReport(), 'Tell me about PMID 12345678');
     expect(answer).toContain('Aspirin for cardiovascular prevention');

@@ -27,13 +27,14 @@ export const exportIdentifiers = (article: RankedArticle): ExportIdentifiers => 
   const primary = resolveArticleId(article);
   const primaryValue = (type: SourceIdentifier['type']): string =>
     primary.type === type ? primary.value : '';
-  const pmcid = article.pmcId || primaryValue('pmcid');
+  // The primary identifier wins over a stored field that contradicts it.
+  const pmcid = primaryValue('pmcid') || article.pmcId;
   return {
     primary,
     label: formatLegacyArticleKeyLabel(canonicalArticleKey(primary)),
     pmid: primaryValue('pmid'),
-    doi: bareDoi(article.doi || primaryValue('doi')),
-    pmcid: pmcid && `PMC${normalizePmcidValue(pmcid)}`,
+    doi: bareDoi(primaryValue('doi') || article.doi || ''),
+    pmcid: pmcid ? `PMC${normalizePmcidValue(pmcid)}` : '',
     arxiv: primaryValue('arxiv'),
   };
 };

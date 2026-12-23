@@ -75,6 +75,29 @@ describe('BibTeX identifiers', () => {
   it('keeps a citation key valid when the DOI has reserved characters', async () => {
     const bib = await cite(article({ pmid: 'doi:10.1016/S0140-6736(20)1,2{x}' }), 'bib');
     expect(bib.split('\n')[0]).toBe('@article{DOI:10.1016/S0140-6736-20-1-2-x-,');
+    // The field keeps every character; those that would end it are percent-encoded.
+    expect(bib).toContain('doi     = {10.1016/S0140-6736(20)1,2%7Bx%7D}');
+  });
+
+  it('gives different articles different citation keys', async () => {
+    const articles = ['doi:10.1000/a(b)c', 'doi:10.1000/a-b-c', 'doi:10.1000/a[b]c'];
+    exportCitations(
+      articles.map((pmid) => article({ pmid })),
+      citationSettings,
+      'bib',
+    );
+    expect((await downloaded()).match(/@article\{[^,]+/g)).toEqual([
+      '@article{DOI:10.1000/a-b-c',
+      '@article{DOI:10.1000/a-b-c_2',
+      '@article{DOI:10.1000/a-b-c_3',
+    ]);
+  });
+
+  it('never pairs an article with a stored DOI or PMCID that contradicts its identifier', async () => {
+    const doi = await cite(article({ pmid: 'doi:10.1101/x', doi: '10.1101/y' }), 'bib');
+    expect(doi).toContain('doi     = {10.1101/x}');
+    const pmcid = await cite(article({ pmid: 'pmcid:777', pmcId: 'PMC888' }), 'bib');
+    expect(pmcid).toContain('pmcid   = {PMC777}');
   });
 
   it('writes arXiv, PMC and demo identifiers under their own type', async () => {
