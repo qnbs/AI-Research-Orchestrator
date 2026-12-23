@@ -46,6 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Wording of heuristic reports (#538):** counts and years form correct sentences ("1 article published in 2024"), key findings are a real list, and an empty summary says why it is empty.
 - **Save notice (#538):** a search that retrieved no literature no longer announces “Knowledge Base updated”. The notices for saving, deleting and renaming entries now appear in German too, and a rename that could not be stored is reported as failed.
 - **Logo and icons (#535):** the logo shows all strokes again, in the app and in the installed icons. Settings, chat, genetics, neuroscience, citation, CSV, export and open-access icons now show what they stand for. Existing installs get the new images with runtime cache **`v5`**.
 - **New Gemini keys:** Settings accepts the `AQ.` keys that Google AI Studio creates since 28 May 2026. The format check knew only `AIza` keys and refused them. Logs redact both kinds.
