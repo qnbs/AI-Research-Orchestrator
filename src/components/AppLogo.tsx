@@ -1,6 +1,10 @@
 import React from 'react';
 
-/** Stylized microscope mark — matches `public/icons/app-icon.svg` (🔬 product identity). */
+/**
+ * Stylized microscope mark — matches `public/icons/app-icon.svg` (🔬 product identity).
+ * The gradient uses user-space units: SVG does not paint a bounding-box gradient on a perfectly
+ * horizontal or vertical stroke.
+ */
 export const AppLogo: React.FC<React.SVGProps<SVGSVGElement> & { idPrefix?: string }> = ({
   idPrefix = 'logo',
   ...props
@@ -16,7 +20,14 @@ export const AppLogo: React.FC<React.SVGProps<SVGSVGElement> & { idPrefix?: stri
     {...props}
   >
     <defs>
-      <linearGradient id={`${idPrefix}-gradient`} x1="15%" y1="8%" x2="85%" y2="92%">
+      <linearGradient
+        id={`${idPrefix}-gradient`}
+        gradientUnits="userSpaceOnUse"
+        x1="15"
+        y1="8"
+        x2="85"
+        y2="92"
+      >
         <stop offset="0%" style={{ stopColor: 'var(--color-brand-primary)', stopOpacity: 1 }} />
         <stop offset="55%" style={{ stopColor: 'var(--color-brand-accent)', stopOpacity: 1 }} />
         <stop offset="100%" style={{ stopColor: 'var(--color-brand-secondary)', stopOpacity: 1 }} />

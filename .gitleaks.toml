@@ -1,13 +1,20 @@
-# Gitleaks configuration — allow documented test fixtures only.
+# Gitleaks configuration: the default rules, one rule of our own, and synthetic test values.
 title = "AI Research Orchestrator"
 
+# Without this block gitleaks has no rules at all and always reports "no leaks found".
+[extend]
+useDefault = true
+
+[[rules]]
+id = "gemini-auth-key"
+description = "Google Gemini auth key (the kind AI Studio creates since 2026-05-28)"
+regex = '''(?:^|[^0-9A-Za-z])(AQ\.[0-9A-Za-z_-][0-9A-Za-z._-]{30,})'''
+keywords = ["aq."]
+
+# Values, not paths: a real key in a test file must still be found.
 [allowlist]
-description = "Test fixtures and docs that intentionally look like API keys"
-paths = [
-  '''src/.*\.test\.(ts|tsx)$''',
-  '''src/test/.*''',
-]
+description = "Synthetic keys that consist of an obvious sequence"
 regexes = [
-  # Gemini fixtures: 39 chars total = "AIza" + 35 alphanumerics (allowlisted pattern)
-  '''AIza[0-9]{35}''',
+  '''1234567890''',
+  '''abcdefghijklmnop''',
 ]

@@ -15,7 +15,7 @@ import { exportErrorUserMessage } from '../lib/exportSafety';
 import { XCircleIcon } from './icons/XCircleIcon';
 import { SparklesIcon } from './icons/SparklesIcon';
 import { useSettings } from '../contexts/SettingsContext';
-import { WebIcon } from './icons/WebIcon';
+import { GlobeAltIcon } from './icons/GlobeAltIcon';
 import { useUI } from '../contexts/UIContext';
 import { useTranslation } from '../hooks/useTranslation';
 import { ExportIcon } from './icons/ExportIcon';
@@ -550,7 +550,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
             <AccordionSection
               title={
                 <>
-                  <WebIcon className="h-5 w-5 mr-3 text-brand-accent" />
+                  <GlobeAltIcon className="h-5 w-5 mr-3 text-brand-accent" />
                   {t('report.accordion.sources')}
                 </>
               }
@@ -563,7 +563,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
                     key={source.uri}
                     className="bg-background p-2 rounded-md border border-border text-sm flex items-center gap-3"
                   >
-                    <WebIcon className="h-4 w-4 text-text-secondary flex-shrink-0" />
+                    <GlobeAltIcon className="h-4 w-4 text-text-secondary flex-shrink-0" />
                     <a
                       href={source.uri}
                       target="_blank"

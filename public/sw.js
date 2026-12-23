@@ -15,7 +15,7 @@ workbox.setConfig({
 
 // Bump on any change to what gets cached or how - activate-time cleanup
 // below removes every runtime cache from a previous version.
-const CACHE_VERSION = 'v4';
+const CACHE_VERSION = 'v5';
 const CACHE_NAMES = {
   pubmedApi: `pubmed-api-cache-${CACHE_VERSION}`,
   staticResources: `static-resources-${CACHE_VERSION}`,
@@ -159,7 +159,10 @@ if (workbox) {
             'apple-touch-icon.png', 'favicon.svg', 'app-icon.svg'];
         event.waitUntil(
             caches.open(CACHE_NAMES.images).then((cache) =>
-                Promise.allSettled(icons.map((icon) => cache.add(`${BASE_PATH}/icons/${icon}`))),
+                Promise.allSettled(icons.map((icon) =>
+                    // Images are cache-first for 30 days, so never seed them from the HTTP cache.
+                    cache.add(new Request(`${BASE_PATH}/icons/${icon}`, { cache: 'reload' }))
+                )),
             ),
         );
     });
