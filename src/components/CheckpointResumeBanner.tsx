@@ -6,6 +6,7 @@ import React from 'react';
 import type { ResearchCheckpoint } from '../lib/researchCheckpoint';
 import { formatCheckpointAge, isResumableCheckpoint } from '../lib/researchCheckpoint';
 import { useTranslation } from '../hooks/useTranslation';
+import { UiButton } from './ui/UiPrimitives';
 
 export interface CheckpointResumeBannerProps {
   checkpoints: ResearchCheckpoint[];
@@ -60,27 +61,15 @@ export const CheckpointResumeBanner: React.FC<CheckpointResumeBannerProps> = ({
                 </p>
               </div>
               <div className="flex flex-wrap gap-2 flex-shrink-0">
-                <button
-                  type="button"
-                  onClick={() => onRestore(ckpt)}
-                  className="text-xs px-2.5 py-1.5 rounded-md bg-brand-accent/15 text-brand-accent border border-brand-accent/30 hover:bg-brand-accent/25 transition-colors"
-                >
+                <UiButton onClick={() => onRestore(ckpt)} size="sm">
                   {t('checkpoint.restore')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onRerun(ckpt)}
-                  className="text-xs px-2.5 py-1.5 rounded-md bg-surface text-text-primary border border-border hover:bg-surface-hover transition-colors"
-                >
+                </UiButton>
+                <UiButton onClick={() => onRerun(ckpt)} variant="secondary" size="sm">
                   {t('checkpoint.rerun')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onDiscard(ckpt.id)}
-                  className="text-xs px-2.5 py-1.5 rounded-md text-text-secondary hover:text-danger transition-colors"
-                >
+                </UiButton>
+                <UiButton onClick={() => onDiscard(ckpt.id)} variant="ghost" size="sm">
                   {t('checkpoint.discard')}
-                </button>
+                </UiButton>
               </div>
             </li>
           );

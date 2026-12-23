@@ -27,6 +27,7 @@ import { stableInsightKey } from '../lib/stableReactKeys';
 import { isDemoSyntheticArticle } from '../lib/articleSourceClass';
 import { normalizeSynthesisTrustLevel } from '../lib/synthesisTrustTerminology';
 import { safeLogError } from '../lib/safeLog';
+import { UiButton, UiIconButton } from './ui/UiPrimitives';
 
 interface ReportDisplayProps {
   report: ResearchReport;
@@ -261,13 +262,10 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
                   {t('report.saved')}
                 </div>
               ) : canSaveReport ? (
-                <button
-                  onClick={() => setModalState({ type: 'save' })}
-                  className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-brand-text-on-accent bg-brand-accent hover:bg-brand-accent/90"
-                >
-                  <BookmarkSquareIcon className="h-5 w-5 mr-2" />
+                <UiButton onClick={() => setModalState({ type: 'save' })}>
+                  <BookmarkSquareIcon className="h-5 w-5" />
                   {t('report.save')}
-                </button>
+                </UiButton>
               ) : null}
             </div>
           </div>
@@ -281,14 +279,9 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
               isPrinted={settings.export.pdf.includeSynthesis}
               title={<span>{t('report.accordion.synthesis')}</span>}
               actions={
-                <button
-                  type="button"
-                  onClick={handleCopySynthesis}
-                  className="touch-target-aa flex items-center justify-center rounded-md text-text-secondary hover:bg-background hover:text-brand-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent transition-colors"
-                  aria-label={t('report.synthesis.copyAria')}
-                >
+                <UiIconButton onClick={handleCopySynthesis} label={t('report.synthesis.copyAria')}>
                   <ClipboardIcon className="h-4 w-4" />
-                </button>
+                </UiIconButton>
               }
             >
               {showNarrativeDraftBanner ? (

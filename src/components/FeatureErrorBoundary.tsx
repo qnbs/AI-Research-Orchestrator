@@ -3,6 +3,7 @@ import { ExclamationTriangleIcon } from './icons/ExclamationTriangleIcon';
 import { translateSync } from '../i18n/translate';
 import type { TranslationKey } from '../i18n/translations';
 import { safeLogError } from '../lib/safeLog';
+import { UiButton } from './ui/UiPrimitives';
 
 interface Props {
   children: ReactNode;
@@ -51,13 +52,7 @@ export class FeatureErrorBoundary extends Component<Props, State> {
         <p className="text-sm text-text-secondary mb-4 max-w-md mx-auto">
           {translateSync('error.feature.body')}
         </p>
-        <button
-          type="button"
-          onClick={this.handleRetry}
-          className="px-4 py-2 rounded-lg bg-brand-accent text-brand-text-on-accent text-sm font-medium hover:opacity-90 focus-ring-aa"
-        >
-          {translateSync('error.feature.retry')}
-        </button>
+        <UiButton onClick={this.handleRetry}>{translateSync('error.feature.retry')}</UiButton>
       </div>
     );
   }

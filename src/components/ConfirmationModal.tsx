@@ -2,6 +2,7 @@ import React from 'react';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { XIcon } from './icons/XIcon';
 import { useTranslation } from '../hooks/useTranslation';
+import { UiButton, UiIconButton } from './ui/UiPrimitives';
 
 interface ConfirmationModalProps {
   onConfirm: () => void;
@@ -15,11 +16,8 @@ interface ConfirmationModalProps {
 }
 
 const CONFIRM_TONE = {
-  danger: { title: 'text-danger', button: 'bg-danger text-background hover:bg-danger/90' },
-  accent: {
-    title: 'text-brand-accent',
-    button: 'bg-brand-accent text-brand-text-on-accent hover:bg-brand-accent/90',
-  },
+  danger: { title: 'text-danger', button: 'danger' },
+  accent: { title: 'text-brand-accent', button: 'primary' },
 } as const;
 
 export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
@@ -56,29 +54,18 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
           >
             {title}
           </h3>
-          <button
-            onClick={onCancel}
-            className="p-1 rounded-full hover:bg-surface-hover text-text-secondary focus-ring-aa"
-            aria-label={t('common.close')}
-          >
+          <UiIconButton onClick={onCancel} label={t('common.close')}>
             <XIcon className="h-5 w-5" />
-          </button>
+          </UiIconButton>
         </div>
         <div className="p-6 text-text-secondary">{message}</div>
         <div className="p-4 bg-background/50 rounded-b-lg flex justify-end space-x-3">
-          <button
-            onClick={onCancel}
-            className="px-4 py-2 border border-border text-sm font-medium rounded-md shadow-sm text-text-primary bg-surface hover:bg-surface-hover focus-ring-aa"
-          >
+          <UiButton onClick={onCancel} variant="secondary">
             {t('common.cancel')}
-          </button>
-          <button
-            onClick={onConfirm}
-            disabled={isConfirming}
-            className={`px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm ${CONFIRM_TONE[tone].button} disabled:opacity-50 disabled:cursor-wait focus-ring-aa`}
-          >
+          </UiButton>
+          <UiButton onClick={onConfirm} isBusy={isConfirming} variant={CONFIRM_TONE[tone].button}>
             {confirmText}
-          </button>
+          </UiButton>
         </div>
       </div>
     </div>
