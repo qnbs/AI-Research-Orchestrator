@@ -70,11 +70,23 @@ export type UiIconButtonProps = Omit<
 > & {
   /** Says what the button does; also shown as a tooltip. */
   label: string;
+  /** `danger` colors a button that deletes something. */
+  tone?: 'default' | 'danger';
 };
+
+const iconToneClass: Record<NonNullable<UiIconButtonProps['tone']>, string> = {
+  default: variantClass.ghost,
+  danger: 'border-transparent bg-transparent text-danger hover:bg-danger/10',
+};
+
+/** A toggle (`aria-pressed`) is filled while it is on. */
+const PRESSED_CLASS =
+  'aria-pressed:bg-brand-accent aria-pressed:text-brand-text-on-accent aria-pressed:hover:bg-brand-accent/90 aria-pressed:hover:text-brand-text-on-accent';
 
 /** A button that shows only an icon, 44 px in both directions. */
 export const UiIconButton: React.FC<UiIconButtonProps> = ({
   label,
+  tone = 'default',
   className = '',
   type = 'button',
   ...props
@@ -83,7 +95,7 @@ export const UiIconButton: React.FC<UiIconButtonProps> = ({
     type={type}
     aria-label={label}
     title={label}
-    className={`${BASE_CLASS} ${variantClass.ghost} h-11 w-11 shrink-0 ${className}`}
+    className={`${BASE_CLASS} ${iconToneClass[tone]} ${PRESSED_CLASS} h-11 w-11 shrink-0 ${className}`}
     {...props}
   />
 );
