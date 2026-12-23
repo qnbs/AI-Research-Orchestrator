@@ -24,6 +24,9 @@ export const reportTranslations = {
       'Unverified narrative draft — only claims with corpus evidence are validated. Verify against source abstracts before citing.',
     'report.synthesis.corpusSupportedBanner':
       'Corpus-supported synthesis — claims matched lexical evidence in retrieved abstracts (not a full bibliographic audit).',
+    'report.references.title': 'References',
+    'report.references.citeAria': 'Reference {number}: {source}',
+    'report.references.unknown': '{identifier}, not among the sources of this report',
     'report.insights.supportingEvidence': 'Supporting evidence:',
     'report.sources.intro':
       'The following web pages were consulted by the AI to generate this report. This provides traceability for the AI’s findings.',
@@ -112,6 +115,9 @@ export const reportTranslations = {
       'Unverifizierter Narrativ-Entwurf — nur Behauptungen mit Korpus-Evidenz sind validiert. Vor Zitieren die Quellabstracts prüfen.',
     'report.synthesis.corpusSupportedBanner':
       'Korpus-gestützte Synthese — Behauptungen stimmen lexikalisch mit abgerufenen Abstracts überein (kein vollständiges bibliometrisches Audit).',
+    'report.references.title': 'Literaturverzeichnis',
+    'report.references.citeAria': 'Quelle {number}: {source}',
+    'report.references.unknown': '{identifier}, nicht unter den Quellen dieses Berichts',
     'report.insights.supportingEvidence': 'Belege:',
     'report.sources.intro':
       'Die folgenden Webseiten wurden von der KI zur Erstellung dieses Berichts konsultiert. Das ermöglicht die Nachvollziehbarkeit der KI-Ergebnisse.',

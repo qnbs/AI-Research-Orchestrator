@@ -1,13 +1,20 @@
 import React, { useMemo } from 'react';
 import DOMPurify from 'dompurify';
-import { Marked, Renderer, type Tokens } from 'marked';
+import {
+  Marked,
+  Renderer,
+  type MarkedExtension,
+  type TokenizerAndRendererExtension,
+  type Tokens,
+} from 'marked';
 
-type HeadingLevel = 2 | 3 | 4 | 5 | 6;
+/** The levels in use; `.scientific-prose` in index.css has sizes from h4 on. */
+type HeadingLevel = 4 | 5;
 
 type LeveledHeading = Tokens.Heading & { level?: number };
 
 // An own instance: options of the shared `marked` would apply to the whole app.
-const reader = new Marked({
+const baseOptions: MarkedExtension = {
   breaks: true,
   gfm: true,
   renderer: {
@@ -23,11 +30,17 @@ const reader = new Marked({
       return `<div class="table-scroll" tabindex="0">${Renderer.prototype.table.call(this, token)}</div>`;
     },
   },
-});
+};
+const baseReader = new Marked(baseOptions);
 
 /** Moves all headings so that the highest one in the text gets the level `top`. */
-const renderMarkdown = (markdown: string | undefined, top: HeadingLevel): string => {
+const renderMarkdown = (
+  markdown: string | undefined,
+  top: HeadingLevel,
+  extension?: TokenizerAndRendererExtension,
+): string => {
   if (!markdown) return '';
+  const reader = extension ? new Marked(baseOptions, { extensions: [extension] }) : baseReader;
   const tokens = reader.lexer(markdown.trim());
   const headings: LeveledHeading[] = [];
   // Also finds headings nested in lists and quotes.
@@ -45,6 +58,8 @@ interface ScientificProseProps {
   markdown: string | undefined;
   /** Level of the highest heading in the text: one below the heading it stands under. */
   topHeading: HeadingLevel;
+  /** Additional inline syntax, e.g. citations. Keep it stable between renders. */
+  extension?: TokenizerAndRendererExtension;
   className?: string;
 }
 
@@ -55,9 +70,13 @@ interface ScientificProseProps {
 export const ScientificProse: React.FC<ScientificProseProps> = ({
   markdown,
   topHeading,
+  extension,
   className = 'max-w-[70ch] text-text-primary',
 }) => {
-  const html = useMemo(() => renderMarkdown(markdown, topHeading), [markdown, topHeading]);
+  const html = useMemo(
+    () => renderMarkdown(markdown, topHeading, extension),
+    [markdown, topHeading, extension],
+  );
   return (
     <div
       className={`scientific-prose ${className}`}

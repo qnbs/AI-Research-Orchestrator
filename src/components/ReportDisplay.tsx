@@ -2,7 +2,7 @@ import React, { useState, useId, useEffect, useRef, useCallback, useMemo } from 
 import type { ResearchReport, ResearchInput, AggregatedArticle, ChatMessage } from '../types';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
-import { ScientificProse } from './ui/ScientificProse';
+import { ReportSynthesis } from './ReportSynthesis';
 import { ChevronDownIcon } from './icons/ChevronDownIcon';
 import { SearchIcon } from './icons/SearchIcon';
 import { BookmarkSquareIcon } from './icons/BookmarkSquareIcon';
@@ -408,7 +408,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
                 {t('report.synthesis.corpusSupportedBanner')}
               </p>
             ) : null}
-            <ScientificProse markdown={report.synthesis} topHeading={4} />
+            <ReportSynthesis synthesis={report.synthesis} articles={report.rankedArticles} />
           </AccordionSection>
           <AccordionSection
             title={t('report.accordion.insights')}
