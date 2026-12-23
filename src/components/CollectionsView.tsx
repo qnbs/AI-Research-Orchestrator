@@ -88,7 +88,7 @@ const CollectionPortableExportModal: React.FC<{
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60"
       onClick={onClose}
     >
       <motion.div
@@ -168,7 +168,7 @@ const CollectionCard: React.FC<{
       whileHover={{ y: -3 }}
       transition={{ duration: 0.25 }}
       className={`neon-card rounded-xl overflow-hidden select-none pt-0 relative
-        ${isSelected ? 'border-brand-accent shadow-glow' : ''}`}
+        ${isSelected ? 'border-brand-accent' : ''}`}
     >
       {/*
         Selection is a real <button> stretched over the whole card (not an ancestor of the
@@ -291,7 +291,7 @@ const CollectionModal: React.FC<{
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60"
       onClick={onClose}
     >
       <motion.div

@@ -38,7 +38,7 @@ export const HeaderNavButton: React.FC<{
     className={`relative flex items-center whitespace-nowrap shrink-0 px-2.5 py-1.5 text-xs xl:text-[13px] font-medium rounded-lg transition-all duration-200 focus-ring-aa touch-target-aa
         ${
           isActive
-            ? 'text-brand-accent bg-brand-accent/10 border border-brand-accent/25 shadow-glow'
+            ? 'text-brand-accent bg-brand-accent/10 border border-brand-accent/25'
             : 'text-text-secondary hover:text-text-primary hover:bg-surface-hover border border-transparent'
         }
         ${muted ? '[&_svg]:opacity-60' : ''} ${className}`}

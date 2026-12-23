@@ -14,7 +14,7 @@ export const Modal: React.FC<{ onClose: () => void; title: string; children: Rea
   const { t } = useSettingsView();
   return (
     <div
-      className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center animate-fadeIn"
       style={{ animationDuration: '150ms' }}
     >
       <div

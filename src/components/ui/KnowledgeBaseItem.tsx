@@ -2,7 +2,7 @@
  * KnowledgeBaseItem — Cybernetic glassmorphism card for a research article.
  *
  * Features:
- *  • `backdrop-blur-2xl` glass surface via `.kb-item` CSS class
+ *  • `` glass surface via `.kb-item` CSS class
  *  • Left accent bar coloured by relevance score (0–100 display scale → grey → cyan)
  *  • Neon-cyan hover glow, selected state ring
  *  • Staggered Framer Motion entry when rendered in a list

@@ -21,7 +21,7 @@ import { STICKY_BELOW_CHROME_CLASS } from '../../lib/layoutChrome';
 export const PdfExportingOverlay: React.FC = () => {
   const { t } = useTranslation();
   return (
-    <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center backdrop-blur-sm animate-fadeIn">
+    <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center animate-fadeIn">
       <div className="flex flex-col items-center text-center p-8 bg-surface rounded-lg border border-border shadow-2xl">
         <div className="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-brand-accent mb-6"></div>
         <h2 className="text-xl font-semibold text-brand-accent mb-2">{t('kb.pdf.generating')}</h2>
@@ -266,7 +266,7 @@ export const BulkActionsToolbar: React.FC = () => {
 
   return (
     <div
-      className="sticky top-[112px] z-10 bg-surface/80 backdrop-blur-md p-3 rounded-lg border border-border mb-4 flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center shadow-lg animate-fadeIn"
+      className="sticky top-[112px] z-10 bg-surface p-3 rounded-lg border border-border mb-4 flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center shadow-lg animate-fadeIn"
       style={{ animationDuration: '200ms' }}
     >
       <div className="flex items-center gap-4">

@@ -36,7 +36,7 @@ export const SliderInput: React.FC<{
       <label htmlFor={id} className="block text-sm font-medium text-text-secondary">
         {label}
       </label>
-      <span className="font-mono text-xs font-bold text-brand-accent bg-brand-accent/10 border border-brand-accent/20 rounded-md px-2 py-0.5 shadow-glow">
+      <span className="font-mono text-xs font-bold text-brand-accent bg-brand-accent/10 border border-brand-accent/20 rounded-md px-2 py-0.5">
         {value}
       </span>
     </div>
@@ -66,7 +66,7 @@ export const CustomCheckbox: React.FC<{
 }> = ({ id, value, checked, onChange, label }) => (
   <label
     htmlFor={id}
-    className={`flex items-center cursor-pointer group p-2 rounded-lg border transition-all duration-200 focus-within:ring-2 focus-within:ring-brand-accent focus-within:ring-offset-2 focus-within:ring-offset-surface ${checked ? 'bg-brand-accent/10 border-brand-accent/40 shadow-glow' : 'bg-transparent border-transparent hover:bg-surface-hover hover:border-border'}`}
+    className={`flex items-center cursor-pointer group p-2 rounded-lg border transition-all duration-200 focus-within:ring-2 focus-within:ring-brand-accent focus-within:ring-offset-2 focus-within:ring-offset-surface ${checked ? 'bg-brand-accent/10 border-brand-accent/40' : 'bg-transparent border-transparent hover:bg-surface-hover hover:border-border'}`}
   >
     <div className="relative flex-shrink-0">
       <input
@@ -79,7 +79,7 @@ export const CustomCheckbox: React.FC<{
       />
       <div
         aria-hidden="true"
-        className={`w-5 h-5 rounded-md border transition-all duration-200 flex items-center justify-center ${checked ? 'bg-brand-accent border-brand-accent shadow-glow' : 'bg-input-bg border-border group-hover:border-brand-accent/50'}`}
+        className={`w-5 h-5 rounded-md border transition-all duration-200 flex items-center justify-center ${checked ? 'bg-brand-accent border-brand-accent' : 'bg-input-bg border-border group-hover:border-brand-accent/50'}`}
       >
         {checked && <CheckIcon className="w-3.5 h-3.5 text-brand-text-on-accent" />}
       </div>
@@ -180,7 +180,7 @@ export const InputFormOptions: React.FC<InputFormOptionsProps> = ({
         </div>
       </div>
 
-      <fieldset className="m-0 min-w-0 bg-surface/30 border border-border rounded-xl p-5 backdrop-blur-sm">
+      <fieldset className="m-0 min-w-0 bg-surface/30 border border-border rounded-xl p-5">
         <legend className="float-none w-full p-0 mb-3">
           <span className="flex justify-between items-center w-full gap-3">
             <span className="block text-sm font-semibold text-text-primary">
@@ -213,13 +213,10 @@ export const InputFormOptions: React.FC<InputFormOptionsProps> = ({
         </div>
       </fieldset>
 
-      <fieldset className="m-0 min-w-0 bg-surface/30 border border-border rounded-xl p-5 backdrop-blur-sm">
+      <fieldset className="m-0 min-w-0 bg-surface/30 border border-border rounded-xl p-5">
         <legend className="float-none w-full p-0 mb-3">
           <span className="flex items-center gap-2">
-            <span
-              className="h-1.5 w-1.5 rounded-full bg-accent-cyan shadow-[0_0_8px_var(--color-accent-cyan)]"
-              aria-hidden
-            />
+            <span className="h-1.5 w-1.5 rounded-full bg-accent-cyan" aria-hidden />
             <span className="text-sm font-semibold text-text-primary">
               {t('inputForm.sources.legend')}
             </span>
@@ -264,13 +261,10 @@ export const InputFormOptions: React.FC<InputFormOptionsProps> = ({
         </div>
       </fieldset>
 
-      <fieldset className="m-0 min-w-0 bg-surface/30 border border-border rounded-xl p-5 space-y-6 backdrop-blur-sm">
+      <fieldset className="m-0 min-w-0 bg-surface/30 border border-border rounded-xl p-5 space-y-6">
         <legend className="float-none w-full p-0 mb-2">
           <span className="flex items-center gap-2">
-            <span
-              className="h-1.5 w-1.5 rounded-full bg-accent-cyan shadow-[0_0_8px_var(--color-accent-cyan)]"
-              aria-hidden
-            />
+            <span className="h-1.5 w-1.5 rounded-full bg-accent-cyan" aria-hidden />
             <span className="text-sm font-semibold text-text-primary">
               {t('inputForm.workload.legend')}
             </span>

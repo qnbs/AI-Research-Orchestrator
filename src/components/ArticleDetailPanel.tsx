@@ -235,18 +235,18 @@ export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
 
   return (
     <div
-      className="fixed inset-0 bg-black/40 backdrop-blur-md z-40 flex justify-end animate-fadeIn"
+      className="fixed inset-0 bg-black/40 z-40 flex justify-end animate-fadeIn"
       style={{ animationDuration: '300ms' }}
     >
       <div
         ref={panelRef}
-        className="w-full max-w-2xl h-full bg-surface/95 border-l border-border shadow-2xl flex flex-col backdrop-blur-xl"
+        className="w-full max-w-2xl h-full bg-surface border-l border-border shadow-2xl flex flex-col"
         role="dialog"
         aria-modal="true"
         aria-labelledby="article-detail-title"
       >
         {/* Header */}
-        <header className="flex-shrink-0 p-5 border-b border-border flex justify-between items-center bg-surface/50 sticky top-0 z-10 backdrop-blur-md">
+        <header className="flex-shrink-0 p-5 border-b border-border flex justify-between items-center bg-surface sticky top-0 z-10">
           <h2
             id="article-detail-title"
             className="text-lg font-bold text-text-primary truncate pr-4"

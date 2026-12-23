@@ -25,7 +25,7 @@ const StepCard: React.FC<{ icon: React.ReactNode; title: string; children: React
   title,
   children,
 }) => (
-  <div className="bg-surface/30 backdrop-blur-sm p-6 rounded-xl border border-border text-left shadow-lg h-full">
+  <div className="bg-surface/30 p-6 rounded-xl border border-border text-left shadow-lg h-full">
     <div className="flex items-center justify-center h-12 w-12 rounded-full bg-brand-accent/20 text-brand-accent border border-brand-accent/30 mb-4">
       {icon}
     </div>
@@ -57,7 +57,7 @@ const OnboardingView: React.FC<OnboardingViewProps> = ({ onComplete }) => {
             'radial-gradient(ellipse 80% 80% at 10% -20%, var(--aurora-1), transparent), radial-gradient(ellipse 80% 80% at 90% -20%, var(--aurora-2), transparent)',
         }}
       />
-      <div className="w-full max-w-4xl mx-auto text-center relative z-10 bg-surface/50 backdrop-blur-xl border border-border rounded-2xl shadow-2xl p-8 sm:p-12">
+      <div className="w-full max-w-4xl mx-auto text-center relative z-10 bg-surface border border-border rounded-2xl shadow-2xl p-8 sm:p-12">
         <div className="relative mb-6 flex items-center justify-end gap-2 sm:absolute sm:top-4 sm:right-4 sm:mb-0">
           <button
             type="button"

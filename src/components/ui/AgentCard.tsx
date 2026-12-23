@@ -2,7 +2,7 @@
  * AgentCard — Cybernetic glassmorphism card for an AI pipeline agent.
  *
  * Features:
- *  • backdrop-blur-2xl glass surface with theme-aware CSS variables
+ *  • glass surface with theme-aware CSS variables
  *  • Status-keyed left border + neon-cyan glow when running
  *  • Framer Motion layout + spring enter/exit + hover lift
  *  • Optional token usage micro-bar + duration chip
@@ -48,7 +48,7 @@ const AGENT_ICONS: Record<AgentName, string> = {
 const StatusDot: React.FC<{ status: AgentStatus }> = ({ status }) => (
   <span
     className={`inline-block w-2 h-2 rounded-full ${STATUS_DOT_COLORS[status]} ${
-      status === 'running' ? 'animate-pulse shadow-glow' : ''
+      status === 'running' ? 'animate-pulse' : ''
     }`}
   />
 );

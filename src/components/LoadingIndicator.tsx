@@ -202,9 +202,7 @@ const PipelineTimeline: React.FC<{
               'text-[11px] font-medium w-[120px] text-center leading-tight',
               'transition-colors duration-300',
               isDone ? 'border-success/30 bg-success/10 text-success' : '',
-              isActive
-                ? 'border-brand-accent/60 bg-brand-accent/10 text-brand-accent shadow-glow'
-                : '',
+              isActive ? 'border-brand-accent/60 bg-brand-accent/10 text-brand-accent' : '',
               isPending ? 'border-border/40 bg-surface/30 text-text-secondary' : '',
             ].join(' ')}
           >
