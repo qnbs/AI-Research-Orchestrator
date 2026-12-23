@@ -14,3 +14,4 @@ export type { KnowledgeBaseItemProps } from './KnowledgeBaseItem';
 
 export { UiButton, UiIconButton, UiBadge } from './UiPrimitives';
 export type { UiButtonProps, UiIconButtonProps, UiBadgeProps } from './UiPrimitives';
+export { PageHeader, type PageHeaderProps } from './PageHeader';

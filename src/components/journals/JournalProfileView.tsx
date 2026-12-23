@@ -190,7 +190,7 @@ export const JournalProfileView: React.FC<JournalProfileViewProps> = ({ onStartR
         <div className="relative z-10">
           <div className="flex flex-col md:flex-row justify-between items-start gap-4">
             <div>
-              <h2 className="text-3xl font-bold text-text-primary">{profile.name}</h2>
+              <h1 className="text-2xl font-bold text-text-primary sm:text-3xl">{profile.name}</h1>
               <p className="text-sm font-mono text-brand-accent mt-1">{profile.issn}</p>
               {profile.publisher && (
                 <p className="text-sm text-text-secondary mt-1">

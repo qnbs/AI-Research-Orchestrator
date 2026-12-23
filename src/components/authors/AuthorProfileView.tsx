@@ -161,7 +161,7 @@ export const AuthorProfileView: React.FC = () => {
               .toUpperCase()}
           </div>
           <div>
-            <h1 className="text-4xl font-bold text-text-primary">{profile.name}</h1>
+            <h1 className="text-2xl font-bold text-text-primary sm:text-3xl">{profile.name}</h1>
             <p className="mt-2 text-lg text-text-secondary">
               {profile.affiliations[0] || t('authors.profile.affiliation_missing')}
             </p>

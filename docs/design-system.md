@@ -25,6 +25,10 @@ Tokens live in `src/index.css`. `scripts/check-contrast.mjs` checks them, and th
 
 Text on a tint uses the tint's own token, for example `bg-warning/10 text-warning`. Tints stay at 15 % or below, because contrast is checked up to there.
 
+## Page heading
+
+Every view and every state of it, empty ones included, starts with `<PageHeader title description>` (`src/components/ui/PageHeader.tsx`). It holds the only `h1`. Everything below starts at `h2`. The UX baseline fails on a missing, hidden or second `h1`.
+
 ## Buttons
 
 Buttons come from `src/components/ui/UiPrimitives.tsx`. A raw `<button>` is for controls that are no plain action, such as tabs, menu items and accordion headings.

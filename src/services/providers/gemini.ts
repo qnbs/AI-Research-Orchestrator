@@ -13,6 +13,12 @@ import type {
 } from './types';
 import { providerCapabilities } from './types';
 
+/**
+ * SDK 3 calls `v1` unless told otherwise. Some `-preview` models and the `-latest` aliases
+ * exist only on `v1beta`, and a stored setting may still name one of them.
+ */
+const GEMINI_API_VERSION = 'v1beta';
+
 let client: GoogleGenAI | null = null;
 let clientKey: string | null = null;
 
@@ -27,7 +33,7 @@ async function getClient(): Promise<GoogleGenAI> {
     });
   }
   if (client === null || clientKey !== apiKey) {
-    client = new GoogleGenAI({ apiKey });
+    client = new GoogleGenAI({ apiKey, apiVersion: GEMINI_API_VERSION });
     clientKey = apiKey;
   }
   return client;
