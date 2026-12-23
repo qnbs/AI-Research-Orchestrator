@@ -8,6 +8,7 @@ import { ProviderStatusLine } from './ProviderStatusLine';
 import { useUI } from '../contexts/UIContext';
 import { RESEARCH_PHASE_ANALYZING } from '../i18n/researchViewTranslations';
 import { ResearchResultsPanel } from './ResearchResultsPanel';
+import { PageHeader } from './ui/PageHeader';
 
 interface ResearchViewProps {
   onStartNewReview: (topic: string) => void;
@@ -54,7 +55,6 @@ const ResearchQueryForm: React.FC<{
 
   return (
     <div className="bg-surface rounded-lg border border-border shadow-2xl shadow-black/20 p-6">
-      <h2 className="text-xl font-bold mb-2 text-brand-accent">{t('research.title')}</h2>
       <div className="mb-4">
         <ProviderStatusLine onConfigure={requestViewChange} />
       </div>
@@ -207,6 +207,7 @@ const ResearchView: React.FC<ResearchViewProps> = ({
 
   return (
     <div className="max-w-4xl mx-auto animate-fadeIn">
+      <PageHeader title={t('nav.research')} />
       <ResearchQueryForm
         textQuery={textQuery}
         setTextQuery={setTextQuery}

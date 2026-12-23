@@ -72,9 +72,9 @@ describe('Header overflow disclosures', () => {
     expect(screen.getAllByRole('button', { name: 'Language EN, switch language' })).toHaveLength(2);
   });
 
-  it('keeps the current-view heading for assistive tech', () => {
+  it('leaves the page heading to the view', () => {
     renderHeader(false);
-    expect(screen.getByRole('heading', { name: 'Home' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
   });
 
   it('highlights More on overflow destinations without aria-current', () => {

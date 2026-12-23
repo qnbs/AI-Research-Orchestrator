@@ -20,6 +20,7 @@ import {
   PdfExportingOverlay,
 } from './knowledge-base/KnowledgeBaseSubComponents';
 import { useTranslation } from '../hooks/useTranslation';
+import { PageHeader } from './ui/PageHeader';
 
 interface KnowledgeBaseViewProps {
   onViewChange: (view: View) => void;
@@ -51,7 +52,8 @@ const KnowledgeBaseViewLayout: React.FC = () => {
 
   if (uniqueArticles.length === 0) {
     return (
-      <div className="h-[calc(100vh-200px)]">
+      <div>
+        <PageHeader title={t('nav.knowledgeBase')} />
         <EmptyState
           icon={<DatabaseIcon className="h-24 w-24" />}
           title={t('kb.empty.title')}
@@ -67,13 +69,16 @@ const KnowledgeBaseViewLayout: React.FC = () => {
   }
 
   return (
-    <div className="flex gap-6 animate-fadeIn">
-      <SidebarFilters />
-      <div className="flex-1 min-w-0" data-testid="kb-content">
-        <HeaderControls />
-        <BulkActionsToolbar />
-        <ArticleList />
-        <Pagination />
+    <div className="animate-fadeIn">
+      <PageHeader title={t('nav.knowledgeBase')} />
+      <div className="flex gap-6">
+        <SidebarFilters />
+        <div className="flex-1 min-w-0" data-testid="kb-content">
+          <HeaderControls />
+          <BulkActionsToolbar />
+          <ArticleList />
+          <Pagination />
+        </div>
       </div>
 
       {articleInDetail && (

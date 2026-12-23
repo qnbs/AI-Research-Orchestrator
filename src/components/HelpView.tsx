@@ -14,6 +14,7 @@ import {
   getGuideTopics,
   type HelpTopic,
 } from './help/helpContent';
+import { PageHeader } from './ui/PageHeader';
 
 const sections = [
   { id: 'guide', icon: BookOpenIcon },
@@ -255,10 +256,7 @@ const HelpView: React.FC<HelpViewProps> = ({ initialTab, onTabConsumed }) => {
 
   return (
     <div className="max-w-4xl mx-auto wrap-anywhere animate-fadeIn">
-      <div className="text-center mb-12">
-        <h1 className="text-4xl font-bold text-text-primary">{t('help.title')}</h1>
-        <p className="mt-2 text-lg text-text-secondary">{t('help.subtitle')}</p>
-      </div>
+      <PageHeader title={t('help.title')} description={t('help.subtitle')} />
 
       <div className="mb-8">
         <div className="relative">

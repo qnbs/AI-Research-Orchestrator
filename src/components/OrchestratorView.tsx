@@ -19,6 +19,7 @@ import { useKnowledgeBase } from '../contexts/KnowledgeBaseContext';
 import { useTranslation } from '../hooks/useTranslation';
 import { XIcon } from './icons/XIcon';
 import { shouldShowComposeForm, shouldShowResearchBrief } from '../lib/orchestratorTaskPhase';
+import { PageHeader } from './ui/PageHeader';
 import { UiButton } from './ui/UiPrimitives';
 
 interface OrchestratorViewProps {
@@ -167,6 +168,7 @@ const OrchestratorViewComponent: React.FC<OrchestratorViewProps> = ({
 
   return (
     <div className="max-w-4xl mx-auto space-y-8">
+      <PageHeader title={t('orchestrator.title')} />
       {showComposeForm && (
         <InputForm
           onSubmit={onFormSubmit}

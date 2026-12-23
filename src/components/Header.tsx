@@ -410,7 +410,6 @@ const HeaderComponent: React.FC<HeaderProps> = ({
 
   return (
     <header className="transition-all duration-300 border-b border-border bg-surface shadow-sm">
-      <h1 className="sr-only">{viewTitles[currentView]}</h1>
       {reportHint && (
         <span id={reportHintId} className="sr-only">
           {reportHint}

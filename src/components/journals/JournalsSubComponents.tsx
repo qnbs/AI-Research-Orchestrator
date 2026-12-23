@@ -24,6 +24,7 @@ import {
   Legend,
 } from 'recharts';
 import { ChartAccessibleTable } from '../charts/ChartAccessibleTable';
+import { PageHeader } from '../ui/PageHeader';
 
 const categoryIcons: { [key: string]: React.FC<React.SVGProps<SVGSVGElement>> } = {
   'Open Access Mega-Journals': UnlockIcon,
@@ -136,12 +137,7 @@ export const JournalLandingView: React.FC = () => {
   return (
     <div className="pt-2 space-y-12">
       <div className="space-y-8">
-        <div className="text-center">
-          <h1 className="text-4xl font-bold text-text-primary">{t('journals.title')}</h1>
-          <p className="mt-2 text-lg text-text-secondary max-w-3xl mx-auto">
-            {t('journals.subtitle')}
-          </p>
-        </div>
+        <PageHeader title={t('journals.title')} description={t('journals.subtitle')} />
         <div className="max-w-2xl mx-auto">
           <form
             onSubmit={handleSubmit}
