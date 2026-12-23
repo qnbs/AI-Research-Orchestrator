@@ -18,9 +18,11 @@ describe('ScientificProse', () => {
     expect(levels()).toEqual(['H4 Top', 'H5 Quoted', 'H5 Listed']);
   });
 
-  it('never goes below the lowest heading level', () => {
+  it('keeps the outline when the text is deeper than HTML headings go', () => {
     render(<ScientificProse topHeading={5} markdown={'# A\n\n## B\n\n### C'} />);
     expect(levels()).toEqual(['H5 A', 'H6 B', 'H6 C']);
+    expect(screen.getByRole('heading', { level: 6 })).toHaveTextContent('B');
+    expect(screen.getByRole('heading', { level: 7 })).toHaveTextContent('C');
   });
 
   it('renders text without headings, and nothing for an empty text', () => {
@@ -36,9 +38,9 @@ describe('ScientificProse', () => {
 
   it('keeps a table a table and lets only its wrapper scroll', () => {
     render(
-      <ScientificProse topHeading={4} markdown={'| Study | n |\n| --- | --- |\n| A | 12 |'} />,
+      <ScientificProse topHeading={4} markdown={'| Study | n |\n| --- | ---: |\n| A | 12 |'} />,
     );
-    expect(screen.getByRole('cell', { name: '12' })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: '12' })).toHaveAttribute('align', 'right');
     expect(screen.getByRole('table').parentElement).toHaveClass('table-scroll');
     expect(screen.getByRole('table').parentElement).toHaveAttribute('tabindex', '0');
   });
