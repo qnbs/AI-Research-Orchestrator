@@ -86,6 +86,28 @@ import {
   exportToCsv,
 } from './exportService';
 
+/** Exports the synthesis alone: no cover, contents, header or footer. */
+const exportSynthesisPdf = (report: ResearchReport): void => {
+  const input: ResearchInput = {
+    researchTopic: 'Topic',
+    dateRange: 'any',
+    articleTypes: [],
+    synthesisFocus: 'outcomes',
+    maxArticlesToScan: 10,
+    topNToSynthesize: 3,
+  };
+  exportToPdf(report, input, {
+    includeCoverPage: false,
+    preparedFor: '',
+    includeSynthesis: true,
+    includeInsights: false,
+    includeQueries: false,
+    includeToc: false,
+    includeHeader: false,
+    includeFooter: false,
+  });
+};
+
 describe('sanitizeCsvFormulaInjection', () => {
   it('prefixes formula-risk starters including whitespace, Unicode, DDE, and script tags', () => {
     expect(sanitizeCsvFormulaInjection('=1+1')).toBe('\t=1+1');
@@ -657,24 +679,7 @@ describe('export helpers', () => {
       aiGeneratedInsights: [],
       overallKeywords: [],
     };
-    const input: ResearchInput = {
-      researchTopic: 'Topic',
-      dateRange: 'any',
-      articleTypes: [],
-      synthesisFocus: 'outcomes',
-      maxArticlesToScan: 10,
-      topNToSynthesize: 3,
-    };
-    exportToPdf(report, input, {
-      includeCoverPage: false,
-      preparedFor: '',
-      includeSynthesis: true,
-      includeInsights: false,
-      includeQueries: false,
-      includeToc: false,
-      includeHeader: false,
-      includeFooter: false,
-    });
+    exportSynthesisPdf(report);
     const texts = pdfTextSpy.mock.calls.map(([text]) => String(text));
     const synthesis = texts.find((text) => text.includes('Corrections reduce')) ?? '';
     expect(synthesis).toContain('false claims [1]');

@@ -240,6 +240,8 @@ export const citedCorpusKeys = (markdown: string, index: CitationIndex<Citable>)
 /** Tokens whose text may look like a citation but is none. */
 const VERBATIM = new Set(['code', 'codespan', 'link', 'image', 'html']);
 
+const childTokens = (token: Token): Token[] => ('tokens' in token && token.tokens) || [];
+
 /** The Markdown text with every citation replaced by the number of its source. */
 export const numberCitations = (
   markdown: string,
@@ -253,10 +255,17 @@ export const numberCitations = (
     const number = article && numbers.get(article);
     return number ? String(number) : renderUnknown(key);
   };
+  // Parts of a link: the text of the link already contains them.
+  const copied = new Set<Token>();
   let result = '';
   let position = 0;
   walkMarkdown(markdown, index, (token) => {
+    if (copied.has(token)) {
+      childTokens(token).forEach((child) => copied.add(child));
+      return;
+    }
     if (!isCitation(token) && !VERBATIM.has(token.type)) return;
+    childTokens(token).forEach((child) => copied.add(child));
     const start = markdown.indexOf(token.raw, position);
     if (start < 0) return;
     const text = isCitation(token) ? `[${token.keys.map(renderKey).join(', ')}]` : token.raw;

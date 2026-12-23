@@ -127,6 +127,12 @@ describe('numberCitations', () => {
     );
   });
 
+  it('numbers a citation between a link with code and the same code', () => {
+    expect(number('[see `x`](https://example.org) [PMID: 111] and `x`')).toBe(
+      '[see `x`](https://example.org) [1] and `x`',
+    );
+  });
+
   it('numbers citations in emphasis, quotes and tables', () => {
     expect(
       number('**Bold [PMID: 111]**\n\n> Quote [PMID: 222]\n\n| a |\n| - |\n| [PMID: 111] |'),
