@@ -96,11 +96,13 @@ describe('ReportDisplay sections', () => {
 
   it('prints what the PDF settings include', () => {
     const { container } = renderReport(emptyReport);
-    const isPrinted = (key: string) =>
-      !container.querySelector(`[id$="-${key}"]`)?.classList.contains('print:hidden');
-    expect(
-      ['synthesis', 'insights', 'articles', 'queries', 'keywords', 'chat'].filter(isPrinted),
-    ).toEqual(['synthesis', 'articles']);
+    const isPrinted = (key: string) => {
+      const section = container.querySelector(`[id$="-${key}"]`);
+      expect(section, key).not.toBeNull();
+      return !section?.classList.contains('print:hidden');
+    };
+    const keys = ['synthesis', 'insights', 'articles', 'queries', 'keywords', 'chat'];
+    expect(keys.filter(isPrinted)).toEqual(['synthesis', 'articles']);
   });
 
   it('leaves starting a new search to the research brief above the report', () => {

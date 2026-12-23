@@ -114,11 +114,20 @@ async function recordSurface(page: Page, surface: string): Promise<void> {
 /** Width of an A4 page at 96 dpi. */
 const A4 = { width: 794, height: 1123 };
 
+/** Proves that the audit reads closed sections, which are inert on screen but printed. */
+async function expectAuditSeesClosedSections(page: Page): Promise<void> {
+  const text = page.locator('main [role="region"][inert] p').filter({ visible: true }).first();
+  await text.evaluate((el) => el.style.setProperty('color', '#eeeeee'));
+  expect((await auditPage(page)).contrast, 'pale text in a closed section').not.toEqual([]);
+  await text.evaluate((el) => el.style.removeProperty('color'));
+}
+
 /** The report on paper: sections open, controls and page frame gone, dark text in every theme. */
 async function recordPrint(page: Page): Promise<void> {
   await page.setViewportSize(A4);
   await page.emulateMedia({ media: 'print' });
   await settle(page);
+  await expectAuditSeesClosedSections(page);
   await expect.soft(page.getByRole('navigation')).toHaveCount(0);
   await expect.soft(page.getByRole('main').getByText('PMID: 39000001').last()).toBeVisible();
   const { contrast, overflowPx } = await auditPage(page);
@@ -126,6 +135,7 @@ async function recordPrint(page: Page): Promise<void> {
   const file = path.join(outDir, 'run-complete-print.jpg');
   await page.screenshot({ path: file, fullPage: true, type: 'jpeg', quality: 80 });
   await page.emulateMedia({ media: null });
+  await page.pdf({ path: path.join(outDir, 'run-complete-print.pdf'), format: 'A4' });
 }
 
 test.describe(`UX baseline ${variantId}`, () => {

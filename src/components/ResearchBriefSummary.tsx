@@ -48,7 +48,8 @@ const ResearchBriefSummaryComponent: React.FC<ResearchBriefSummaryProps> = ({
 
   return (
     <section
-      className="rounded-lg border border-border bg-surface p-4 space-y-3"
+      // On paper the report names the topic itself.
+      className={`rounded-lg border border-border bg-surface p-4 space-y-3 ${hasReport ? 'print:hidden' : ''}`}
       aria-label={t('orchestrator.brief.aria')}
       data-testid="research-brief-summary"
     >
