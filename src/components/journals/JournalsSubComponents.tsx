@@ -10,6 +10,7 @@ import { HeartIcon } from '../icons/HeartIcon';
 import { ChartBarIcon } from '../icons/ChartBarIcon';
 import { UnlockIcon } from '../icons/UnlockIcon';
 import { Toggle } from '../Toggle';
+import { UiButton } from '../ui/UiPrimitives';
 import {
   PieChart,
   Pie,
@@ -142,20 +143,22 @@ export const JournalLandingView: React.FC = () => {
             className="p-2 bg-surface border border-border rounded-lg shadow-lg"
           >
             <div className="flex w-full bg-background p-1 rounded-lg border border-border mb-2">
-              <button
-                type="button"
+              <UiButton
+                variant={mode === 'search' ? 'primary' : 'ghost'}
+                aria-pressed={mode === 'search'}
                 onClick={() => handleModeChange('search')}
-                className={`w-1/2 p-1.5 rounded-md text-sm font-medium transition-colors ${mode === 'search' ? 'bg-brand-accent text-brand-text-on-accent' : 'text-text-secondary hover:bg-surface'}`}
+                className="w-1/2"
               >
                 {t('journals.mode.analyze')}
-              </button>
-              <button
-                type="button"
+              </UiButton>
+              <UiButton
+                variant={mode === 'suggest' ? 'primary' : 'ghost'}
+                aria-pressed={mode === 'suggest'}
                 onClick={() => handleModeChange('suggest')}
-                className={`w-1/2 p-1.5 rounded-md text-sm font-medium transition-colors ${mode === 'suggest' ? 'bg-brand-accent text-brand-text-on-accent' : 'text-text-secondary hover:bg-surface'}`}
+                className="w-1/2"
               >
                 {t('journals.mode.suggest')}
-              </button>
+              </UiButton>
             </div>
             <div className="flex items-center gap-2">
               <input
@@ -172,23 +175,23 @@ export const JournalLandingView: React.FC = () => {
                   mode === 'search' ? t('journals.aria.analyze') : t('journals.aria.suggest')
                 }
               />
-              <button
+              <UiButton
                 type="submit"
                 disabled={!query.trim() || (isSuggesting && mode === 'suggest')}
-                className="px-4 py-2 bg-brand-accent text-brand-text-on-accent rounded-md font-semibold disabled:opacity-50 flex items-center"
+                className="shrink-0"
               >
                 {mode === 'search' ? (
                   <>
-                    <SearchIcon className="h-4 w-4 mr-2" />
+                    <SearchIcon className="h-4 w-4" />
                     {t('journals.analyze')}
                   </>
                 ) : (
                   <>
-                    <SparklesIcon className="h-4 w-4 mr-2" />
+                    <SparklesIcon className="h-4 w-4" />
                     {t('journals.suggest')}
                   </>
                 )}
-              </button>
+              </UiButton>
             </div>
             {mode === 'search' && (
               <div className="flex flex-col sm:flex-row justify-between items-center gap-3 px-1 pt-2">
@@ -305,21 +308,17 @@ export const FeaturedJournalsView: React.FC = () => {
           const Icon = categoryIcons[category.category.trim()] || SparklesIcon;
           const isActive = activeCategory === category.category;
           return (
-            <button
-              type="button"
+            <UiButton
               key={category.category}
               role="tab"
+              variant={isActive ? 'primary' : 'secondary'}
               aria-selected={isActive}
               onClick={() => setActiveCategory(category.category)}
-              className={`flex items-center gap-x-2.5 px-4 py-2 text-sm font-semibold rounded-md transition-all whitespace-nowrap border-2 ${
-                isActive
-                  ? 'bg-brand-accent text-brand-text-on-accent border-brand-accent shadow-md'
-                  : 'text-text-secondary bg-surface border-border hover:border-brand-accent/50 hover:text-text-primary'
-              }`}
+              className="shrink-0 whitespace-nowrap"
             >
               <Icon className="h-5 w-5" />
               {t(categoryTranslationKeys[category.category] ?? category.category)}
-            </button>
+            </UiButton>
           );
         })}
       </div>

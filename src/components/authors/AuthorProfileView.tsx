@@ -16,6 +16,7 @@ import {
 import { useSettings } from '../../contexts/SettingsContext';
 import { useTranslation } from '../../hooks/useTranslation';
 import { ScientificProse } from '../ui/ScientificProse';
+import { UiButton } from '../ui/UiPrimitives';
 import { computePublicationsPerYear, isSameAuthorIdentity } from '../../lib/authorIdentity';
 import { ChartAccessibleTable } from '../charts/ChartAccessibleTable';
 
@@ -115,23 +116,20 @@ export const AuthorProfileView: React.FC = () => {
   return (
     <div className="animate-fadeIn space-y-8 pt-2">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <button
-          type="button"
-          onClick={onReset}
-          className="flex items-center text-sm font-medium text-text-secondary hover:text-brand-accent transition-colors"
-        >
-          <ChevronLeftIcon className="h-4 w-4 mr-1" />
+        <UiButton variant="ghost" onClick={onReset} className="self-start">
+          <ChevronLeftIcon className="h-4 w-4" />
           {t('authors.profile.back')}
-        </button>
+        </UiButton>
         {persistSaveFailed ? (
           <div
             role="alert"
             className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-text-primary"
           >
             <span className="flex-1">{t('authors.profile.save_failed_banner')}</span>
-            <button
-              type="button"
-              disabled={isRetryingSave}
+            <UiButton
+              variant="secondary"
+              size="sm"
+              isBusy={isRetryingSave}
               onClick={async () => {
                 setIsRetryingSave(true);
                 try {
@@ -140,12 +138,12 @@ export const AuthorProfileView: React.FC = () => {
                   setIsRetryingSave(false);
                 }
               }}
-              className="shrink-0 rounded-md border border-warning/50 bg-background/80 px-3 py-1.5 text-sm font-medium text-text-primary hover:bg-surface-hover focus:outline-none focus:ring-2 focus:ring-brand-accent disabled:opacity-60"
+              className="shrink-0"
             >
               {isRetryingSave
                 ? t('authors.profile.retrying_save')
                 : t('authors.profile.retry_save')}
-            </button>
+            </UiButton>
           </div>
         ) : null}
       </div>

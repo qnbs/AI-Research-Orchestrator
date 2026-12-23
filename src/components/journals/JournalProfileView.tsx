@@ -7,6 +7,7 @@ import { ChevronDownIcon } from '../icons/ChevronDownIcon';
 import { ChevronLeftIcon } from '../icons/ChevronLeftIcon';
 import { SparklesIcon } from '../icons/SparklesIcon';
 import { Tooltip } from '../Tooltip';
+import { UiButton } from '../ui/UiPrimitives';
 import { AnalysisCharts, ArticleListItem } from './JournalsSubComponents';
 
 const oaPolicyTranslationKeys: Partial<Record<string, TranslationKey>> = {
@@ -143,25 +144,26 @@ export const JournalProfileView: React.FC<JournalProfileViewProps> = ({ onStartR
   return (
     <div className="space-y-6 animate-fadeIn pt-2">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <button
+        <UiButton
           ref={newAnalysisButtonRef}
-          type="button"
+          variant="ghost"
           onClick={handleReset}
-          className="inline-flex items-center text-sm font-medium text-text-secondary hover:text-brand-accent transition-colors"
+          className="self-start"
         >
-          <ChevronLeftIcon className="h-4 w-4 mr-1" />
+          <ChevronLeftIcon className="h-4 w-4" />
           {t('journals.profile.new_analysis')}
-        </button>
+        </UiButton>
         {persistSaveFailed ? (
           <div
             role="status"
             className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-text-primary max-w-full sm:max-w-xl"
           >
             <span className="flex-1">{t('journals.profile.save_failed_banner')}</span>
-            <button
+            <UiButton
               ref={retryButtonRef}
-              type="button"
-              disabled={isRetryingSave}
+              variant="secondary"
+              size="sm"
+              isBusy={isRetryingSave}
               onClick={async () => {
                 restoreFocusOnSuccessRef.current =
                   document.activeElement === retryButtonRef.current;
@@ -172,12 +174,12 @@ export const JournalProfileView: React.FC<JournalProfileViewProps> = ({ onStartR
                   setIsRetryingSave(false);
                 }
               }}
-              className="shrink-0 rounded-md border border-warning/50 bg-background/80 px-3 py-1.5 text-sm font-medium text-text-primary hover:bg-surface-hover focus:outline-none focus:ring-2 focus:ring-brand-accent disabled:opacity-60"
+              className="shrink-0"
             >
               {isRetryingSave
                 ? t('journals.profile.retrying_save')
                 : t('journals.profile.retry_save')}
-            </button>
+            </UiButton>
           </div>
         ) : null}
       </div>
@@ -214,15 +216,15 @@ export const JournalProfileView: React.FC<JournalProfileViewProps> = ({ onStartR
             </strong>
             <div className="flex flex-wrap gap-2">
               {profile.focusAreas.map((area) => (
-                <button
-                  type="button"
+                <UiButton
                   key={area}
+                  variant="secondary"
+                  size="sm"
                   onClick={() => onStartResearch(`${area} ${profile.name}`)}
                   title={t('journals.profile.start_research')}
-                  className="bg-surface-hover text-text-primary text-xs font-medium px-3 py-1 rounded-full border border-border hover:border-brand-accent/60 hover:text-brand-accent transition-colors focus:outline-none focus:ring-2 focus:ring-brand-accent"
                 >
                   {area}
-                </button>
+                </UiButton>
               ))}
             </div>
           </div>

@@ -12,6 +12,7 @@ import { ChartBarIcon } from '../icons/ChartBarIcon';
 import { SearchIcon } from '../icons/SearchIcon';
 import { useTranslation, type TranslationKey } from '../../hooks/useTranslation';
 import { stableAuthorClusterKey } from '../../lib/stableReactKeys';
+import { UiButton, UiIconButton } from '../ui/UiPrimitives';
 
 export { AuthorProfileView } from './AuthorProfileView';
 
@@ -151,63 +152,54 @@ export const FeaturedAuthorsView: React.FC = () => {
     );
   }
 
+  const canScroll = scrollState.canScrollLeft || scrollState.canScrollRight;
+
   return (
     <div className="space-y-8">
       <h2 className="text-3xl font-bold text-text-primary text-center">
         {t('authors.featured.title')}
       </h2>
 
-      <div className="relative group">
-        <button
-          type="button"
-          onClick={() => handleScroll('left')}
-          aria-label={t('authors.featured.scroll_left')}
-          className={`absolute -left-4 top-1/2 -translate-y-1/2 z-20 p-2 rounded-full bg-surface border border-border shadow-lg transition-all opacity-0 group-hover:opacity-100 hover:bg-surface-hover disabled:opacity-0 disabled:cursor-not-allowed ${scrollState.canScrollLeft ? '' : 'opacity-0'}`}
-          disabled={!scrollState.canScrollLeft}
-        >
-          <ChevronLeftIcon className="h-5 w-5" />
-        </button>
-        <div
-          className="absolute top-0 left-0 h-full w-16 bg-gradient-to-r from-background to-transparent z-10 pointer-events-none transition-opacity"
-          style={{ opacity: scrollState.canScrollLeft ? 1 : 0 }}
-        ></div>
-
+      <div className="flex items-center gap-1">
+        {canScroll && (
+          <UiIconButton
+            label={t('authors.featured.scroll_left')}
+            onClick={() => handleScroll('left')}
+            disabled={!scrollState.canScrollLeft}
+          >
+            <ChevronLeftIcon className="h-5 w-5" />
+          </UiIconButton>
+        )}
         <div
           ref={scrollerRef}
-          className="flex items-center space-x-2 overflow-x-auto py-2 px-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+          className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto p-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
         >
           {categories.map((category) => {
             const Icon = categoryIcons[category.category.trim()] || SparklesIcon;
+            const isActive = activeCategory === category.category;
             return (
-              <button
-                type="button"
+              <UiButton
                 key={category.category}
+                variant={isActive ? 'primary' : 'secondary'}
+                aria-pressed={isActive}
                 onClick={() => setActiveCategory(category.category)}
-                className={`flex items-center gap-x-2.5 px-4 py-2 text-sm font-semibold rounded-md transition-all whitespace-nowrap border-2 ${
-                  activeCategory === category.category
-                    ? 'bg-brand-accent text-brand-text-on-accent border-brand-accent shadow-md'
-                    : 'text-text-secondary bg-surface border-border hover:border-brand-accent/50 hover:text-text-primary'
-                }`}
+                className="shrink-0 whitespace-nowrap"
               >
                 <Icon className="h-5 w-5" />
                 {t(categoryTranslationKeys[category.category] ?? category.category)}
-              </button>
+              </UiButton>
             );
           })}
         </div>
-        <div
-          className="absolute top-0 right-0 h-full w-16 bg-gradient-to-l from-background to-transparent z-10 pointer-events-none transition-opacity"
-          style={{ opacity: scrollState.canScrollRight ? 1 : 0 }}
-        ></div>
-        <button
-          type="button"
-          onClick={() => handleScroll('right')}
-          aria-label={t('authors.featured.scroll_right')}
-          className={`absolute -right-4 top-1/2 -translate-y-1/2 z-20 p-2 rounded-full bg-surface border border-border shadow-lg transition-all opacity-0 group-hover:opacity-100 hover:bg-surface-hover disabled:opacity-0 ${scrollState.canScrollRight ? '' : 'opacity-0'}`}
-          disabled={!scrollState.canScrollRight}
-        >
-          <ChevronRightIcon className="h-5 w-5" />
-        </button>
+        {canScroll && (
+          <UiIconButton
+            label={t('authors.featured.scroll_right')}
+            onClick={() => handleScroll('right')}
+            disabled={!scrollState.canScrollRight}
+          >
+            <ChevronRightIcon className="h-5 w-5" />
+          </UiIconButton>
+        )}
       </div>
 
       <div>
@@ -229,29 +221,25 @@ export const FeaturedAuthorsView: React.FC = () => {
 
         {totalPages > 1 && (
           <div className="flex items-center justify-center mt-6 gap-4">
-            <button
-              type="button"
+            <UiIconButton
+              label={t('authors.featured.prev_page')}
               onClick={() => setCurrentPage((prev) => Math.max(0, prev - 1))}
               disabled={currentPage === 0}
-              className="p-2 bg-surface border border-border rounded-full shadow-lg transition-all duration-300 hover:bg-surface-hover disabled:opacity-50 disabled:cursor-not-allowed"
-              aria-label={t('authors.featured.prev_page')}
             >
-              <ChevronLeftIcon className="h-6 w-6 text-text-primary" />
-            </button>
+              <ChevronLeftIcon className="h-5 w-5" />
+            </UiIconButton>
 
             <span className="text-sm font-medium text-text-secondary tabular-nums">
               {t('authors.featured.page', { current: currentPage + 1, total: totalPages })}
             </span>
 
-            <button
-              type="button"
+            <UiIconButton
+              label={t('authors.featured.next_page')}
               onClick={() => setCurrentPage((prev) => Math.min(totalPages - 1, prev + 1))}
               disabled={currentPage >= totalPages - 1}
-              className="p-2 bg-surface border border-border rounded-full shadow-lg transition-all duration-300 hover:bg-surface-hover disabled:opacity-50 disabled:cursor-not-allowed"
-              aria-label={t('authors.featured.next_page')}
             >
-              <ChevronRightIcon className="h-6 w-6 text-text-primary" />
-            </button>
+              <ChevronRightIcon className="h-5 w-5" />
+            </UiIconButton>
           </div>
         )}
       </div>
@@ -298,20 +286,22 @@ export const LandingView: React.FC = () => {
             className="p-2 bg-surface border border-border rounded-lg shadow-lg"
           >
             <div className="flex w-full bg-background p-1 rounded-lg border border-border mb-2">
-              <button
-                type="button"
+              <UiButton
+                variant={mode === 'search' ? 'primary' : 'ghost'}
+                aria-pressed={mode === 'search'}
                 onClick={() => handleModeChange('search')}
-                className={`w-1/2 p-1.5 rounded-md text-sm font-medium transition-colors ${mode === 'search' ? 'bg-brand-accent text-brand-text-on-accent' : 'text-text-secondary hover:bg-surface'}`}
+                className="w-1/2"
               >
                 {t('authors.mode.analyze')}
-              </button>
-              <button
-                type="button"
+              </UiButton>
+              <UiButton
+                variant={mode === 'suggest' ? 'primary' : 'ghost'}
+                aria-pressed={mode === 'suggest'}
                 onClick={() => handleModeChange('suggest')}
-                className={`w-1/2 p-1.5 rounded-md text-sm font-medium transition-colors ${mode === 'suggest' ? 'bg-brand-accent text-brand-text-on-accent' : 'text-text-secondary hover:bg-surface'}`}
+                className="w-1/2"
               >
                 {t('authors.mode.suggest')}
-              </button>
+              </UiButton>
             </div>
             <div className="flex items-center gap-2">
               <input
@@ -328,23 +318,19 @@ export const LandingView: React.FC = () => {
                   mode === 'search' ? t('authors.aria.analyze') : t('authors.aria.suggest')
                 }
               />
-              <button
-                type="submit"
-                disabled={!query.trim() || isSuggesting}
-                className="px-4 py-2 bg-brand-accent text-brand-text-on-accent rounded-md font-semibold disabled:opacity-50 flex items-center"
-              >
+              <UiButton type="submit" disabled={!query.trim() || isSuggesting} className="shrink-0">
                 {mode === 'search' ? (
                   <>
-                    <SearchIcon className="h-4 w-4 mr-2" />
+                    <SearchIcon className="h-4 w-4" />
                     {t('authors.analyze')}
                   </>
                 ) : (
                   <>
-                    <SparklesIcon className="h-4 w-4 mr-2" />
+                    <SparklesIcon className="h-4 w-4" />
                     {t('authors.suggest')}
                   </>
                 )}
-              </button>
+              </UiButton>
             </div>
           </form>
           {searchError && <p className="text-center text-danger mt-4 text-sm">{searchError}</p>}
