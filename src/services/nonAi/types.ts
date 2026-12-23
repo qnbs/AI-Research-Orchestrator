@@ -19,6 +19,10 @@ export interface BuiltQuery {
   meshTerms: string[];
   /** Detected synonyms/phrases expanded. */
   expandedTerms: string[];
+  /** German topic words that are missing from the query, see `GeneratedQuery`. */
+  untranslated?: string[];
+  /** Words of a German topic that were sent as they are. */
+  unverified?: string[];
 }
 
 /** Retrieval result from PubMed and preprint servers. */

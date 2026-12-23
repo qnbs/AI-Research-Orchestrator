@@ -16,6 +16,7 @@ import {
 import { minPublicationYear } from '../preprintQuery';
 import { HEURISTIC_BADGE } from './types';
 import { buildQueryLadder, type QueryBuildOptions } from './queryBuilder';
+import { hasNothingToSend, readTopic } from './topicWords';
 import { retrieveArticles } from './retriever';
 import { rankArticles, getTopArticles } from './ranker';
 import { mergeAndCurate, enrichArticles, type CuratedArticle } from './curator';
@@ -158,9 +159,21 @@ export async function* generateNonAiResearchReportStream(
   let retrievalErrorCount = 0;
   const { query, explanation } = primaryQuery;
   // Stays like this offline and when the retrieval breaks before the first search.
-  let searches: GeneratedQuery[] = [{ query, explanation, source: 'pubmed', status: 'not-sent' }];
+  let searches: GeneratedQuery[] = [
+    {
+      query,
+      explanation,
+      source: 'pubmed',
+      status: 'not-sent',
+      ...(primaryQuery.untranslated && { untranslated: primaryQuery.untranslated }),
+    },
+  ];
+  const nothingToSend = hasNothingToSend(readTopic(input.researchTopic));
 
-  if (isOnline) {
+  if (nothingToSend) {
+    retrievalFailed = true;
+    yield emit('retrieval-status', 'Nothing was sent: the topic needs English search terms.');
+  } else if (isOnline) {
     yield emit('retrieval', 'Phase 2: Retrieving articles from PubMed and Europe PMC...');
     try {
       const retrieval = await retrieveArticles(queries, {
@@ -213,8 +226,10 @@ export async function* generateNonAiResearchReportStream(
       : isOnline
         ? 'zero_results'
         : 'offline_without_demo';
-    const message =
-      outcome === 'retrieval_failed'
+    const message = nothingToSend
+      ? `Nothing was searched for "${input.researchTopic}", because no English translation is known for its words. ` +
+        `PubMed and Europe PMC index English terms. Enter the topic with English terms and search again.`
+      : outcome === 'retrieval_failed'
         ? `Retrieval failed for "${input.researchTopic}". No synthetic demo articles were substituted. ` +
           `Retry when PubMed/Europe PMC are available, or enable Educational Demo mode for synthetic practice fixtures.`
         : outcome === 'offline_without_demo'

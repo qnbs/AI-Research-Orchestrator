@@ -24,6 +24,10 @@ vi.mock('../contexts/UIContext', () => ({
   useUI: () => ({ requestViewChange: vi.fn() }),
 }));
 
+vi.mock('../hooks/useInferenceMode', () => ({
+  useInferenceMode: () => ({ mode: 'heuristic' }),
+}));
+
 vi.mock('./ProviderStatusLine', () => ({
   ProviderStatusLine: () => null,
 }));

@@ -105,8 +105,8 @@ describe('buildQuery asks for every concept of the topic', () => {
   it('keeps every spelling of a concept that is named twice', () => {
     const parts = concepts('krebs karzinom');
     expect(parts).toHaveLength(1);
-    expect(parts[0]).toContain(' krebs ');
-    expect(parts[0]).toContain(' karzinom');
+    expect(parts[0]).toContain(' cancer ');
+    expect(parts[0]).toContain(' carcinoma');
   });
 
   it('keeps single-letter and numeric qualifiers with their word', () => {

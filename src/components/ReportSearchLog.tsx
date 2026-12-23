@@ -3,6 +3,7 @@ import { useTranslation } from '../hooks/useTranslation';
 import { pubmedFoundNothing, searchOutcome, searchSourceName } from '../lib/searchLog';
 import type { GeneratedQuery, ResearchReport } from '../types';
 import { SearchIcon } from './icons/SearchIcon';
+import { TopicWordNotes } from './TopicWordNotes';
 
 /** Says plainly that PubMed had no match, whatever the other sources returned. */
 export const PubmedEmptyNotice: React.FC<{ report: ResearchReport }> = ({ report }) => {
@@ -39,11 +40,19 @@ const SearchResult: React.FC<{ search: GeneratedQuery }> = ({ search }) => {
   );
 };
 
+const distinct = (words: (string[] | undefined)[]): string[] => [
+  ...new Set(words.flatMap((list) => list ?? [])),
+];
+
 /** Every search of the report in the order it was sent, with its number of matches. */
 export const ReportSearchLog: React.FC<{ searches: readonly GeneratedQuery[] }> = ({
   searches,
 }) => (
   <div className="space-y-4">
+    <TopicWordNotes
+      untranslated={distinct(searches.map((search) => search.untranslated))}
+      unverified={distinct(searches.map((search) => search.unverified))}
+    />
     {searches.map((search, index) => (
       <div
         key={`${index}-${search.query}`}

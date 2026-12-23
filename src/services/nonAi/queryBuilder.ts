@@ -8,7 +8,8 @@ import { assertValidPubMedQuery } from '../../lib/pubmedQueryValidator';
 import type { BuiltQuery } from './types';
 import { buildQuerySteps } from './queryBroadening';
 import { buildQueryConcepts } from './queryConcepts';
-import { searchWords } from './searchWords';
+import type { TranslatedTopic } from './germanTerms';
+import { readTopic } from './topicWords';
 import { normalizeText } from './utils';
 
 /** PubMed filter for articles with free full text (PMC or publisher). Not identical to all OA definitions. */
@@ -75,21 +76,39 @@ function explainQuery(
     : 'Query built using title/abstract search.';
 }
 
+const explainTranslation = ({ translated, untranslated }: TranslatedTopic): string[] => [
+  ...(translated.length > 0
+    ? [`Translated: ${translated.map(({ from, to }) => `${from} → ${to}`).join(', ')}.`]
+    : []),
+  ...(untranslated.length > 0
+    ? [`Left out, no English translation known: ${untranslated.join(', ')}.`]
+    : []),
+];
+
 /**
  * The queries for a topic from strict to wide. The first requires every concept; the
  * others are meant for a topic that finds little. All of them keep the form's filters.
  */
 export function buildQueryLadder(topic: string, options: QueryBuildOptions = {}): BuiltQuery[] {
-  const { concepts, meshTerms, expandedTerms } = buildQueryConcepts(topic);
+  const translation = readTopic(topic);
+  const { words, untranslated, unverified } = translation;
+  const { concepts, meshTerms, expandedTerms } = buildQueryConcepts(words);
 
   // A topic made only of grammar words is searched as the phrase it is.
   if (concepts.length === 0) {
-    const label = searchWords(topic).join(' ');
+    const label = [...words, ...untranslated].join(' ');
     concepts.push({ clause: `"${label}"[Title/Abstract]`, label, joinedToPrevious: false });
   }
 
   const filters = filterClauses(options);
-  const explanation = explainQuery({ meshTerms, expandedTerms }, options);
+  const explanation = [
+    explainQuery({ meshTerms, expandedTerms }, options),
+    ...explainTranslation(translation),
+  ].join(' ');
+  const wordNotes = {
+    ...(untranslated.length > 0 ? { untranslated } : {}),
+    ...(unverified.length > 0 ? { unverified } : {}),
+  };
   const queries = buildQuerySteps(concepts).map((step) => ({
     query:
       filters.length > 0 ? `(${step.expression}) AND (${filters.join(' AND ')})` : step.expression,
@@ -98,6 +117,7 @@ export function buildQueryLadder(topic: string, options: QueryBuildOptions = {})
       : explanation,
     meshTerms,
     expandedTerms,
+    ...wordNotes,
   }));
 
   return queries

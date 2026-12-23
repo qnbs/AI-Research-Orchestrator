@@ -33,6 +33,10 @@ export const inputFormTranslations = {
     'inputForm.submit': 'Start Research',
     'inputForm.submit.loading': 'Initializing Agents…',
     'inputForm.error.topic_required': 'Enter a research topic.',
+    'topicWords.untranslated':
+      'Not searched, because no English translation is known: {words}. PubMed and Europe PMC index English terms. Please use the English term.',
+    'topicWords.unverified':
+      'Searched as written: {words}. If this is a German word, please use the English term.',
   },
   de: {
     'inputForm.header.title': 'Rechercheparameter',
@@ -68,5 +72,9 @@ export const inputFormTranslations = {
     'inputForm.submit': 'Recherche starten',
     'inputForm.submit.loading': 'Agenten werden initialisiert…',
     'inputForm.error.topic_required': 'Geben Sie ein Forschungsthema ein.',
+    'topicWords.untranslated':
+      'Nicht gesucht, weil keine englische Übersetzung bekannt ist: {words}. PubMed und Europe PMC sind auf Englisch erschlossen. Bitte verwenden Sie den englischen Begriff.',
+    'topicWords.unverified':
+      'Unverändert gesucht: {words}. Falls das ein deutsches Wort ist, verwenden Sie bitte den englischen Begriff.',
   },
 } as const;

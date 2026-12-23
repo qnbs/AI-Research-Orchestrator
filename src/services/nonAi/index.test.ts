@@ -179,6 +179,21 @@ describe('generateNonAiResearchReportStream', () => {
     ]);
   });
 
+  it('sends nothing for a German topic it cannot translate and asks for English terms', async () => {
+    const events = await collectEvents(
+      makeInput({ researchTopic: 'Wiedereingliederung', includeArxiv: true }),
+    );
+
+    expect(mockPubMed.searchPubMedForIds).not.toHaveBeenCalled();
+    expect(mockPreprints.searchPreprints).not.toHaveBeenCalled();
+    const report = events.find((e) => e.report)?.report;
+    expect(report?.retrievalOutcome).toBe('retrieval_failed');
+    expect(report?.synthesis).toContain('English terms');
+    expect(report?.generatedQueries).toEqual([
+      expect.objectContaining({ status: 'not-sent', untranslated: ['wiedereingliederung'] }),
+    ]);
+  });
+
   it('uses stamped synthetic demo corpus only when educationalDemoMode is explicit', async () => {
     const events = await collectEvents(makeInput({ educationalDemoMode: true }), undefined, {
       getOnline: () => false,

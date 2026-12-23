@@ -34,6 +34,10 @@ export interface GeneratedQuery {
   hits?: number;
   /** Set when there is no number of matches: the source failed or was never asked. */
   status?: 'failed' | 'not-sent';
+  /** German topic words without a known translation; the query does not contain them. */
+  untranslated?: string[];
+  /** Words of a German topic that were sent as they are and may need an English term. */
+  unverified?: string[];
 }
 
 export type AbstractStatus = 'available' | 'missing' | 'structured';

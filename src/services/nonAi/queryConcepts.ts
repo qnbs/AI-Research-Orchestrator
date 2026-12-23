@@ -7,38 +7,11 @@
  */
 import { formatMeshClause, getMeshEntry, type MeshEntry } from './meshDictionary';
 import { isPhrase } from './phrases';
-import { searchWords } from './searchWords';
 import { QUERY_STOPWORDS } from './stopwords';
 
 const MAX_PHRASE_WORDS = 4;
 const MAX_SYNONYMS = 5;
 const CONJUNCTIONS = new Set(['and', 'or', 'und', 'oder']);
-
-/** German words a topic often carries that PubMed cannot map by itself. */
-const GERMAN_SEARCH_TERMS: Record<string, string> = {
-  behandlung: 'treatment',
-  therapie: 'therapy',
-  diagnose: 'diagnosis',
-  risiko: 'risk',
-  risiken: 'risks',
-  ursachen: 'causes',
-  symptome: 'symptoms',
-  wirksamkeit: 'efficacy',
-  kinder: 'children',
-  kindern: 'children',
-  erwachsene: 'adults',
-  erwachsenen: 'adults',
-  ältere: 'elderly',
-  älteren: 'elderly',
-  frauen: 'women',
-  männer: 'men',
-  männern: 'men',
-  schwangerschaft: 'pregnancy',
-  ernährung: 'diet',
-  schlaf: 'sleep',
-  bewegung: 'exercise',
-  sport: 'exercise',
-};
 
 export interface QueryConcept {
   /** PubMed clause for the concept with its synonyms. */
@@ -69,7 +42,7 @@ function meshClause(entry: MeshEntry, phrases: string[]): string {
 
 /** Longest dictionary phrase starting at `start`, if any. */
 function matchAt(
-  words: string[],
+  words: readonly string[],
   start: number,
 ): { entry: MeshEntry; phrase: string; length: number } | undefined {
   for (let length = Math.min(MAX_PHRASE_WORDS, words.length - start); length > 0; length--) {
@@ -82,13 +55,12 @@ function matchAt(
 
 function plainClause(word: string): string | undefined {
   if (QUERY_STOPWORDS.has(word)) return undefined;
-  const term = GERMAN_SEARCH_TERMS[word] ?? word;
-  if (isPhrase(term)) return `"${term}"`;
-  return term.includes(' ') ? `(${term})` : term;
+  if (isPhrase(word)) return `"${word}"`;
+  return word.includes(' ') ? `(${word})` : word;
 }
 
-export function buildQueryConcepts(topic: string): QueryConcepts {
-  const words = searchWords(topic);
+/** `words` is the topic in English, see `readTopic`. */
+export function buildQueryConcepts(words: readonly string[]): QueryConcepts {
   // Keyed by MeSH heading or plain clause: one concept is required once, and
   // every spelling the topic used stays an alternative inside it.
   const concepts = new Map<

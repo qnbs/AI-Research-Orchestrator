@@ -5,6 +5,7 @@
  * Boolean query: tags such as `[Title/Abstract]` would be matched as words.
  */
 import { searchWords } from './nonAi/searchWords';
+import { hasNothingToSend, readTopic } from './nonAi/topicWords';
 import { QUERY_STOPWORDS } from './nonAi/stopwords';
 
 const MAX_TERMS = 12;
@@ -14,9 +15,11 @@ function requiredMatches(termCount: number): number {
   return Math.min(termCount, Math.max(2, Math.ceil(termCount / 3)));
 }
 
-/** Content words of a topic; falls back to every word when all are stopwords. */
+/** English content words of a topic; none when only untranslated words are left. Falls back to every word when all are stopwords. */
 export function extractTopicTerms(topic: string): string[] {
-  const words = searchWords(topic);
+  const translated = readTopic(topic);
+  if (hasNothingToSend(translated)) return [];
+  const { words } = translated;
   const content = words.filter((word) => word.length > 1 && !QUERY_STOPWORDS.has(word));
   // "cancer" and "cancers" are one concept and must not count as two matches.
   const candidates = content.length > 0 ? content : words;

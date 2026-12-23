@@ -13,6 +13,7 @@ import {
   TOP_N_SYNTHESIZE_MIN,
 } from './InputFormOptions';
 import { ProviderStatusLine } from './ProviderStatusLine';
+import { TopicLanguageHint } from './TopicWordNotes';
 import { useTranslation } from '../hooks/useTranslation';
 import { useUI } from '../contexts/UIContext';
 import { safeLogError } from '../lib/safeLog';
@@ -282,7 +283,11 @@ const InputFormComponent: React.FC<InputFormProps> = ({
               className="glass-input block w-full rounded-lg shadow-inner py-3 px-4 text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-accent focus:border-brand-accent transition-all text-base"
               required
               aria-invalid={Boolean(errors.topic) || undefined}
-              aria-describedby={errors.topic ? 'input-form-topic-error' : undefined}
+              aria-describedby={
+                errors.topic
+                  ? 'input-form-topic-error input-form-topic-language'
+                  : 'input-form-topic-language'
+              }
               placeholder={t('inputForm.topic.placeholder')}
             />
             {errors.topic && (
@@ -294,6 +299,7 @@ const InputFormComponent: React.FC<InputFormProps> = ({
                 {errors.topic}
               </p>
             )}
+            <TopicLanguageHint id="input-form-topic-language" topic={formData.researchTopic} />
             <div className="flex flex-wrap gap-2 mt-3">
               {SAMPLE_CHIP_KEYS.map((key) => (
                 <button

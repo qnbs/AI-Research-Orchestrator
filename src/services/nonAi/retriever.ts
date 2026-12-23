@@ -79,6 +79,8 @@ export async function retrieveArticles(
       query: builtQuery.query,
       explanation: builtQuery.explanation,
       source: 'pubmed' as const,
+      ...(builtQuery.untranslated && { untranslated: builtQuery.untranslated }),
+      ...(builtQuery.unverified && { unverified: builtQuery.unverified }),
     };
     try {
       const found = await withCircuitBreaker('pubmed-search', () =>

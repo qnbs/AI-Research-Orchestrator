@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Searches in the report (#401):** a report lists every search that was sent, to PubMed and Europe PMC, with its number of results, and marks searches that failed or were not sent. A notice at the top of the report and of the PDF says when PubMed returned nothing and only preprints are left. Reports saved earlier show their queries without numbers.
+- **German topics without AI (#401):** known German terms are translated before the search, and the report shows each translation. German words without a known translation are no longer sent; the topic field and the report name them and ask for the English term.
 - **Page headings (#536):** every view starts with one visible heading in the same place and size. The hidden second heading is gone.
 - **Library and collections buttons (#508):** icon buttons are 44 px, have tooltips and a visible focus ring, and use the app's icons instead of emoji. The actions of a collection sit in their own row.
 - **Consistent buttons (#508):** search, report and dialogs share one set of buttons with the same height, corners and focus ring. Unavailable buttons stay readable.
