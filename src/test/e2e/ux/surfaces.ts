@@ -7,6 +7,7 @@ import {
   skipOnboarding,
   waitForDemoKbSeed,
 } from '../e2eHelpers';
+import type { KnowledgeBaseEntry } from '../../../types';
 import { mockGeminiHangingSynthesis } from '../fixtures/networkMocks';
 import {
   buildEsearchJson,
@@ -14,6 +15,7 @@ import {
   buildPubmedArticleXml,
   PIPELINE_PUBMED_ARTICLE,
 } from '../fixtures/pubmedArticle';
+import { STORED_REPORT } from '../fixtures/storedReport';
 
 export const THEMES = ['dark', 'light', 'matrix'] as const;
 export const LOCALES = ['en', 'de'] as const;
@@ -34,7 +36,7 @@ const TOPIC = 'aspirin cardiovascular prevention';
 const REPORT_HEADING = /Research Report|Forschungsbericht/i;
 const RUN_ACTIVE = /Running literature|Streaming|Literaturrecherche läuft|gestreamt/i;
 
-type PubMedBehavior = 'respond' | 'fail' | 'hang';
+type PubMedBehavior = 'respond' | 'empty' | 'fail' | 'hang';
 
 /**
  * Service workers stay enabled in this lane (blocking them raises an artificial
@@ -56,7 +58,10 @@ async function mockPubMed(context: BrowserContext, behavior: PubMedBehavior): Pr
         await route.fulfill({
           headers,
           contentType: 'application/json',
-          body: buildEsearchJson(PIPELINE_PUBMED_ARTICLE.pmid),
+          body:
+            behavior === 'empty'
+              ? JSON.stringify({ esearchresult: { idlist: [] } })
+              : buildEsearchJson(PIPELINE_PUBMED_ARTICLE.pmid),
         });
       } else if (url.includes('esummary')) {
         await route.fulfill({
@@ -139,6 +144,37 @@ function writeSettingsRow(next: Variant & { onboarded: boolean }): Promise<void>
   });
 }
 
+function writeLibraryEntry(entry: KnowledgeBaseEntry): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open('AIResearchAppDatabase');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      const tx = db.transaction('knowledgeBaseEntries', 'readwrite');
+      tx.objectStore('knowledgeBaseEntries').put(entry);
+      tx.onerror = () => reject(tx.error);
+      tx.oncomplete = () => {
+        db.close();
+        resolve();
+      };
+    };
+  });
+}
+
+/** Opens a stored report from the dashboard, with every section open. */
+async function openStoredReport(page: Page, variant: Variant): Promise<void> {
+  await openWithoutLibrary(page, variant);
+  await page.evaluate(writeLibraryEntry, STORED_REPORT);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await navigateToView(page, '#orchestrator');
+  await page
+    .getByRole('button', { name: /View (Full )?Report|Bericht (ansehen|anzeigen)/i })
+    .click();
+  await page.getByRole('heading', { name: REPORT_HEADING }).waitFor({ state: 'visible' });
+  const closed = page.locator('main h3 button[aria-expanded="false"]');
+  while ((await closed.count()) > 0) await closed.first().click();
+}
+
 async function openWithoutLibrary(page: Page, variant: Variant): Promise<void> {
   await blockExternalRequests(page.context());
   await skipOnboarding(page);
@@ -211,6 +247,8 @@ export const SCENARIOS: readonly Scenario[] = [
     },
   },
   { name: 'run-complete', open: (page, variant) => runSearch(page, variant, 'respond') },
+  { name: 'run-empty', open: (page, variant) => runSearch(page, variant, 'empty') },
+  { name: 'stored-report', open: openStoredReport },
   { name: 'run-in-progress', open: (page, variant) => runSearch(page, variant, 'hang') },
   { name: 'run-failed', open: (page, variant) => runSearch(page, variant, 'fail') },
   {
