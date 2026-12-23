@@ -45,29 +45,33 @@ const useChosenSection = () => {
   const [chosen, setChosen] = useState<{ id: string } | null>(null);
   useEffect(() => {
     if (!chosen) return undefined;
-    const release = () => setChosen(null);
     let hasArrived = false;
+    let isReaderScrolling = false;
+    // A wheel or touch alone moves nothing at the end of the page, so it takes a scroll to follow.
+    const noteReader = () => {
+      isReaderScrolling = true;
+    };
     const awaitArrival = () =>
       setTimeout(() => {
         hasArrived = true;
       }, JUMP_QUIET_MS);
     let timer = awaitArrival();
     const handleScroll = () => {
-      if (!hasArrived) {
+      if (isReaderScrolling || (hasArrived && !isTyping())) {
+        setChosen(null);
+      } else if (!hasArrived) {
         clearTimeout(timer);
         timer = awaitArrival();
-      } else if (!isTyping()) {
-        release();
       }
     };
     window.addEventListener('scroll', handleScroll, { passive: true });
-    window.addEventListener('wheel', release, { passive: true });
-    window.addEventListener('touchmove', release, { passive: true });
+    window.addEventListener('wheel', noteReader, { passive: true });
+    window.addEventListener('touchmove', noteReader, { passive: true });
     return () => {
       clearTimeout(timer);
       window.removeEventListener('scroll', handleScroll);
-      window.removeEventListener('wheel', release);
-      window.removeEventListener('touchmove', release);
+      window.removeEventListener('wheel', noteReader);
+      window.removeEventListener('touchmove', noteReader);
     };
   }, [chosen]);
   return [chosen?.id, setChosen] as const;

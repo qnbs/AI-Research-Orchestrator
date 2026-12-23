@@ -84,6 +84,9 @@ describe('ReportSectionNav', () => {
     const articles = screen.getByRole('button', { name: 'Articles 12' });
     fireEvent.click(articles);
     fireEvent.wheel(window);
+    // The page may not move, for example at its end.
+    expect(articles).toHaveAttribute('aria-current', 'location');
+    fireEvent.scroll(window);
     expect(articles).not.toHaveAttribute('aria-current');
   });
 
