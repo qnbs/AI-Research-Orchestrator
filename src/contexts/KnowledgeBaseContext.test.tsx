@@ -252,4 +252,30 @@ describe('KnowledgeBaseProvider', () => {
       );
     });
   });
+
+  it.each([
+    ['confirms a renamed entry', false, 'settings.kb.notification.title_updated'],
+    ['reports a rename that was not stored', true, 'settings.kb.notification.save_failed'],
+  ])('%s', async (_name, fails, message) => {
+    const entry: KnowledgeBaseEntry = {
+      id: 'entry-to-rename',
+      timestamp: 1,
+      sourceType: 'research',
+      title: 'Before',
+      articles: [],
+      input: minimalInput,
+      report: minimalReport,
+    };
+    vi.mocked(databaseService.getAllEntries).mockResolvedValueOnce([entry]);
+    if (fails) {
+      vi.mocked(databaseService.updateEntry).mockRejectedValueOnce(new Error('quota exceeded'));
+    }
+    const { store, result } = await mountKnowledgeBase();
+    await waitFor(() => expect(result.current.knowledgeBase).toHaveLength(1));
+
+    await act(() => result.current.updateEntryTitle(entry.id, 'After'));
+
+    expect(store.getState().ui.notification?.message).toBe(message);
+    expect(result.current.knowledgeBase[0].title).toBe(fails ? 'Before' : 'After');
+  });
 });

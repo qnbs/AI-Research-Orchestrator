@@ -253,7 +253,12 @@ export const KnowledgeBaseProvider: React.FC<{ children: ReactNode }> = ({ child
       else if (entryToUpdate.sourceType === 'journal')
         changesForDb.journalProfile = { ...entryToUpdate.journalProfile, name: newTitle };
 
-      await dispatch(updateKbEntry({ id, changes: changesForDb }));
+      try {
+        await dispatch(updateKbEntry({ id, changes: changesForDb })).unwrap();
+      } catch {
+        showNotification(t('settings.kb.notification.save_failed'), 'error');
+        return;
+      }
       showNotification(t('settings.kb.notification.title_updated'));
     },
     [dispatch, knowledgeBase, showNotification, t],

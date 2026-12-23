@@ -91,4 +91,22 @@ describe('knowledge base notices', () => {
       expect(store.getState().ui.notification?.message).toBe('Wissensdatenbank aktualisiert.'),
     );
   });
+
+  it('announces imported and deleted entries', async () => {
+    const { store } = await import('./store');
+    const { importKbEntries, deleteKbEntries } = await import('./slices/knowledgeBaseSlice');
+    const imported = [entry('research', []), entry('research', [{ pmid: '1' }])];
+
+    store.dispatch(importKbEntries.fulfilled(imported, 'request', imported));
+    await vi.waitFor(() =>
+      expect(store.getState().ui.notification?.message).toBe('Knowledge Base updated.'),
+    );
+
+    store.dispatch(deleteKbEntries.fulfilled(['research-1'], 'request', ['research-1']));
+    await vi.waitFor(() =>
+      expect(store.getState().ui.notification?.message).toBe(
+        'Entries deleted from the Knowledge Base.',
+      ),
+    );
+  });
 });
