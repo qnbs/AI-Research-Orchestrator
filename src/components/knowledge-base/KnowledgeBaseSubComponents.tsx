@@ -16,6 +16,7 @@ import { RelevanceScoreDisplay } from '../RelevanceScoreDisplay';
 import { useSettings } from '../../contexts/SettingsContext';
 import { AggregatedArticle } from '../../types';
 import { useTranslation } from '../../hooks/useTranslation';
+import { UiButton, UiIconButton } from '../ui/UiPrimitives';
 import { STICKY_BELOW_CHROME_CLASS } from '../../lib/layoutChrome';
 
 export const PdfExportingOverlay: React.FC = () => {
@@ -212,7 +213,7 @@ export const HeaderControls: React.FC = () => {
     <div className="flex flex-col gap-4 mb-4">
       <KbArticleSearchInput id="kb-article-search-mobile" className="md:hidden" />
       <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
-        <h2 className="text-2xl font-bold text-text-primary">
+        <h2 className="text-lg font-semibold text-text-primary">
           {t(filteredArticles.length === 1 ? 'kb.articles_found_one' : 'kb.articles_found_other', {
             count: filteredArticles.length,
           })}
@@ -228,24 +229,20 @@ export const HeaderControls: React.FC = () => {
             <option value="newest">{t('kb.sort.newest')}</option>
           </select>
           <div className="flex items-center bg-input-bg border border-border rounded-md p-1">
-            <button
-              type="button"
+            <UiIconButton
+              label={t('kb.view.grid')}
               onClick={() => setViewMode('grid')}
-              aria-label={t('kb.view.grid')}
               aria-pressed={viewMode === 'grid'}
-              className={`p-1 rounded ${viewMode === 'grid' ? 'bg-brand-accent text-brand-text-on-accent' : 'hover:bg-surface'}`}
             >
               <GridViewIcon className="h-5 w-5" />
-            </button>
-            <button
-              type="button"
+            </UiIconButton>
+            <UiIconButton
+              label={t('kb.view.list')}
               onClick={() => setViewMode('list')}
-              aria-label={t('kb.view.list')}
               aria-pressed={viewMode === 'list'}
-              className={`p-1 rounded ${viewMode === 'list' ? 'bg-brand-accent text-brand-text-on-accent' : 'hover:bg-surface'}`}
             >
               <ListViewIcon className="h-5 w-5" />
-            </button>
+            </UiIconButton>
           </div>
         </div>
       </div>
@@ -269,69 +266,39 @@ export const BulkActionsToolbar: React.FC = () => {
       className="sticky top-[112px] z-10 bg-surface p-3 rounded-lg border border-border mb-4 flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center shadow-lg animate-fadeIn"
       style={{ animationDuration: '200ms' }}
     >
-      <div className="flex items-center gap-4">
-        <button
-          type="button"
-          onClick={() => setSelectedPmids([])}
-          aria-label={t('kb.clear_selection')}
-          className="p-1.5 rounded-full hover:bg-surface-hover"
-        >
-          <XCircleIcon className="h-6 w-6 text-text-secondary" />
-        </button>
-        <span className="font-semibold text-text-primary">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <UiIconButton label={t('kb.clear_selection')} onClick={() => setSelectedPmids([])}>
+          <XCircleIcon className="h-6 w-6" />
+        </UiIconButton>
+        <span className="whitespace-nowrap font-semibold text-text-primary">
           {t(selectedPmids.length === 1 ? 'kb.selected_one' : 'kb.selected_other', {
             count: selectedPmids.length,
           })}
         </span>
-        <button
-          type="button"
-          onClick={handleSelectAll}
-          className="text-sm font-semibold text-brand-accent hover:underline"
-        >
+        <UiButton variant="ghost" onClick={handleSelectAll}>
           {t('kb.select_all_page')}
-        </button>
+        </UiButton>
       </div>
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <button
-          type="button"
+        <UiIconButton
+          label={t('kb.delete_selected')}
+          tone="danger"
           onClick={() => setShowDeleteModal(true)}
-          aria-label={t('kb.delete_selected')}
-          className="p-2 rounded-md bg-danger/10 text-danger hover:bg-danger/20"
         >
           <TrashIcon className="h-5 w-5" />
-        </button>
-        <button
-          type="button"
-          onClick={() => setShowExportModal('pdf')}
-          aria-label={t('kb.export_pdf')}
-          className="p-2 rounded-md bg-surface hover:bg-surface-hover"
-        >
+        </UiIconButton>
+        <UiIconButton label={t('kb.export_pdf')} onClick={() => setShowExportModal('pdf')}>
           <PdfIcon className="h-5 w-5" />
-        </button>
-        <button
-          type="button"
-          onClick={() => setShowExportModal('csv')}
-          aria-label={t('kb.export_csv')}
-          className="p-2 rounded-md bg-surface hover:bg-surface-hover"
-        >
+        </UiIconButton>
+        <UiIconButton label={t('kb.export_csv')} onClick={() => setShowExportModal('csv')}>
           <CsvIcon className="h-5 w-5" />
-        </button>
-        <button
-          type="button"
-          onClick={() => setShowExportModal('bib')}
-          aria-label={t('kb.export_bib')}
-          className="p-2 rounded-md bg-surface hover:bg-surface-hover"
-        >
+        </UiIconButton>
+        <UiIconButton label={t('kb.export_bib')} onClick={() => setShowExportModal('bib')}>
           <CitationIcon className="h-5 w-5" />
-        </button>
-        <button
-          type="button"
-          onClick={() => setShowExportModal('ris')}
-          aria-label={t('kb.export_ris')}
-          className="p-2 rounded-md bg-surface hover:bg-surface-hover"
-        >
+        </UiIconButton>
+        <UiIconButton label={t('kb.export_ris')} onClick={() => setShowExportModal('ris')}>
           <DocumentIcon className="h-5 w-5" />
-        </button>
+        </UiIconButton>
       </div>
     </div>
   );
@@ -583,23 +550,15 @@ export const Pagination: React.FC = () => {
   return (
     <nav className="mt-6 flex items-center justify-center gap-4 text-sm font-medium">
       {currentPage > 1 && (
-        <button
-          type="button"
-          onClick={() => setCurrentPage((p) => p - 1)}
-          className="px-3 py-1 bg-surface border border-border rounded-md hover:bg-surface-hover"
-        >
+        <UiButton variant="secondary" onClick={() => setCurrentPage((p) => p - 1)}>
           {t('kb.prev')}
-        </button>
+        </UiButton>
       )}
       <span>{t('kb.page', { current: currentPage, total: totalPages })}</span>
       {currentPage < totalPages && (
-        <button
-          type="button"
-          onClick={() => setCurrentPage((p) => p + 1)}
-          className="px-3 py-1 bg-surface border border-border rounded-md hover:bg-surface-hover"
-        >
+        <UiButton variant="secondary" onClick={() => setCurrentPage((p) => p + 1)}>
           {t('kb.next')}
-        </button>
+        </UiButton>
       )}
     </nav>
   );
