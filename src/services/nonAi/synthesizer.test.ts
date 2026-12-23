@@ -84,6 +84,24 @@ describe('generateNarrativeSections', () => {
     expect(background.pmids).toEqual(['12345', '67890']);
   });
 
+  it.each([
+    [['2022', '2023'], 'retrieved 2 articles published between 2022 and 2023.'],
+    [['2024', '2024'], 'retrieved 2 articles published in 2024.'],
+    [['2024'], 'retrieved 1 article published in 2024.'],
+    [[''], 'retrieved 1 article published in unknown years.'],
+  ])('describes the years %j in a correct sentence', (years, expected) => {
+    const articles = years.map((pubYear, i) => ({ ...mockArticles[0], pmid: `${i}`, pubYear }));
+    expect(generateNarrativeSections(articles, 'diabetes')[0].content).toContain(expected);
+  });
+
+  it('writes the key findings as a Markdown list', () => {
+    const findings = generateNarrativeSections(mockArticles, 'diabetes')[1].content;
+    expect(findings.split('\n')).toEqual([
+      '- Diabetes Treatment Study (2023) [PMID: 12345]',
+      '- Diabetes Management Review (2022) [PMID: 67890]',
+    ]);
+  });
+
   it('names PubMed-only, arXiv-only, and combined sources from the corpus', () => {
     expect(describeRetrievedSourceLabels(mockArticles)).toBe('PubMed');
     const arxivOnly: RankedArticle[] = [
@@ -120,6 +138,13 @@ describe('generateResearchReport', () => {
     expect(report.synthesis).toContain('## Conclusion');
     expect(report.synthesis).toContain('[PMID: 12345]');
     expect(report.groundedSynthesis?.mode).toBe('extractive-template');
+  });
+
+  it('explains a summary without sentences, but does not count that as a claim', () => {
+    const report = generateResearchReport([{ ...mockArticles[0], summary: '' }], 'diabetes');
+    const note = 'No sentences could be taken from the abstracts of the retrieved articles.';
+    expect(report.synthesis).toContain(`## TL;DR\n\n${note}`);
+    expect(report.groundedSynthesis?.claims.map((claim) => claim.text)).not.toContain(note);
   });
 });
 
@@ -235,13 +260,13 @@ describe('keyless report keeps numbers and sources truthful', () => {
       (section) => section.title === 'Methods Overview',
     );
 
-    expect(methods?.content).toContain('5 of 5 articles');
+    expect(methods?.content).toContain('5 of 5 articles are labelled');
     expect(methods?.pmids).toHaveLength(3);
   });
 
   it.each([
-    ['Meta Analysis', '1 of 1 articles'],
-    ['Randomised Study', '1 of 1 articles'],
+    ['Meta Analysis', '1 of 1 article is labelled'],
+    ['Randomised Study', '1 of 1 article is labelled'],
     ['Systematic Scoping Study', 'No article is labelled'],
     ['Review', 'No article is labelled'],
   ])('reads the publication type %s correctly', (articleType, expected) => {
@@ -263,7 +288,7 @@ describe('keyless report keeps numbers and sources truthful', () => {
       (section) => section.title === 'Methods Overview',
     );
 
-    expect(methods?.content).toContain('1 of 1 articles');
+    expect(methods?.content).toContain('1 of 1 article is labelled');
   });
 
   it('counts a design that is not the first publication type', () => {
@@ -275,6 +300,6 @@ describe('keyless report keeps numbers and sources truthful', () => {
       (section) => section.title === 'Methods Overview',
     );
 
-    expect(methods?.content).toContain('1 of 1 articles');
+    expect(methods?.content).toContain('1 of 1 article is labelled');
   });
 });

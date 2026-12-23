@@ -169,12 +169,10 @@ export function generateNarrativeSections(
     content: isDemoCorpus
       ? `This report is an EDUCATIONAL SYNTHETIC DEMO for "${query}". ` +
         `It uses locally curated demo fixtures — NOT retrieved PubMed or preprint literature. ` +
-        `The demo corpus contributed ${articles.length} synthetic articles dated ` +
-        `${getYearRange(articles)}.`
+        `The demo corpus contributed ${articles.length} synthetic ${articleNoun(articles.length)} with dates ${describeYears(articles)}.`
       : `This report is an extractive template assembled from retrieved titles and abstracts, not a live-model draft. ` +
         `It covers literature on "${query}" from ${describeRetrievedSourceLabels(articles)}. ` +
-        `The search retrieved ${articles.length} articles published between ` +
-        `${getYearRange(articles)}.`,
+        `The search retrieved ${articles.length} ${articleNoun(articles.length)} published ${describeYears(articles)}.`,
     pmids: backgroundPmids,
   });
 
@@ -184,7 +182,7 @@ export function generateNarrativeSections(
     .slice(0, 5)
     .map((a) => {
       const idLabel = formatLegacyArticleKeyLabel(a.pmid);
-      return `• ${a.title} (${a.pubYear}) [${idLabel}]`;
+      return `- ${a.title} (${a.pubYear}) [${idLabel}]`;
     })
     .join('\n');
   sections.push({
@@ -203,8 +201,11 @@ export function generateNarrativeSections(
   });
   const designSummary =
     studyDesigns.length > 0
-      ? `${studyDesigns.length} of ${articles.length} articles are labelled as trials, ` +
-        `systematic reviews or meta-analyses by their publication type.`
+      ? `${studyDesigns.length} of ${articles.length} ${articleNoun(articles.length)} ` +
+        (studyDesigns.length === 1
+          ? `is labelled as a trial, systematic review or meta-analysis`
+          : `are labelled as trials, systematic reviews or meta-analyses`) +
+        ` by publication type.`
       : `No article is labelled as a trial, systematic review or meta-analysis.`;
   sections.push({
     title: 'Methods Overview',
@@ -238,18 +239,16 @@ export function describeRetrievedSourceLabels(articles: RankedArticle[]): string
   return labels.join(' and ');
 }
 
-/**
- * Get year range from articles.
- */
-function getYearRange(articles: RankedArticle[]): string {
-  const years = articles.map((a) => parseInt(a.pubYear, 10)).filter((y) => !isNaN(y));
+const articleNoun = (count: number): string => (count === 1 ? 'article' : 'articles');
 
-  if (years.length === 0) return 'unknown years';
+/** "in 2024" or "between 2019 and 2024", as a continuation of a sentence. */
+function describeYears(articles: RankedArticle[]): string {
+  const years = articles.map((a) => parseInt(a.pubYear, 10)).filter((y) => !isNaN(y));
+  if (years.length === 0) return 'in unknown years';
 
   const min = Math.min(...years);
   const max = Math.max(...years);
-
-  return min === max ? String(min) : `${min}–${max}`;
+  return min === max ? `in ${min}` : `between ${min} and ${max}`;
 }
 
 /**
@@ -264,7 +263,8 @@ export function generateResearchReport(articles: RankedArticle[], query: string)
   const synthesisMarkdown = [
     `## TL;DR`,
     ``,
-    synthesis.tldr,
+    // Not part of `tldr`: this note is no claim from the literature.
+    synthesis.tldr || 'No sentences could be taken from the abstracts of the retrieved articles.',
     ``,
     ...sections.flatMap((s) => [`## ${s.title}`, ``, s.content, ``]),
   ].join('\n');
