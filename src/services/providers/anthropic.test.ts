@@ -138,6 +138,54 @@ describe('createAnthropicProvider', () => {
     expect(provider.mapError(existing)).toBe(existing);
   });
 
+  it('sends newer models an effort and room to think, but no temperature', async () => {
+    createMock.mockImplementation(async (body: { stream?: boolean }) =>
+      body.stream
+        ? { [Symbol.asyncIterator]: async function* () {} }
+        : { content: [{ type: 'text', text: 'ok' }] },
+    );
+    const provider = createAnthropicProvider();
+    const request = { model: 'claude-sonnet-5-6', prompt: 'x', temperature: 0.2 };
+    await provider.generateContent({ ...request, effort: 'medium' });
+    for await (const _chunk of provider.generateContentStream(request)) {
+      // drain
+    }
+    const session = await provider.createChatSession(request);
+    await session.sendMessageStream({ message: 'x' });
+
+    const bodies = createMock.mock.calls.map(([body]) => body);
+    expect(bodies.map((body) => body.output_config)).toEqual([
+      { effort: 'medium' },
+      { effort: 'low' },
+      { effort: 'low' },
+    ]);
+    for (const body of bodies) {
+      expect(body).not.toHaveProperty('temperature');
+      expect(body.max_tokens).toBeGreaterThanOrEqual(16_000);
+    }
+    createMock.mockReset();
+  });
+
+  it('keeps the temperature for models that accept it', async () => {
+    createMock.mockResolvedValueOnce({ content: [] });
+    await createAnthropicProvider().generateContent({
+      model: 'claude-haiku-4-5',
+      prompt: 'x',
+      temperature: 0.2,
+    });
+    expect(createMock.mock.calls[0][0]).toMatchObject({ temperature: 0.2 });
+    expect(createMock.mock.calls[0][0]).not.toHaveProperty('output_config');
+  });
+
+  it('tells a missing model from an invalid key', () => {
+    const provider = createAnthropicProvider();
+    expect(provider.mapError({ status: 404 })).toMatchObject({
+      code: 'PROVIDER_MODEL_UNAVAILABLE',
+      retryable: false,
+    });
+    expect(provider.mapError({ status: 401 }).code).toBe('PROVIDER_AUTH');
+  });
+
   it('joins text blocks and ignores non-text content', async () => {
     createMock.mockResolvedValueOnce({
       content: [
@@ -276,7 +324,7 @@ describe('createAnthropicProvider', () => {
     await expect(provider.testConnection!('https://api.anthropic.com')).resolves.toBe(true);
     expect(createMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        model: 'claude-haiku-4-5',
+        model: 'claude-haiku-5-5',
         max_tokens: 1,
       }),
       expect.objectContaining({ signal: expect.any(AbortSignal) }),

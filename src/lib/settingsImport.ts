@@ -1,7 +1,7 @@
 import type { Settings } from '../types';
 import { AI_PROVIDERS, getProviderMeta } from '../services/providers/provider';
 import type { AIProviderSelection } from '../services/providers/types';
-import { resolveModelForProvider } from './settingsModelValidation';
+import { resolveModelForProvider, successorForStoredModel } from './settingsModelValidation';
 
 const KNOWN_PROVIDER_IDS = Object.keys(AI_PROVIDERS) as AIProviderSelection[];
 
@@ -59,5 +59,7 @@ export function normalizeAiSettingsAfterImport(
     approvedEndpointOrigin: sameProvider ? beforeImport.approvedEndpointOrigin : '',
   };
 
-  return { ...merged, ...endpoint, provider, model };
+  const ai = { ...merged, ...endpoint, provider, model };
+  // An older backup may name a model that no longer exists.
+  return modelExplicit ? { ...ai, model: successorForStoredModel(ai) ?? model } : ai;
 }

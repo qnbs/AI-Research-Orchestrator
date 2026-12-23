@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { AI_PROVIDERS } from './provider';
 import {
+  acceptsTemperature,
   MODEL_CATALOG_VERIFIED_AT,
   RETIRED_MODEL_IDS,
   curatedModelsForProvider,
+  successorOfRetiredModel,
 } from './modelCatalog';
 import type { AIProviderId } from './types';
 
@@ -38,5 +40,37 @@ describe('modelCatalog', () => {
     expect(RETIRED_MODEL_IDS.has('gemini-2.0-flash')).toBe(true);
     expect(RETIRED_MODEL_IDS.has('gemini-3-pro-preview')).toBe(true);
     expect(RETIRED_MODEL_IDS.has('claude-sonnet-4')).toBe(true);
+  });
+
+  it('names an available successor for every retired model', () => {
+    for (const id of RETIRED_MODEL_IDS) {
+      const successor = successorOfRetiredModel(id);
+      expect(successor, id).toBeTruthy();
+      expect(RETIRED_MODEL_IDS.has(successor!), id).toBe(false);
+    }
+    expect(successorOfRetiredModel('claude-sonnet-4-5-20250929')).toBe('claude-sonnet-5-6');
+    expect(successorOfRetiredModel('gpt-5-custom-preview')).toBeUndefined();
+    // Google limits it to existing users but has not retired it.
+    expect(successorOfRetiredModel('gemini-2.5-flash-lite')).toBeUndefined();
+    expect(successorOfRetiredModel('constructor')).toBeUndefined();
+  });
+
+  it.each([
+    ['gemini', 'gemini-helium', false],
+    ['gemini', 'gemini-4-neon', false],
+    ['gemini', 'gemini-3.6-flash', false],
+    ['gemini', 'gemini-3.5-flash-lite', true],
+    ['anthropic', 'claude-sonnet-5-6', false],
+    ['anthropic', 'claude-opus-4-7', false],
+    ['anthropic', 'claude-opus-4-6', true],
+    ['anthropic', 'claude-haiku-4-5-20251001', true],
+    ['openai', 'gpt-6-luna', false],
+    ['openai', 'openai/gpt-6.2-sol', false],
+    ['openai', 'o3', false],
+    ['openai', 'gpt-4o-mini', true],
+    ['openai', 'gpt-oss-20b', true],
+    ['ollama', 'llama3.1:8b', true],
+  ] as const)('%s %s accepts a temperature: %s', (provider, model, expected) => {
+    expect(acceptsTemperature(provider, model)).toBe(expected);
   });
 });

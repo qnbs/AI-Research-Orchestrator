@@ -69,6 +69,11 @@ export const settingsTranslations = {
     'settings.ai.persona.creative': 'Creative Synthesizer',
     'settings.ai.persona.creative_desc':
       'Identifies and highlights novel connections, cross-disciplinary links, and innovative perspectives found in the literature.',
+    'settings.ai.model_replaced':
+      '{old} is retired by its provider. The app now uses {new}. You can change this in Settings.',
+    'settings.ai.gemini_logs':
+      'Google may keep requests and answers in the logs of your project for up to 55 days. This is on by default for projects with billing created since 26 October 2026. You can turn it off under Logs in Google AI Studio.',
+    'settings.ai.temperature_unused': 'The chosen model does not use this setting.',
     'settings.ai.temperature': 'AI Creativity (Temperature)',
     'settings.ai.temperature_tooltip':
       "Controls randomness in the AI's output. Lower values are more focused, higher values are more creative.",
@@ -358,6 +363,11 @@ export const settingsTranslations = {
     'settings.ai.persona.creative': 'Kreative Synthese',
     'settings.ai.persona.creative_desc':
       'Hebt neuartige Verbindungen, interdisziplinäre Links und innovative Perspektiven in der Literatur hervor.',
+    'settings.ai.model_replaced':
+      'Der Anbieter stellt {old} ein. Die App verwendet jetzt {new}. Sie können das in den Einstellungen ändern.',
+    'settings.ai.gemini_logs':
+      'Google kann Anfragen und Antworten bis zu 55 Tage in den Protokollen Ihres Projekts speichern. Bei Projekten mit Abrechnung, die seit dem 26. Oktober 2026 angelegt wurden, ist das voreingestellt. Sie können es in Google AI Studio unter Logs ausschalten.',
+    'settings.ai.temperature_unused': 'Das gewählte Modell nutzt diese Einstellung nicht.',
     'settings.ai.temperature': 'KI-Kreativität (Temperatur)',
     'settings.ai.temperature_tooltip':
       'Steuert die Zufälligkeit der KI-Ausgabe. Niedrigere Werte sind fokussierter, höhere kreativer.',

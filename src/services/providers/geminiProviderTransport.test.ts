@@ -57,7 +57,7 @@ describe('Gemini provider through the installed SDK', () => {
     vi.unstubAllGlobals();
   });
 
-  it('sends schema, system text, limits and thinking budget to v1beta', async () => {
+  it('sends schema, system text, limits and thinking level to v1beta', async () => {
     fetchMock.mockResolvedValue(jsonResponse(answer('{"ok":true}')));
     const result = await provider.generateContent({
       model: MODEL,
@@ -67,7 +67,7 @@ describe('Gemini provider through the installed SDK', () => {
       maxOutputTokens: 256,
       json: true,
       jsonSchema: { type: 'object', properties: { ok: { type: 'boolean' } } },
-      thinkingBudget: 0,
+      effort: 'high',
     });
 
     expect(result.text).toBe('{"ok":true}');
@@ -82,7 +82,7 @@ describe('Gemini provider through the installed SDK', () => {
         maxOutputTokens: 256,
         responseMimeType: 'application/json',
         responseSchema: { type: 'OBJECT', properties: { ok: { type: 'BOOLEAN' } } },
-        thinkingConfig: { thinkingBudget: 0 },
+        thinkingConfig: { thinkingLevel: 'HIGH' },
       },
     });
   });

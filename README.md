@@ -24,7 +24,7 @@ Provider keys (optional): [Gemini](https://aistudio.google.com/) · OpenAI · An
 
 ### Executive overview
 
-**AI Research Orchestrator** is a **client-only** React Progressive Web App. It couples **PubMed** (NCBI E-utilities) and optional preprint retrieval (**Europe PMC**) with a pluggable AI layer — default live model **Google Gemini `gemini-2.5-flash`**, plus OpenAI, Anthropic, local **Ollama**, or a deterministic **heuristic** engine.
+**AI Research Orchestrator** is a **client-only** React Progressive Web App. It couples **PubMed** (NCBI E-utilities) and optional preprint retrieval (**Europe PMC**) with a pluggable AI layer — default live model **Google Gemini `gemini-helium`**, plus OpenAI, Anthropic, local **Ollama**, or a deterministic **heuristic** engine.
 
 The orchestrator runs a multi-phase pipeline: natural-language intent → Boolean/MeSH-oriented query formulation → live fetch → relevance ranking (semantic when live; lexical in heuristic mode) → streaming, cited synthesis where the runtime supports it.
 
@@ -150,7 +150,7 @@ GitHub Pages upload/deploy runs only on `refs/heads/main` (not on pull requests)
 
 | Provider          | Key format       | Notes                                                                                                                                                                                                                                                                           |
 | ----------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Google Gemini     | `AQ.…` / `AIza…` | Default live model `gemini-2.5-flash`; optional Google Search grounding                                                                                                                                                                                                         |
+| Google Gemini     | `AQ.…` / `AIza…` | Default live model `gemini-helium`; optional Google Search grounding                                                                                                                                                                                                            |
 | OpenAI            | `sk-…`           | Official API or OpenRouter-compatible proxies via **Base URL**                                                                                                                                                                                                                  |
 | Anthropic         | `sk-ant-…`       | Claude models via the Messages API                                                                                                                                                                                                                                              |
 | Local AI (Ollama) | none             | Default `http://localhost:11434` (or custom Base URL); prompt budgets prefer the model's real runtime context window (`/api/show`) over a parameter-count guess; PubMed/Europe PMC still use the network when online — ADR [0019](docs/adr/0019-ollama-first-class-local-ai.md) |
@@ -242,7 +242,7 @@ Licensed under the **Apache License, Version 2.0** — see [`LICENSE`](./LICENSE
 
 ### Überblick
 
-**AI Research Orchestrator** ist eine **clientseitige** Progressive Web App für biomedizinische Literaturrecherchen: **PubMed** (NCBI) und optional Preprints (**Europe PMC**), plus austauschbare KI — Standard-Live-Modell **Google Gemini `gemini-2.5-flash`**, außerdem OpenAI, Anthropic, lokales **Ollama** oder eine deterministische **Heuristik**.
+**AI Research Orchestrator** ist eine **clientseitige** Progressive Web App für biomedizinische Literaturrecherchen: **PubMed** (NCBI) und optional Preprints (**Europe PMC**), plus austauschbare KI — Standard-Live-Modell **Google Gemini `gemini-helium`**, außerdem OpenAI, Anthropic, lokales **Ollama** oder eine deterministische **Heuristik**.
 
 Die Pipeline: natürliche Sprache → boolesche/MeSH-orientierte Query → Live-Abruf → Relevanzranking (semantisch live; lexikalisch in der Heuristik) → gestreamte, zitierte Synthese, soweit der Runtime-Pfad das unterstützt.
 

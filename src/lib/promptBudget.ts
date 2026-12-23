@@ -85,7 +85,7 @@ export const getInputTokenBudget = (
     return estimateOllamaInputTokenBudget(model, { parameterSize, contextLength }).budget;
   }
   const modelKey = model.toLowerCase();
-  if (/pro|opus|gpt-5|o3/i.test(modelKey)) {
+  if (/pro|opus|gpt-[5-9]|o3/i.test(modelKey)) {
     return 28_000;
   }
   if (/flash|mini|haiku|8b|7b/i.test(modelKey)) {
