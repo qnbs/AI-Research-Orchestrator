@@ -105,6 +105,35 @@ describe('retrieveArticles', () => {
     ]);
   });
 
+  it('widens the search only until enough articles are found, narrow hits first', async () => {
+    mockPubMed.searchPubMedForIds
+      .mockResolvedValueOnce(['1'])
+      .mockResolvedValueOnce(['2', '1', '3']);
+    mockPubMed.fetchArticleDetails.mockResolvedValue([]);
+
+    const steps = [query('strict'), query('wide'), query('wider')];
+    const result = await retrieveArticles(steps, { topic: 't', maxPreprints: 0, enoughPubmed: 3 });
+
+    expect(result.searches.map((search) => [search.query, search.hits])).toEqual([
+      ['strict', 1],
+      ['wide', 3],
+    ]);
+    expect(mockPubMed.fetchArticleDetails.mock.calls[0]?.[0]).toEqual(['1', '2', '3']);
+  });
+
+  it('does not widen when the narrow search finds enough or PubMed is down', async () => {
+    const steps = [query('strict'), query('wide')];
+    const options = { topic: 't', maxPreprints: 0, enoughPubmed: 2 };
+    mockPubMed.fetchArticleDetails.mockResolvedValue([]);
+    mockPubMed.searchPubMedForIds.mockResolvedValueOnce(['1', '2']);
+    expect((await retrieveArticles(steps, options)).searches).toHaveLength(1);
+
+    mockPubMed.searchPubMedForIds.mockRejectedValueOnce(new Error('down'));
+    expect((await retrieveArticles(steps, options)).searches).toEqual([
+      expect.objectContaining({ query: 'strict', status: 'failed' }),
+    ]);
+  });
+
   it('deduplicates PMIDs across multiple queries', async () => {
     mockPubMed.searchPubMedForIds
       .mockResolvedValueOnce(['1', '2'])

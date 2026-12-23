@@ -188,6 +188,11 @@ export const MESH_DICTIONARY: Record<string, MeshEntry> = {
     ],
     publicationTypes: ['review'],
   },
+  'social media': {
+    heading: 'Social Media',
+    ui: 'D061108',
+    synonyms: ['social media'],
+  },
   // Merged from services/heuristics/queryFormulation.ts during the nonAi/heuristics
   // consolidation (ADR 0009) - these 13 topics had no entry here at all.
   aspirin: {

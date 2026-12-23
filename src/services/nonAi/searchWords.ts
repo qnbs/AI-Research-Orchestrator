@@ -1,4 +1,5 @@
 /** Word splitting shared by the literature search queries (PubMed and preprints). */
+import { joinPhrases } from './phrases';
 
 /** A letter or digit after one of these belongs to it: vitamin D, type 2, omega 3. */
 const TAKES_QUALIFIER = new Set(
@@ -16,6 +17,10 @@ const TAKES_LEADING_LETTER = new Set([
   'lymphoma',
   'reactive',
 ]);
+
+/** A phrase in straight or typographic double quotes. */
+const QUOTED = /["“”„]([^"“”„]+)["“”„]/u;
+const MAX_QUOTED_WORDS = 6;
 
 /** "Alzheimer's" is searched as "alzheimer"; the s is not a qualifier. */
 const POSSESSIVE = /['’]s(?![\p{L}\p{N}])/gu;
@@ -43,11 +48,20 @@ function splitSearchWords(text: string): string[] {
 }
 
 /**
- * Words of a topic, keeping "vitamin d", "b cell" or "type 2" together: the
- * single character is what distinguishes the subject.
+ * Words of a topic. Fixed phrases ("social media") and phrases in double quotes stay
+ * together, and so do "vitamin d", "b cell" or "type 2": the single character is what
+ * distinguishes the subject.
  */
 export function searchWords(text: string): string[] {
-  const words = splitSearchWords(text);
+  return text.split(QUOTED).flatMap((part, index) => {
+    const words = splitSearchWords(part);
+    // split() puts the captured quoted parts at the odd positions.
+    const isQuoted = index % 2 === 1 && words.length > 1 && words.length <= MAX_QUOTED_WORDS;
+    return isQuoted ? [words.join(' ')] : joinPhrases(joinQualifiers(words));
+  });
+}
+
+function joinQualifiers(words: readonly string[]): string[] {
   const joined: string[] = [];
   for (let index = 0; index < words.length; index++) {
     const word = words[index] as string;

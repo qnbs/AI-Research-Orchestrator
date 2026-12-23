@@ -27,6 +27,11 @@ export interface RetrievalOptions {
   maxPreprints?: number;
   /** First publication year of preprints; PubMed gets its range through the built query. */
   minYear?: number;
+  /**
+   * Treats the queries as steps from strict to wide and stops at the first one that
+   * brings the total to this number. Without it every query is sent.
+   */
+  enoughPubmed?: number;
   /** Include related articles via elink. */
   includeRelated?: boolean;
   /** Signal for cancellation. */
@@ -56,8 +61,12 @@ export async function retrieveArticles(
     // Continue without API key
   }
 
+  const enoughPubmed = Math.min(options.enoughPubmed ?? Infinity, maxPubmed);
+  const isLadder = options.enoughPubmed !== undefined;
+
   // Search PubMed for each query
   for (const builtQuery of queries) {
+    if (isLadder && allPmids.size >= enoughPubmed) break;
     if (options.signal?.aborted) {
       throw new AppError({
         code: 'STREAM_ABORTED',
@@ -89,6 +98,8 @@ export async function retrieveArticles(
       searches.push({ ...sent, status: 'failed' });
       retrievalErrorCount += 1;
       safeLogWarn(`Query failed: ${builtQuery.query}`, error);
+      // An outage says nothing about how many articles exist, so it is no reason to widen.
+      if (isLadder) break;
     }
   }
 

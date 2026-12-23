@@ -15,7 +15,7 @@ import {
 } from '../../types/pipelineEvents';
 import { minPublicationYear } from '../preprintQuery';
 import { HEURISTIC_BADGE } from './types';
-import { buildQuery, type QueryBuildOptions } from './queryBuilder';
+import { buildQueryLadder, type QueryBuildOptions } from './queryBuilder';
 import { retrieveArticles } from './retriever';
 import { rankArticles, getTopArticles } from './ranker';
 import { mergeAndCurate, enrichArticles, type CuratedArticle } from './curator';
@@ -29,6 +29,9 @@ import {
   resolveReportCorpusClass,
   stampDemoArticle,
 } from '../../lib/articleSourceClass';
+
+/** Below this number of articles the PubMed search is widened step by step. */
+const ENOUGH_PUBMED_ARTICLES = 10;
 
 /** Non-AI stream events share the typed ResearchStreamEvent contract (ADR 0020). */
 export type NonAiStreamEvent = ResearchStreamEvent;
@@ -103,7 +106,8 @@ export async function* generateNonAiResearchReportStream(
   yield emit('query-generation', 'Phase 1: Building Boolean query with MeSH terms...');
   throwIfAborted(signal, 'Aborted');
 
-  const primaryQuery = buildQuery(input.researchTopic, queryOptionsFromInput(input));
+  const queries = buildQueryLadder(input.researchTopic, queryOptionsFromInput(input));
+  const primaryQuery = queries[0] as (typeof queries)[number];
   const educationalDemo = Boolean(input.educationalDemoMode);
 
   const isOnline =
@@ -159,8 +163,9 @@ export async function* generateNonAiResearchReportStream(
   if (isOnline) {
     yield emit('retrieval', 'Phase 2: Retrieving articles from PubMed and Europe PMC...');
     try {
-      const retrieval = await retrieveArticles([primaryQuery], {
+      const retrieval = await retrieveArticles(queries, {
         topic: input.researchTopic,
+        enoughPubmed: ENOUGH_PUBMED_ARTICLES,
         maxPubmed: input.maxArticlesToScan,
         maxPreprints: input.includeArxiv ? 10 : 0,
         minYear: minPublicationYear(input.dateRange),

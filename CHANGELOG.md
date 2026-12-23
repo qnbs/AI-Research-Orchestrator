@@ -57,6 +57,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **PubMed search without AI (#401):** a topic with fewer than ten matches is now searched again with wider queries, one step at a time: first "A and B" counts as either one, then one concept after another may be missing, but never more than half. Articles from the narrow search come first, and the report shows every step. Fixed phrases such as "social media" and phrases in quotation marks stay together, also in the preprint search.
 - **Wording of heuristic reports (#538):** counts and years form correct sentences ("1 article published in 2024"), key findings are a real list, and an empty summary says why it is empty.
 - **Save notice (#538):** a search that retrieved no literature no longer announces “Knowledge Base updated”. The notices for saving, deleting and renaming entries now appear in German too, and a rename that could not be stored is reported as failed.
 - **Logo and icons (#535):** the logo shows all strokes again, in the app and in the installed icons. Settings, chat, genetics, neuroscience, citation, CSV, export and open-access icons now show what they stand for. Existing installs get the new images with runtime cache **`v5`**.

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildQuery, buildMultipleQueries, extractPhrases } from './queryBuilder';
+import { buildQuery, buildQueryLadder, buildMultipleQueries, extractPhrases } from './queryBuilder';
 import { findMeshTermsInQuery, MESH_DICTIONARY, formatMeshClause } from './meshDictionary';
 import { validatePubMedQuery } from '../../lib/pubmedQueryValidator';
 import { tokenize } from './utils';
@@ -71,11 +71,18 @@ describe('buildQuery asks for every concept of the topic', () => {
 
   it('does not turn a multi-word topic into one exact phrase', () => {
     expect(concepts('intermittent fasting insulin sensitivity')).toEqual([
-      'intermittent',
-      'fasting',
-      'insulin',
-      'sensitivity',
+      '"intermittent fasting"',
+      '"insulin sensitivity"',
     ]);
+  });
+
+  it('keeps fixed and quoted phrases together', () => {
+    expect(concepts('misinformation on social media')).toEqual([
+      'misinformation',
+      '("Social Media"[MeSH Terms] OR "social media"[Title/Abstract])',
+    ]);
+    expect(concepts('"truth sandwich" for myths')).toEqual(['"truth sandwich"', 'myths']);
+    expect(concepts('„truth sandwich“ for myths')).toEqual(['"truth sandwich"', 'myths']);
   });
 
   it('keeps words that the MeSH dictionary does not know', () => {
@@ -119,6 +126,51 @@ describe('buildQuery asks for every concept of the topic', () => {
     const query = buildQuery('cancer) OR "x"[Author] NOT (y').query;
     expect(query).not.toMatch(/\bNOT\b|\[Author\]/);
     expect(validatePubMedQuery(query).valid).toBe(true);
+  });
+});
+
+describe('buildQueryLadder', () => {
+  const TOPIC = 'Prebunking and correction of misinformation on social media';
+  const SOCIAL_MEDIA = '("Social Media"[MeSH Terms] OR "social media"[Title/Abstract])';
+
+  it('widens one step at a time and says what each step requires', () => {
+    const [strict, alternatives, partial, ...rest] = buildQueryLadder(TOPIC);
+    expect(strict?.query).toBe(
+      `(prebunking AND correction AND misinformation AND ${SOCIAL_MEDIA})`,
+    );
+    expect(alternatives?.query).toBe(
+      `((prebunking OR correction) AND misinformation AND ${SOCIAL_MEDIA})`,
+    );
+    expect(alternatives?.explanation).toContain('"prebunking" or "correction" is enough');
+    expect(partial?.query).toBe(
+      `(((prebunking OR correction) AND misinformation) OR ((prebunking OR correction) AND ${SOCIAL_MEDIA}) OR (misinformation AND ${SOCIAL_MEDIA}))`,
+    );
+    expect(partial?.explanation).toContain('any 2 of these 3 are enough');
+    expect(rest).toEqual([]);
+  });
+
+  it('keeps the filters in every step', () => {
+    const ladder = buildQueryLadder(TOPIC, { minYear: 2021, publicationTypes: ['Review'] });
+    expect(ladder).toHaveLength(3);
+    for (const { query } of ladder) {
+      expect(query).toContain('"2021"[Date - Publication]');
+      expect(query).toContain('"Review"[Publication Type]');
+      expect(validatePubMedQuery(query).valid).toBe(true);
+    }
+  });
+
+  it('never widens to a single concept', () => {
+    expect(buildQueryLadder('exercise insomnia')).toHaveLength(1);
+    expect(buildQueryLadder('insomnia')).toHaveLength(1);
+  });
+
+  it('sends no request that NCBI rejects as too long', () => {
+    const topic = 'cancer depression stroke asthma obesity epilepsy aspirin inflammation liver';
+    const ladder = buildQueryLadder(topic);
+    for (const { query } of ladder.slice(1)) {
+      expect(encodeURIComponent(query).length).toBeLessThanOrEqual(3500);
+    }
+    expect(ladder.length).toBeGreaterThan(0);
   });
 });
 
