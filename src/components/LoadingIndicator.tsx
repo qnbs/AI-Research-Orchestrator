@@ -6,8 +6,6 @@ import { XIcon } from './icons/XIcon';
 
 const ACTIVE_CHIP_PULSE_ANIMATE = { scaleX: [1, 0.4, 1] };
 const ACTIVE_CHIP_PULSE_TRANSITION = { repeat: Infinity, duration: 1.4 };
-const SHIMMER_ANIMATE = { x: ['-100%', '200%'] };
-const SHIMMER_TRANSITION = { repeat: Infinity, duration: 1.8, ease: 'linear' as const };
 
 interface LoadingIndicatorProps {
   title: string;
@@ -237,7 +235,6 @@ export const LoadingIndicator: React.FC<LoadingIndicatorProps> = ({
   const [currentPhaseIndex, setCurrentPhaseIndex] = useState(0);
   const [currentSubPhase, setCurrentSubPhase] = useState('');
   const subPhaseIntervalRef = useRef<number | null>(null);
-  const shimmer = useMotionSafeLoop(SHIMMER_ANIMATE, SHIMMER_TRANSITION);
 
   useEffect(() => {
     const indexFromId =
@@ -298,13 +295,6 @@ export const LoadingIndicator: React.FC<LoadingIndicatorProps> = ({
             initial={false}
             animate={{ width: `${progress}%` }}
             transition={{ duration: 0.5, ease: 'easeOut' }}
-          />
-          {/* Shimmer overlay */}
-          <motion.div
-            className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent"
-            animate={shimmer.animate}
-            transition={shimmer.transition}
-            style={{ width: '50%' }}
           />
         </div>
 

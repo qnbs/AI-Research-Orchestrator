@@ -480,9 +480,9 @@
     top: 32px;
     bottom: 0;
     width: 1px;
-    /* Decorative fade-to-transparent connector, not a component boundary -
+    /* Decorative connector, not a component boundary -
        exempt from WCAG 2.2 AA SC 1.4.11, keeps the original subtle value. */
-    background: linear-gradient(to bottom, var(--color-border-subtle), transparent);
+    background: var(--color-border-subtle);
   }
 
   .timeline-step:last-child::before {

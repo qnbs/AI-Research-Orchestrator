@@ -1,10 +1,10 @@
 /**
- * KnowledgeBaseItem — Cybernetic glassmorphism card for a research article.
+ * KnowledgeBaseItem — Card for a research article.
  *
  * Features:
- *  • `` glass surface via `.kb-item` CSS class
+ *  • Opaque surface via `.kb-item` CSS class
  *  • Left accent bar coloured by relevance score (0–100 display scale → grey → cyan)
- *  • Neon-cyan hover glow, selected state ring
+ *  • Hover shadow, selected state ring
  *  • Staggered Framer Motion entry when rendered in a list
  *  • Accessible: keyboard navigable, aria-selected, role="option"
  *    (aria-selected is only valid on option/row/tab/etc. roles per the ARIA

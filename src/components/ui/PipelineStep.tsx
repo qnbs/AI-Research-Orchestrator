@@ -2,8 +2,8 @@
  * PipelineStep — Horizontal / vertical agent pipeline stepper.
  *
  * Features:
- *  • Animated connector lines fill with gradient as steps complete
- *  • Active step node pulses with neon-cyan glow (CSS animation)
+ *  • Animated connector lines fill as steps complete
+ *  • Active step node is highlighted in the accent color
  *  • Framer Motion spring transitions when currentStep changes
  *  • Supports both horizontal (default) and vertical orientations
  *  • Accessible: uses aria-current + role="list"
@@ -169,11 +169,7 @@ const HConnector: React.FC<{ leftStatus: AgentStatus }> = ({ leftStatus }) => {
           <motion.div
             key={`fill-${leftStatus}`}
             className="absolute inset-0"
-            style={{
-              background: isDone
-                ? 'linear-gradient(90deg, var(--color-brand-accent), var(--color-accent-green))'
-                : 'linear-gradient(90deg, var(--color-brand-accent), var(--color-accent-cyan))',
-            }}
+            style={{ background: 'var(--color-brand-accent)' }}
             initial={{ scaleX: 0, transformOrigin: 'left' }}
             animate={{ scaleX: isDone ? 1 : 0.6 }}
             transition={{ duration: 0.6, ease: 'easeOut' }}
@@ -251,7 +247,7 @@ const VPipelineStep: React.FC<PipelineStepProps & { stepsAriaLabel: string }> = 
                   // own connector in index.css.
                   background:
                     stepStatus === 'done'
-                      ? 'linear-gradient(to bottom, var(--color-brand-accent), var(--color-border-subtle))'
+                      ? 'var(--color-brand-accent)'
                       : 'var(--color-border-subtle)',
                 }}
               />

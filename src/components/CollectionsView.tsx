@@ -54,14 +54,10 @@ const CollectionCover: React.FC<{ color: string; icon: string }> = ({ color, ico
     className="w-full flex items-center justify-center relative overflow-hidden rounded-t-xl mb-3"
     style={{
       height: 72,
-      background: `linear-gradient(135deg, ${color}22 0%, ${color}44 100%)`,
+      background: `${color}33`,
     }}
   >
     <span className="text-5xl z-10 relative drop-shadow-sm select-none">{icon}</span>
-    <div
-      className="absolute -right-4 -bottom-4 w-24 h-24 rounded-full blur-3xl opacity-40 pointer-events-none"
-      style={{ backgroundColor: color }}
-    />
   </div>
 );
 
