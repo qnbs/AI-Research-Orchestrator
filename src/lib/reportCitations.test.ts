@@ -4,6 +4,8 @@ import { formatLegacyArticleKeyLabel } from './sourceIdentifier';
 import {
   buildCitationIndex,
   findCitationStart,
+  findSources,
+  numberCitations,
   numberCitedSources,
   readCitationRun,
 } from './reportCitations';
@@ -105,5 +107,29 @@ describe('numberCitedSources', () => {
       [1, '222'],
       [2, '111'],
     ]);
+  });
+});
+
+describe('numberCitations', () => {
+  const number = (markdown: string) =>
+    numberCitations(markdown, index, findSources(markdown, index), (key) => `? ${key}`);
+
+  it('replaces citations by the number of their source and names unknown ones', () => {
+    expect(number('A [PMID: 222].\n\n- B (PMID 111, PMID 222)\n- C [PMID: 99999]')).toBe(
+      'A [1].\n\n- B [2, 1]\n- C [? 99999]',
+    );
+  });
+
+  it('leaves code and links alone, also when a real citation has the same text', () => {
+    expect(number('`[PMID: 111]` then [PMID: 111]')).toBe('`[PMID: 111]` then [1]');
+    expect(number('[see PMID: 111](https://example.org) then PMID: 111')).toBe(
+      '[see PMID: 111](https://example.org) then [1]',
+    );
+  });
+
+  it('numbers citations in emphasis, quotes and tables', () => {
+    expect(
+      number('**Bold [PMID: 111]**\n\n> Quote [PMID: 222]\n\n| a |\n| - |\n| [PMID: 111] |'),
+    ).toBe('**Bold [1]**\n\n> Quote [2]\n\n| a |\n| - |\n| [1] |');
   });
 });

@@ -126,3 +126,20 @@ describe('rebuildSynthesisFromClaims', () => {
     ).toBe('First.\n\nSecond.');
   });
 });
+
+describe('claims that cite preprints', () => {
+  const corpus = ['111', '222', 'doi:10.1101/x'];
+
+  it.each([
+    ['the label the app writes', 'Text [DOI: 10.1101/x].', ['doi:10.1101/x']],
+    ['the key a model copies', 'Text [PMID: doi:10.1101/x].', ['doi:10.1101/x']],
+    ['a list after one label', 'Text (PMID: 111, 222).', ['111', '222']],
+  ])('are recognized with %s', (_name, text, pmids) => {
+    expect(extractGroundedClaimsFromMarkdown(text, corpus)).toEqual([{ text, pmids }]);
+  });
+
+  it('stay in the exported synthesis', () => {
+    const synthesis = 'First [PMID: 111].\n\nSecond [DOI: 10.1101/x].';
+    expect(sanitizeSynthesisForExport(synthesis, undefined, corpus).synthesis).toBe(synthesis);
+  });
+});

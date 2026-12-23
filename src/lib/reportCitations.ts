@@ -1,11 +1,18 @@
 /**
  * Finds the citations in a report text and matches them with the report's own articles.
+ * The report view and the PDF number their citations and build their reference list here.
  * Display only: the stored text stays as it is, and an identifier that is not in the
  * corpus is reported as unknown, never resolved to a guess.
  */
 
+import { Marked, type Token, type TokenizerAndRendererExtension, type Tokens } from 'marked';
 import type { RankedArticle, SourceIdentifier } from '../types';
-import { canonicalArticleKey, resolveArticleId } from './sourceIdentifier';
+import {
+  articleExternalUrl,
+  canonicalArticleKey,
+  formatLegacyArticleKeyLabel,
+  resolveArticleId,
+} from './sourceIdentifier';
 
 export interface CitedSource {
   /** Position in the reference list, starting at 1 in the order of first citation. */
@@ -19,7 +26,10 @@ export interface CitationRun {
   keys: string[];
 }
 
-export type CitationIndex = ReadonlyMap<string, RankedArticle>;
+/** What an article needs so that citations can be matched with it. */
+type Citable = Pick<RankedArticle, 'pmid' | 'articleId'>;
+
+export type CitationIndex<T = RankedArticle> = ReadonlyMap<string, T>;
 
 type SourceType = SourceIdentifier['type'];
 
@@ -56,8 +66,8 @@ interface CitationMatch {
 }
 
 /** All keys under which the text may cite an article. */
-export const buildCitationIndex = (articles: readonly RankedArticle[]): CitationIndex => {
-  const index = new Map<string, RankedArticle>();
+export const buildCitationIndex = <T extends Citable>(articles: readonly T[]): CitationIndex<T> => {
+  const index = new Map<string, T>();
   for (const article of articles) {
     for (const key of [article.pmid, canonicalArticleKey(resolveArticleId(article))]) {
       const normalized = key.trim().toLowerCase();
@@ -67,14 +77,14 @@ export const buildCitationIndex = (articles: readonly RankedArticle[]): Citation
   return index;
 };
 
-export const findCitedArticle = (index: CitationIndex, key: string): RankedArticle | undefined =>
+export const findCitedArticle = <T>(index: CitationIndex<T>, key: string): T | undefined =>
   index.get(key.toLowerCase());
 
 const toKey = (type: SourceType, value: string): string =>
   type === 'pmid' ? value : canonicalArticleKey({ type, value });
 
 /** Drops sentence punctuation from the end of a value, unless the corpus knows it with it. */
-const trimValue = (type: SourceType, value: string, index: CitationIndex): string => {
+const trimValue = (type: SourceType, value: string, index: CitationIndex<unknown>): string => {
   const shortest = value.replace(/[.):]+$/, '');
   let candidate = value;
   while (candidate !== shortest && !findCitedArticle(index, toKey(type, candidate))) {
@@ -86,7 +96,7 @@ const trimValue = (type: SourceType, value: string, index: CitationIndex): strin
 const toMatch = (
   type: SourceType,
   match: RegExpExecArray | null,
-  index: CitationIndex,
+  index: CitationIndex<unknown>,
 ): CitationMatch | null => {
   if (!match) return null;
   const value = trimValue(type, match[1], index);
@@ -94,7 +104,7 @@ const toMatch = (
   return { type, key: toKey(type, value), length };
 };
 
-const readLabelled = (text: string, index: CitationIndex): CitationMatch | null => {
+const readLabelled = (text: string, index: CitationIndex<unknown>): CitationMatch | null => {
   for (const { type, labelled } of LABELLED) {
     const match = toMatch(type, labelled.exec(text), index);
     if (match) return match;
@@ -110,7 +120,7 @@ const looksLikeIdentifier = ({ type, key }: CitationMatch): boolean =>
 const readBare = (
   text: string,
   type: SourceType,
-  index: CitationIndex,
+  index: CitationIndex<unknown>,
   bracketed: boolean,
 ): CitationMatch | null => {
   const pattern = LABELLED.find((entry) => entry.type === type)?.bare;
@@ -121,7 +131,11 @@ const readBare = (
 };
 
 /** Reads identifiers up to the first text that is none. */
-const readList = (text: string, index: CitationIndex, bracketed: boolean): CitationRun | null => {
+const readList = (
+  text: string,
+  index: CitationIndex<unknown>,
+  bracketed: boolean,
+): CitationRun | null => {
   let current = readLabelled(text, index);
   if (!current) return null;
   const keys: string[] = [];
@@ -142,7 +156,10 @@ const readList = (text: string, index: CitationIndex, bracketed: boolean): Citat
 export const findCitationStart = (text: string): number => text.search(CITATION_START);
 
 /** Reads the citation, or the list of citations, at the start of the text. */
-export const readCitationRun = (text: string, index: CitationIndex): CitationRun | null => {
+export const readCitationRun = (
+  text: string,
+  index: CitationIndex<unknown>,
+): CitationRun | null => {
   const open = /^[[(]/.exec(text)?.[0];
   if (!open) return readList(text, index, false);
 
@@ -163,4 +180,120 @@ export const numberCitedSources = (keys: Iterable<string>, index: CitationIndex)
     if (article) cited.add(article);
   }
   return [...cited].map((article, position) => ({ number: position + 1, article }));
+};
+
+interface CitationToken extends Tokens.Generic {
+  type: 'citation';
+  keys: string[];
+}
+
+/** Reads citations as Markdown syntax, so code and existing links stay as they are. */
+export const createCitationExtension = (
+  index: CitationIndex<unknown>,
+  renderKey: (key: string) => string,
+): TokenizerAndRendererExtension => ({
+  name: 'citation',
+  level: 'inline',
+  start(text) {
+    const start = findCitationStart(text);
+    return start < 0 ? undefined : start;
+  },
+  tokenizer(text): CitationToken | undefined {
+    if (this.lexer.state.inLink) return undefined;
+    const run = readCitationRun(text, index);
+    return run ? { type: 'citation', raw: run.raw, keys: run.keys } : undefined;
+  },
+  renderer: (token) => `[${(token as CitationToken).keys.map(renderKey).join(', ')}]`,
+});
+
+const isCitation = (token: Token): token is CitationToken => token.type === 'citation';
+
+/** Visits the tokens of the text in reading order. */
+const walkMarkdown = (
+  markdown: string,
+  index: CitationIndex<unknown>,
+  visit: (token: Token) => void,
+): void => {
+  const reader = new Marked({ extensions: [createCitationExtension(index, (key) => key)] });
+  reader.walkTokens(reader.lexer(markdown), visit);
+};
+
+/** Every identifier the text cites, in reading order and with repetitions. */
+const citedKeys = (markdown: string, index: CitationIndex<unknown>): string[] => {
+  const keys: string[] = [];
+  walkMarkdown(markdown, index, (token) => {
+    if (isCitation(token)) keys.push(...token.keys);
+  });
+  return keys;
+};
+
+/** The cited articles in the order of their first citation in the text. */
+export const findSources = (markdown: string, index: CitationIndex): CitedSource[] =>
+  numberCitedSources(citedKeys(markdown, index), index);
+
+/** The canonical keys of the corpus articles that the text cites. */
+export const citedCorpusKeys = (markdown: string, index: CitationIndex<Citable>): string[] => {
+  const cited = citedKeys(markdown, index).map((key) => findCitedArticle(index, key)?.pmid);
+  return [...new Set(cited)].filter((key): key is string => key !== undefined);
+};
+
+/** Tokens whose text may look like a citation but is none. */
+const VERBATIM = new Set(['code', 'codespan', 'link', 'image', 'html']);
+
+/** The Markdown text with every citation replaced by the number of its source. */
+export const numberCitations = (
+  markdown: string,
+  index: CitationIndex,
+  sources: readonly CitedSource[],
+  renderUnknown: (key: string) => string,
+): string => {
+  const numbers = new Map(sources.map(({ article, number }) => [article, number]));
+  const renderKey = (key: string): string => {
+    const article = findCitedArticle(index, key);
+    const number = article && numbers.get(article);
+    return number ? String(number) : renderUnknown(key);
+  };
+  let result = '';
+  let position = 0;
+  walkMarkdown(markdown, index, (token) => {
+    if (!isCitation(token) && !VERBATIM.has(token.type)) return;
+    const start = markdown.indexOf(token.raw, position);
+    if (start < 0) return;
+    const text = isCitation(token) ? `[${token.keys.map(renderKey).join(', ')}]` : token.raw;
+    result += markdown.slice(position, start) + text;
+    position = start + token.raw.length;
+  });
+  return result + markdown.slice(position);
+};
+
+const asSentence = (text: string): string => (/[.?!]$/.test(text) ? text : `${text}.`);
+
+/** Journal, year and type, as far as the corpus has them. */
+const publicationDetails = ({ journal, pubYear, articleType }: RankedArticle): string =>
+  // "Other" is the value for an unknown study type and tells the reader nothing.
+  [journal, pubYear, articleType === 'Other' ? '' : articleType].filter(Boolean).join(', ');
+
+export const describeArticle = (article: RankedArticle): string =>
+  `${asSentence(article.title)} ${publicationDetails(article)}`.trim();
+
+export interface ReferenceText {
+  authors: string;
+  title: string;
+  details: string;
+  /** The identifier with its type, for example `DOI: 10.1101/x`. */
+  label: string;
+  /** Empty when the article has no page to link to. */
+  url: string;
+}
+
+/** The parts of a reference list entry, each ready to print. */
+export const describeReference = (article: RankedArticle): ReferenceText => {
+  const details = publicationDetails(article);
+  return {
+    authors: article.authors && asSentence(article.authors),
+    title: asSentence(article.title),
+    details: details && `${details}.`,
+    label: formatLegacyArticleKeyLabel(canonicalArticleKey(resolveArticleId(article))),
+    url: articleExternalUrl(article),
+  };
 };

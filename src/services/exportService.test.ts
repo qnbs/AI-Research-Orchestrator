@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const pdfTextSpy = vi.hoisted(() => vi.fn());
+const pdfLinkSpy = vi.hoisted(() => vi.fn());
 const pdfOutputSpy = vi.hoisted(() => vi.fn(() => new ArrayBuffer(64)));
 const pdfSaveSpy = vi.hoisted(() => vi.fn());
 const pdfSetPageSpy = vi.hoisted(() => vi.fn());
@@ -33,7 +34,8 @@ const pdfDocMock = vi.hoisted(() => {
         };
       }
       if (prop === 'textWithLink') {
-        return (..._args: unknown[]) => {
+        return (...args: unknown[]) => {
+          pdfLinkSpy(...args);
           pdfCallLog.push('textWithLink');
           return chain;
         };
@@ -113,6 +115,7 @@ describe('export helpers', () => {
     vi.useRealTimers();
     anchorMocks.length = 0;
     pdfTextSpy.mockClear();
+    pdfLinkSpy.mockClear();
     pdfSaveSpy.mockClear();
     pdfSetPageSpy.mockClear();
     pdfCallLog.length = 0;
@@ -626,6 +629,81 @@ describe('export helpers', () => {
     for (const page of pageNumbers) {
       expect(pdfSetPageSpy).toHaveBeenCalledWith(page);
     }
+  });
+
+  it('exportToPdf numbers citations and lists the references as the report view does', () => {
+    const article = (pmid: string, title: string) => ({
+      pmid,
+      title,
+      authors: 'Chen L',
+      journal: 'The Lancet',
+      pubYear: '2023',
+      summary: '',
+      relevanceScore: 90,
+      relevanceExplanation: '',
+      keywords: [],
+      isOpenAccess: true,
+    });
+    const report: ResearchReport = {
+      synthesis:
+        'Corrections reduce belief in false claims [DOI: 10.1101/x].\n\n' +
+        'Warnings help before exposure as well [PMID: 111, DOI: 10.1101/x].',
+      rankedArticles: [
+        article('111', 'First ranked'),
+        article('doi:10.1101/x', 'First cited'),
+        article('222', 'Never cited'),
+      ],
+      generatedQueries: [],
+      aiGeneratedInsights: [],
+      overallKeywords: [],
+    };
+    const input: ResearchInput = {
+      researchTopic: 'Topic',
+      dateRange: 'any',
+      articleTypes: [],
+      synthesisFocus: 'outcomes',
+      maxArticlesToScan: 10,
+      topNToSynthesize: 3,
+    };
+    exportToPdf(report, input, {
+      includeCoverPage: false,
+      preparedFor: '',
+      includeSynthesis: true,
+      includeInsights: false,
+      includeQueries: false,
+      includeToc: false,
+      includeHeader: false,
+      includeFooter: false,
+    });
+    const texts = pdfTextSpy.mock.calls.map(([text]) => String(text));
+    const synthesis = texts.find((text) => text.includes('Corrections reduce')) ?? '';
+    expect(synthesis).toContain('false claims [1]');
+    expect(synthesis).toContain('before exposure as well [2, 1]');
+    expect(synthesis).not.toMatch(/PMID|DOI/);
+    const start = texts.indexOf('References');
+    expect(start).toBeGreaterThan(-1);
+    const references = texts.slice(
+      start + 1,
+      texts.findIndex((t) => t.startsWith('Ranked')),
+    );
+    expect(references).toEqual([
+      '1. Chen L. First cited. The Lancet, 2023.',
+      '2. Chen L. First ranked. The Lancet, 2023.',
+    ]);
+    expect(pdfLinkSpy.mock.calls.slice(0, 2)).toEqual([
+      [
+        'DOI: 10.1101/x',
+        expect.any(Number),
+        expect.any(Number),
+        { url: 'https://doi.org/10.1101/x' },
+      ],
+      [
+        'PMID: 111',
+        expect.any(Number),
+        expect.any(Number),
+        { url: 'https://pubmed.ncbi.nlm.nih.gov/111/' },
+      ],
+    ]);
   });
 
   it('exportToPdf names the type of every insight source', () => {

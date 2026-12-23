@@ -7,13 +7,12 @@ import type { GroundedClaim, GroundedSynthesis } from '../types';
 import type { ExtractiveSynthesis, NarrativeSection } from '../services/nonAi/types';
 import { partitionCorpusCitations } from './citationGrounding';
 import { assessSynthesisTrust } from './claimValidation';
+import { buildCitationIndex, citedCorpusKeys } from './reportCitations';
 
 export interface GroundedClaimSanitizationMetrics {
   droppedClaims: number;
   invalidCitations: number;
 }
-
-const PMID_INLINE_PATTERN = /PMID[:\s#]*(\d+)/gi;
 
 /** Build structured claims from heuristic extractive synthesis output. */
 export function buildGroundedSynthesisFromExtractive(
@@ -88,7 +87,7 @@ export function extractGroundedClaimsFromMarkdown(
   synthesis: string,
   corpusPmids: readonly string[],
 ): GroundedClaim[] {
-  const corpusIds = new Set(corpusPmids);
+  const index = buildCitationIndex(corpusPmids.map((pmid) => ({ pmid })));
   const blocks = synthesis
     .split(/\n\n+/)
     .map((b) => b.trim())
@@ -98,17 +97,7 @@ export function extractGroundedClaimsFromMarkdown(
 
   for (const block of blocks) {
     if (isHeadingOnlyBlock(block)) continue;
-    const pmids: string[] = [];
-    const seen = new Set<string>();
-    PMID_INLINE_PATTERN.lastIndex = 0;
-    let match: RegExpExecArray | null;
-    while ((match = PMID_INLINE_PATTERN.exec(block)) !== null) {
-      const id = match[1];
-      if (corpusIds.has(id) && !seen.has(id)) {
-        seen.add(id);
-        pmids.push(id);
-      }
-    }
+    const pmids = citedCorpusKeys(block, index);
     if (pmids.length > 0) {
       claims.push({ text: block, pmids });
     }
