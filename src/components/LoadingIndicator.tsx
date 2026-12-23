@@ -201,7 +201,7 @@ const PipelineTimeline: React.FC<{
               'transition-colors duration-300',
               isDone ? 'border-success/30 bg-success/10 text-success' : '',
               isActive ? 'border-brand-accent/60 bg-brand-accent/10 text-brand-accent' : '',
-              isPending ? 'border-border/40 bg-surface/30 text-text-secondary' : '',
+              isPending ? 'border-border/40 bg-surface text-text-secondary' : '',
             ].join(' ')}
           >
             <span className="text-base leading-none">{isDone ? '✓' : phaseIcon(i)}</span>
@@ -267,7 +267,7 @@ export const LoadingIndicator: React.FC<LoadingIndicatorProps> = ({
   const progress = ((currentPhaseIndex + 1) / phases.length) * 100;
 
   return (
-    <div className="flex flex-col items-center justify-center text-center p-8 bg-surface/50 rounded-lg border border-border">
+    <div className="flex flex-col items-center justify-center text-center p-8 bg-surface rounded-lg border border-border">
       <CyberneticSpinner />
 
       <h2 className="text-xl font-semibold text-text-primary mt-6 mb-2">{title}</h2>

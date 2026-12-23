@@ -25,7 +25,7 @@ const StepCard: React.FC<{ icon: React.ReactNode; title: string; children: React
   title,
   children,
 }) => (
-  <div className="bg-surface/30 p-6 rounded-xl border border-border text-left shadow-lg h-full">
+  <div className="bg-surface p-6 rounded-xl border border-border text-left shadow-lg h-full">
     <div className="flex items-center justify-center h-12 w-12 rounded-full bg-brand-accent/20 text-brand-accent border border-brand-accent/30 mb-4">
       {icon}
     </div>

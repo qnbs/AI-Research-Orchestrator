@@ -299,7 +299,7 @@ const InputFormComponent: React.FC<InputFormProps> = ({
                   key={key}
                   type="button"
                   onClick={() => setFormData((prev) => ({ ...prev, researchTopic: t(key) }))}
-                  className="px-3 py-1.5 text-xs font-medium rounded-full border border-border bg-surface/60 text-text-secondary hover:text-text-primary hover:border-brand-accent/50 focus-ring-aa"
+                  className="px-3 py-1.5 text-xs font-medium rounded-full border border-border bg-surface text-text-secondary hover:text-text-primary hover:border-brand-accent/50 focus-ring-aa"
                 >
                   {t(key)}
                 </button>
@@ -308,7 +308,7 @@ const InputFormComponent: React.FC<InputFormProps> = ({
           </div>
 
           <details
-            className="rounded-xl border border-border bg-surface/20"
+            className="rounded-xl border border-border bg-surface"
             open={optionsOpen}
             onToggle={(e) => setOptionsOpen(e.currentTarget.open)}
           >

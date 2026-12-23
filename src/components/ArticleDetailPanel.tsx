@@ -336,7 +336,7 @@ export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
             </div>
           )}
 
-          <div className="glass-panel rounded-lg p-5 shadow-none bg-surface/30">
+          <div className="glass-panel rounded-lg p-5 shadow-none bg-surface">
             <h4 className="text-sm font-bold text-text-primary mb-2 uppercase tracking-wide text-xs">
               {t('article.ai_summary')}
             </h4>

@@ -14,6 +14,7 @@ import type { ResearchCollection } from '../types';
 import { useTranslation } from '../hooks/useTranslation';
 import { useUI } from '../hooks/useUI';
 import { ConfirmationModal } from './ConfirmationModal';
+import { CheckIcon } from './icons/CheckIcon';
 import {
   buildCollectionPortablePayload,
   serializeCollectionPortablePayload,
@@ -116,7 +117,7 @@ const CollectionPortableExportModal: React.FC<{
           {t('collections.export.local_only')}
         </p>
 
-        <div className="bg-surface/60 rounded-xl p-3 border border-border mb-3 max-h-40 overflow-y-auto">
+        <div className="bg-surface rounded-xl p-3 border border-border mb-3 max-h-40 overflow-y-auto">
           <pre className="text-[10px] font-mono text-text-secondary whitespace-pre-wrap break-all leading-relaxed">
             {exportText}
           </pre>
@@ -181,8 +182,13 @@ const CollectionCard: React.FC<{
       />
 
       <div className="relative z-10 pointer-events-none">
-        {/* Cover gradient */}
         <CollectionCover color={collection.color} icon={collection.icon} />
+        {/* The border color alone does not tell every user which card is selected. */}
+        {isSelected && (
+          <span className="absolute top-2 left-2 rounded-full bg-brand-accent p-1 text-brand-text-on-accent">
+            <CheckIcon className="h-4 w-4" aria-hidden="true" />
+          </span>
+        )}
 
         <div className="px-4 pb-4">
           {/* Title row */}

@@ -439,7 +439,7 @@ const HeaderComponent: React.FC<HeaderProps> = ({
             <InferenceModeBadge />
           </div>
           <nav
-            className="flex items-center gap-0.5 p-1 rounded-xl border border-border bg-surface/40 shadow-inner min-w-0"
+            className="flex items-center gap-0.5 p-1 rounded-xl border border-border bg-surface shadow-inner min-w-0"
             aria-label={t('chrome.aria.main_nav')}
           >
             <div className="flex items-center gap-0.5 overflow-x-auto min-w-0 p-1 -m-1">

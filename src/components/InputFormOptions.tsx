@@ -180,7 +180,7 @@ export const InputFormOptions: React.FC<InputFormOptionsProps> = ({
         </div>
       </div>
 
-      <fieldset className="m-0 min-w-0 bg-surface/30 border border-border rounded-xl p-5">
+      <fieldset className="m-0 min-w-0 bg-surface border border-border rounded-xl p-5">
         <legend className="float-none w-full p-0 mb-3">
           <span className="flex justify-between items-center w-full gap-3">
             <span className="block text-sm font-semibold text-text-primary">
@@ -213,7 +213,7 @@ export const InputFormOptions: React.FC<InputFormOptionsProps> = ({
         </div>
       </fieldset>
 
-      <fieldset className="m-0 min-w-0 bg-surface/30 border border-border rounded-xl p-5">
+      <fieldset className="m-0 min-w-0 bg-surface border border-border rounded-xl p-5">
         <legend className="float-none w-full p-0 mb-3">
           <span className="flex items-center gap-2">
             <span className="h-1.5 w-1.5 rounded-full bg-accent-cyan" aria-hidden />
@@ -261,7 +261,7 @@ export const InputFormOptions: React.FC<InputFormOptionsProps> = ({
         </div>
       </fieldset>
 
-      <fieldset className="m-0 min-w-0 bg-surface/30 border border-border rounded-xl p-5 space-y-6">
+      <fieldset className="m-0 min-w-0 bg-surface border border-border rounded-xl p-5 space-y-6">
         <legend className="float-none w-full p-0 mb-2">
           <span className="flex items-center gap-2">
             <span className="h-1.5 w-1.5 rounded-full bg-accent-cyan" aria-hidden />
