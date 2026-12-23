@@ -41,7 +41,10 @@ export const exportIdentifiers = (article: RankedArticle): ExportIdentifiers => 
 
 /** The sources of an insight as one typed list. */
 export const formatSourceList = (keys: readonly string[] | undefined): string =>
-  (keys ?? []).map(formatLegacyArticleKeyLabel).join('; ');
+  (keys ?? [])
+    .filter((key) => key.trim() !== '')
+    .map(formatLegacyArticleKeyLabel)
+    .join('; ');
 
 const CITATION_KEY_PREFIX: Record<SourceIdentifier['type'], string> = {
   pmid: 'PMID',
