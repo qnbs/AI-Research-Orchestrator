@@ -225,6 +225,10 @@ PR concurrency (PR #302, `fb0166b` run `33819179270`, `7cf694f` run
 `33821109191`). Other PR-concurrency workflows may still restart on `edited`;
 do not PATCH the PR description while those required jobs are in flight.
 
+## Browser setup
+
+Every browser workflow installs its browser through `.github/actions/setup-playwright`. The caches are keyed by the Playwright version, not by the lockfile: browsers do not change with other dependencies, and one copy per lockfile filled the 10 GB cache of the repository.
+
 ## Artifacts
 
 | Artifact                                                  | Retention              | Purpose                        |
