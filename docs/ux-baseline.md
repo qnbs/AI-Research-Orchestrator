@@ -20,6 +20,11 @@ surface at 1440, 390 and 320 CSS px.
 | `run-failed`      | PubMed unreachable                                       |
 | `offline`         | Search form after the connection drops                   |
 
+`run-complete` is also captured with print styles. `run-complete-print.jpg` shows the styles in one
+piece at A4 width, `run-complete-print.pdf` the pages with their breaks. Every job, German ones
+included, fails there on text below the contrast minimum, on overflow or on visible navigation.
+Closed sections are part of that check, because they are printed.
+
 All data is synthetic, and requests to external services are mocked or blocked.
 
 ## Checks

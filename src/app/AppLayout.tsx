@@ -83,7 +83,7 @@ const AppLayout: React.FC = () => {
       />
       <div
         ref={chromeRef}
-        className="fixed top-0 left-0 right-0 z-20"
+        className="fixed top-0 left-0 right-0 z-20 print:hidden"
         aria-hidden={commandPaletteLocksBackground ? true : undefined}
         inert={commandPaletteLocksBackground ? true : undefined}
       >

@@ -48,7 +48,8 @@ const ResearchBriefSummaryComponent: React.FC<ResearchBriefSummaryProps> = ({
 
   return (
     <section
-      className="rounded-lg border border-border bg-surface p-4 space-y-3"
+      // On paper the report names the topic itself.
+      className={`rounded-lg border border-border bg-surface p-4 space-y-3 ${hasReport ? 'print:hidden' : ''}`}
       aria-label={t('orchestrator.brief.aria')}
       data-testid="research-brief-summary"
     >
@@ -69,7 +70,7 @@ const ResearchBriefSummaryComponent: React.FC<ResearchBriefSummaryProps> = ({
             {t(statusKey)}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2 shrink-0">
+        <div className="flex flex-wrap gap-2 shrink-0 print:hidden">
           {canRetryRun(phase) ? (
             <button
               type="button"
@@ -96,7 +97,7 @@ const ResearchBriefSummaryComponent: React.FC<ResearchBriefSummaryProps> = ({
           </button>
         </div>
       </div>
-      <details className="text-xs text-text-secondary">
+      <details className="text-xs text-text-secondary print:hidden">
         <summary className="cursor-pointer select-none font-medium text-text-primary">
           {t('orchestrator.brief.criteria_toggle')}
         </summary>

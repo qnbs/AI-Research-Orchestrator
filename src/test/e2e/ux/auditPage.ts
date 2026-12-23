@@ -129,7 +129,9 @@ function auditDocument(): PageAudit {
     return el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
   };
   const isInactive = (el: Element): boolean =>
-    el.closest(':disabled, [aria-disabled="true"], [inert]') !== null;
+    el.closest(':disabled, [aria-disabled="true"]') !== null ||
+    // Closed sections are inert, but they are printed.
+    (!matchMedia('print').matches && el.closest('[inert]') !== null);
 
   /** What the chart paints at the center of `text` before `text` itself, e.g. a treemap tile. */
   const shapesBehind = (text: SVGElement): Rgba => {

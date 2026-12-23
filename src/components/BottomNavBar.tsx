@@ -208,7 +208,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
   return (
     <nav
       ref={navRef}
-      className="md:hidden fixed bottom-0 left-0 right-0 bg-surface border-t border-border z-30 shadow-[0_-5px_20px_rgba(0,0,0,0.2)] pb-safe"
+      className="md:hidden print:hidden fixed bottom-0 left-0 right-0 bg-surface border-t border-border z-30 shadow-[0_-5px_20px_rgba(0,0,0,0.2)] pb-safe"
       aria-hidden={ariaHidden}
       inert={inert}
     >

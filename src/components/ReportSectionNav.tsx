@@ -55,7 +55,7 @@ const useCurrentSection = (ids: string) => {
   }, [ids]);
 
   const choose = (id: string) => {
-    chosen.current = { id, wasOnScreen: false };
+    chosen.current = { id, wasOnScreen: isOnScreen(document.getElementById(id)) };
     setCurrent(id);
   };
   return [current, choose] as const;

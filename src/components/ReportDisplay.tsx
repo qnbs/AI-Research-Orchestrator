@@ -3,6 +3,7 @@ import type { ResearchReport, ResearchInput, AggregatedArticle, ChatMessage } fr
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { ReportExportMenu } from './ReportExportMenu';
+import { ReportInsightCard } from './ReportInsightCard';
 import { ReportSection } from './ReportSection';
 import { ReportSectionNav } from './ReportSectionNav';
 import { ReportSynthesis } from './ReportSynthesis';
@@ -25,12 +26,6 @@ import { useReportSections } from '../hooks/useReportSections';
 import { stableInsightKey } from '../lib/stableReactKeys';
 import { isDemoSyntheticArticle } from '../lib/articleSourceClass';
 import { normalizeSynthesisTrustLevel } from '../lib/synthesisTrustTerminology';
-import {
-  legacyArticleKeyUrl,
-  parseLegacyArticleKey,
-  sourceIdentifierLabelKey,
-  formatSourceIdentifierValue,
-} from '../lib/sourceIdentifier';
 import { safeLogError } from '../lib/safeLog';
 
 interface ReportDisplayProps {
@@ -199,7 +194,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
 
   return (
     <>
-      <div className="animate-fadeIn bg-surface rounded-lg border border-border flex flex-col shadow-lg">
+      <div className="animate-fadeIn bg-surface rounded-lg border border-border flex flex-col shadow-lg print:border-0">
         <div className="flex-shrink-0 border-b border-border p-4 sm:p-6">
           {isPartial && (
             <div
@@ -243,17 +238,22 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
                 {isSaved ? (
                   <span className="font-semibold text-text-primary">{input.researchTopic}</span>
                 ) : (
-                  <input
-                    type="text"
-                    value={input.researchTopic}
-                    onChange={(e) => onUpdateInput({ ...input, researchTopic: e.target.value })}
-                    className="w-full bg-input-bg border border-border rounded-md py-1 px-2 text-base font-semibold text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-accent"
-                    aria-label={t('report.topic.editAria')}
-                  />
+                  <>
+                    <input
+                      type="text"
+                      value={input.researchTopic}
+                      onChange={(e) => onUpdateInput({ ...input, researchTopic: e.target.value })}
+                      className="w-full print:hidden bg-input-bg border border-border rounded-md py-1 px-2 text-base font-semibold text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-accent"
+                      aria-label={t('report.topic.editAria')}
+                    />
+                    <span className="hidden font-semibold text-text-primary print:inline">
+                      {input.researchTopic}
+                    </span>
+                  </>
                 )}
               </div>
             </div>
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-2 flex-wrap print:hidden">
               <ReportExportMenu onSelect={(type) => setModalState({ type })} />
               {isSaved ? (
                 <div className="flex items-center px-4 py-2 text-sm font-medium rounded-md text-success bg-success/10 border border-success/20">
@@ -278,6 +278,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
           <div className="min-w-0 lg:border-l lg:border-border">
             <ReportSection
               {...sectionProps('synthesis')}
+              isPrinted={settings.export.pdf.includeSynthesis}
               title={<span>{t('report.accordion.synthesis')}</span>}
               actions={
                 <button
@@ -309,48 +310,14 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
             </ReportSection>
             <ReportSection
               {...sectionProps('insights')}
+              isPrinted={settings.export.pdf.includeInsights}
               title={t('report.accordion.insights')}
               count={report.aiGeneratedInsights.length}
               emptyText={t('report.insights.empty')}
             >
               <div className="space-y-4">
                 {report.aiGeneratedInsights.map((insight) => (
-                  <div
-                    key={stableInsightKey(insight)}
-                    className="bg-background p-3 rounded-md border border-border"
-                  >
-                    <p className="font-semibold text-brand-accent text-sm">{insight.question}</p>
-                    <p className="mt-1 max-w-[70ch] text-sm text-text-primary leading-relaxed">
-                      {insight.answer}
-                    </p>
-                    <div className="mt-3 pt-2 border-t border-border/50">
-                      <p className="text-xs text-text-secondary font-semibold mb-1">
-                        {t('report.insights.supportingEvidence')}
-                      </p>
-                      <div className="flex flex-wrap gap-x-3 gap-y-1 items-center">
-                        {(insight.supportingArticles || []).map((pmid) => {
-                          const id = parseLegacyArticleKey(pmid);
-                          const href = legacyArticleKeyUrl(pmid);
-                          const label = `${t(sourceIdentifierLabelKey(id))}: ${formatSourceIdentifierValue(id)}`;
-                          return href ? (
-                            <a
-                              href={href}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              key={pmid}
-                              className="text-xs text-text-secondary hover:text-brand-accent hover:underline"
-                            >
-                              {label}
-                            </a>
-                          ) : (
-                            <span key={pmid} className="text-xs text-text-secondary">
-                              {label}
-                            </span>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
+                  <ReportInsightCard key={stableInsightKey(insight)} insight={insight} />
                 ))}
               </div>
             </ReportSection>
@@ -404,6 +371,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
             </ReportSection>
             <ReportSection
               {...sectionProps('articles')}
+              isPrinted
               title={t('report.accordion.articles')}
               count={report.rankedArticles.length}
               emptyText={t('report.articles.empty')}
@@ -421,6 +389,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
             </ReportSection>
             <ReportSection
               {...sectionProps('queries')}
+              isPrinted={settings.export.pdf.includeQueries}
               title={t('report.accordion.queries')}
               count={report.generatedQueries.length}
               emptyText={t('report.queries.empty')}

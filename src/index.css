@@ -340,6 +340,17 @@
     }
   }
 
+  /* A page is one moment: a transition, even the 0.01ms above, would print the screen colors.
+     It stays in this layer, because an important rule outside of it would lose. */
+  @media print {
+    *,
+    *::before,
+    *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+
   /* Custom Scrollbar */
   ::-webkit-scrollbar {
     width: 8px;
@@ -888,5 +899,73 @@
   to {
     transform: scaleX(1);
     transform-origin: left;
+  }
+}
+
+/* ============================================================
+   PRINT
+   Ink on white paper in every theme. What a page shows is decided next to
+   the markup with `print:` classes.
+   ============================================================ */
+
+@media print {
+  :root,
+  :root.dark,
+  :root.light,
+  :root.matrix {
+    --color-background: #ffffff;
+    --color-surface: #ffffff;
+    --color-surface-hover: #ffffff;
+    --color-input-bg: #ffffff;
+    --color-border: #6b7280;
+    --color-border-subtle: #d1d5db;
+    --color-text-primary: #000000;
+    --color-text-secondary: #374151;
+    --color-brand-accent: #0f5f59;
+    --color-brand-primary: #0f5f59;
+    --color-brand-secondary: #075985;
+    --color-brand-text-on-accent: #ffffff;
+    --color-accent-cyan: #155e75;
+    --color-accent-magenta: #9f1239;
+    --color-accent-amber: #7c2d12;
+    --color-accent-green: #065f46;
+    --color-danger: #9f1239;
+    --color-success: #065f46;
+    --color-warning: #7c2d12;
+    --color-info: #075985;
+    --shadow-sm: none;
+    --shadow-md: none;
+    --shadow-lg: none;
+
+    color-scheme: light;
+  }
+
+  body::before,
+  body::after,
+  :root.matrix body::after {
+    content: none;
+  }
+
+  /* The header is hidden, so the page needs no space for it. */
+  #main-content {
+    max-width: none;
+    padding: 0 !important;
+  }
+
+  h2,
+  h3,
+  h4,
+  h5 {
+    break-after: avoid;
+  }
+
+  p,
+  li {
+    orphans: 3;
+    widows: 3;
+  }
+
+  .scientific-prose .table-scroll {
+    overflow: visible;
   }
 }

@@ -18,6 +18,8 @@ interface ReportSectionProps {
    * outside the toggle <button>, since nesting a button inside a button
    * is invalid HTML and breaks click/keyboard semantics for both. */
   actions?: React.ReactNode;
+  /** A printed section is complete, even when it is closed on screen. */
+  isPrinted?: boolean;
 }
 
 /** One part of a report that opens and closes. */
@@ -32,13 +34,14 @@ export const ReportSection: React.FC<ReportSectionProps> = ({
   count,
   emptyText,
   actions,
+  isPrinted = false,
 }) => {
   const panelId = `${id}-panel`;
 
   return (
     <div
       id={id}
-      className="scroll-mt-[calc(var(--chrome-height,9rem)+1rem)] border-b border-border last:border-b-0"
+      className={`scroll-mt-[calc(var(--chrome-height,9rem)+1rem)] border-b border-border last:border-b-0 ${isPrinted ? '' : 'print:hidden'}`}
     >
       <div className="relative flex items-center">
         <h3 className="w-full">
@@ -59,20 +62,20 @@ export const ReportSection: React.FC<ReportSectionProps> = ({
               )}
             </span>
             <ChevronDownIcon
-              className={`h-6 w-6 transform transition-transform duration-300 text-text-secondary ${actions ? 'mr-10' : ''} ${isOpen ? 'rotate-180' : ''}`}
+              className={`h-6 w-6 transform transition-transform duration-300 text-text-secondary print:hidden ${actions ? 'mr-10' : ''} ${isOpen ? 'rotate-180' : ''}`}
             />
           </button>
         </h3>
-        {actions && <div className="absolute right-1">{actions}</div>}
+        {actions && <div className="absolute right-1 print:hidden">{actions}</div>}
       </div>
       <div
         id={panelId}
         role="region"
         aria-labelledby={headingId}
         inert={!isOpen}
-        className={`grid ${opensAtOnce ? '' : 'transition-all duration-500 ease-in-out'} ${isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+        className={`grid print:block print:opacity-100 print:transition-none ${opensAtOnce ? '' : 'transition-all duration-500 ease-in-out'} ${isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
       >
-        <div className="overflow-hidden">
+        <div className="overflow-hidden print:overflow-visible">
           <div className="p-4 bg-background/50">
             {count === 0 && emptyText ? (
               <p className="max-w-[70ch] text-sm text-text-secondary">{emptyText}</p>
