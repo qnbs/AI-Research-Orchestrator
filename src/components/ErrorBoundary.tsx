@@ -93,7 +93,7 @@ class ErrorBoundary extends Component<Props, State> {
             ></div>
           </div>
 
-          <div className="max-w-xl w-full bg-surface/80 backdrop-blur-xl border border-danger/30 rounded-2xl p-8 text-center relative z-10">
+          <div className="max-w-xl w-full bg-surface border border-danger/30 rounded-2xl shadow-lg p-8 text-center relative z-10">
             <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-danger/10 border border-danger/20 mb-4">
               <BugAntIcon className="h-10 w-10 text-danger animate-pulse" />
             </div>

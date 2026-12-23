@@ -27,7 +27,7 @@ interface TldrCardProps {
 }
 
 const TldrCard: React.FC<TldrCardProps> = ({ tldr, isGenerating, error, onGenerate, t }) => (
-  <div className="glass-panel p-4 rounded-lg shadow-none bg-surface/30 hover:bg-surface/50 transition-colors">
+  <div className="glass-panel p-4 rounded-lg shadow-none bg-surface hover:bg-surface-hover transition-colors">
     <div className="flex justify-between items-center mb-3">
       <h4 className="font-semibold text-text-primary">{t('article.tldr')}</h4>
       <button
@@ -60,7 +60,7 @@ const SimilarArticlesCard: React.FC<SimilarArticlesCardProps> = ({
   onFind,
   t,
 }) => (
-  <div className="glass-panel p-4 rounded-lg shadow-none bg-surface/30 hover:bg-surface/50 transition-colors">
+  <div className="glass-panel p-4 rounded-lg shadow-none bg-surface hover:bg-surface-hover transition-colors">
     <div className="flex justify-between items-center mb-3">
       <h4 className="font-semibold text-text-primary flex items-center gap-2">
         <SparklesIcon className="h-4 w-4 text-accent-cyan" /> {t('article.similar')}
@@ -111,7 +111,7 @@ const OnlineFindingsCard: React.FC<OnlineFindingsCardProps> = ({
   onFind,
   t,
 }) => (
-  <div className="glass-panel p-4 rounded-lg shadow-none bg-surface/30 hover:bg-surface/50 transition-colors">
+  <div className="glass-panel p-4 rounded-lg shadow-none bg-surface hover:bg-surface-hover transition-colors">
     <div className="flex justify-between items-center mb-3">
       <h4 className="font-semibold text-text-primary flex items-center gap-2">
         <GlobeAltIcon className="h-4 w-4 text-accent-amber" /> {t('article.online')}

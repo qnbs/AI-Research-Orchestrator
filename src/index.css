@@ -52,10 +52,6 @@
   --radius: var(--radius-md);
 
   /* Shadows → existing --shadow-* (theme-switched) + named aliases */
-  --shadow-glow: var(--shadow-glow);
-  --shadow-glow-lg: var(--shadow-lg);
-  --shadow-glow-sm: var(--shadow-sm);
-  --shadow-glass: var(--shadow-md);
   --shadow-soft: var(--shadow-md);
 }
 
@@ -69,14 +65,8 @@
 
   /* Keyframes live later in this file; utilities only need the animation shorthand. */
   --animate-fadeIn: fadeIn 0.35s cubic-bezier(0.4, 0, 0.2, 1);
-  --animate-slideInUp: slideInUp 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  --animate-slideInDown: slideInDown 0.35s cubic-bezier(0.4, 0, 0.2, 1);
-  --animate-slideInLeft: slideInLeft 0.35s cubic-bezier(0.4, 0, 0.2, 1);
-  --animate-pulseGlow: pulseGlow 3.5s ease-in-out infinite;
   --animate-auroraMove: auroraMove 80s linear infinite alternate;
   --animate-scanline: scanline 8s linear infinite;
-  --animate-neonFlicker: neonFlicker 3s infinite;
-  --animate-borderFlow: borderFlow 4s linear infinite;
 }
 
 /* ============================================================
@@ -127,9 +117,9 @@
 :root,
 :root.dark {
   --color-background: #070b12;
-  --color-surface: rgba(16, 22, 32, 0.78);
-  --color-surface-hover: rgba(28, 36, 50, 0.88);
-  --color-input-bg: rgba(8, 12, 20, 0.55);
+  --color-surface: #0e141d;
+  --color-surface-hover: #19212e;
+  --color-input-bg: #080c13;
   /* 0.4 opacity clears 3:1 (WCAG 2.2 AA SC 1.4.11) against both the page
      background and the surface color - verified 3.27:1 / 3.33:1 - the
      previous 0.12 measured only 1.29:1 / 1.34:1. Decorative-only dividers
@@ -143,7 +133,6 @@
   --color-brand-primary: #14b8a6;
   --color-brand-secondary: #38bdf8;
   --color-brand-text-on-accent: #042f2e;
-  --color-glow: rgba(45, 212, 191, 0.35);
   --color-accent-cyan: #22d3ee;
   --color-accent-magenta: #fb7185;
   --color-accent-amber: #fbbf24;
@@ -155,7 +144,6 @@
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
   --shadow-md: 0 6px 16px -4px rgba(0, 0, 0, 0.45);
   --shadow-lg: 0 18px 40px -12px rgba(0, 0, 0, 0.55);
-  --shadow-glow: 0 0 0 1px color-mix(in srgb, var(--color-brand-accent) 35%, transparent);
   --aurora-1: rgba(45, 212, 191, 0.12);
   --aurora-2: rgba(56, 189, 248, 0.08);
   --aurora-3: rgba(148, 163, 184, 0.06);
@@ -167,9 +155,9 @@
 /* ── Theme: Paper Light ── */
 :root.light {
   --color-background: #eef3f7;
-  --color-surface: rgba(255, 255, 255, 0.82);
-  --color-surface-hover: rgba(255, 255, 255, 0.96);
-  --color-input-bg: rgba(255, 255, 255, 0.72);
+  --color-surface: #fcfdfe;
+  --color-surface-hover: #e6edf3;
+  --color-input-bg: #ffffff;
   /* A same-opacity bump on this theme's original slate-500 base would need
      0.77 to clear 3:1 (verified) - visually a heavy solid-looking box rather
      than a thin border. Switching to a darker base (slate-700) reaches 3:1
@@ -185,7 +173,6 @@
   --color-brand-primary: #0d9488;
   --color-brand-secondary: #0284c7;
   --color-brand-text-on-accent: #ffffff;
-  --color-glow: rgba(15, 118, 110, 0.22);
   --color-accent-cyan: #0891b2;
   --color-accent-magenta: #e11d48;
   --color-accent-amber: #b45309;
@@ -204,7 +191,6 @@
   --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
   --shadow-md: 0 8px 20px -8px rgba(15, 23, 42, 0.12);
   --shadow-lg: 0 22px 44px -16px rgba(15, 23, 42, 0.16);
-  --shadow-glow: 0 0 0 1px color-mix(in srgb, var(--color-brand-accent) 28%, transparent);
   --aurora-1: rgba(13, 148, 136, 0.07);
   --aurora-2: rgba(2, 132, 199, 0.06);
   --aurora-3: rgba(100, 116, 139, 0.05);
@@ -216,9 +202,9 @@
 /* ── Theme: Matrix Green ── */
 :root.matrix {
   --color-background: #020805;
-  --color-surface: rgba(0, 24, 12, 0.78);
-  --color-surface-hover: rgba(0, 40, 18, 0.88);
-  --color-input-bg: rgba(0, 14, 8, 0.6);
+  --color-surface: #00140a;
+  --color-surface-hover: #002410;
+  --color-input-bg: #010b07;
   /* 0.5 opacity clears 3:1 (verified 3.26:1 / 3.32:1 vs background/surface)
      - the previous 0.22 measured only 1.49:1 / 1.57:1. */
   --color-border: rgba(52, 211, 153, 0.5);
@@ -229,7 +215,6 @@
   --color-brand-primary: #10b981;
   --color-brand-secondary: #6ee7b7;
   --color-brand-text-on-accent: #022c22;
-  --color-glow: rgba(52, 211, 153, 0.4);
   --color-accent-cyan: #5eead4;
   --color-accent-magenta: #f472b6;
   --color-accent-amber: #fde68a;
@@ -241,7 +226,6 @@
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.55);
   --shadow-md: 0 8px 20px -6px rgba(0, 0, 0, 0.65);
   --shadow-lg: 0 22px 44px -14px rgba(0, 0, 0, 0.75);
-  --shadow-glow: 0 0 0 1px color-mix(in srgb, var(--color-brand-accent) 40%, transparent);
   --aurora-1: rgba(52, 211, 153, 0.1);
   --aurora-2: rgba(16, 185, 129, 0.07);
   --aurora-3: rgba(110, 231, 183, 0.05);
@@ -374,15 +358,13 @@
 }
 
 /* ============================================================
-   COMPONENT LAYER — Cybernetic Glassmorphism
+   COMPONENT LAYER
    ============================================================ */
 
 @layer components {
   /* ── Glass Panel ── */
   .glass-panel {
     background: var(--color-surface);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
     border: 1px solid var(--color-border);
     box-shadow: var(--shadow-md);
   }
@@ -390,8 +372,6 @@
   /* ── Glass Input ── */
   .glass-input {
     background: var(--color-input-bg);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
     border: 1px solid var(--color-border);
     transition:
       border-color 0.2s ease,
@@ -427,42 +407,14 @@
   /* ── Neon Card ── */
   .neon-card {
     background: var(--color-surface);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
     border: 1px solid var(--color-border);
     transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
   }
 
   .neon-card:hover {
     border-color: color-mix(in srgb, var(--color-brand-accent) 55%, var(--color-border));
-    box-shadow: var(--shadow-md), var(--shadow-glow);
+    box-shadow: var(--shadow-md);
     transform: translateY(-2px);
-  }
-
-  /* ── Polaroid Card Variant ── */
-  .polaroid-card {
-    background: var(--color-surface);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid var(--color-border);
-    padding: 1rem 1rem 2.5rem;
-    box-shadow:
-      0 8px 32px rgba(0, 0, 0, 0.4),
-      0 2px 8px rgba(0, 0, 0, 0.3);
-    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-  }
-
-  .polaroid-card:hover {
-    transform: rotate(0deg) translateY(-6px) scale(1.02);
-    box-shadow:
-      0 20px 40px rgba(0, 0, 0, 0.5),
-      0 0 20px var(--color-glow);
-  }
-
-  /* ── Gradient Text ── */
-  /* ── Neon Ring ── */
-  .neon-ring {
-    filter: drop-shadow(0 0 4px var(--color-brand-accent));
   }
 
   /* ── Agent Status Badges ── */
@@ -513,7 +465,6 @@
     opacity: 0.08;
   }
   .btn-neon:hover {
-    box-shadow: var(--shadow-glow);
     transform: translateY(-1px);
   }
 
@@ -529,9 +480,9 @@
     top: 32px;
     bottom: 0;
     width: 1px;
-    /* Decorative fade-to-transparent connector, not a component boundary -
+    /* Decorative connector, not a component boundary -
        exempt from WCAG 2.2 AA SC 1.4.11, keeps the original subtle value. */
-    background: linear-gradient(to bottom, var(--color-border-subtle), transparent);
+    background: var(--color-border-subtle);
   }
 
   .timeline-step:last-child::before {
@@ -539,35 +490,6 @@
   }
 
   /* ── Animated Border ── */
-  .animated-border {
-    position: relative;
-  }
-
-  .animated-border::after {
-    content: '';
-    position: absolute;
-    inset: -1px;
-    border-radius: inherit;
-    padding: 1px;
-    background: linear-gradient(
-      90deg,
-      var(--color-brand-accent),
-      var(--color-accent-magenta),
-      var(--color-brand-accent)
-    );
-    background-size: 200% 100%;
-    animation: borderFlow 4s linear infinite;
-    -webkit-mask:
-      linear-gradient(#fff 0 0) content-box,
-      linear-gradient(#fff 0 0);
-    mask:
-      linear-gradient(#fff 0 0) content-box,
-      linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    pointer-events: none;
-  }
-
   /* ── Database Source Pills ── */
   .source-pill-pubmed {
     @apply text-xs px-2 py-0.5 font-medium;
@@ -586,12 +508,6 @@
   }
 
   /* ── Streaming Highlight ── */
-  .streaming-cursor::after {
-    content: '▊';
-    animation: neonFlicker 1s infinite;
-    color: var(--color-brand-accent);
-    margin-left: 2px;
-  }
 }
 
 /* ============================================================
@@ -606,49 +522,6 @@
 
   .text-balance {
     text-wrap: balance;
-  }
-
-  /* Glassmorphism depth levels */
-  .glass-1 {
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-  }
-  .glass-2 {
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-  }
-  .glass-3 {
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-  }
-  .glass-4 {
-    backdrop-filter: blur(40px);
-    -webkit-backdrop-filter: blur(40px);
-  }
-
-  /* Neon glow utilities */
-  .glow-cyan {
-    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--color-accent-cyan) 45%, transparent));
-  }
-  .glow-magenta {
-    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--color-accent-magenta) 45%, transparent));
-  }
-  .glow-green {
-    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--color-accent-green) 45%, transparent));
-  }
-  .glow-amber {
-    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--color-accent-amber) 45%, transparent));
-  }
-
-  /* Hover lift — restrained */
-  .hover-lift {
-    transition:
-      transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
-      box-shadow 0.25s ease;
-  }
-  .hover-lift:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-md);
   }
 
   /* Status surfaces */
@@ -689,8 +562,6 @@
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-sm);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
   }
 
   /* WS-F: skip link — visually hidden until keyboard focus */
@@ -734,19 +605,9 @@
     border-width: 0;
   }
 
-  /* Gradient mesh */
-  .mesh-gradient {
-    background-image:
-      radial-gradient(at 40% 20%, var(--aurora-1) 0px, transparent 50%),
-      radial-gradient(at 80% 0%, var(--aurora-2) 0px, transparent 50%),
-      radial-gradient(at 0% 50%, var(--aurora-3) 0px, transparent 50%);
-  }
-
-  /* ── AgentCard glassmorphism ─────────────────────────────────────────── */
+  /* ── AgentCard ───────────────────────────────────────────────────────────── */
   .agent-card {
     background: var(--color-surface);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
     border: 1px solid var(--color-border);
     border-left-width: 3px;
     border-radius: 12px;
@@ -757,7 +618,7 @@
 
   .agent-card--running {
     border-left-color: var(--color-brand-accent);
-    box-shadow: var(--shadow-md), var(--shadow-glow);
+    box-shadow: var(--shadow-md);
     animation: agentCardPulse 2.4s ease-in-out infinite;
   }
 
@@ -780,7 +641,7 @@
 
   :root.matrix .agent-card--running {
     border-left-color: var(--color-brand-accent);
-    box-shadow: var(--shadow-md), var(--shadow-glow);
+    box-shadow: var(--shadow-md);
   }
 
   /* ── PipelineStep ─────────────────────────────────────────────────────── */
@@ -798,7 +659,7 @@
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(90deg, var(--color-brand-accent), var(--color-accent-cyan));
+    background: var(--color-brand-accent);
     animation: pipelineFlow 1.5s ease-out forwards;
   }
 
@@ -806,7 +667,7 @@
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(90deg, var(--color-brand-accent), var(--color-accent-green));
+    background: var(--color-success);
   }
 
   .pipeline-node {
@@ -818,18 +679,13 @@
     justify-content: center;
     border: 2px solid var(--color-border);
     background: var(--color-surface);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
     flex-shrink: 0;
     transition: all 0.3s ease;
   }
 
   .pipeline-node--running {
     border-color: var(--color-brand-accent);
-    box-shadow:
-      0 0 0 4px var(--color-glow),
-      0 0 12px var(--color-brand-accent);
-    animation: pipelineNodePulse 1.5s ease-in-out infinite;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-brand-accent) 20%, transparent);
   }
 
   .pipeline-node--done {
@@ -838,15 +694,13 @@
   }
 
   .pipeline-node--error {
-    border-color: #f87171;
-    background: rgba(248, 113, 113, 0.1);
+    border-color: var(--color-danger);
+    background: var(--color-danger-muted);
   }
 
   /* ── KnowledgeBaseItem ────────────────────────────────────────────────── */
   .kb-item {
     background: var(--color-surface);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
     border: 1px solid var(--color-border);
     border-radius: 12px;
     position: relative;
@@ -859,15 +713,13 @@
 
   .kb-item:hover {
     border-color: color-mix(in srgb, var(--color-brand-accent) 40%, transparent);
-    box-shadow: var(--shadow-md), var(--shadow-glow);
+    box-shadow: var(--shadow-md);
     transform: translateY(-2px);
   }
 
   .kb-item--selected {
     border-color: var(--color-brand-accent);
-    box-shadow:
-      0 0 0 2px color-mix(in srgb, var(--color-brand-accent) 20%, transparent),
-      var(--shadow-glow);
+    box-shadow: 0 0 0 1px var(--color-brand-accent);
   }
 
   /* Relevance left bar */
@@ -878,48 +730,17 @@
     top: 0;
     bottom: 0;
     width: 3px;
-    /* Decorative fade-to-transparent bar (fallback when --relevance-color
+    /* Decorative bar (fallback when --relevance-color
        isn't set) - exempt from WCAG 2.2 AA SC 1.4.11. */
-    background: linear-gradient(
-      to bottom,
-      var(--relevance-color, var(--color-border-subtle)),
-      transparent
-    );
+    background: var(--relevance-color, var(--color-border-subtle));
     border-radius: 12px 0 0 12px;
   }
 
-  /* ── Glass elevated card (deep blur) ─────────────────────────────────── */
+  /* ── Elevated card ────────────────────────────────────────────────────── */
   .glass-elevated {
-    background: color-mix(in srgb, var(--color-surface) 90%, white 10%);
-    backdrop-filter: blur(40px);
-    -webkit-backdrop-filter: blur(40px);
+    background: var(--color-surface);
     border: 1px solid color-mix(in srgb, var(--color-border) 60%, var(--color-brand-accent) 40%);
-    box-shadow:
-      var(--shadow-lg),
-      inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  }
-
-  /* ── Particle container ───────────────────────────────────────────────── */
-  .particle-field {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 0;
-    overflow: hidden;
-  }
-
-  /* ── Theme badge pill for header toggle ──────────────────────────────── */
-  .theme-badge {
-    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold;
-    background: color-mix(in srgb, var(--color-brand-accent) 12%, transparent);
-    border: 1px solid color-mix(in srgb, var(--color-brand-accent) 40%, transparent);
-    color: var(--color-brand-accent);
-    transition: all 0.2s ease;
-  }
-
-  .theme-badge:hover {
-    background: color-mix(in srgb, var(--color-brand-accent) 22%, transparent);
-    box-shadow: 0 0 8px var(--color-glow);
+    box-shadow: var(--shadow-lg);
   }
 }
 
@@ -929,14 +750,6 @@
 
 :root.matrix * {
   text-shadow: none;
-}
-
-:root.matrix .neon-card:hover {
-  text-shadow: 0 0 8px rgba(0, 255, 65, 0.5);
-}
-
-:root.matrix .agent-badge--active {
-  animation: neonFlicker 4s infinite;
 }
 
 /* ============================================================
@@ -949,48 +762,6 @@
   }
   100% {
     transform: rotate(5deg) scale(1.1);
-  }
-}
-
-@keyframes pulseGlow {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 var(--color-glow);
-    opacity: 0.8;
-  }
-  50% {
-    box-shadow: 0 0 20px 5px var(--color-glow);
-    opacity: 1;
-  }
-}
-
-@keyframes neonFlicker {
-  0%,
-  19%,
-  21%,
-  23%,
-  25%,
-  54%,
-  56%,
-  100% {
-    opacity: 1;
-  }
-  20%,
-  24%,
-  55% {
-    opacity: 0.6;
-  }
-}
-
-@keyframes borderFlow {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
   }
 }
 
@@ -1014,46 +785,13 @@
   }
 }
 
-@keyframes slideInUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes slideInDown {
-  from {
-    opacity: 0;
-    transform: translateY(-20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes slideInLeft {
-  from {
-    opacity: 0;
-    transform: translateX(-20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
 @keyframes agentCardPulse {
   0%,
   100% {
-    box-shadow: var(--shadow-md), var(--shadow-glow);
+    box-shadow: var(--shadow-md);
   }
   50% {
-    box-shadow: var(--shadow-lg), var(--shadow-glow);
+    box-shadow: var(--shadow-lg);
   }
 }
 
@@ -1065,33 +803,5 @@
   to {
     transform: scaleX(1);
     transform-origin: left;
-  }
-}
-
-@keyframes pipelineNodePulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 2px var(--color-glow);
-  }
-  50% {
-    box-shadow:
-      0 0 0 6px var(--color-glow),
-      0 0 16px var(--color-brand-accent);
-  }
-}
-
-@keyframes particleDrift {
-  0%,
-  100% {
-    transform: translate(0, 0) scale(1);
-    opacity: var(--p-opacity);
-  }
-  33% {
-    transform: translate(var(--p-dx), var(--p-dy)) scale(1.2);
-    opacity: calc(var(--p-opacity) * 1.6);
-  }
-  66% {
-    transform: translate(calc(var(--p-dx) * -0.6), calc(var(--p-dy) * 0.8)) scale(0.8);
-    opacity: calc(var(--p-opacity) * 0.6);
   }
 }

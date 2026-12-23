@@ -40,7 +40,7 @@ export const CostEstimateCard: React.FC = () => {
     >
       <div className="space-y-3 text-sm">
         <dl className="grid grid-cols-2 gap-3">
-          <div className="rounded-lg border border-border bg-surface/40 px-3 py-2">
+          <div className="rounded-lg border border-border bg-surface px-3 py-2">
             <dt className="text-[11px] uppercase tracking-wide text-text-secondary">
               {t('settings.cost.estimate')}
             </dt>
@@ -52,7 +52,7 @@ export const CostEstimateCard: React.FC = () => {
                   : t('settings.cost.unknown_pricing')}
             </dd>
           </div>
-          <div className="rounded-lg border border-border bg-surface/40 px-3 py-2">
+          <div className="rounded-lg border border-border bg-surface px-3 py-2">
             <dt className="text-[11px] uppercase tracking-wide text-text-secondary">
               {t('settings.cost.provider')}
             </dt>
@@ -60,7 +60,7 @@ export const CostEstimateCard: React.FC = () => {
               {showZero ? t('settings.cost.tier_heuristic') : estimate.providerLabel}
             </dd>
           </div>
-          <div className="rounded-lg border border-border bg-surface/40 px-3 py-2">
+          <div className="rounded-lg border border-border bg-surface px-3 py-2">
             <dt className="text-[11px] uppercase tracking-wide text-text-secondary">
               {t('settings.cost.tier')}
             </dt>
@@ -68,7 +68,7 @@ export const CostEstimateCard: React.FC = () => {
               {showZero ? t('settings.cost.tier_heuristic') : estimate.pricingTierLabel}
             </dd>
           </div>
-          <div className="rounded-lg border border-border bg-surface/40 px-3 py-2">
+          <div className="rounded-lg border border-border bg-surface px-3 py-2">
             <dt className="text-[11px] uppercase tracking-wide text-text-secondary">
               {t('settings.cost.input_tokens')}
             </dt>
@@ -76,7 +76,7 @@ export const CostEstimateCard: React.FC = () => {
               {showZero ? '0' : `~${estimate.estimatedInputTokens.toLocaleString()}`}
             </dd>
           </div>
-          <div className="rounded-lg border border-border bg-surface/40 px-3 py-2">
+          <div className="rounded-lg border border-border bg-surface px-3 py-2">
             <dt className="text-[11px] uppercase tracking-wide text-text-secondary">
               {t('settings.cost.output_tokens')}
             </dt>
@@ -94,7 +94,7 @@ export const CostEstimateCard: React.FC = () => {
         </p>
         {unknownPricing && (
           <p
-            className="text-xs text-text-secondary border border-border bg-surface/30 rounded-md px-3 py-2"
+            className="text-xs text-text-secondary border border-border bg-surface rounded-md px-3 py-2"
             role="status"
           >
             {t('settings.cost.unknown_pricing_hint')}

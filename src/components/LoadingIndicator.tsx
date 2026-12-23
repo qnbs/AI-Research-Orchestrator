@@ -6,8 +6,6 @@ import { XIcon } from './icons/XIcon';
 
 const ACTIVE_CHIP_PULSE_ANIMATE = { scaleX: [1, 0.4, 1] };
 const ACTIVE_CHIP_PULSE_TRANSITION = { repeat: Infinity, duration: 1.4 };
-const SHIMMER_ANIMATE = { x: ['-100%', '200%'] };
-const SHIMMER_TRANSITION = { repeat: Infinity, duration: 1.8, ease: 'linear' as const };
 
 interface LoadingIndicatorProps {
   title: string;
@@ -202,10 +200,8 @@ const PipelineTimeline: React.FC<{
               'text-[11px] font-medium w-[120px] text-center leading-tight',
               'transition-colors duration-300',
               isDone ? 'border-success/30 bg-success/10 text-success' : '',
-              isActive
-                ? 'border-brand-accent/60 bg-brand-accent/10 text-brand-accent shadow-glow'
-                : '',
-              isPending ? 'border-border/40 bg-surface/30 text-text-secondary' : '',
+              isActive ? 'border-brand-accent/60 bg-brand-accent/10 text-brand-accent' : '',
+              isPending ? 'border-border/40 bg-surface text-text-secondary' : '',
             ].join(' ')}
           >
             <span className="text-base leading-none">{isDone ? '✓' : phaseIcon(i)}</span>
@@ -239,7 +235,6 @@ export const LoadingIndicator: React.FC<LoadingIndicatorProps> = ({
   const [currentPhaseIndex, setCurrentPhaseIndex] = useState(0);
   const [currentSubPhase, setCurrentSubPhase] = useState('');
   const subPhaseIntervalRef = useRef<number | null>(null);
-  const shimmer = useMotionSafeLoop(SHIMMER_ANIMATE, SHIMMER_TRANSITION);
 
   useEffect(() => {
     const indexFromId =
@@ -272,7 +267,7 @@ export const LoadingIndicator: React.FC<LoadingIndicatorProps> = ({
   const progress = ((currentPhaseIndex + 1) / phases.length) * 100;
 
   return (
-    <div className="flex flex-col items-center justify-center text-center p-8 bg-surface/50 rounded-lg border border-border">
+    <div className="flex flex-col items-center justify-center text-center p-8 bg-surface rounded-lg border border-border">
       <CyberneticSpinner />
 
       <h2 className="text-xl font-semibold text-text-primary mt-6 mb-2">{title}</h2>
@@ -300,13 +295,6 @@ export const LoadingIndicator: React.FC<LoadingIndicatorProps> = ({
             initial={false}
             animate={{ width: `${progress}%` }}
             transition={{ duration: 0.5, ease: 'easeOut' }}
-          />
-          {/* Shimmer overlay */}
-          <motion.div
-            className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent"
-            animate={shimmer.animate}
-            transition={shimmer.transition}
-            style={{ width: '50%' }}
           />
         </div>
 

@@ -132,7 +132,7 @@ export const HistoryQuickViewModal: React.FC<{
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- standard modal backdrop click-to-dismiss; keyboard users dismiss via Escape, not by activating the backdrop.
     <div
-      className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center animate-fadeIn"
       style={{ animationDuration: '150ms' }}
       onClick={onClose}
     >

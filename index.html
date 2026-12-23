@@ -69,9 +69,9 @@
       :root,
       :root.dark {
         --color-background: #070b12;
-        --color-surface: rgba(16, 22, 32, 0.78);
-        --color-surface-hover: rgba(28, 36, 50, 0.88);
-        --color-input-bg: rgba(8, 12, 20, 0.55);
+        --color-surface: #0e141d;
+        --color-surface-hover: #19212e;
+        --color-input-bg: #080c13;
         --color-border: rgba(226, 232, 240, 0.4);
         --color-text-primary: #e8eef7;
         --color-text-secondary: #94a3b8;
@@ -79,7 +79,6 @@
         --color-brand-primary: #14b8a6;
         --color-brand-secondary: #38bdf8;
         --color-brand-text-on-accent: #042f2e;
-        --color-glow: rgba(45, 212, 191, 0.35);
         --color-accent-cyan: #22d3ee;
         --color-accent-magenta: #fb7185;
         --color-accent-amber: #fbbf24;
@@ -92,9 +91,9 @@
       }
       :root.light {
         --color-background: #eef3f7;
-        --color-surface: rgba(255, 255, 255, 0.82);
-        --color-surface-hover: rgba(255, 255, 255, 0.96);
-        --color-input-bg: rgba(255, 255, 255, 0.72);
+        --color-surface: #fcfdfe;
+        --color-surface-hover: #e6edf3;
+        --color-input-bg: #ffffff;
         --color-border: rgba(51, 65, 85, 0.6);
         --color-text-primary: #0f172a;
         --color-text-secondary: #475569;
@@ -102,7 +101,6 @@
         --color-brand-primary: #0d9488;
         --color-brand-secondary: #0284c7;
         --color-brand-text-on-accent: #ffffff;
-        --color-glow: rgba(15, 118, 110, 0.22);
         --color-accent-cyan: #0891b2;
         --color-accent-magenta: #e11d48;
         --color-accent-amber: #b45309;
@@ -115,7 +113,7 @@
       }
       :root.matrix {
         --color-background: #020805;
-        --color-surface: rgba(0, 24, 12, 0.78);
+        --color-surface: #00140a;
         --color-border: rgba(52, 211, 153, 0.5);
         --color-text-primary: #d1fae5;
         --color-text-secondary: #6ee7b7;
@@ -123,7 +121,6 @@
         --color-brand-primary: #10b981;
         --color-brand-secondary: #6ee7b7;
         --color-brand-text-on-accent: #022c22;
-        --color-glow: rgba(52, 211, 153, 0.4);
         --color-accent-cyan: #5eead4;
         --aurora-1: rgba(52, 211, 153, 0.1);
         --aurora-2: rgba(16, 185, 129, 0.07);
@@ -159,16 +156,6 @@
       .no-animations * {
         animation: none !important;
         transition: none !important;
-      }
-      .brand-gradient-text {
-        background: linear-gradient(
-          135deg,
-          var(--color-brand-accent) 0%,
-          var(--color-brand-secondary) 100%
-        );
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
       }
       @media (prefers-reduced-motion: reduce) {
         body::before {

@@ -64,14 +64,14 @@ const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
         role="group"
       >
         <InferenceModeBadge />
-        <span className="px-3 py-1 rounded-full border border-border bg-surface/60">
+        <span className="px-3 py-1 rounded-full border border-border bg-surface">
           {articleCount === 1
             ? t('home.status.library_one', { count: 1 })
             : articleCount > 0
               ? t('home.status.library', { count: articleCount })
               : t('home.status.library_empty')}
         </span>
-        <span className="px-3 py-1 rounded-full border border-border bg-surface/60 max-w-xs truncate">
+        <span className="px-3 py-1 rounded-full border border-border bg-surface max-w-xs truncate">
           {lastReport
             ? t('home.status.last_report', { title: lastReport.title })
             : t('home.status.no_report')}

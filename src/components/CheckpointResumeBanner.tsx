@@ -42,7 +42,7 @@ export const CheckpointResumeBanner: React.FC<CheckpointResumeBannerProps> = ({
           return (
             <li
               key={ckpt.id}
-              className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 rounded-lg border border-border bg-surface/60 px-3 py-2.5"
+              className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 rounded-lg border border-border bg-surface px-3 py-2.5"
             >
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-text-primary truncate" title={ckpt.topic}>

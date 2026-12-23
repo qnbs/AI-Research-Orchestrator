@@ -44,7 +44,7 @@ const QuickAddModal: React.FC<QuickAddModalProps> = ({ onClose }) => {
 
   return (
     <div
-      className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center animate-fadeIn"
       style={{ animationDuration: '150ms' }}
     >
       <div

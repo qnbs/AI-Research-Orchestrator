@@ -83,7 +83,7 @@ export const EventRow: React.FC<{
             {event.agentName}
           </span>
           <StatusDot status={event.status} />
-          <span className="text-[10px] text-text-secondary bg-surface/80 px-1.5 py-0.5 rounded-md border border-border/60">
+          <span className="text-[10px] text-text-secondary bg-surface px-1.5 py-0.5 rounded-md border border-border/60">
             {t(STATUS_LABEL_KEYS[event.status])}
           </span>
           {dur && <span className="ml-auto text-[11px] text-accent-cyan font-mono">{dur}</span>}
@@ -165,7 +165,7 @@ export const EventRow: React.FC<{
             >
               <div className="mt-1.5 space-y-1.5 text-[10px]">
                 {event.inputSummary && (
-                  <div className="bg-surface/50 rounded-lg p-2 border border-border/50">
+                  <div className="bg-surface rounded-lg p-2 border border-border/50">
                     <span className="text-text-secondary font-semibold uppercase tracking-wide block mb-0.5">
                       {t('debugger.details.input')}
                     </span>
@@ -175,7 +175,7 @@ export const EventRow: React.FC<{
                   </div>
                 )}
                 {event.outputSummary && (
-                  <div className="bg-surface/50 rounded-lg p-2 border border-border/50">
+                  <div className="bg-surface rounded-lg p-2 border border-border/50">
                     <span className="text-text-secondary font-semibold uppercase tracking-wide block mb-0.5">
                       {t('debugger.details.output')}
                     </span>
@@ -185,7 +185,7 @@ export const EventRow: React.FC<{
                   </div>
                 )}
                 {hasPromptBudgetDetails && promptBudget && (
-                  <div className="bg-surface/50 rounded-lg p-2 border border-border/50">
+                  <div className="bg-surface rounded-lg p-2 border border-border/50">
                     {hasOmittedPmids && (
                       <>
                         <span className="text-text-secondary font-semibold uppercase tracking-wide block mb-0.5">

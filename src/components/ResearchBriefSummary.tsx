@@ -48,7 +48,7 @@ const ResearchBriefSummaryComponent: React.FC<ResearchBriefSummaryProps> = ({
 
   return (
     <section
-      className="rounded-lg border border-border bg-surface/80 p-4 space-y-3"
+      className="rounded-lg border border-border bg-surface p-4 space-y-3"
       aria-label={t('orchestrator.brief.aria')}
       data-testid="research-brief-summary"
     >
