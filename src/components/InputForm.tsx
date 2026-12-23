@@ -299,7 +299,7 @@ const InputFormComponent: React.FC<InputFormProps> = ({
                   key={key}
                   type="button"
                   onClick={() => setFormData((prev) => ({ ...prev, researchTopic: t(key) }))}
-                  className="px-3 py-1.5 text-xs font-medium rounded-full border border-border bg-surface/60 text-text-secondary hover:text-text-primary hover:border-brand-accent/50 focus-ring-aa"
+                  className="px-3 py-1.5 text-xs font-medium rounded-full border border-border bg-surface text-text-secondary hover:text-text-primary hover:border-brand-accent/50 focus-ring-aa"
                 >
                   {t(key)}
                 </button>
@@ -308,7 +308,7 @@ const InputFormComponent: React.FC<InputFormProps> = ({
           </div>
 
           <details
-            className="rounded-xl border border-border bg-surface/20"
+            className="rounded-xl border border-border bg-surface"
             open={optionsOpen}
             onToggle={(e) => setOptionsOpen(e.currentTarget.open)}
           >
@@ -365,7 +365,7 @@ const InputFormComponent: React.FC<InputFormProps> = ({
           <button
             type="submit"
             disabled={isLoading || hasErrors || topicBlank}
-            className="w-full inline-flex justify-center items-center py-3.5 px-4 border border-transparent shadow-lg shadow-brand-accent/20 text-base font-bold rounded-lg text-brand-text-on-accent bg-brand-accent hover:bg-brand-accent/90 hover:shadow-glow-lg focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-surface focus:ring-brand-accent disabled:bg-surface-hover disabled:text-text-secondary disabled:cursor-not-allowed transition-all duration-300 motion-reduce:hover:scale-100 hover:scale-[1.01] active:scale-[0.99]"
+            className="w-full inline-flex justify-center items-center py-3.5 px-4 border border-transparent shadow-sm text-base font-bold rounded-lg text-brand-text-on-accent bg-brand-accent hover:bg-brand-accent/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-surface focus:ring-brand-accent disabled:bg-surface-hover disabled:text-text-secondary disabled:cursor-not-allowed transition-all duration-300 motion-reduce:hover:scale-100 hover:scale-[1.01] active:scale-[0.99]"
           >
             {isLoading ? (
               <span className="tracking-wide">{t('inputForm.submit.loading')}</span>
@@ -380,7 +380,7 @@ const InputFormComponent: React.FC<InputFormProps> = ({
       </div>
       {isPresetModalOpen && (
         <div
-          className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center backdrop-blur-sm animate-fadeIn"
+          className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center animate-fadeIn"
           style={{ animationDuration: '150ms' }}
         >
           <div

@@ -223,7 +223,7 @@ export const ApiKeySettings: React.FC<ApiKeySettingsProps> = ({ onKeyChange }) =
       </div>
 
       {provider === 'heuristic' || !providerMeta.capabilities.requiresApiKey ? (
-        <div className="flex items-center gap-3 p-4 rounded-lg border border-border bg-surface-hover/30">
+        <div className="flex items-center gap-3 p-4 rounded-lg border border-border bg-surface-hover">
           <ShieldCheckIcon className="h-6 w-6 text-success" />
           <div>
             <p className="font-medium text-text-primary">{providerMeta.label}</p>
@@ -236,7 +236,7 @@ export const ApiKeySettings: React.FC<ApiKeySettingsProps> = ({ onKeyChange }) =
         </div>
       ) : (
         <>
-          <div className="flex items-center gap-3 p-4 rounded-lg border border-border bg-surface-hover/30">
+          <div className="flex items-center gap-3 p-4 rounded-lg border border-border bg-surface-hover">
             {hasStoredKey ? (
               <>
                 <ShieldCheckIcon className="h-6 w-6 text-success" />
@@ -359,7 +359,7 @@ export const ApiKeySettings: React.FC<ApiKeySettingsProps> = ({ onKeyChange }) =
           </a>
           .
         </p>
-        <div className="flex items-center gap-3 p-4 rounded-lg border border-border bg-surface-hover/30">
+        <div className="flex items-center gap-3 p-4 rounded-lg border border-border bg-surface-hover">
           {hasStoredNcbiKey ? (
             <ShieldCheckIcon className="h-5 w-5 text-success" />
           ) : (

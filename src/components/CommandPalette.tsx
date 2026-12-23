@@ -303,14 +303,14 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- standard modal backdrop click-to-dismiss; keyboard users dismiss via Escape (useFocusTrap), not by activating the backdrop.
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-20 bg-black/50 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-20 bg-black/50"
       onMouseDown={closePalette}
     >
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- only stops the backdrop's dismiss-on-click from firing when clicking inside the panel. */}
       <div
         ref={paletteRef}
         onMouseDown={(e) => e.stopPropagation()}
-        className="w-full max-w-xl bg-surface/80 backdrop-blur-xl border border-border rounded-lg shadow-2xl animate-fadeIn"
+        className="w-full max-w-xl bg-surface border border-border rounded-lg shadow-2xl animate-fadeIn"
         style={{ animationDuration: '200ms' }}
         role="dialog"
         aria-modal="true"

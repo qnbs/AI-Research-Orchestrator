@@ -90,7 +90,7 @@ const DesktopOverflowMenu: React.FC<DesktopOverflowMenuProps> = ({
         buttonRef={triggerRef}
         className={
           isBelow2xlInMore
-            ? 'max-2xl:text-brand-accent max-2xl:bg-brand-accent/10 max-2xl:border-brand-accent/25 max-2xl:shadow-glow'
+            ? 'max-2xl:text-brand-accent max-2xl:bg-brand-accent/10 max-2xl:border-brand-accent/25'
             : ''
         }
       >
@@ -409,7 +409,7 @@ const HeaderComponent: React.FC<HeaderProps> = ({
   const showDeveloperTools = isDeveloperToolsEnabled(settings);
 
   return (
-    <header className="transition-all duration-300 border-b border-border bg-surface/70 backdrop-blur-xl shadow-sm">
+    <header className="transition-all duration-300 border-b border-border bg-surface shadow-sm">
       <h1 className="sr-only">{viewTitles[currentView]}</h1>
       {reportHint && (
         <span id={reportHintId} className="sr-only">
@@ -439,7 +439,7 @@ const HeaderComponent: React.FC<HeaderProps> = ({
             <InferenceModeBadge />
           </div>
           <nav
-            className="flex items-center gap-0.5 p-1 rounded-xl border border-border bg-surface/40 backdrop-blur-md shadow-inner min-w-0"
+            className="flex items-center gap-0.5 p-1 rounded-xl border border-border bg-surface shadow-inner min-w-0"
             aria-label={t('chrome.aria.main_nav')}
           >
             <div className="flex items-center gap-0.5 overflow-x-auto min-w-0 p-1 -m-1">

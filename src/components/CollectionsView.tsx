@@ -14,6 +14,7 @@ import type { ResearchCollection } from '../types';
 import { useTranslation } from '../hooks/useTranslation';
 import { useUI } from '../hooks/useUI';
 import { ConfirmationModal } from './ConfirmationModal';
+import { CheckIcon } from './icons/CheckIcon';
 import {
   buildCollectionPortablePayload,
   serializeCollectionPortablePayload,
@@ -54,14 +55,10 @@ const CollectionCover: React.FC<{ color: string; icon: string }> = ({ color, ico
     className="w-full flex items-center justify-center relative overflow-hidden rounded-t-xl mb-3"
     style={{
       height: 72,
-      background: `linear-gradient(135deg, ${color}22 0%, ${color}44 100%)`,
+      background: `${color}33`,
     }}
   >
     <span className="text-5xl z-10 relative drop-shadow-sm select-none">{icon}</span>
-    <div
-      className="absolute -right-4 -bottom-4 w-24 h-24 rounded-full blur-3xl opacity-40 pointer-events-none"
-      style={{ backgroundColor: color }}
-    />
   </div>
 );
 
@@ -88,7 +85,7 @@ const CollectionPortableExportModal: React.FC<{
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60"
       onClick={onClose}
     >
       <motion.div
@@ -120,7 +117,7 @@ const CollectionPortableExportModal: React.FC<{
           {t('collections.export.local_only')}
         </p>
 
-        <div className="bg-surface/60 rounded-xl p-3 border border-border mb-3 max-h-40 overflow-y-auto">
+        <div className="bg-surface rounded-xl p-3 border border-border mb-3 max-h-40 overflow-y-auto">
           <pre className="text-[10px] font-mono text-text-secondary whitespace-pre-wrap break-all leading-relaxed">
             {exportText}
           </pre>
@@ -168,7 +165,7 @@ const CollectionCard: React.FC<{
       whileHover={{ y: -3 }}
       transition={{ duration: 0.25 }}
       className={`neon-card rounded-xl overflow-hidden select-none pt-0 relative
-        ${isSelected ? 'border-brand-accent shadow-glow' : ''}`}
+        ${isSelected ? 'border-brand-accent' : ''}`}
     >
       {/*
         Selection is a real <button> stretched over the whole card (not an ancestor of the
@@ -185,8 +182,13 @@ const CollectionCard: React.FC<{
       />
 
       <div className="relative z-10 pointer-events-none">
-        {/* Cover gradient */}
         <CollectionCover color={collection.color} icon={collection.icon} />
+        {/* The border color alone does not tell every user which card is selected. */}
+        {isSelected && (
+          <span className="absolute top-2 left-2 rounded-full bg-brand-accent p-1 text-brand-text-on-accent">
+            <CheckIcon className="h-4 w-4" aria-hidden="true" />
+          </span>
+        )}
 
         <div className="px-4 pb-4">
           {/* Title row */}
@@ -291,7 +293,7 @@ const CollectionModal: React.FC<{
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60"
       onClick={onClose}
     >
       <motion.div

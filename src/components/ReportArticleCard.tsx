@@ -201,7 +201,7 @@ const ArticleSummary: React.FC<{
           </button>
         ) : null}
       </p>
-      <p className="mt-2 text-xs text-text-secondary italic bg-surface-hover/50 p-2 rounded-md">
+      <p className="mt-2 text-xs text-text-secondary italic bg-surface-hover p-2 rounded-md">
         <strong className="not-italic">{t('report.article.scoringRationale')} </strong>
         {rationale}
       </p>

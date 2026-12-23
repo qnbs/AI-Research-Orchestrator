@@ -79,7 +79,7 @@ const AgentDebuggerPanel: React.FC = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-40 bg-black/55 backdrop-blur-sm"
+            className="fixed inset-0 z-40 bg-black/55"
             onClick={handleClose}
             aria-hidden="true"
           />
@@ -141,7 +141,7 @@ const AgentDebuggerPanel: React.FC = () => {
           </div>
 
           <div
-            className="flex border-b border-border flex-shrink-0 px-4 bg-surface/20"
+            className="flex border-b border-border flex-shrink-0 px-4 bg-surface"
             role="tablist"
             aria-label={t('debugger.title')}
             tabIndex={-1}
@@ -173,7 +173,7 @@ const AgentDebuggerPanel: React.FC = () => {
           </div>
 
           {displayTrace && (
-            <div className="px-4 py-3 border-b border-border bg-surface/30 flex-shrink-0">
+            <div className="px-4 py-3 border-b border-border bg-surface flex-shrink-0">
               <p
                 className="text-xs font-medium text-text-primary truncate mb-2"
                 title={displayTrace.topic}
@@ -276,7 +276,7 @@ const AgentDebuggerPanel: React.FC = () => {
           </div>
 
           {history.length > 0 && (
-            <div className="px-4 py-2.5 border-t border-border flex items-center justify-between flex-shrink-0 bg-surface/30">
+            <div className="px-4 py-2.5 border-t border-border flex items-center justify-between flex-shrink-0 bg-surface">
               <span className="text-xs text-text-secondary">{sessionsLabel}</span>
               <button
                 type="button"

@@ -1,20 +1,16 @@
 /**
- * AgentCard — Cybernetic glassmorphism card for an AI pipeline agent.
+ * AgentCard — Card for an AI pipeline agent.
  *
  * Features:
- *  • backdrop-blur-2xl glass surface with theme-aware CSS variables
- *  • Status-keyed left border + neon-cyan glow when running
+ *  • Opaque surface with theme-aware CSS variables
+ *  • Status-keyed left border
  *  • Framer Motion layout + spring enter/exit + hover lift
  *  • Optional token usage micro-bar + duration chip
  *  • Composable: accepts children for custom content
  */
 import React, { memo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import type { AgentName, AgentStatus } from '../../types';
-import { useMotionSafeLoop } from '../../hooks/useMotionSafeLoop';
-
-const SCANLINE_ANIMATE = { x: ['-100%', '400%'] };
-const SCANLINE_TRANSITION = { duration: 2, repeat: Infinity, ease: 'linear' as const };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -48,7 +44,7 @@ const AGENT_ICONS: Record<AgentName, string> = {
 const StatusDot: React.FC<{ status: AgentStatus }> = ({ status }) => (
   <span
     className={`inline-block w-2 h-2 rounded-full ${STATUS_DOT_COLORS[status]} ${
-      status === 'running' ? 'animate-pulse shadow-glow' : ''
+      status === 'running' ? 'animate-pulse' : ''
     }`}
   />
 );
@@ -105,9 +101,6 @@ const AgentCardInner: React.FC<AgentCardProps> = ({
   onClick,
   index = 0,
 }) => {
-  const isRunning = status === 'running';
-  const scanlineShimmer = useMotionSafeLoop(SCANLINE_ANIMATE, SCANLINE_TRANSITION);
-
   return (
     <motion.div
       layout
@@ -127,29 +120,6 @@ const AgentCardInner: React.FC<AgentCardProps> = ({
       tabIndex={onClick ? 0 : undefined}
       onKeyDown={onClick ? (e) => e.key === 'Enter' && onClick() : undefined}
     >
-      {/* Running scanline shimmer */}
-      <AnimatePresence>
-        {isRunning && (
-          <motion.div
-            key="shimmer"
-            className="absolute inset-0 pointer-events-none rounded-xl overflow-hidden"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-          >
-            <motion.div
-              className="absolute inset-y-0 w-1/3"
-              style={{
-                background:
-                  'linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-brand-accent) 12%, transparent), transparent)',
-              }}
-              animate={scanlineShimmer.animate}
-              transition={scanlineShimmer.transition}
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
-
       {/* Header row */}
       <div className="relative flex items-start justify-between gap-3">
         <div className="flex items-center gap-2.5">
