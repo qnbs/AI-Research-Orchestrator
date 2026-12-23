@@ -98,7 +98,7 @@ const KeyFindingsList: React.FC<{ findings: string[] }> = ({ findings }) => {
       }
       defaultOpen
     >
-      <ul className="list-disc pl-5 space-y-2 text-text-primary">
+      <ul className="max-w-[70ch] list-disc pl-5 space-y-2 text-text-primary">
         {findings.map((finding) => (
           <li key={finding}>{finding}</li>
         ))}

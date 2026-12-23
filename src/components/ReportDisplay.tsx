@@ -430,7 +430,9 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
                   className="bg-background p-3 rounded-md border border-border"
                 >
                   <p className="font-semibold text-brand-accent text-sm">{insight.question}</p>
-                  <p className="mt-1 text-sm text-text-primary leading-relaxed">{insight.answer}</p>
+                  <p className="mt-1 max-w-[70ch] text-sm text-text-primary leading-relaxed">
+                    {insight.answer}
+                  </p>
                   <div className="mt-3 pt-2 border-t border-border/50">
                     <p className="text-xs text-text-secondary font-semibold mb-1">
                       {t('report.insights.supportingEvidence')}

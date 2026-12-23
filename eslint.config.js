@@ -15,7 +15,7 @@ const PALETTE_CLASS =
 const TINY_TEXT_CLASS = '\\btext-\\[(([0-9]|1[01])?(\\.\\d+)?px|0?\\.([0-6]\\d*|7([0-4]\\d*)?)rem)';
 
 /** Text dimmed below its checked contrast, e.g. text-text-secondary/50 or /[50%]. */
-const DIMMED_TEXT_CLASS = '\\btext-text-(primary|secondary)\\/(\\d|\\[|\\()';
+const DIMMED_TEXT_CLASS = '\\b(text|placeholder)-text-(primary|secondary)\\/(\\d|\\[|\\()';
 
 /** A surface that lets content show through, e.g. bg-surface/80 or /[80%]. */
 const TRANSLUCENT_SURFACE_CLASS = '\\bbg-surface(-hover)?\\/(\\d|\\[|\\()';

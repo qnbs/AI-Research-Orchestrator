@@ -374,7 +374,7 @@ export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
                 onChange={(e) => setTagDraft({ pmid: article.pmid, value: e.target.value })}
                 onKeyDown={handleTagInputKeyDown}
                 placeholder={t('article.add_tag')}
-                className="bg-transparent border border-border rounded-full py-0.5 px-3 text-sm focus-ring-aa focus:border-brand-accent text-text-primary w-24 focus:w-32 transition-all placeholder-text-secondary/50"
+                className="bg-transparent border border-border rounded-full py-0.5 px-3 text-sm focus-ring-aa focus:border-brand-accent text-text-primary w-24 focus:w-32 transition-all placeholder:text-text-secondary"
               />
             </div>
           </div>
@@ -393,7 +393,7 @@ export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
                     <p className="font-semibold text-brand-accent text-sm mb-1">
                       {insight.question}
                     </p>
-                    <p className="text-sm text-text-primary">{insight.answer}</p>
+                    <p className="max-w-[70ch] text-sm text-text-primary">{insight.answer}</p>
                   </div>
                 ))}
               </div>
