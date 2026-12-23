@@ -264,6 +264,8 @@ export type AggregatedArticle = RankedArticle & {
 // Omit 'sourceId' as it's an internal identifier not meant for export.
 const CSV_EXPORT_COLUMN_LIST = [
   'pmid',
+  'doi',
+  'identifier',
   'pmcId',
   'title',
   'authors',

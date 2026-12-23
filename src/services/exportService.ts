@@ -1,7 +1,9 @@
 import { AggregatedArticle, KnowledgeBaseEntry, Settings } from '../types';
 import { sanitizeReportForExport } from '../lib/reportExportProvenance';
 import { getAppReleaseInfo } from '../lib/appReleaseInfo';
+import { bibtexCitationKey, exportIdentifiers } from '../lib/exportIdentifiers';
 import { downloadUtf8File } from '../lib/exportSafety';
+import { articleExternalUrl } from '../lib/sourceIdentifier';
 import { APP_NAME, cleanText, stripHtmlTags } from './exportText';
 
 export { sanitizeCsvFormulaInjection } from '../lib/exportSafety';
@@ -81,6 +83,9 @@ export const exportCitations = (
     return `{${escaped}}`;
   };
 
+  /** Identifiers are read verbatim: drop only what would end the field. */
+  const bibtexIdentifier = (value: string) => `{${stripHtmlTags(value).replace(/[\s{}\\]/g, '')}}`;
+
   const cleanForRis = (text: string) => {
     if (!text) return '';
     // RIS format is line-based. Newlines in content are a problem.
@@ -93,16 +98,23 @@ export const exportCitations = (
   if (type === 'bib') {
     content = articles
       .map((a) => {
+        const ids = exportIdentifiers(a);
         const authorField = cleanForBibtex(a.authors.split(', ').join(' and '));
-        let entry = `@article{PMID:${a.pmid},\n  author  = ${authorField},\n  title   = ${cleanForBibtex(a.title)},\n  journal = ${cleanForBibtex(a.journal)},\n  year    = {${a.pubYear}},\n  pmid    = {${a.pmid}},\n`;
+        let entry = `@article{${bibtexCitationKey(ids.primary)},\n  author  = ${authorField},\n  title   = ${cleanForBibtex(a.title)},\n  journal = ${cleanForBibtex(a.journal)},\n  year    = {${a.pubYear}},\n`;
+        if (ids.pmid) entry += `  pmid    = ${bibtexIdentifier(ids.pmid)},\n`;
+        if (ids.doi) entry += `  doi     = ${bibtexIdentifier(ids.doi)},\n`;
+        if (ids.arxiv)
+          entry += `  eprint  = ${bibtexIdentifier(ids.arxiv)},\n  archiveprefix = {arXiv},\n`;
+        if (ids.primary.type === 'pmcid') entry += `  pmcid   = ${bibtexIdentifier(ids.pmcid)},\n`;
         if (settings.includeAbstract) entry += `  abstract = ${cleanForBibtex(a.summary)},\n`;
         if (settings.includeKeywords && a.keywords && a.keywords.length > 0)
           entry += `  keywords = ${cleanForBibtex(a.keywords.join(', '))},\n`;
 
-        const notes = [];
+        const notes: string[] = [];
+        if (ids.primary.type === 'demo') notes.push(ids.label);
         if (settings.includeTags && a.customTags && a.customTags.length > 0)
           notes.push(`Custom Tags: ${a.customTags.join(', ')}`);
-        if (settings.includePmcid && a.pmcId) notes.push(`PMCID: ${a.pmcId}`);
+        if (settings.includePmcid && ids.pmcid) notes.push(`PMCID: ${ids.pmcid}`);
         if (notes.length > 0) entry += `  note = ${cleanForBibtex(notes.join('; '))}\n`;
 
         entry += `}`;
@@ -113,6 +125,8 @@ export const exportCitations = (
     // RIS
     content = articles
       .map((a) => {
+        const ids = exportIdentifiers(a);
+        const url = articleExternalUrl(a);
         let entry = `TY  - JOUR\n`;
         entry +=
           a.authors
@@ -125,8 +139,11 @@ export const exportCitations = (
           entry += `${a.keywords.map((kw) => `KW  - ${cleanForRis(kw)}`).join('\n')}\n`;
         if (settings.includeTags && a.customTags && a.customTags.length > 0)
           entry += `${a.customTags.map((tag) => `KW  - ${cleanForRis(tag)}`).join('\n')}\n`;
-        entry += `ID  - ${a.pmid}\n`;
-        if (settings.includePmcid && a.pmcId) entry += `N1  - PMCID: ${a.pmcId}\n`; // N1 is often used for notes
+        // A DOI has its own field; ID holds a bare PMID or names the type.
+        if (ids.primary.type !== 'doi') entry += `ID  - ${cleanForRis(ids.pmid || ids.label)}\n`;
+        if (ids.doi) entry += `DO  - ${cleanForRis(ids.doi)}\n`;
+        if (url) entry += `UR  - ${cleanForRis(url)}\n`;
+        if (settings.includePmcid && ids.pmcid) entry += `N1  - PMCID: ${ids.pmcid}\n`; // N1 is often used for notes
         entry += 'ER  - \n';
         return entry;
       })

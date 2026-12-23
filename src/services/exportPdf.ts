@@ -15,6 +15,7 @@ import {
   resolveArticleId,
 } from '../lib/sourceIdentifier';
 import { formatReleaseLabel, formatReportReleaseLabel } from '../lib/appReleaseInfo';
+import { formatSourceList } from '../lib/exportIdentifiers';
 import { downloadBinaryFile } from '../lib/exportSafety';
 import { APP_NAME, cleanText } from './exportText';
 
@@ -300,7 +301,7 @@ class PdfExporter {
         this.checkPageBreak(25);
         this.addKeyValue('Question:', insight.question);
         this.addKeyValue('Answer:', insight.answer);
-        this.addKeyValue('Sources (PMID):', insight.supportingArticles.join(', '));
+        this.addKeyValue('Sources:', formatSourceList(insight.supportingArticles));
         this.currentY += 5;
       });
     }

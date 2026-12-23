@@ -56,6 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Identifiers in exports (#403):** a DOI is no longer written as a PMID. BibTeX and RIS have DOI fields and name arXiv, PMC and demo identifiers by type. The PMID column of a CSV holds PMIDs only, new columns _DOI_ and _Identifier with type_ hold the rest, and a CSV with older column settings gets the typed identifier when an article has no PMID. Insight sources in CSV and PDF show their type; the CSV column is now called _Supporting Sources_.
 - **Wording of heuristic reports (#538):** counts and years form correct sentences ("1 article published in 2024"), key findings are a real list, and an empty summary says why it is empty.
 - **Save notice (#538):** a search that retrieved no literature no longer announces “Knowledge Base updated”. The notices for saving, deleting and renaming entries now appear in German too, and a rename that could not be stored is reported as failed.
 - **Logo and icons (#535):** the logo shows all strokes again, in the app and in the installed icons. Settings, chat, genetics, neuroscience, citation, CSV, export and open-access icons now show what they stand for. Existing installs get the new images with runtime cache **`v5`**.
