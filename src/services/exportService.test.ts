@@ -13,7 +13,7 @@ const pdfDocMock = vi.hoisted(() => {
       if (prop === 'splitTextToSize') {
         return (s: string) => {
           const str = String(s);
-          if (str.includes('NEEDWRAP')) {
+          if (/needwrap/i.test(str)) {
             return Array.from({ length: 80 }, (_, i) => `NEEDWRAP line ${i}`);
           }
           return [str];
@@ -709,6 +709,50 @@ describe('export helpers', () => {
         { url: 'https://pubmed.ncbi.nlm.nih.gov/111/' },
       ],
     ]);
+  });
+
+  it('exportToPdf wraps a reference identifier that is wider than the page', () => {
+    const report: ResearchReport = {
+      synthesis: 'A finding [DOI: 10.1101/needwrap].',
+      rankedArticles: [
+        {
+          pmid: 'doi:10.1101/needwrap',
+          title: 'Title',
+          authors: 'Author',
+          journal: 'J',
+          pubYear: '2020',
+          summary: '',
+          relevanceScore: 90,
+          relevanceExplanation: '',
+          keywords: [],
+          isOpenAccess: true,
+        },
+      ],
+      generatedQueries: [],
+      aiGeneratedInsights: [],
+      overallKeywords: [],
+    };
+    const input: ResearchInput = {
+      researchTopic: 'Topic',
+      dateRange: 'any',
+      articleTypes: [],
+      synthesisFocus: 'outcomes',
+      maxArticlesToScan: 10,
+      topNToSynthesize: 3,
+    };
+    exportToPdf(report, input, {
+      includeCoverPage: false,
+      preparedFor: '',
+      includeSynthesis: true,
+      includeInsights: false,
+      includeQueries: false,
+      includeToc: false,
+      includeHeader: false,
+      includeFooter: false,
+    });
+    const lines = pdfLinkSpy.mock.calls.filter(([text]) => /^NEEDWRAP line/.test(String(text)));
+    expect(lines).toHaveLength(80);
+    expect(lines[79]?.[3]).toEqual({ url: 'https://doi.org/10.1101/needwrap' });
   });
 
   it('exportToPdf names the type of every insight source', () => {

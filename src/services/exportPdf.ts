@@ -209,14 +209,23 @@ class PdfExporter {
       const { authors, title, details, label, url } = describeReference(article);
       const text = [`${number}.`, authors, title, details].filter(Boolean).join(' ');
       this.addBodyText(text, 0);
-      this.checkPageBreak(PDF_CONSTANTS.FONT_SIZES.BODY);
-      this.doc
-        .setFontSize(PDF_CONSTANTS.FONT_SIZES.BODY)
-        .setFont('helvetica', 'normal')
-        .setTextColor(url ? PDF_CONSTANTS.COLORS.LINK : PDF_CONSTANTS.COLORS.TEXT_SECONDARY);
-      if (url) this.doc.textWithLink(label, PDF_CONSTANTS.MARGIN, this.currentY, { url });
-      else this.doc.text(label, PDF_CONSTANTS.MARGIN, this.currentY);
-      this.currentY += PDF_CONSTANTS.FONT_SIZES.BODY * 1.8;
+      this.doc.setFontSize(PDF_CONSTANTS.FONT_SIZES.BODY).setFont('helvetica', 'normal');
+      const lines = this.doc.splitTextToSize(
+        label,
+        this.pageWidth - PDF_CONSTANTS.MARGIN * 2,
+      ) as string[];
+      for (const line of lines) {
+        this.checkPageBreak(PDF_CONSTANTS.FONT_SIZES.BODY);
+        // A new page draws its header in another font and color.
+        this.doc
+          .setFontSize(PDF_CONSTANTS.FONT_SIZES.BODY)
+          .setFont('helvetica', 'normal')
+          .setTextColor(url ? PDF_CONSTANTS.COLORS.LINK : PDF_CONSTANTS.COLORS.TEXT_SECONDARY);
+        if (url) this.doc.textWithLink(line, PDF_CONSTANTS.MARGIN, this.currentY, { url });
+        else this.doc.text(line, PDF_CONSTANTS.MARGIN, this.currentY);
+        this.currentY += PDF_CONSTANTS.FONT_SIZES.BODY * 1.2;
+      }
+      this.currentY += PDF_CONSTANTS.FONT_SIZES.BODY * 0.6;
     }
     this.currentY += PDF_CONSTANTS.FONT_SIZES.BODY;
   }
