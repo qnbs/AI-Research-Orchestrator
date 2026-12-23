@@ -57,6 +57,17 @@ describe('ReportDisplay sections', () => {
     expect(screen.queryByText(resolveTranslation('en', 'report.keywords.empty'))).toBeNull();
   });
 
+  it('opens and closes a section with its heading', () => {
+    renderReport(emptyReport);
+    const heading = within(screen.getByRole('heading', { name: /Generated PubMed/ })).getByRole(
+      'button',
+    );
+    fireEvent.click(heading);
+    expect(heading).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(heading);
+    expect(heading).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it('opens a section from the navigation and moves the focus there', () => {
     const scrollIntoView = vi.fn();
     Element.prototype.scrollIntoView = scrollIntoView;

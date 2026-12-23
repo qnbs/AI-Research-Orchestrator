@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from '../hooks/useTranslation';
 import { ChevronDownIcon } from './icons/ChevronDownIcon';
 
@@ -33,16 +33,26 @@ const useCurrentSection = (ids: string): string | null => {
   return current;
 };
 
-const READER_MOVES = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const;
+const SCROLL_KEYS = new Set(['PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown']);
 
-/** The last sections cannot reach the reading line, so a choice counts until the reader moves on. */
+const isScrollKey = ({ key, target }: KeyboardEvent): boolean =>
+  SCROLL_KEYS.has(key) && !(target as Element).matches?.('input, textarea, select');
+
+/** The last sections cannot reach the reading line, so a choice counts until the reader scrolls. */
 const useChosenSection = () => {
   const [chosen, setChosen] = useState<string | null>(null);
   useEffect(() => {
     const release = () => setChosen(null);
-    for (const type of READER_MOVES) window.addEventListener(type, release, { passive: true });
+    const releaseOnKey = (event: KeyboardEvent) => {
+      if (isScrollKey(event)) release();
+    };
+    window.addEventListener('wheel', release, { passive: true });
+    window.addEventListener('touchmove', release, { passive: true });
+    window.addEventListener('keydown', releaseOnKey);
     return () => {
-      for (const type of READER_MOVES) window.removeEventListener(type, release);
+      window.removeEventListener('wheel', release);
+      window.removeEventListener('touchmove', release);
+      window.removeEventListener('keydown', releaseOnKey);
     };
   }, []);
   return [chosen, setChosen] as const;
@@ -59,6 +69,7 @@ export const ReportSectionNav: React.FC<ReportSectionNavProps> = ({ sections, on
   const { t } = useTranslation();
   const [isExpanded, setIsExpanded] = useState(false);
   const listId = useId();
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const read = useCurrentSection(sections.map(({ id }) => id).join(' '));
   const [chosen, setChosen] = useChosenSection();
   const current = chosen ?? read;
@@ -69,12 +80,24 @@ export const ReportSectionNav: React.FC<ReportSectionNavProps> = ({ sections, on
     onSelect(id);
   };
 
+  useEffect(() => {
+    if (!isExpanded) return undefined;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setIsExpanded(false);
+      toggleRef.current?.focus();
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [isExpanded]);
+
   return (
     <nav
       aria-label={t('report.sections.title')}
-      className="border-b border-border print:hidden lg:sticky lg:top-[calc(var(--chrome-height,9rem)+1rem)] lg:self-start lg:border-b-0 lg:p-3"
+      className="border-b border-border print:hidden lg:sticky lg:top-[calc(var(--chrome-height,9rem)+1rem)] lg:self-start lg:border-b-0 lg:p-2"
     >
       <button
+        ref={toggleRef}
         type="button"
         onClick={() => setIsExpanded((expanded) => !expanded)}
         aria-expanded={isExpanded}
@@ -93,7 +116,7 @@ export const ReportSectionNav: React.FC<ReportSectionNavProps> = ({ sections, on
               type="button"
               onClick={() => select(id)}
               aria-current={current === id ? 'location' : undefined}
-              className="touch-target-aa flex w-full items-center justify-between gap-2 rounded-md border-l-2 border-transparent px-3 py-2 text-left text-sm text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-ring-aa aria-[current]:border-brand-accent aria-[current]:font-semibold aria-[current]:text-text-primary"
+              className="touch-target-aa flex w-full items-center justify-between gap-2 rounded-r-md border-l-2 border-transparent px-2 py-2 text-left text-sm text-text-secondary hover:bg-surface-hover hover:text-text-primary focus-ring-aa aria-[current]:border-brand-accent aria-[current]:font-semibold aria-[current]:text-text-primary"
             >
               <span>{label}</span>{' '}
               {count !== undefined && <span className="tabular-nums">{count}</span>}

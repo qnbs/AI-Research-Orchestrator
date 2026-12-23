@@ -17,7 +17,9 @@ const renderNav = () => {
     <>
       <ReportSectionNav sections={SECTIONS} onSelect={onSelect} />
       <div id="synthesis" />
-      <div id="articles" />
+      <div id="articles">
+        <input />
+      </div>
     </>,
   );
   return onSelect;
@@ -49,14 +51,30 @@ describe('ReportSectionNav', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('marks the chosen section until the reader moves on', () => {
+  it('marks the chosen section until the reader scrolls', () => {
     renderNav();
     act(() => report([{ isIntersecting: true, target: document.getElementById('synthesis')! }]));
     const articles = screen.getByRole('button', { name: 'Articles 12' });
     fireEvent.click(articles);
+    fireEvent.keyDown(articles, { key: 'Tab' });
+    fireEvent.pointerDown(document.body);
+    fireEvent.keyDown(screen.getByRole('textbox'), { key: 'ArrowUp' });
     expect(articles).toHaveAttribute('aria-current', 'location');
+
+    fireEvent.keyDown(articles, { key: 'PageUp' });
+    expect(articles).not.toHaveAttribute('aria-current');
+    fireEvent.click(articles);
     fireEvent.wheel(window);
     expect(articles).not.toHaveAttribute('aria-current');
+  });
+
+  it('closes the list with Escape and returns the focus', () => {
+    renderNav();
+    const toggle = screen.getByRole('button', { name: 'report.sections.title' });
+    fireEvent.click(toggle);
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Synthesis' }), { key: 'Escape' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveFocus();
   });
 
   it('marks the section that is being read', () => {

@@ -66,6 +66,18 @@ export const stripMarkdown = (markdown: string): string => {
   return sanitizedFragment?.textContent || '';
 };
 
+/** The sections in reading order; the sources are only listed when there are any. */
+const listSections = (report: ResearchReport): { key: string; count?: number }[] => [
+  { key: 'synthesis' },
+  { key: 'insights', count: report.aiGeneratedInsights.length },
+  { key: 'visualization' },
+  { key: 'keywords', count: report.overallKeywords.length },
+  { key: 'articles', count: report.rankedArticles.length },
+  { key: 'queries', count: report.generatedQueries.length },
+  ...(report.sources?.length ? [{ key: 'sources', count: report.sources.length }] : []),
+  { key: 'chat' },
+];
+
 export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function ReportDisplay({
   report,
   input,
@@ -195,16 +207,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
     });
   }, [report.synthesis, setNotification, t]);
 
-  const sectionLinks = [
-    { key: 'synthesis' },
-    { key: 'insights', count: report.aiGeneratedInsights.length },
-    { key: 'visualization' },
-    { key: 'keywords', count: report.overallKeywords.length },
-    { key: 'articles', count: report.rankedArticles.length },
-    { key: 'queries', count: report.generatedQueries.length },
-    ...(report.sources?.length ? [{ key: 'sources', count: report.sources.length }] : []),
-    { key: 'chat' },
-  ].map(({ key, count }) => ({
+  const sectionLinks = listSections(report).map(({ key, count }) => ({
     id: sectionProps(key).id,
     label: t(`report.accordion.${key}`),
     count,
@@ -332,7 +335,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
           </div>
         </div>
 
-        <div className="flex-grow lg:grid lg:grid-cols-[13rem_minmax(0,1fr)]">
+        <div className="flex-grow lg:grid lg:grid-cols-[14rem_minmax(0,1fr)]">
           <ReportSectionNav sections={sectionLinks} onSelect={showSection} />
           <div className="min-w-0 lg:border-l lg:border-border">
             <ReportSection
