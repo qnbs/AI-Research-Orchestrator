@@ -110,7 +110,7 @@ const DesktopOverflowMenu: React.FC<DesktopOverflowMenuProps> = ({
               aria-describedby={muted ? reportHintId : undefined}
               aria-current={currentView === view ? 'page' : undefined}
               onClick={() => onSelectView(view)}
-              className={`w-full text-left px-4 py-3 text-sm hover:bg-surface-hover focus-ring-aa border-b border-border/50 last:border-b-0 ${below2xlOnly ? '2xl:hidden' : ''} ${currentView === view ? 'text-brand-accent font-medium bg-brand-accent/10' : ''} ${muted ? 'opacity-60' : ''}`}
+              className={`w-full text-left px-4 py-3 text-sm hover:bg-surface-hover focus-ring-aa border-b border-border/50 last:border-b-0 ${below2xlOnly ? '2xl:hidden' : ''} ${currentView === view ? 'text-brand-accent font-medium bg-brand-accent/10' : muted ? 'text-text-secondary' : ''}`}
             >
               {label}
             </button>
