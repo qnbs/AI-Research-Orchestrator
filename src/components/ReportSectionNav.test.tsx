@@ -79,6 +79,14 @@ describe('ReportSectionNav', () => {
     expect(marked()).toBe('Synthesis');
   });
 
+  it('drops a choice that was on screen from the start', () => {
+    renderNav();
+    scrollTo({ synthesis: -600, articles: LANDING_PX, chat: 400 });
+    choose('Chat');
+    scrollTo({ synthesis: LANDING_PX, articles: 1000, chat: 1300 });
+    expect(marked()).toBe('Synthesis');
+  });
+
   it('follows the reader again once the chosen section was reached', () => {
     renderNav();
     choose('Articles 12');

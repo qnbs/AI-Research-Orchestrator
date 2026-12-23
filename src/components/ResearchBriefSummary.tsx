@@ -69,7 +69,7 @@ const ResearchBriefSummaryComponent: React.FC<ResearchBriefSummaryProps> = ({
             {t(statusKey)}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2 shrink-0">
+        <div className="flex flex-wrap gap-2 shrink-0 print:hidden">
           {canRetryRun(phase) ? (
             <button
               type="button"
@@ -96,7 +96,7 @@ const ResearchBriefSummaryComponent: React.FC<ResearchBriefSummaryProps> = ({
           </button>
         </div>
       </div>
-      <details className="text-xs text-text-secondary">
+      <details className="text-xs text-text-secondary print:hidden">
         <summary className="cursor-pointer select-none font-medium text-text-primary">
           {t('orchestrator.brief.criteria_toggle')}
         </summary>

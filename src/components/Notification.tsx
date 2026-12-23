@@ -43,7 +43,7 @@ export const Notification: React.FC<NotificationProps> = ({
     'top-left': 'top-5 left-5',
   };
 
-  const baseClasses = `fixed w-full max-w-sm p-4 rounded-lg shadow-2xl border flex items-center z-50 transition-all duration-300 ease-in-out ${positionClasses[position]}`;
+  const baseClasses = `print:hidden fixed w-full max-w-sm p-4 rounded-lg shadow-2xl border flex items-center z-50 transition-all duration-300 ease-in-out ${positionClasses[position]}`;
 
   const typeClasses =
     type === 'success'

@@ -199,7 +199,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
 
   return (
     <>
-      <div className="animate-fadeIn bg-surface rounded-lg border border-border flex flex-col shadow-lg">
+      <div className="animate-fadeIn bg-surface rounded-lg border border-border flex flex-col shadow-lg print:border-0">
         <div className="flex-shrink-0 border-b border-border p-4 sm:p-6">
           {isPartial && (
             <div
@@ -253,7 +253,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
                 )}
               </div>
             </div>
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-2 flex-wrap print:hidden">
               <ReportExportMenu onSelect={(type) => setModalState({ type })} />
               {isSaved ? (
                 <div className="flex items-center px-4 py-2 text-sm font-medium rounded-md text-success bg-success/10 border border-success/20">
@@ -278,6 +278,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
           <div className="min-w-0 lg:border-l lg:border-border">
             <ReportSection
               {...sectionProps('synthesis')}
+              isPrinted={settings.export.pdf.includeSynthesis}
               title={<span>{t('report.accordion.synthesis')}</span>}
               actions={
                 <button
@@ -309,6 +310,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
             </ReportSection>
             <ReportSection
               {...sectionProps('insights')}
+              isPrinted={settings.export.pdf.includeInsights}
               title={t('report.accordion.insights')}
               count={report.aiGeneratedInsights.length}
               emptyText={t('report.insights.empty')}
@@ -404,6 +406,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
             </ReportSection>
             <ReportSection
               {...sectionProps('articles')}
+              isPrinted
               title={t('report.accordion.articles')}
               count={report.rankedArticles.length}
               emptyText={t('report.articles.empty')}
@@ -421,6 +424,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
             </ReportSection>
             <ReportSection
               {...sectionProps('queries')}
+              isPrinted={settings.export.pdf.includeQueries}
               title={t('report.accordion.queries')}
               count={report.generatedQueries.length}
               emptyText={t('report.queries.empty')}

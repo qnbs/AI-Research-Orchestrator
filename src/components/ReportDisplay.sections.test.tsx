@@ -10,7 +10,11 @@ vi.mock('../hooks/useTranslation', () => {
   return { useTranslation: () => ({ t, lang: 'en' }) };
 });
 vi.mock('../contexts/SettingsContext', () => ({
-  useSettings: () => ({ settings: { export: { pdf: {}, csv: {} } } }),
+  useSettings: () => ({
+    settings: {
+      export: { pdf: { includeSynthesis: true, includeInsights: false }, csv: {} },
+    },
+  }),
 }));
 vi.mock('../contexts/UIContext', () => ({ useUI: () => ({ setNotification: vi.fn() }) }));
 vi.mock('./ReportPublicationChart', () => ({ ReportPublicationChart: () => null }));
@@ -88,6 +92,15 @@ describe('ReportDisplay sections', () => {
     expect(scrollIntoView).toHaveBeenCalled();
     expect(openWhenScrolled).toBe('true');
     Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+  });
+
+  it('prints what the PDF settings include', () => {
+    const { container } = renderReport(emptyReport);
+    const isPrinted = (key: string) =>
+      !container.querySelector(`[id$="-${key}"]`)?.classList.contains('print:hidden');
+    expect(
+      ['synthesis', 'insights', 'articles', 'queries', 'keywords', 'chat'].filter(isPrinted),
+    ).toEqual(['synthesis', 'articles']);
   });
 
   it('leaves starting a new search to the research brief above the report', () => {

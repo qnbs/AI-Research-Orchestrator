@@ -57,6 +57,10 @@ const ArticleHeader: React.FC<{
           <span className="italic">
             {article.journal} ({article.pubYear})
           </span>
+          {/* On screen the identifier is behind the copy button. */}
+          <span className="hidden print:block">
+            {formatLegacyArticleKeyLabel(canonicalArticleKey(resolveArticleId(article)))}
+          </span>
         </div>
         {article.isOpenAccess ? (
           <div className="mt-2 flex items-center text-xs text-success font-medium">
@@ -169,6 +173,8 @@ const ArticleExternalActions: React.FC<{
 const ArticleSummary: React.FC<{
   summaryLabel: string;
   displayedSummary: string;
+  /** Paper has no "show more", so the full text is printed. */
+  fullSummary: string;
   isMetadataOnly: boolean;
   isLongSummary: boolean;
   isExpanded: boolean;
@@ -177,6 +183,7 @@ const ArticleSummary: React.FC<{
 }> = ({
   summaryLabel,
   displayedSummary,
+  fullSummary,
   isMetadataOnly,
   isLongSummary,
   isExpanded,
@@ -191,13 +198,20 @@ const ArticleSummary: React.FC<{
         {isMetadataOnly ? (
           <span className="italic">{t('report.article.abstractMissing')}</span>
         ) : (
-          displayedSummary
+          <>
+            <span className={fullSummary === displayedSummary ? undefined : 'print:hidden'}>
+              {displayedSummary}
+            </span>
+            {fullSummary !== displayedSummary && (
+              <span className="hidden print:inline">{fullSummary}</span>
+            )}
+          </>
         )}
         {isLongSummary && !isMetadataOnly ? (
           <button
             type="button"
             onClick={onToggleExpand}
-            className="ml-2 text-brand-accent text-xs font-semibold hover:underline"
+            className="ml-2 text-brand-accent text-xs font-semibold hover:underline print:hidden"
           >
             {isExpanded ? t('report.article.showLess') : t('report.article.showMore')}
           </button>
@@ -286,12 +300,13 @@ export const ReportArticleCard: React.FC<{
   };
 
   return (
-    <div className="bg-surface rounded-lg border border-border p-4 transition-all duration-200 hover:shadow-lg hover:border-brand-accent/30">
+    <div className="bg-surface rounded-lg border border-border p-4 transition-all duration-200 print:break-inside-avoid hover:shadow-lg hover:border-brand-accent/30">
       <ArticleHeader article={article} rank={rank} articleLink={articleLink} />
 
       <ArticleSummary
         summaryLabel={summaryLabel}
         displayedSummary={displayedSummary}
+        fullSummary={article.aiSummary || article.summary}
         isMetadataOnly={isMetadataOnly}
         isLongSummary={isLongSummary}
         isExpanded={isExpanded}
@@ -311,7 +326,7 @@ export const ReportArticleCard: React.FC<{
           ))}
         </div>
 
-        <div className="flex items-center justify-between pt-3 border-t border-border/50">
+        <div className="flex items-center justify-between pt-3 border-t border-border/50 print:hidden">
           <ArticleTagEditor
             tags={customTags}
             tagInput={tagInput}

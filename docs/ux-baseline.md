@@ -20,6 +20,9 @@ surface at 1440, 390 and 320 CSS px.
 | `run-failed`      | PubMed unreachable                                       |
 | `offline`         | Search form after the connection drops                   |
 
+`run-complete` is also captured as a printed A4 page (`run-complete-print.jpg`). Every job, German ones
+included, fails there on text below the contrast minimum, on overflow or on visible navigation.
+
 All data is synthetic, and requests to external services are mocked or blocked.
 
 ## Checks
