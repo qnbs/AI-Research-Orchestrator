@@ -42,14 +42,21 @@ describe('UI icons', () => {
 });
 
 describe('logo', () => {
-  const shapes = (file: string) =>
-    [...readFileSync(file, 'utf8').matchAll(/ (?:d|cx|cy|r|x|y|width|height|rx)="[^"]+"/g)]
-      .map(([attribute]) => attribute.trim())
-      .filter((attribute) => !/="(?:28|100|512|20)"/.test(attribute));
+  /** Geometry, position and line width. The canvas, tile and inset come before the first path. */
+  const shapes = (file: string) => {
+    const source = readFileSync(file, 'utf8');
+    const attributes = source
+      .slice(source.indexOf('<path'))
+      .matchAll(/ (?:d|cx|cy|r|x|y|width|height|rx|transform|stroke-?width)="[^"]+"/gi);
+    return [...attributes]
+      .map(([attribute]) => attribute.trim().replace('strokeWidth', 'stroke-width'))
+      .sort();
+  };
 
   it('is the same drawing in the app and in the app icon', () => {
     const inApp = shapes('src/components/AppLogo.tsx');
-    expect(inApp.length).toBeGreaterThan(20);
+    expect(inApp).toContain('stroke-width="6.5"');
+    expect(inApp).toContain('transform="translate(30 9) rotate(-20)"');
     expect(shapes('public/icons/app-icon.svg')).toEqual(inApp);
   });
 
