@@ -428,3 +428,16 @@ missing from the global GitHub Advisory Database. The `fflate` CVE is there only
 | uri-js  | 4.4.1  | none     | `ajv` in ESLint, `ajv-formats-draft2019` in the SBOM validator | **Ignored until 2027-03-22** in `.snyk`: no fixed release; the input is not external       |
 
 Findings below high are not part of this signal.
+
+## 2026-12-23 — #521, #523, #526 consolidated in #566; #524 and #525 landed
+
+| PR   | Package                  | Change              | Disposition                                                                                                                                      |
+| ---- | ------------------------ | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| #521 | `eslint-config-prettier` | `10.1.8` → `10.2.0` | **Adopted in #566.** Development only                                                                                                            |
+| #523 | `vite`                   | `8.3.7` → `8.4.4`   | **Adopted in #566.** #523 changed only `package.json`; the override in `pnpm-workspace.yaml` (#481) kept 8.3.7 installed. The override moves too |
+| #526 | `prettier`               | `3.9.9` → `3.10.3`  | **Adopted in #566.** Development only, no file needs reformatting                                                                                |
+| #524 | `@google/genai`          | → `3.12.0` (major)  | **Superseded by #562** (`7a539220a157b56faf52e549648c6a1570fd20b6`): own PR with transport tests; the API version is fixed to `v1beta`           |
+| #525 | `marked`                 | `18.1.3` → `18.4.2` | **Merged** as `58b1e14eda1fcdf3abf9e673a5005b457bfb36ad` with a regenerated notices file; 50 report, citation and Markdown tests passed          |
+
+Vite 8.4 warns that `vite.config.ts` uses `__dirname` and an import without a file extension, which
+its planned native config loader does not support. It has no effect today.
