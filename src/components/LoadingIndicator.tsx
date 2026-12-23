@@ -3,6 +3,7 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useTranslation } from '../hooks/useTranslation';
 import { useMotionSafeLoop } from '../hooks/useMotionSafeLoop';
 import { XIcon } from './icons/XIcon';
+import { UiButton } from './ui/UiPrimitives';
 
 const ACTIVE_CHIP_PULSE_ANIMATE = { scaleX: [1, 0.4, 1] };
 const ACTIVE_CHIP_PULSE_TRANSITION = { repeat: Infinity, duration: 1.4 };
@@ -323,14 +324,10 @@ export const LoadingIndicator: React.FC<LoadingIndicatorProps> = ({
         {footerText && <p className="text-xs text-text-secondary mt-4">{footerText}</p>}
 
         {cancel && (
-          <button
-            type="button"
-            onClick={cancel.onClick}
-            className="mt-6 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md text-text-primary bg-surface border border-border hover:bg-surface-hover focus-ring-aa touch-target-aa"
-          >
+          <UiButton onClick={cancel.onClick} variant="secondary" className="mt-6">
             <XIcon className="h-4 w-4" />
             {cancel.label}
-          </button>
+          </UiButton>
         )}
       </div>
     </div>

@@ -1,6 +1,7 @@
 import { useServiceWorkerRegistrationStatus } from '../hooks/useServiceWorkerRegistrationStatus';
 import { useTranslation } from '../hooks/useTranslation';
 import { XIcon } from './icons/XIcon';
+import { UiIconButton } from './ui/UiPrimitives';
 
 /**
  * Shown when public/register-sw.js's registration attempt failed (previously
@@ -19,14 +20,9 @@ export function ServiceWorkerRegistrationFailedBanner() {
     // assistive-tech support than role="status" on a plain <div>.
     <output className="flex flex-wrap items-center justify-center gap-3 px-4 py-2 text-sm text-center banner-info">
       <span>{t('sw.registration.failed', { reason: failureReason ?? 'unknown' })}</span>
-      <button
-        type="button"
-        onClick={dismiss}
-        aria-label={t('sw.registration.dismiss')}
-        className="p-1 rounded-md hover:bg-surface-hover transition-colors focus-ring-aa"
-      >
+      <UiIconButton onClick={dismiss} label={t('sw.registration.dismiss')}>
         <XIcon className="h-4 w-4" />
-      </button>
+      </UiIconButton>
     </output>
   );
 }

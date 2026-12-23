@@ -19,6 +19,7 @@ import { useKnowledgeBase } from '../contexts/KnowledgeBaseContext';
 import { useTranslation } from '../hooks/useTranslation';
 import { XIcon } from './icons/XIcon';
 import { shouldShowComposeForm, shouldShowResearchBrief } from '../lib/orchestratorTaskPhase';
+import { UiButton } from './ui/UiPrimitives';
 
 interface OrchestratorViewProps {
   reportStatus: ReportStatus;
@@ -205,14 +206,10 @@ const OrchestratorViewComponent: React.FC<OrchestratorViewProps> = ({
         // After the first partial report, LoadingIndicator unmounts and ReportDisplay
         // takes over, but the stream is still active until 'done'. Keep cancel here.
         <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={handleCancelResearch}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md text-text-primary bg-surface border border-border hover:bg-surface-hover focus-ring-aa touch-target-aa"
-          >
+          <UiButton onClick={handleCancelResearch} variant="secondary">
             <XIcon className="h-4 w-4" />
             {t('orchestrator.cancel.button')}
-          </button>
+          </UiButton>
         </div>
       )}
 

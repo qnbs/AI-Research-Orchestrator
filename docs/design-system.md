@@ -21,9 +21,26 @@ Tokens live in `src/index.css`. `scripts/check-contrast.mjs` checks them, and th
 | Component edge, decorative line       | `border-border`, `border-border-subtle`                                                        |
 | Action or selection                   | `text-brand-accent`, `bg-brand-accent text-brand-text-on-accent`                               |
 | Success, warning, danger, information | `text-success`, `bg-success/10`, `border-success/20`; the same for `warning`, `danger`, `info` |
-| Destructive button                    | `bg-danger text-background`                                                                    |
+| Destructive button                    | `bg-danger text-background`, built into `<UiButton variant="danger">`                          |
 
 Text on a tint uses the tint's own token, for example `bg-warning/10 text-warning`. Tints stay at 15 % or below, because contrast is checked up to there.
+
+## Buttons
+
+Buttons come from `src/components/ui/UiPrimitives.tsx`. A raw `<button>` is for controls that are no plain action, such as tabs, menu items and accordion headings.
+
+| Job                                                 | Component                        |
+| --------------------------------------------------- | -------------------------------- |
+| Main action of an area, once per area               | `<UiButton>`                     |
+| Any other action                                    | `<UiButton variant="secondary">` |
+| Action that should stay in the background           | `<UiButton variant="ghost">`     |
+| The step that deletes something, after confirmation | `<UiButton variant="danger">`    |
+| Action shown only as an icon                        | `<UiIconButton label="…">`       |
+
+- Sizes: `md` is 44 px high and the default. `sm` (36 px) is for banners and dense lists, `lg` for the one main action of a page.
+- `isBusy` shows a spinner and blocks a second click. Do not build another spinner.
+- The label says what happens: "Delete collection", not "OK".
+- An unavailable button keeps readable text, so `disabled` needs no extra classes.
 
 ## Type
 
