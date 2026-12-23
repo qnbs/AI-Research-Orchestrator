@@ -30,6 +30,7 @@ export const ReportExportMenu: React.FC<ReportExportMenuProps> = ({ onSelect }) 
   return (
     <div className="relative" ref={menuRef}>
       <UiButton
+        variant="secondary"
         aria-expanded={isOpen}
         onClick={() => setIsOpen((prev) => !prev)}
         title={t('report.export.optionsTitle')}
