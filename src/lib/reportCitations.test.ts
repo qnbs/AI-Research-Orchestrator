@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest';
+import type { RankedArticle } from '../types';
+import { formatLegacyArticleKeyLabel } from './sourceIdentifier';
+import {
+  buildCitationIndex,
+  findCitationStart,
+  numberCitedSources,
+  readCitationRun,
+} from './reportCitations';
+
+const article = (pmid: string): RankedArticle => ({
+  pmid,
+  title: `Title ${pmid}`,
+  authors: 'A',
+  journal: 'J',
+  pubYear: '2024',
+  summary: '',
+  relevanceScore: 1,
+  relevanceExplanation: '',
+  keywords: [],
+  isOpenAccess: false,
+});
+
+const index = buildCitationIndex(
+  ['111', '222', 'doi:10.1101/2024.01.02.(3)', 'demo:aspirin-1'].map(article),
+);
+
+describe('readCitationRun', () => {
+  it.each([
+    ['[PMID: 111] next', '[PMID: 111]', ['111']],
+    ['(PMID 111)', '(PMID 111)', ['111']],
+    ['PMID:111. Next', 'PMID:111', ['111']],
+    ['[PMID: 111, PMID: 222]', '[PMID: 111, PMID: 222]', ['111', '222']],
+    ['PMIDs 111, 222 and 111', 'PMIDs 111, 222 and 111', ['111', '222', '111']],
+    ['[PMID: demo:aspirin-1]', '[PMID: demo:aspirin-1]', ['demo:aspirin-1']],
+    [
+      '[PMID: doi:10.1101/2024.01.02.(3)].',
+      '[PMID: doi:10.1101/2024.01.02.(3)]',
+      ['doi:10.1101/2024.01.02.(3)'],
+    ],
+    ['(PMID: doi:10.5/x).', '(PMID: doi:10.5/x)', ['doi:10.5/x']],
+  ])('reads %s', (text, raw, keys) => {
+    expect(readCitationRun(text, index)).toEqual({ raw, keys });
+  });
+
+  it.each([
+    '111',
+    'doi:10.1101/2024.01.02.(3)',
+    'arxiv:2401.01234v2',
+    'arxiv:2301.1',
+    'pmcid:7654321',
+    'demo:aspirin-1',
+  ])('reads the label that the app itself writes for %s', (key) => {
+    const raw = `[${formatLegacyArticleKeyLabel(key)}]`;
+    expect(findCitationStart(`Text ${raw}.`)).toBe(5);
+    expect(readCitationRun(`${raw}.`, index)).toEqual({ raw, keys: [key] });
+  });
+
+  it('reads a list with different kinds of identifiers', () => {
+    expect(readCitationRun('[PMID: 111; DOI: 10.5/x]', index)?.keys).toEqual(['111', 'doi:10.5/x']);
+  });
+
+  it('does not take a web address or a missing number for a citation', () => {
+    expect(findCitationStart('The PMID is missing.')).toBe(-1);
+    expect(findCitationStart('See https://doi.org/10.5/x and arXiv preprints.')).toBe(-1);
+  });
+
+  it('keeps an unknown identifier instead of dropping or guessing it', () => {
+    expect(readCitationRun('[PMID: 999]', index)?.keys).toEqual(['999']);
+    expect(readCitationRun('[PMID: 1111]', index)?.keys).toEqual(['1111']);
+  });
+
+  it('keeps a list together when one of its numbers is unknown', () => {
+    expect(readCitationRun('[PMID: 111, 39999999, 222]', index)?.keys).toEqual([
+      '111',
+      '39999999',
+      '222',
+    ]);
+  });
+
+  it('does not take a year or a demo word for an identifier', () => {
+    expect(readCitationRun('(PMID: 111, 2023)', index)).toBeNull();
+    expect(readCitationRun('PMID: 111, 2023)', index)?.keys).toEqual(['111']);
+    expect(readCitationRun('[Demo ID: aspirin-1, unclear]', index)).toBeNull();
+  });
+
+  it('does not read an ordinary number after a citation as an identifier', () => {
+    expect(readCitationRun('PMID 111, 45 patients', index)).toEqual({
+      raw: 'PMID 111',
+      keys: ['111'],
+    });
+  });
+
+  it('leaves Markdown links and brackets with other text alone', () => {
+    expect(readCitationRun('[PMID: 111](https://example.org)', index)).toBeNull();
+    expect(readCitationRun('(PMID 111, a small trial)', index)).toBeNull();
+    expect(readCitationRun('PMID numbers', index)).toBeNull();
+  });
+});
+
+describe('numberCitedSources', () => {
+  it('numbers articles by first citation and skips unknown ones', () => {
+    const sources = numberCitedSources(['222', '111', '999', '222'], index);
+    expect(sources.map((s) => [s.number, s.article.pmid])).toEqual([
+      [1, '222'],
+      [2, '111'],
+    ]);
+  });
+});
