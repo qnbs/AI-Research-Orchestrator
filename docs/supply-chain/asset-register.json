@@ -11,8 +11,8 @@
     {
       "id": "inline-react-svg-icons",
       "category": "ui-icons",
-      "status": "mixed-first-party-and-heroicons-mit",
-      "notes": "UI icons under src/components/icons/ combine first-party SVG components with MIT-licensed Heroicons v2 outline paths (Copyright (c) Tailwind Labs, Inc.; e.g., AcademicCapIcon, BeakerIcon), attributed in THIRD_PARTY_NOTICES.md."
+      "status": "mixed-first-party-heroicons-mit-lucide-isc",
+      "notes": "UI icons under src/components/icons/ combine first-party SVG components with MIT-licensed Heroicons v2 outline paths (Copyright (c) Tailwind Labs, Inc.; e.g., AcademicCapIcon, BeakerIcon) and ISC-licensed Lucide paths (BrainIcon, CitationIcon, DnaIcon), attributed in THIRD_PARTY_NOTICES.md."
     },
     {
       "id": "pdf-standard-14-fonts",
@@ -36,7 +36,7 @@
       "copyright": "Copyright 2024-2026 qnbs",
       "source": "First-party original SVG",
       "distributedInBuild": true,
-      "sha256": "e9c0ffd156a2e23ff6c972bb84fb7cb85eb048a22a93801cb443fc11b66090fa"
+      "sha256": "4a36a04e22e52616df0ddc43c1002bfde92d619c5928ef5524a7471ddb90e278"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
@@ -46,7 +46,7 @@
       "copyright": "Copyright 2024-2026 qnbs",
       "source": "Generated from public/icons/app-icon.svg via scripts/generate-pwa-icons.mjs",
       "distributedInBuild": true,
-      "sha256": "43abc70ae2841fa954820959b335b08a513df8097b312ae433a284e681f91fc1"
+      "sha256": "f49d0b994be2be598f0525d3d1f84088f7e233525b87e375b5bc3e0617f2b1ac"
     },
     {
       "path": "public/icons/favicon-16.png",
@@ -56,7 +56,7 @@
       "copyright": "Copyright 2024-2026 qnbs",
       "source": "Generated from public/icons/app-icon.svg via scripts/generate-pwa-icons.mjs",
       "distributedInBuild": true,
-      "sha256": "8ee54d724c574f1c8f8ab7a98f48df97a16d1d94eaa75a3aedb63fc6bd7a8e00"
+      "sha256": "ae80d8091df2ad88e42fbfffcbfa126c54b1efdc01c9d90e39f9a4adc1186a82"
     },
     {
       "path": "public/icons/favicon-32.png",
@@ -66,7 +66,7 @@
       "copyright": "Copyright 2024-2026 qnbs",
       "source": "Generated from public/icons/app-icon.svg via scripts/generate-pwa-icons.mjs",
       "distributedInBuild": true,
-      "sha256": "07804a21244d9a5168c40ebbcd1ca4ac78103fa5f9b1c0e74bf7896467016375"
+      "sha256": "d4f74b202c8185a14f11407acc934c82fe4742a6b76ac9153e7722141b09ce47"
     },
     {
       "path": "public/icons/favicon.svg",
@@ -76,7 +76,7 @@
       "copyright": "Copyright 2024-2026 qnbs",
       "source": "Generated from public/icons/app-icon.svg via scripts/generate-pwa-icons.mjs",
       "distributedInBuild": true,
-      "sha256": "e9c0ffd156a2e23ff6c972bb84fb7cb85eb048a22a93801cb443fc11b66090fa"
+      "sha256": "4a36a04e22e52616df0ddc43c1002bfde92d619c5928ef5524a7471ddb90e278"
     },
     {
       "path": "public/icons/icon-192.png",
@@ -86,7 +86,7 @@
       "copyright": "Copyright 2024-2026 qnbs",
       "source": "Generated from public/icons/app-icon.svg via scripts/generate-pwa-icons.mjs",
       "distributedInBuild": true,
-      "sha256": "cbde158d2962d0ac806963e224ee678923a0473373606b001f619d97500242ab"
+      "sha256": "2c8a623d14d64754bb1dc2bbf86096b6d54c2a6680fd609a9096481ca651386c"
     },
     {
       "path": "public/icons/icon-512.png",
@@ -96,7 +96,7 @@
       "copyright": "Copyright 2024-2026 qnbs",
       "source": "Generated from public/icons/app-icon.svg via scripts/generate-pwa-icons.mjs",
       "distributedInBuild": true,
-      "sha256": "4af91cf1233904e6ea4f68f7d56f38071609b8d8879ed5e21aa26fabb0b4f9f5"
+      "sha256": "4e8e4d0a76624020ee609e7e1200bcc11582d1b35d9b2e919a5ed1c90dcd89f9"
     },
     {
       "path": "public/icons/maskable-512.png",
@@ -106,7 +106,7 @@
       "copyright": "Copyright 2024-2026 qnbs",
       "source": "Generated from public/icons/app-icon.svg via scripts/generate-pwa-icons.mjs",
       "distributedInBuild": true,
-      "sha256": "0dc3467191e07d9d2af9b51b3741d51d4aec26a210a0239c6940cab3b03fc6c6"
+      "sha256": "2a540308c82407602d6bac50f47e3cf4baa667e4bcf5b41ff06529fc1787ad31"
     },
     {
       "path": "public/manifest.json",
@@ -146,7 +146,7 @@
       "copyright": "Copyright 2024-2026 qnbs",
       "source": "First-party PWA static asset",
       "distributedInBuild": true,
-      "sha256": "d2d265d617fb1a6a2d77adb8c8ba8c9a3ba2dc3110a5d4efe3aa2cd56df99424"
+      "sha256": "e35503f1c4208ffda39922e1dd69597d415add9c2192e397c45935b0a6acb6ed"
     },
     {
       "path": "public/workbox-v7.4.1/workbox-cacheable-response.prod.js",

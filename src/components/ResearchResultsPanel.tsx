@@ -4,7 +4,7 @@ import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { SparklesIcon } from './icons/SparklesIcon';
 import { BookOpenIcon } from './icons/BookOpenIcon';
-import { WebIcon } from './icons/WebIcon';
+import { GlobeAltIcon } from './icons/GlobeAltIcon';
 import { DocumentIcon } from './icons/DocumentIcon';
 import { XCircleIcon } from './icons/XCircleIcon';
 import { ChevronDownIcon } from './icons/ChevronDownIcon';
@@ -161,7 +161,7 @@ const OnlineFindingsSection: React.FC<{
     <AccordionSection
       title={
         <>
-          <WebIcon className="h-5 w-5 mr-2" />
+          <GlobeAltIcon className="h-5 w-5 mr-2" />
           {t('research.section.online')}
         </>
       }
