@@ -617,7 +617,6 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
           message={t(isPartial ? 'report.saveModal.messagePartial' : 'report.saveModal.message')}
           confirmText={t('report.saveModal.confirm')}
           tone="accent"
-          titleClass="text-brand-accent"
         />
       )}
       {(modalState?.type === 'pdf' ||
@@ -642,7 +641,6 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
           confirmText={isExporting ? t('kb.export.exporting') : t('kb.export.confirm')}
           isConfirming={isExporting}
           tone="accent"
-          titleClass="text-brand-accent"
         />
       )}
     </>

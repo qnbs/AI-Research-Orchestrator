@@ -60,7 +60,7 @@ export const JournalCard: React.FC<{ name: string; description: string; onClick:
       onClick={onClick}
       className="group relative w-full h-full p-5 bg-surface border border-border rounded-lg text-left transition-all duration-300 hover:shadow-xl hover:border-brand-accent/50 hover:-translate-y-1.5 focus:outline-none focus:ring-2 focus:ring-brand-accent ring-offset-2 ring-offset-background"
     >
-      <h4 className="text-lg font-bold text-text-primary transition-colors duration-300 group-hover:mb-2">
+      <h4 className="text-lg font-bold text-text-primary transition-colors duration-300 mb-2">
         {name}
       </h4>
       <p className="text-sm text-text-secondary leading-relaxed">{description}</p>
@@ -371,9 +371,7 @@ export const JournalDisambiguationView: React.FC = () => {
             onClick={() => handleSelectCandidate(candidate)}
             className="group w-full h-full p-5 bg-surface border border-border rounded-lg text-left transition-all duration-300 hover:shadow-xl hover:border-brand-accent/50 hover:-translate-y-1.5 focus:outline-none focus:ring-2 focus:ring-brand-accent ring-offset-2 ring-offset-background"
           >
-            <h3 className="text-lg font-bold text-text-primary group-hover:transition-colors duration-300">
-              {candidate.name}
-            </h3>
+            <h3 className="text-lg font-bold text-text-primary">{candidate.name}</h3>
             {candidate.issn && (
               <p className="text-xs font-mono text-brand-accent mt-1">{candidate.issn}</p>
             )}

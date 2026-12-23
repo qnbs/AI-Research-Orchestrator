@@ -408,9 +408,7 @@ export const DisambiguationView: React.FC = () => {
             onClick={() => onSelect(cluster)}
             className="group w-full h-full p-5 bg-surface border border-border rounded-lg text-left transition-all duration-300 hover:shadow-xl hover:border-brand-accent/50 hover:-translate-y-1.5 focus:outline-none focus:ring-2 focus:ring-brand-accent ring-offset-2 ring-offset-background"
           >
-            <h3 className="text-lg font-bold text-text-primary group-hover:text-text-primary transition-colors duration-300">
-              {cluster.nameVariant}
-            </h3>
+            <h3 className="text-lg font-bold text-text-primary">{cluster.nameVariant}</h3>
             <div className="mt-3 space-y-2 text-sm text-text-secondary">
               <p>
                 <strong className="text-text-primary">{cluster.publicationCount}</strong>{' '}

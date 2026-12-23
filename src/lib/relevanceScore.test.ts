@@ -38,4 +38,16 @@ describe('relevanceBandChrome', () => {
     expect(relevanceBandChrome(90).ringColor).toBe('var(--color-success)');
     expect(relevanceBandChrome(80).ringColor).toBe('var(--color-info)');
   });
+
+  it.each([
+    [90, 'success'],
+    [80, 'info'],
+    [60, 'warning'],
+    [20, 'danger'],
+  ])('uses the same token for text and ring at %i', (score, token) => {
+    expect(relevanceBandChrome(score)).toEqual({
+      textClass: `text-${token}`,
+      ringColor: `var(--color-${token})`,
+    });
+  });
 });

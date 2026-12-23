@@ -214,7 +214,6 @@ const SettingsViewLayout: React.FC = () => {
               confirmText={t('settings.modal.import.confirm')}
               isConfirming={isProcessing}
               tone="accent"
-              titleClass="text-brand-accent"
               onConfirm={() =>
                 handleConfirmKnowledgeBaseImport(modalState.data, modalState.quarantine)
               }
@@ -296,7 +295,6 @@ const SettingsViewLayout: React.FC = () => {
               }
               isConfirming={isProcessing}
               tone="accent"
-              titleClass="text-brand-accent"
               onConfirm={handleMergeDuplicates}
               onCancel={() => setModalState(null)}
             />

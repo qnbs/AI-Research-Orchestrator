@@ -38,9 +38,7 @@ const ActionButton: React.FC<{
         {icon}
       </div>
       <div>
-        <h3 className="text-lg font-bold text-text-primary group-hover:transition-colors">
-          {title}
-        </h3>
+        <h3 className="text-lg font-bold text-text-primary">{title}</h3>
         <p className="text-sm text-text-secondary mt-1">{description}</p>
       </div>
     </div>

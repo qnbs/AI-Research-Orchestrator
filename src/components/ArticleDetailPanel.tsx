@@ -330,7 +330,7 @@ export const ArticleDetailPanel: React.FC<ArticleDetailPanelProps> = ({
           </div>
 
           {article.isOpenAccess && (
-            <div className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-success/10 text-success border border-success/20 shadow-[0_0_10px_rgba(74,222,128,0.2)]">
+            <div className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-success/10 text-success border border-success/20">
               <UnlockIcon className="h-3 w-3 mr-1.5" />
               <span>{t('article.open_access')}</span>
             </div>

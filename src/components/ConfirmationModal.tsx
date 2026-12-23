@@ -12,12 +12,14 @@ interface ConfirmationModalProps {
   isConfirming?: boolean;
   /** `danger` for destructive actions, `accent` for all others. */
   tone?: 'danger' | 'accent';
-  titleClass?: string;
 }
 
 const CONFIRM_TONE = {
-  danger: 'bg-danger text-background hover:bg-danger/90',
-  accent: 'bg-brand-accent text-brand-text-on-accent hover:bg-brand-accent/90',
+  danger: { title: 'text-danger', button: 'bg-danger text-background hover:bg-danger/90' },
+  accent: {
+    title: 'text-brand-accent',
+    button: 'bg-brand-accent text-brand-text-on-accent hover:bg-brand-accent/90',
+  },
 } as const;
 
 export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
@@ -28,7 +30,6 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
   confirmText,
   isConfirming = false,
   tone = 'danger',
-  titleClass = 'text-danger',
 }) => {
   const modalRef = useFocusTrap<HTMLDivElement>(true, {
     onEscape: onCancel,
@@ -49,7 +50,10 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
         aria-labelledby="confirmation-modal-title"
       >
         <div className="p-4 flex justify-between items-center border-b border-border">
-          <h3 id="confirmation-modal-title" className={`text-lg font-bold ${titleClass}`}>
+          <h3
+            id="confirmation-modal-title"
+            className={`text-lg font-bold ${CONFIRM_TONE[tone].title}`}
+          >
             {title}
           </h3>
           <button
@@ -71,7 +75,7 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
           <button
             onClick={onConfirm}
             disabled={isConfirming}
-            className={`px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm ${CONFIRM_TONE[tone]} disabled:opacity-50 disabled:cursor-wait focus-ring-aa`}
+            className={`px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm ${CONFIRM_TONE[tone].button} disabled:opacity-50 disabled:cursor-wait focus-ring-aa`}
           >
             {confirmText}
           </button>
