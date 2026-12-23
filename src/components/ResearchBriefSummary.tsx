@@ -6,6 +6,7 @@ import {
   orchestratorBriefStatusKey,
   resolveOrchestratorTaskPhase,
 } from '../lib/orchestratorTaskPhase';
+import { UiButton } from './ui/UiPrimitives';
 
 export interface ResearchBriefSummaryProps {
   input: ResearchInput;
@@ -72,29 +73,14 @@ const ResearchBriefSummaryComponent: React.FC<ResearchBriefSummaryProps> = ({
         </div>
         <div className="flex flex-wrap gap-2 shrink-0 print:hidden">
           {canRetryRun(phase) ? (
-            <button
-              type="button"
-              onClick={handleRetry}
-              className="px-3 py-2 text-sm font-medium rounded-md border border-brand-accent/40 text-brand-accent hover:bg-brand-accent/10 focus-ring-aa touch-target-aa"
-            >
-              {t('orchestrator.brief.retry')}
-            </button>
+            <UiButton onClick={handleRetry}>{t('orchestrator.brief.retry')}</UiButton>
           ) : null}
-          <button
-            type="button"
-            onClick={onEdit}
-            disabled={isProcessing}
-            className="px-3 py-2 text-sm font-medium rounded-md border border-border bg-surface hover:bg-surface-hover focus-ring-aa touch-target-aa disabled:opacity-50 disabled:cursor-not-allowed"
-          >
+          <UiButton onClick={onEdit} disabled={isProcessing} variant="secondary">
             {t('orchestrator.brief.edit')}
-          </button>
-          <button
-            type="button"
-            onClick={onNewSearch}
-            className="px-3 py-2 text-sm font-medium rounded-md border border-brand-accent/40 text-brand-accent hover:bg-brand-accent/10 focus-ring-aa touch-target-aa"
-          >
+          </UiButton>
+          <UiButton onClick={onNewSearch} variant="secondary">
             {t('orchestrator.new_search')}
-          </button>
+          </UiButton>
         </div>
       </div>
       <details className="text-xs text-text-secondary print:hidden">

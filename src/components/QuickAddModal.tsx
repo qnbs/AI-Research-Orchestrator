@@ -6,6 +6,7 @@ import { useSettings } from '../contexts/SettingsContext';
 import { useKnowledgeBase } from '../contexts/KnowledgeBaseContext';
 import { analyzeSingleArticle } from '../services/geminiService';
 import { useTranslation } from '../hooks/useTranslation';
+import { UiButton, UiIconButton } from './ui/UiPrimitives';
 
 interface QuickAddModalProps {
   onClose: () => void;
@@ -62,14 +63,9 @@ const QuickAddModal: React.FC<QuickAddModalProps> = ({ onClose }) => {
             <DocumentPlusIcon className="w-6 h-6 mr-2" />
             {t('quickAdd.title')}
           </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1 rounded-full hover:bg-surface-hover focus-ring-aa"
-            aria-label={t('chrome.aria.close_modal')}
-          >
+          <UiIconButton onClick={onClose} label={t('chrome.aria.close_modal')}>
             <XIcon className="h-5 w-5" />
-          </button>
+          </UiIconButton>
         </div>
         <p className="text-sm text-text-secondary mb-4">{t('quickAdd.body')}</p>
         <form onSubmit={handleSubmit}>
@@ -88,47 +84,12 @@ const QuickAddModal: React.FC<QuickAddModalProps> = ({ onClose }) => {
           />
           {error && <p className="text-xs text-danger mt-2">{error}</p>}
           <div className="mt-6 flex justify-end space-x-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 border border-border text-sm font-medium rounded-md shadow-sm text-text-primary bg-surface hover:bg-surface-hover"
-            >
+            <UiButton onClick={onClose} variant="secondary">
               {t('common.cancel')}
-            </button>
-            <button
-              type="submit"
-              disabled={isLoading || !identifier.trim()}
-              className="px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-brand-text-on-accent bg-brand-accent hover:bg-brand-accent/90 disabled:opacity-50 flex items-center"
-            >
-              {isLoading ? (
-                <>
-                  <svg
-                    className="animate-spin -ml-1 mr-3 h-5 w-5"
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    aria-hidden
-                  >
-                    <circle
-                      className="opacity-25"
-                      cx="12"
-                      cy="12"
-                      r="10"
-                      stroke="currentColor"
-                      strokeWidth="4"
-                    ></circle>
-                    <path
-                      className="opacity-75"
-                      fill="currentColor"
-                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                    ></path>
-                  </svg>
-                  {t('quickAdd.analyzing')}
-                </>
-              ) : (
-                t('quickAdd.submit')
-              )}
-            </button>
+            </UiButton>
+            <UiButton type="submit" isBusy={isLoading} disabled={!identifier.trim()}>
+              {t(isLoading ? 'quickAdd.analyzing' : 'quickAdd.submit')}
+            </UiButton>
           </div>
         </form>
       </div>
