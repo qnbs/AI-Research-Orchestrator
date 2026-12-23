@@ -296,7 +296,7 @@ const MobileHeaderBar: React.FC<MobileHeaderBarProps> = ({
       </div>
     </div>
     <div className="flex items-center pb-0.5">
-      <InferenceModeBadge className="max-w-full text-[11px] px-2 py-0.5" />
+      <InferenceModeBadge className="max-w-full text-xs px-2 py-0.5" />
     </div>
   </div>
 );
@@ -385,7 +385,7 @@ const HeaderComponent: React.FC<HeaderProps> = ({
       <MoonIcon className="h-5 w-5 text-brand-accent" />
     ) : (
       <span
-        className="text-[10px] font-mono font-semibold text-success tracking-wide"
+        className="text-xs font-mono font-semibold text-success tracking-wide"
         title={t('chrome.theme.matrix_title')}
       >
         MX
@@ -473,7 +473,7 @@ const HeaderComponent: React.FC<HeaderProps> = ({
               >
                 <DatabaseIcon className="h-4 w-4 mr-1.5 shrink-0" />
                 {t('nav.knowledgeBase')}{' '}
-                <span className="ml-1.5 bg-background/80 border border-border text-text-primary text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                <span className="ml-1.5 bg-background/80 border border-border text-text-primary text-xs font-bold px-1.5 py-0.5 rounded-full">
                   {displayCount}
                 </span>
               </HeaderNavButton>
@@ -520,7 +520,7 @@ const HeaderComponent: React.FC<HeaderProps> = ({
             >
               <SearchIcon className="h-4 w-4 shrink-0 group-hover:text-brand-accent transition-colors" />
               <span className="hidden 2xl:inline whitespace-nowrap">{t('chrome.aria.search')}</span>
-              <kbd className="hidden lg:inline-block px-1.5 py-0.5 text-[10px] font-bold text-text-secondary bg-surface border border-border rounded">
+              <kbd className="hidden lg:inline-block px-1.5 py-0.5 text-xs font-bold text-text-secondary bg-surface border border-border rounded">
                 ⌘K
               </kbd>
             </button>

@@ -285,7 +285,7 @@ export const AuthorProfileView: React.FC = () => {
               </h3>
               {/* skipcq: JS-0337 - sanitized via secureMarkdownToHtml */}
               <div
-                className="prose prose-sm prose-invert max-w-none text-text-secondary/90 leading-relaxed bg-background p-6 rounded-lg border border-border shadow-inner"
+                className="prose prose-sm prose-invert max-w-[70ch] text-text-primary leading-relaxed bg-background p-6 rounded-lg border border-border shadow-inner"
                 dangerouslySetInnerHTML={{ __html: secureMarkdownToHtml(profile.careerSummary) }}
               />
             </div>
@@ -305,7 +305,7 @@ export const AuthorProfileView: React.FC = () => {
                         <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
                         <XAxis
                           dataKey="year"
-                          tick={{ fill: textColor, fontSize: 11 }}
+                          tick={{ fill: textColor, fontSize: 12 }}
                           angle={-45}
                           textAnchor="end"
                           height={50}

@@ -68,7 +68,7 @@ const PieShareLabel: React.FC<
   ) : null;
 
 const mutedLegendFormatter = (value: string | number) => (
-  <span style={{ fontSize: 10, color: 'var(--color-text-secondary)' }}>{String(value)}</span>
+  <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>{String(value)}</span>
 );
 
 const DashboardViewComponent: React.FC<DashboardViewProps> = ({ onFilterChange, onViewChange }) => {
@@ -189,10 +189,10 @@ const DashboardViewComponent: React.FC<DashboardViewProps> = ({ onFilterChange, 
           <ResponsiveContainer width="100%" height={270}>
             <BarChart data={data.years} margin={{ top: 4, right: 8, left: 0, bottom: 4 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(125,133,144,0.1)" />
-              <XAxis dataKey="year" tick={{ fontSize: 10, fill: 'var(--color-text-secondary)' }} />
+              <XAxis dataKey="year" tick={{ fontSize: 12, fill: 'var(--color-text-secondary)' }} />
               <YAxis
                 allowDecimals={false}
-                tick={{ fontSize: 10, fill: 'var(--color-text-secondary)' }}
+                tick={{ fontSize: 12, fill: 'var(--color-text-secondary)' }}
               />
               <Tooltip content={(props) => <CyberTooltip {...props} />} />
               <Bar dataKey="count" name={t('dashboard.series.articles')} radius={[4, 4, 0, 0]}>
@@ -233,13 +233,13 @@ const DashboardViewComponent: React.FC<DashboardViewProps> = ({ onFilterChange, 
               <XAxis
                 type="number"
                 allowDecimals={false}
-                tick={{ fontSize: 10, fill: 'var(--color-text-secondary)' }}
+                tick={{ fontSize: 12, fill: 'var(--color-text-secondary)' }}
               />
               <YAxis
                 type="category"
                 dataKey="name"
-                width={115}
-                tick={{ fontSize: 9, fill: 'var(--color-text-secondary)' }}
+                width={150}
+                tick={{ fontSize: 12, fill: 'var(--color-text-secondary)' }}
               />
               <Tooltip content={(props) => <CyberTooltip {...props} />} />
               <Bar
@@ -286,8 +286,8 @@ const DashboardViewComponent: React.FC<DashboardViewProps> = ({ onFilterChange, 
                 nameKey="name"
                 cx="50%"
                 cy="50%"
-                innerRadius={55}
-                outerRadius={96}
+                innerRadius={46}
+                outerRadius={78}
                 paddingAngle={3}
                 label={(props) => <PieShareLabel {...props} digits={0} minShare={0.06} />}
                 labelLine={{ stroke: 'rgba(125,133,144,0.4)' }}
@@ -328,8 +328,8 @@ const DashboardViewComponent: React.FC<DashboardViewProps> = ({ onFilterChange, 
                 nameKey="name"
                 cx="50%"
                 cy="50%"
-                innerRadius={55}
-                outerRadius={96}
+                innerRadius={46}
+                outerRadius={78}
                 paddingAngle={4}
                 label={(props) => <PieShareLabel {...props} digits={1} />}
                 labelLine={{ stroke: 'rgba(125,133,144,0.4)' }}
@@ -363,8 +363,8 @@ const DashboardViewComponent: React.FC<DashboardViewProps> = ({ onFilterChange, 
                 nameKey="name"
                 cx="50%"
                 cy="50%"
-                innerRadius={55}
-                outerRadius={96}
+                innerRadius={46}
+                outerRadius={78}
                 paddingAngle={4}
                 label={(props) => <PieShareLabel {...props} digits={1} />}
                 labelLine={{ stroke: 'rgba(125,133,144,0.4)' }}

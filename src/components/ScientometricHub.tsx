@@ -301,7 +301,6 @@ const ScientometricHub: React.FC<Props> = ({ articles, keywords = [], title }) =
                     className="text-xs px-2 py-1 rounded-full"
                     style={{
                       backgroundColor: `${NEON_COLORS[i % NEON_COLORS.length]}20`,
-                      color: NEON_COLORS[i % NEON_COLORS.length],
                       border: `1px solid ${NEON_COLORS[i % NEON_COLORS.length]}40`,
                     }}
                   >
@@ -340,14 +339,14 @@ const ScientometricHub: React.FC<Props> = ({ articles, keywords = [], title }) =
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border-subtle)" />
                   <XAxis
                     dataKey="year"
-                    tick={{ fill: 'var(--color-text-secondary)', fontSize: 11 }}
+                    tick={{ fill: 'var(--color-text-secondary)', fontSize: 12 }}
                     angle={-45}
                     textAnchor="end"
                     height={40}
                   />
                   <YAxis
                     allowDecimals={false}
-                    tick={{ fill: 'var(--color-text-secondary)', fontSize: 11 }}
+                    tick={{ fill: 'var(--color-text-secondary)', fontSize: 12 }}
                   />
                   <Tooltip
                     contentStyle={{
@@ -426,7 +425,7 @@ const ScientometricHub: React.FC<Props> = ({ articles, keywords = [], title }) =
                   <Legend
                     formatter={(value) => (
                       <span
-                        style={{ color: 'var(--color-text-secondary)', fontSize: 11 }}
+                        style={{ color: 'var(--color-text-secondary)', fontSize: 12 }}
                         title={value}
                       >
                         {value.length > 30 ? value.slice(0, 28) + '…' : value}
@@ -461,20 +460,18 @@ const ScientometricHub: React.FC<Props> = ({ articles, keywords = [], title }) =
               ) : (
                 topKeywords.map((kw, i) => {
                   const maxFreq = topKeywords[0].frequency;
-                  const scale = 0.7 + (kw.frequency / maxFreq) * 1.3;
                   const color = NEON_COLORS[i % NEON_COLORS.length];
                   return (
                     <motion.span
                       key={kw.keyword}
                       initial={{ opacity: 0, scale: 0.5 }}
-                      animate={{ opacity: 1, scale }}
+                      animate={{ opacity: 1, scale: 1 }}
                       transition={{ delay: i * 0.03, type: 'spring', stiffness: 200 }}
-                      whileHover={{ scale: scale * 1.1 }}
-                      className="px-2.5 py-1 rounded-full cursor-default select-none font-medium"
+                      whileHover={{ scale: 1.05 }}
+                      className="px-2.5 py-1 rounded-full cursor-default select-none font-medium text-text-primary"
                       style={{
-                        fontSize: `${Math.max(10, Math.min(20, 10 + (kw.frequency / maxFreq) * 10))}px`,
+                        fontSize: `${Math.round(12 + (kw.frequency / maxFreq) * 8)}px`,
                         backgroundColor: `${color}18`,
-                        color,
                         border: `1px solid ${color}35`,
                       }}
                       title={

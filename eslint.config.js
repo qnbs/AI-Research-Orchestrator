@@ -11,6 +11,12 @@ const PALETTE_CLASS =
   '\\b(text|bg|border|ring|from|to|via|fill|stroke|shadow|divide|outline|accent|decoration|placeholder)-' +
   '(red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone)-\\d';
 
+/** Text below 12 px, e.g. text-[10px]. */
+const TINY_TEXT_CLASS = '\\btext-\\[([0-9]|1[01])(\\.\\d+)?px';
+
+/** A surface that lets content show through, e.g. bg-surface/80. */
+const TRANSLUCENT_SURFACE_CLASS = '\\bbg-surface(-hover)?\\/\\d';
+
 export default tseslint.config(
   {
     ignores: [
@@ -73,11 +79,21 @@ export default tseslint.config(
     rules: {
       'no-restricted-syntax': [
         'error',
-        ...['Literal[value=', 'TemplateElement[value.raw='].map((node) => ({
-          selector: `${node}/${PALETTE_CLASS}/]`,
-          message:
-            'Use a semantic color token such as text-danger or bg-success/10 instead of a fixed Tailwind color.',
-        })),
+        ...['Literal[value=', 'TemplateElement[value.raw='].flatMap((node) => [
+          {
+            selector: `${node}/${PALETTE_CLASS}/]`,
+            message:
+              'Use a semantic color token such as text-danger or bg-success/10 instead of a fixed Tailwind color.',
+          },
+          {
+            selector: `${node}/${TINY_TEXT_CLASS}/]`,
+            message: 'Interface text is at least 12 px: use text-xs.',
+          },
+          {
+            selector: `${node}/${TRANSLUCENT_SURFACE_CLASS}/]`,
+            message: 'Surfaces are opaque: use bg-surface or bg-surface-hover without an opacity.',
+          },
+        ]),
       ],
     },
   },

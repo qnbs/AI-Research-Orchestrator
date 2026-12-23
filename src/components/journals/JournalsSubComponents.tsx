@@ -438,7 +438,7 @@ export const AnalysisCharts: React.FC = () => {
                     layout="vertical"
                     align="right"
                     verticalAlign="middle"
-                    wrapperStyle={{ fontSize: 11, color: tickColor }}
+                    wrapperStyle={{ fontSize: 12, color: tickColor }}
                   />
                   <RechartsTooltip />
                 </PieChart>
@@ -482,10 +482,10 @@ export const AnalysisCharts: React.FC = () => {
                   margin={{ top: 4, right: 4, left: 0, bottom: 0 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
-                  <XAxis dataKey="year" tick={{ fill: tickColor, fontSize: 11 }} axisLine={false} />
+                  <XAxis dataKey="year" tick={{ fill: tickColor, fontSize: 12 }} axisLine={false} />
                   <YAxis
                     allowDecimals={false}
-                    tick={{ fill: tickColor, fontSize: 11 }}
+                    tick={{ fill: tickColor, fontSize: 12 }}
                     width={28}
                   />
                   <RechartsTooltip />

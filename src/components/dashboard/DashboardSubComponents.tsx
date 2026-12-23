@@ -80,7 +80,9 @@ export const TreemapCell = (props: TreemapNode) => {
   if (!width || !height || depth > 1) return <g />;
   const color = CHART_PALETTE[index % CHART_PALETTE.length];
   const showLabel = width > 48 && height > 22;
-  const displayName = name.length > 16 ? `${name.slice(0, 14)}…` : name;
+  // About 7 px per character at 12 px bold.
+  const maxChars = Math.min(16, Math.floor((width - 12) / 7));
+  const displayName = name.length > maxChars ? `${name.slice(0, maxChars - 1)}…` : name;
   return (
     <g>
       <rect
@@ -99,7 +101,7 @@ export const TreemapCell = (props: TreemapNode) => {
             textAnchor="middle"
             dominantBaseline="middle"
             style={{
-              fontSize: Math.min(13, width / 6 + 5),
+              fontSize: 12,
               fill: TILE_TEXT,
               fontWeight: 600,
               pointerEvents: 'none',
@@ -113,7 +115,7 @@ export const TreemapCell = (props: TreemapNode) => {
               y={y + height / 2 + 9}
               textAnchor="middle"
               dominantBaseline="middle"
-              style={{ fontSize: 11, fill: TILE_TEXT, pointerEvents: 'none' }}
+              style={{ fontSize: 12, fill: TILE_TEXT, pointerEvents: 'none' }}
             >
               ×{value}
             </text>
@@ -318,7 +320,7 @@ export const CoAuthorshipNetwork: React.FC<{ articles: AggregatedArticle[] }> = 
         <button
           type="button"
           onClick={handleExport}
-          className="text-[10px] text-text-secondary hover:text-brand-accent transition-colors px-2 py-1 rounded-md glass-panel border border-border/50"
+          className="text-xs text-text-secondary hover:text-brand-accent transition-colors px-2 py-1 rounded-md glass-panel border border-border/50"
         >
           {t('dashboard.network.export')}
         </button>
@@ -374,9 +376,9 @@ export const CoAuthorshipNetwork: React.FC<{ articles: AggregatedArticle[] }> = 
               />
               <text
                 x={node.x}
-                y={node.y + radius + 11}
+                y={node.y + radius + 12}
                 textAnchor="middle"
-                fontSize="11"
+                fontSize="12"
                 fill="var(--color-text-secondary)"
               >
                 {labelText}
@@ -414,7 +416,7 @@ export const ChartCard: React.FC<{
           <button
             type="button"
             onClick={() => exportSVG(chartRef, exportName)}
-            className="text-[10px] text-text-secondary hover:text-brand-accent transition-colors flex-shrink-0 px-2 py-1 rounded-md glass-panel border border-border/50"
+            className="text-xs text-text-secondary hover:text-brand-accent transition-colors flex-shrink-0 px-2 py-1 rounded-md glass-panel border border-border/50"
             title={t('dashboard.export_svg')}
             aria-label={t('dashboard.export_svg')}
           >

@@ -58,7 +58,7 @@ const TokenBar: React.FC<{ tokensIn?: number; tokensOut?: number }> = ({
   const inPct = Math.round((tokensIn / total) * 100);
   return (
     <div className="mt-3 space-y-1">
-      <div className="flex justify-between text-[10px] text-text-secondary font-mono">
+      <div className="flex justify-between text-xs text-text-secondary font-mono">
         <span>in {tokensIn.toLocaleString()}</span>
         <span>{total.toLocaleString()} total</span>
         <span>out {tokensOut.toLocaleString()}</span>
@@ -137,7 +137,7 @@ const AgentCardInner: React.FC<AgentCardProps> = ({
         {/* Status badge */}
         <div className="agent-badge agent-badge--active flex-shrink-0 gap-1.5">
           <StatusDot status={status} />
-          <span className="text-[10px] font-semibold text-text-secondary uppercase tracking-wider">
+          <span className="text-xs font-semibold text-text-secondary uppercase tracking-wider">
             {STATUS_LABELS[status]}
           </span>
         </div>
@@ -147,12 +147,12 @@ const AgentCardInner: React.FC<AgentCardProps> = ({
       {metrics && (
         <div className="relative mt-3 flex items-center gap-3 flex-wrap">
           {metrics.durationMs !== undefined && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-mono text-text-secondary bg-background/40 px-2 py-0.5 rounded">
+            <span className="inline-flex items-center gap-1 text-xs font-mono text-text-secondary bg-background/40 px-2 py-0.5 rounded">
               ⏱ {(metrics.durationMs / 1000).toFixed(2)}s
             </span>
           )}
           {metrics.cost !== undefined && metrics.cost > 0 && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-mono text-accent-amber bg-background/40 px-2 py-0.5 rounded">
+            <span className="inline-flex items-center gap-1 text-xs font-mono text-accent-amber bg-background/40 px-2 py-0.5 rounded">
               $ {metrics.cost.toFixed(5)}
             </span>
           )}

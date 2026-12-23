@@ -48,7 +48,7 @@ export const CheckpointResumeBanner: React.FC<CheckpointResumeBannerProps> = ({
                 <p className="text-sm font-medium text-text-primary truncate" title={ckpt.topic}>
                   {ckpt.topic}
                 </p>
-                <p className="text-[11px] text-text-secondary mt-0.5">
+                <p className="text-xs text-text-secondary mt-0.5">
                   {ckpt.phase} · {formatCheckpointAge(ckpt.updatedAt)} ·{' '}
                   {ckpt.reason === 'abort'
                     ? t('checkpoint.reason.abort')

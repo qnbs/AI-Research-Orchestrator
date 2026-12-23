@@ -107,7 +107,7 @@ const AgentDebuggerPanel: React.FC = () => {
                 <motion.span
                   animate={livePulse.animate}
                   transition={livePulse.transition}
-                  className="flex items-center gap-1 text-[10px] text-brand-accent bg-brand-accent/10 px-2 py-0.5 rounded-full border border-brand-accent/30"
+                  className="flex items-center gap-1 text-xs text-brand-accent bg-brand-accent/10 px-2 py-0.5 rounded-full border border-brand-accent/30"
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-brand-accent" />
                   {t('debugger.live')}
@@ -164,7 +164,7 @@ const AgentDebuggerPanel: React.FC = () => {
               >
                 {tab === 'trace' ? t('debugger.tab.trace') : t('debugger.tab.history')}
                 {tab === 'history' && history.length > 0 && (
-                  <span className="ml-1.5 text-[10px] bg-brand-accent/20 text-brand-accent px-1.5 py-0.5 rounded-full">
+                  <span className="ml-1.5 text-xs bg-brand-accent/20 text-brand-accent px-1.5 py-0.5 rounded-full">
                     {history.length}
                   </span>
                 )}
@@ -256,7 +256,7 @@ const AgentDebuggerPanel: React.FC = () => {
                     </div>
                     {selectedHistory !== null && (
                       <div className="border-t border-border px-4 py-4">
-                        <p className="text-[10px] font-semibold uppercase tracking-widest text-text-secondary mb-3">
+                        <p className="text-xs font-semibold uppercase tracking-widest text-text-secondary mb-3">
                           {t('debugger.trace_detail')}
                         </p>
                         {history[selectedHistory].events.map((ev, i) => (

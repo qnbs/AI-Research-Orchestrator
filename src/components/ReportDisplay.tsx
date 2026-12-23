@@ -415,7 +415,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
               </p>
             ) : null}
             <div
-              className="prose prose-sm prose-invert max-w-none text-text-secondary/90 leading-relaxed"
+              className="prose prose-sm prose-invert max-w-[70ch] text-text-primary leading-relaxed"
               dangerouslySetInnerHTML={{ __html: secureMarkdownToHtml(report.synthesis) }} // skipcq: JS-0440
             />
           </AccordionSection>

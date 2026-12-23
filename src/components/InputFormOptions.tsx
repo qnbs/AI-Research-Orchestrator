@@ -242,7 +242,7 @@ export const InputFormOptions: React.FC<InputFormOptionsProps> = ({
             label={t('inputForm.sources.arxiv')}
           />
           {formData.includeArxiv && (
-            <p className="text-[11px] text-text-secondary pl-2 leading-relaxed">
+            <p className="text-xs text-text-secondary pl-2 leading-relaxed">
               {t('inputForm.sources.arxiv_hint')}
             </p>
           )}
@@ -254,7 +254,7 @@ export const InputFormOptions: React.FC<InputFormOptionsProps> = ({
             label={t('inputForm.sources.educationalDemo')}
           />
           {formData.educationalDemoMode && (
-            <p className="text-[11px] text-warning pl-2 leading-relaxed">
+            <p className="text-xs text-warning pl-2 leading-relaxed">
               {t('inputForm.sources.educationalDemo_hint')}
             </p>
           )}

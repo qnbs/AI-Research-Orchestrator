@@ -260,7 +260,7 @@ export const ResearchResultsPanel: React.FC<ResearchResultsPanelProps> = ({
       {analysis.summary && (
         <AccordionSection title={t('research.section.summary')} defaultOpen>
           <div
-            className="prose prose-sm prose-invert max-w-none text-text-secondary/90 leading-relaxed"
+            className="prose prose-sm prose-invert max-w-[70ch] text-text-primary leading-relaxed"
             dangerouslySetInnerHTML={{ __html: summaryHtml }} // skipcq: JS-0440
           />
         </AccordionSection>

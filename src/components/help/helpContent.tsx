@@ -422,7 +422,7 @@ export const getGlossaryItems = (t: Translator): HelpTopic[] => [
 ];
 
 export const AboutSection: React.FC<{ t: Translator }> = ({ t }) => (
-  <div className="prose prose-sm prose-invert max-w-none text-text-secondary/90 leading-relaxed">
+  <div className="prose prose-sm prose-invert max-w-[70ch] text-text-primary leading-relaxed">
     <h3 className="text-xl font-bold text-text-primary">{t('help.about.title')}</h3>
     <p>{t('help.about.description')}</p>
     <p>
