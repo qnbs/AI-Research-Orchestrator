@@ -201,7 +201,7 @@ const AgentDebuggerPanel: React.FC = () => {
                   <div className="text-center text-text-secondary text-xs py-12">
                     <p className="text-4xl mb-3 select-none">🔍</p>
                     <p className="font-medium text-text-primary">{t('debugger.empty.title')}</p>
-                    <p className="mt-1 opacity-60 max-w-xs mx-auto">{t('debugger.empty')}</p>
+                    <p className="mt-1 max-w-xs mx-auto">{t('debugger.empty')}</p>
                   </div>
                 ) : (
                   <>

@@ -11,14 +11,14 @@ const PALETTE_CLASS =
   '\\b(text|bg|border|ring|from|to|via|fill|stroke|shadow|divide|outline|accent|decoration|placeholder)-' +
   '(red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone)-\\d';
 
-/** Text below 12 px, e.g. text-[10px]. */
-const TINY_TEXT_CLASS = '\\btext-\\[([0-9]|1[01])(\\.\\d+)?px';
+/** Text below 12 px, e.g. text-[10px] or text-[0.7rem]. */
+const TINY_TEXT_CLASS = '\\btext-\\[(([0-9]|1[01])?(\\.\\d+)?px|0?\\.([0-6]\\d*|7([0-4]\\d*)?)rem)';
 
-/** Text dimmed below its checked contrast, e.g. text-text-secondary/50. */
-const DIMMED_TEXT_CLASS = '\\btext-text-(primary|secondary)\\/\\d';
+/** Text dimmed below its checked contrast, e.g. text-text-secondary/50 or /[50%]. */
+const DIMMED_TEXT_CLASS = '\\btext-text-(primary|secondary)\\/(\\d|\\[|\\()';
 
-/** A surface that lets content show through, e.g. bg-surface/80. */
-const TRANSLUCENT_SURFACE_CLASS = '\\bbg-surface(-hover)?\\/\\d';
+/** A surface that lets content show through, e.g. bg-surface/80 or /[80%]. */
+const TRANSLUCENT_SURFACE_CLASS = '\\bbg-surface(-hover)?\\/(\\d|\\[|\\()';
 
 export default tseslint.config(
   {
