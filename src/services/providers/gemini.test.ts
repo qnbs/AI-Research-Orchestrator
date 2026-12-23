@@ -185,6 +185,7 @@ describe('createGeminiProvider', () => {
         model: 'gemini-3.5-flash-lite',
         contents: 'ping',
         config: {
+          store: false,
           maxOutputTokens: 1,
           abortSignal: timeoutSignal,
         },

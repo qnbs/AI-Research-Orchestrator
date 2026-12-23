@@ -82,6 +82,12 @@ function toGeminiSchema(schema: AIJsonSchema): Record<string, unknown> {
   return converted;
 }
 
+/**
+ * Keeps requests out of the logs of the user's Google project. Goes before the project setting:
+ * https://ai.google.dev/gemini-api/docs/logs-datasets
+ */
+const NOT_STORED = { store: false };
+
 function generationParams(request: {
   model: string;
   temperature?: number;
@@ -89,6 +95,7 @@ function generationParams(request: {
 }): Record<string, unknown> {
   const thinkingLevel = (request.effort ?? 'low').toUpperCase() as ThinkingLevel;
   return {
+    ...NOT_STORED,
     ...(request.temperature !== undefined && acceptsTemperature('gemini', request.model)
       ? { temperature: request.temperature }
       : {}),
@@ -265,21 +272,17 @@ export function createGeminiProvider(): AIProvider {
         role: m.role === 'model' ? 'model' : 'user',
         parts: [{ text: m.text }],
       }));
-      const chat = ai.chats.create({
-        model: request.model,
-        config: {
-          systemInstruction: request.system,
-          ...generationParams(request),
-        },
-        history,
-      });
+      // A config per message would replace this one, so everything belongs here.
+      const config = {
+        systemInstruction: request.system,
+        ...generationParams(request),
+        abortSignal: request.signal,
+      };
+      const chat = ai.chats.create({ model: request.model, config, history });
 
       return {
         async sendMessageStream({ message }) {
-          const stream = await chat.sendMessageStream({
-            message,
-            config: { abortSignal: request.signal },
-          });
+          const stream = await chat.sendMessageStream({ message });
           return (async function* () {
             for await (const chunk of stream) {
               yield { text: chunk.text };
@@ -297,6 +300,7 @@ export function createGeminiProvider(): AIProvider {
         model: CONNECTION_TEST_MODELS.gemini,
         contents: 'ping',
         config: {
+          ...NOT_STORED,
           maxOutputTokens: 1,
           abortSignal: AbortSignal.timeout(15_000),
         },

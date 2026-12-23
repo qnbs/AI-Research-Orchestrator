@@ -130,6 +130,36 @@ describe('Gemini provider through the installed SDK', () => {
     ]);
   });
 
+  it('asks Google with every request not to store it', async () => {
+    fetchMock.mockImplementation(async (input) =>
+      String(input).includes('stream') ? sseResponse('a') : jsonResponse(answer('a')),
+    );
+    await provider.generateContent({ model: MODEL, prompt: 'x' });
+    await collect(provider.generateContentStream({ model: MODEL, prompt: 'x' }));
+    const chat = await provider.createChatSession({ model: MODEL });
+    await collect(await chat.sendMessageStream({ message: 'x' }));
+    await provider.testConnection!();
+
+    const bodies = fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init?.body)));
+    expect(bodies.map((body) => body.store)).toEqual([false, false, false, false]);
+  });
+
+  it('sends the system text and the thinking level with every chat message', async () => {
+    fetchMock.mockImplementation(async () => sseResponse('reply'));
+    const chat = await provider.createChatSession({ model: MODEL, system: 'context' });
+    for (const message of ['first', 'second']) {
+      await collect(await chat.sendMessageStream({ message }));
+    }
+
+    for (const [, init] of fetchMock.mock.calls) {
+      expect(JSON.parse(String(init?.body))).toMatchObject({
+        systemInstruction: { parts: [{ text: 'context' }] },
+        generationConfig: { thinkingConfig: { thinkingLevel: 'LOW' } },
+      });
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it.each([
     [403, 'PROVIDER_AUTH', false],
     [429, 'PROVIDER_RATE_LIMIT', true],
