@@ -263,7 +263,7 @@ const MobileHeaderBar: React.FC<MobileHeaderBarProps> = ({
         className="flex items-center gap-2 min-w-0 flex-1 focus-ring-aa rounded-md touch-target-aa"
         aria-label={menuProps.t('chrome.aria.go_home')}
       >
-        <AppBrandMark size="sm" idPrefix="mobile-header-logo" className="shrink-0" aria-hidden />
+        <AppBrandMark size="sm" className="shrink-0" aria-hidden />
         <span className="font-bold text-base sm:text-lg text-text-primary truncate">{title}</span>
       </button>
       <div className="flex items-center gap-0.5 shrink-0">
@@ -425,12 +425,7 @@ const HeaderComponent: React.FC<HeaderProps> = ({
               aria-label={t('chrome.aria.go_home')}
               title={t('app.name')}
             >
-              <AppBrandMark
-                size="sm"
-                idPrefix="header-logo"
-                className="drop-shadow-lg"
-                aria-hidden
-              />
+              <AppBrandMark size="sm" className="drop-shadow-lg" aria-hidden />
               <span className="hidden 2xl:inline font-bold text-base tracking-tight text-text-primary whitespace-nowrap">
                 {t('app.name')}
               </span>

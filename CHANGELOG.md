@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Page headings (#536):** every view starts with one visible heading in the same place and size. The hidden second heading is gone.
 - **Consistent buttons (#508):** search, report and dialogs share one set of buttons with the same height, corners and focus ring. Unavailable buttons stay readable.
+- **New logo (#535):** a clear microscope in two flat colors replaces the thin line drawing in the app, on the start screen and in all app icons. The browser tab uses a simpler drawing, and the emoji beside the logo is gone.
 - **Printed reports (#534):** printing a report gives dark text on white in every theme, without controls. It opens all sections the PDF settings include and shows summaries in full, with the identifier of every article.
 - **Section navigation (#534):** a list of sections stays beside the report on wide screens and folds up above it on small ones; choosing one opens it.
 - **One set of report actions (#534):** _New Search_ appears once, next to _Edit criteria_, and report sections without entries explain why they are empty.

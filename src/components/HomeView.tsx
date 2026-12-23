@@ -54,7 +54,7 @@ const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
   return (
     <div className="max-w-4xl mx-auto text-center py-8 animate-fadeIn">
       <div className="inline-block relative mb-6">
-        <AppBrandMark size="xl" showEmoji idPrefix="home-logo" aria-hidden />
+        <AppBrandMark size="xl" aria-hidden />
       </div>
       <h1 className="text-4xl sm:text-5xl font-bold text-text-primary mb-3">{t('app.name')}</h1>
       <p className="max-w-2xl mx-auto text-lg text-text-secondary mb-8">{t('home.welcome')}</p>

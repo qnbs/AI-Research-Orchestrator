@@ -251,9 +251,9 @@ function buildNonFileAssetPolicies() {
     {
       id: 'inline-react-svg-icons',
       category: 'ui-icons',
-      status: 'mixed-first-party-and-heroicons-mit',
+      status: 'mixed-first-party-heroicons-mit-lucide-isc',
       notes:
-        'UI icons under src/components/icons/ combine first-party SVG components with MIT-licensed Heroicons v2 outline paths (Copyright (c) Tailwind Labs, Inc.; e.g., AcademicCapIcon, BeakerIcon), attributed in THIRD_PARTY_NOTICES.md.',
+        'UI icons under src/components/icons/ combine first-party SVG components with MIT-licensed Heroicons v2 outline paths (Copyright (c) Tailwind Labs, Inc.; e.g., AcademicCapIcon, BeakerIcon) and ISC-licensed Lucide paths (BrainIcon, CitationIcon, DnaIcon), attributed in THIRD_PARTY_NOTICES.md.',
     },
     {
       id: 'pdf-standard-14-fonts',

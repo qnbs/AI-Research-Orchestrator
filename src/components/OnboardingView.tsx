@@ -89,7 +89,7 @@ const OnboardingView: React.FC<OnboardingViewProps> = ({ onComplete }) => {
         </div>
 
         <div className="mb-6 flex items-center justify-center">
-          <AppBrandMark size="lg" showEmoji idPrefix="onboarding-logo" aria-hidden />
+          <AppBrandMark size="lg" aria-hidden />
         </div>
         <h1 className="text-4xl sm:text-5xl font-bold text-text-primary mb-3">
           {t('onboarding.welcome_prefix')}{' '}

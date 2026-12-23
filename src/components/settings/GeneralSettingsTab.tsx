@@ -292,7 +292,7 @@ const PwaBrandPreview: React.FC = () => {
   const { t } = useSettingsView();
   return (
     <div className="flex items-center gap-4 mb-4 p-4 rounded-lg border border-border bg-background/50">
-      <AppBrandMark size="md" showEmoji aria-label={BRAND_APP_NAME} />
+      <AppBrandMark size="md" aria-label={BRAND_APP_NAME} />
       <div className="text-left">
         <p className="font-semibold text-text-primary">{BRAND_APP_NAME}</p>
         <p className="text-xs text-text-secondary">{t('settings.pwa.brand_status')}</p>
