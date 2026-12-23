@@ -34,8 +34,8 @@ const Note: React.FC<{
     <div className={`p-4 my-4 rounded-lg border flex gap-3 ${selectedStyle}`}>
       <InfoIcon className="mt-0.5 h-5 w-5 flex-shrink-0" aria-hidden="true" />
       <div className="min-w-0 wrap-anywhere">
-        {title && <h4 className="text-sm font-bold mb-1">{title}</h4>}
-        <div className="text-sm text-text-primary">{children}</div>
+        {title && <h4 className="mt-0 mb-1 text-sm font-bold">{title}</h4>}
+        <div className="text-sm text-text-primary [&>p]:my-1">{children}</div>
       </div>
     </div>
   );

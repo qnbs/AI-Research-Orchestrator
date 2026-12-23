@@ -277,11 +277,7 @@ export const AuthorProfileView: React.FC = () => {
                 {t('authors.profile.career_synthesis')}
               </h3>
               <div className="bg-background p-6 rounded-lg border border-border">
-                <ScientificProse
-                  markdown={profile.careerSummary}
-                  topHeading={4}
-                  className="max-w-[70ch] text-text-primary"
-                />
+                <ScientificProse markdown={profile.careerSummary} topHeading={4} />
               </div>
             </div>
 

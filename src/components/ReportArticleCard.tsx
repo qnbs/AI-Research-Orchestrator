@@ -34,22 +34,24 @@ const ArticleHeader: React.FC<{
   return (
     <div className="flex justify-between items-start gap-4">
       <div className="flex-1 pr-4">
-        {articleLink ? (
-          <a
-            href={articleLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-lg font-semibold text-text-primary hover:text-brand-accent transition-colors"
-          >
-            <span className="text-text-secondary">{rank}. </span>
-            {article.title}
-          </a>
-        ) : (
-          <h4 className="text-lg font-semibold text-text-primary">
-            <span className="text-text-secondary">{rank}. </span>
-            {article.title}
-          </h4>
-        )}
+        <h4 className="text-lg font-semibold text-text-primary">
+          {articleLink ? (
+            <a
+              href={articleLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-brand-accent transition-colors"
+            >
+              <span className="text-text-secondary">{rank}. </span>
+              {article.title}
+            </a>
+          ) : (
+            <>
+              <span className="text-text-secondary">{rank}. </span>
+              {article.title}
+            </>
+          )}
+        </h4>
         <div className="mt-1 text-xs text-text-secondary">
           <span>{article.authors}</span> &mdash;{' '}
           <span className="italic">

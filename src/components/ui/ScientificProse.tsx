@@ -1,25 +1,39 @@
 import React, { useMemo } from 'react';
 import DOMPurify from 'dompurify';
-import { marked, type Tokens } from 'marked';
+import { Marked, Renderer, type Tokens } from 'marked';
 
 type HeadingLevel = 2 | 3 | 4 | 5 | 6;
 
+// An own instance: options of the shared `marked` would apply to the whole app.
+const reader = new Marked({
+  breaks: true,
+  gfm: true,
+  renderer: {
+    // The wrapper scrolls, so the table keeps its semantics and the page its width.
+    table(token) {
+      return `<div class="table-scroll" tabindex="0">${Renderer.prototype.table.call(this, token)}</div>`;
+    },
+  },
+});
+
 /** Moves all headings so that the highest one in the text gets the level `top`. */
-const renderMarkdown = (markdown: string, top: HeadingLevel): string => {
-  const tokens = marked.lexer(markdown.trim(), { breaks: true, gfm: true });
+const renderMarkdown = (markdown: string | undefined, top: HeadingLevel): string => {
+  if (!markdown) return '';
+  const tokens = reader.lexer(markdown.trim());
   const headings: Tokens.Heading[] = [];
   // Also finds headings nested in lists and quotes.
-  marked.walkTokens(tokens, (token) => {
+  reader.walkTokens(tokens, (token) => {
     if (token.type === 'heading') headings.push(token as Tokens.Heading);
   });
   const offset = top - Math.min(...headings.map((heading) => heading.depth));
   for (const heading of headings) heading.depth = Math.min(6, heading.depth + offset);
   // Sanitizing stays the last step; nothing may change the markup after it.
-  return DOMPurify.sanitize(marked.parser(tokens, { breaks: true, gfm: true }));
+  return DOMPurify.sanitize(reader.parser(tokens));
 };
 
 interface ScientificProseProps {
-  markdown: string;
+  /** May be missing: some texts come from an AI answer without the requested field. */
+  markdown: string | undefined;
   /** Level of the highest heading in the text: one below the heading it stands under. */
   topHeading: HeadingLevel;
   className?: string;
@@ -32,7 +46,7 @@ interface ScientificProseProps {
 export const ScientificProse: React.FC<ScientificProseProps> = ({
   markdown,
   topHeading,
-  className = '',
+  className = 'max-w-[70ch] text-text-primary',
 }) => {
   const html = useMemo(() => renderMarkdown(markdown, topHeading), [markdown, topHeading]);
   return (

@@ -249,11 +249,7 @@ export const ResearchResultsPanel: React.FC<ResearchResultsPanelProps> = ({
       </div>
       {analysis.summary && (
         <AccordionSection title={t('research.section.summary')} defaultOpen>
-          <ScientificProse
-            markdown={analysis.summary}
-            topHeading={5}
-            className="max-w-[70ch] text-text-primary"
-          />
+          <ScientificProse markdown={analysis.summary} topHeading={5} />
         </AccordionSection>
       )}
       {analysis.keyFindings?.length > 0 && <KeyFindingsList findings={analysis.keyFindings} />}

@@ -14,8 +14,8 @@ describe('ScientificProse', () => {
   });
 
   it('also moves headings inside quotes and lists', () => {
-    render(<ScientificProse topHeading={4} markdown={'# Top\n\n> ## Quoted'} />);
-    expect(levels()).toEqual(['H4 Top', 'H5 Quoted']);
+    render(<ScientificProse topHeading={4} markdown={'# Top\n\n> ## Quoted\n\n- ## Listed'} />);
+    expect(levels()).toEqual(['H4 Top', 'H5 Quoted', 'H5 Listed']);
   });
 
   it('never goes below the lowest heading level', () => {
@@ -30,6 +30,17 @@ describe('ScientificProse', () => {
     expect(container.querySelector('p')?.innerHTML).toBe('One<br>two <strong>bold</strong>');
     rerender(<ScientificProse topHeading={4} markdown="" />);
     expect(container.firstElementChild).toBeEmptyDOMElement();
+    rerender(<ScientificProse topHeading={4} markdown={undefined} />);
+    expect(container.firstElementChild).toBeEmptyDOMElement();
+  });
+
+  it('keeps a table a table and lets only its wrapper scroll', () => {
+    render(
+      <ScientificProse topHeading={4} markdown={'| Study | n |\n| --- | --- |\n| A | 12 |'} />,
+    );
+    expect(screen.getByRole('cell', { name: '12' })).toBeInTheDocument();
+    expect(screen.getByRole('table').parentElement).toHaveClass('table-scroll');
+    expect(screen.getByRole('table').parentElement).toHaveAttribute('tabindex', '0');
   });
 
   it('removes scripts, event handlers and script links', () => {

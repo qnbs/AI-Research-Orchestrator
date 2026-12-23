@@ -105,7 +105,7 @@ const AccordionSection: React.FC<{
             />
           </button>
         </h3>
-        {actions && <div className="absolute right-4">{actions}</div>}
+        {actions && <div className="absolute right-1">{actions}</div>}
       </div>
       <div
         id={panelId}
@@ -388,7 +388,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
               <button
                 type="button"
                 onClick={handleCopySynthesis}
-                className="p-1.5 rounded-md text-text-secondary hover:bg-background hover:text-brand-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent transition-colors"
+                className="touch-target-aa flex items-center justify-center rounded-md text-text-secondary hover:bg-background hover:text-brand-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent transition-colors"
                 aria-label={t('report.synthesis.copyAria')}
               >
                 <ClipboardIcon className="h-4 w-4" />
@@ -411,11 +411,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
                 {t('report.synthesis.corpusSupportedBanner')}
               </p>
             ) : null}
-            <ScientificProse
-              markdown={report.synthesis}
-              topHeading={4}
-              className="max-w-[70ch] text-text-primary"
-            />
+            <ScientificProse markdown={report.synthesis} topHeading={4} />
           </AccordionSection>
           <AccordionSection
             title={t('report.accordion.insights')}
