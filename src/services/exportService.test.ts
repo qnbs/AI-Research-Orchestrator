@@ -714,7 +714,7 @@ describe('export helpers', () => {
   it('exportToPdf names the type of every insight source', () => {
     const report: ResearchReport = {
       synthesis: '',
-      rankedArticles: ['1', 'doi:10.1101/x'].map((pmid) => ({
+      rankedArticles: ['1', 'doi:10.1101/x<abc>y'].map((pmid) => ({
         pmid,
         title: 'Title',
         authors: 'Author',
@@ -728,7 +728,7 @@ describe('export helpers', () => {
       })),
       generatedQueries: [],
       aiGeneratedInsights: [
-        { question: 'Q?', answer: 'A.', supportingArticles: ['1', 'doi:10.1101/x'] },
+        { question: 'Q?', answer: 'A.', supportingArticles: ['1', 'doi:10.1101/x<abc>y'] },
       ],
       overallKeywords: [],
     };
@@ -752,7 +752,7 @@ describe('export helpers', () => {
     });
     const texts = pdfTextSpy.mock.calls.map(([text]) => String(text));
     expect(texts).toContain('Sources:');
-    expect(texts).toContain('PMID: 1; DOI: 10.1101/x');
+    expect(texts).toContain('PMID: 1; DOI: 10.1101/x<abc>y');
     expect(texts.some((text) => text.includes('(PMID)'))).toBe(false);
   });
 

@@ -165,12 +165,17 @@ class PdfExporter {
     this.currentY += spaceAfter;
   }
 
-  /** Adds a key-value pair, handling multi-line values. */
+  /** Adds a key-value pair of prose. */
   private addKeyValue(key: string, value: string) {
+    this.addKeyRawValue(key, cleanText(value));
+  }
+
+  /** Adds a key-value pair as it is: identifiers may contain `<` and `>`. */
+  private addKeyRawValue(key: string, value: string) {
     if (!value) return;
     const keyWidth = 80;
     const valueLines = this.doc.splitTextToSize(
-      cleanText(value),
+      value,
       this.pageWidth - PDF_CONSTANTS.MARGIN * 2 - keyWidth,
     );
     this.checkPageBreak(valueLines.length * PDF_CONSTANTS.FONT_SIZES.KEY_VALUE * 1.2 + 4);
@@ -249,7 +254,7 @@ class PdfExporter {
 
     this.addKeyValue('Authors:', `${article.authors} (${article.pubYear})`);
     this.addKeyValue('Journal:', article.journal);
-    this.addKeyValue('Identifier:', idLabel + alternatePmcid);
+    this.addKeyRawValue('Identifier:', idLabel + alternatePmcid);
     this.addKeyValue(
       'Relevance:',
       `${article.relevanceScore}/100 - ${article.relevanceExplanation}`,
@@ -361,7 +366,7 @@ class PdfExporter {
         this.checkPageBreak(25);
         this.addKeyValue('Question:', insight.question);
         this.addKeyValue('Answer:', insight.answer);
-        this.addKeyValue('Sources:', formatSourceList(insight.supportingArticles));
+        this.addKeyRawValue('Sources:', formatSourceList(insight.supportingArticles));
         this.currentY += 5;
       });
     }
