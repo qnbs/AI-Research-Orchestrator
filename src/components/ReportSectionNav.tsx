@@ -9,72 +9,56 @@ export interface ReportSectionLink {
   count?: number;
 }
 
-/** Sections follow each other without gaps, so exactly one crosses this line below the header. */
-const READING_LINE = '-35% 0px -64% 0px';
+/** A heading this far below its place after a jump still counts as reached. */
+const TOLERANCE_PX = 40;
 
-/** The section that is currently being read. */
-const useCurrentSection = (ids: string): string | null => {
-  const [current, setCurrent] = useState<string | null>(null);
-  useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return undefined;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entered = entries.find((entry) => entry.isIntersecting);
-        if (entered) setCurrent(entered.target.id);
-      },
-      { rootMargin: READING_LINE },
-    );
-    for (const id of ids.split(' ')) {
-      const section = document.getElementById(id);
-      if (section) observer.observe(section);
-    }
-    return () => observer.disconnect();
-  }, [ids]);
-  return current;
+/** The last section whose heading has reached the place a jump scrolls it to. */
+const findReached = (sections: readonly HTMLElement[]): string | undefined =>
+  sections
+    .filter((section) => {
+      const landing = parseFloat(getComputedStyle(section).scrollMarginTop) || 0;
+      return section.getBoundingClientRect().top <= landing + TOLERANCE_PX;
+    })
+    .at(-1)?.id;
+
+const isOnScreen = (section: HTMLElement | null): boolean => {
+  const box = section?.getBoundingClientRect();
+  return !!box && box.top < window.innerHeight && box.bottom > 0;
 };
 
-/** The jump to a section is over once the page has not scrolled for this long. */
-const JUMP_QUIET_MS = 200;
+/**
+ * The section that is being read. The last ones cannot scroll up to their place, so a chosen
+ * section also counts until it gets there or leaves the screen. Only positions decide, because
+ * wheel, touch and focus say little about who scrolls the page.
+ */
+const useCurrentSection = (ids: string) => {
+  const [current, setCurrent] = useState<string | null>(null);
+  const chosen = useRef<{ id: string; wasOnScreen: boolean } | null>(null);
 
-/** The chat scrolls the page itself while a message is written or answered. */
-const isTyping = (): boolean => document.activeElement?.matches('input, textarea') ?? false;
-
-/** The last sections cannot reach the reading line, so a choice counts until the reader scrolls. */
-const useChosenSection = () => {
-  // A new object for every choice, so choosing a section again starts a new jump.
-  const [chosen, setChosen] = useState<{ id: string } | null>(null);
   useEffect(() => {
-    if (!chosen) return undefined;
-    let hasArrived = false;
-    let isReaderScrolling = false;
-    // A wheel or touch alone moves nothing at the end of the page, so it takes a scroll to follow.
-    const noteReader = () => {
-      isReaderScrolling = true;
+    const isChoiceOver = (reached: string | undefined): boolean => {
+      if (!chosen.current || chosen.current.id === reached) return true;
+      const isVisible = isOnScreen(document.getElementById(chosen.current.id));
+      const hasLeft = chosen.current.wasOnScreen && !isVisible;
+      chosen.current.wasOnScreen = isVisible;
+      return hasLeft;
     };
-    const awaitArrival = () =>
-      setTimeout(() => {
-        hasArrived = true;
-      }, JUMP_QUIET_MS);
-    let timer = awaitArrival();
-    const handleScroll = () => {
-      if (isReaderScrolling || (hasArrived && !isTyping())) {
-        setChosen(null);
-      } else if (!hasArrived) {
-        clearTimeout(timer);
-        timer = awaitArrival();
-      }
+    const update = () => {
+      const sections = ids.split(' ').map((id) => document.getElementById(id));
+      const reached = findReached(sections.filter((section) => section !== null));
+      if (isChoiceOver(reached)) chosen.current = null;
+      setCurrent(chosen.current?.id ?? reached ?? null);
     };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    window.addEventListener('wheel', noteReader, { passive: true });
-    window.addEventListener('touchmove', noteReader, { passive: true });
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener('scroll', handleScroll);
-      window.removeEventListener('wheel', noteReader);
-      window.removeEventListener('touchmove', noteReader);
-    };
-  }, [chosen]);
-  return [chosen?.id, setChosen] as const;
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    return () => window.removeEventListener('scroll', update);
+  }, [ids]);
+
+  const choose = (id: string) => {
+    chosen.current = { id, wasOnScreen: false };
+    setCurrent(id);
+  };
+  return [current, choose] as const;
 };
 
 interface ReportSectionNavProps {
@@ -89,13 +73,13 @@ export const ReportSectionNav: React.FC<ReportSectionNavProps> = ({ sections, on
   const [isExpanded, setIsExpanded] = useState(false);
   const listId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
-  const read = useCurrentSection(sections.map(({ id }) => id).join(' '));
-  const [chosen, setChosen] = useChosenSection();
-  const current = chosen ?? read;
+  const [read, choose] = useCurrentSection(sections.map(({ id }) => id).join(' '));
+  // Above the first section, the first one comes next.
+  const current = read ?? sections[0]?.id;
 
   const select = (id: string) => {
     setIsExpanded(false);
-    setChosen({ id });
+    choose(id);
     onSelect(id);
   };
 

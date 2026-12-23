@@ -1,5 +1,5 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ReportSectionNav } from './ReportSectionNav';
 
 vi.mock('../hooks/useTranslation', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
@@ -7,42 +7,38 @@ vi.mock('../hooks/useTranslation', () => ({ useTranslation: () => ({ t: (key: st
 const SECTIONS = [
   { id: 'synthesis', label: 'Synthesis' },
   { id: 'articles', label: 'Articles', count: 12 },
+  { id: 'chat', label: 'Chat' },
 ];
-
-let report: (entries: { isIntersecting: boolean; target: Element }[]) => void;
+const LANDING_PX = 100;
 
 const renderNav = () => {
   const onSelect = vi.fn();
   render(
     <>
       <ReportSectionNav sections={SECTIONS} onSelect={onSelect} />
-      <div id="synthesis" />
-      <div id="articles">
-        <input />
-      </div>
+      {SECTIONS.map(({ id }) => (
+        <div key={id} id={id} style={{ scrollMarginTop: LANDING_PX }} />
+      ))}
     </>,
   );
   return onSelect;
 };
 
-describe('ReportSectionNav', () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        constructor(callback: typeof report) {
-          report = callback;
-        }
-        observe = vi.fn();
-        disconnect = vi.fn();
-      },
+/** Moves the sections to these distances from the top of the window; each is 300 px high. */
+const scrollTo = (tops: Record<string, number>) => {
+  for (const [id, top] of Object.entries(tops)) {
+    vi.spyOn(document.getElementById(id)!, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, top, 600, 300),
     );
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-  });
+  }
+  fireEvent.scroll(window);
+};
+
+const choose = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+const marked = () => screen.getByRole('button', { current: 'location' }).textContent?.trim();
+
+describe('ReportSectionNav', () => {
+  afterEach(() => vi.restoreAllMocks());
 
   it('leads to every section and folds up after a choice', () => {
     const onSelect = renderNav();
@@ -50,44 +46,46 @@ describe('ReportSectionNav', () => {
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Articles 12' }));
+    choose('Articles 12');
     expect(onSelect).toHaveBeenCalledWith('articles');
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('marks the chosen section until the reader scrolls', () => {
+  it('marks the section whose heading has reached the top', () => {
     renderNav();
-    act(() => report([{ isIntersecting: true, target: document.getElementById('synthesis')! }]));
-    const articles = screen.getByRole('button', { name: 'Articles 12' });
-    fireEvent.click(articles);
-    expect(articles).toHaveAttribute('aria-current', 'location');
-
-    // The jump itself scrolls.
-    fireEvent.scroll(window);
-    act(() => vi.advanceTimersByTime(150));
-    fireEvent.scroll(window);
-    act(() => vi.advanceTimersByTime(250));
-    expect(articles).toHaveAttribute('aria-current', 'location');
-
-    // So does the chat below the text field.
-    screen.getByRole('textbox').focus();
-    fireEvent.scroll(window);
-    expect(articles).toHaveAttribute('aria-current', 'location');
-
-    screen.getByRole('textbox').blur();
-    fireEvent.scroll(window);
-    expect(articles).not.toHaveAttribute('aria-current');
+    scrollTo({ synthesis: 400, articles: 700, chat: 1000 });
+    expect(marked()).toBe('Synthesis');
+    scrollTo({ synthesis: -200, articles: LANDING_PX, chat: 400 });
+    expect(marked()).toBe('Articles 12');
+    scrollTo({ synthesis: -100, articles: 200, chat: 500 });
+    expect(marked()).toBe('Synthesis');
   });
 
-  it('lets the reader interrupt the jump', () => {
+  it('marks a chosen section that cannot reach the top while it is on screen', () => {
     renderNav();
-    const articles = screen.getByRole('button', { name: 'Articles 12' });
-    fireEvent.click(articles);
+    scrollTo({ synthesis: LANDING_PX, articles: 1400, chat: 1700 });
+    choose('Chat');
+    // On the way there the section is not on screen yet.
+    scrollTo({ synthesis: -300, articles: 1000, chat: 1300 });
+    expect(marked()).toBe('Chat');
+    scrollTo({ synthesis: -1200, articles: LANDING_PX, chat: 400 });
+    expect(marked()).toBe('Chat');
+
     fireEvent.wheel(window);
-    // The page may not move, for example at its end.
-    expect(articles).toHaveAttribute('aria-current', 'location');
     fireEvent.scroll(window);
-    expect(articles).not.toHaveAttribute('aria-current');
+    expect(marked()).toBe('Chat');
+
+    scrollTo({ synthesis: -300, articles: 1000, chat: 1300 });
+    expect(marked()).toBe('Synthesis');
+  });
+
+  it('follows the reader again once the chosen section was reached', () => {
+    renderNav();
+    choose('Articles 12');
+    scrollTo({ synthesis: -200, articles: LANDING_PX, chat: 400 });
+    expect(marked()).toBe('Articles 12');
+    scrollTo({ synthesis: -500, articles: -200, chat: LANDING_PX });
+    expect(marked()).toBe('Chat');
   });
 
   it('closes the list with Escape and returns the focus', () => {
@@ -97,20 +95,5 @@ describe('ReportSectionNav', () => {
     fireEvent.keyDown(screen.getByRole('button', { name: 'Synthesis' }), { key: 'Escape' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(toggle).toHaveFocus();
-  });
-
-  it('marks the section that is being read', () => {
-    renderNav();
-    act(() =>
-      report([
-        { isIntersecting: false, target: document.getElementById('synthesis')! },
-        { isIntersecting: true, target: document.getElementById('articles')! },
-      ]),
-    );
-    expect(screen.getByRole('button', { name: 'Articles 12' })).toHaveAttribute(
-      'aria-current',
-      'location',
-    );
-    expect(screen.getByRole('button', { name: 'Synthesis' })).not.toHaveAttribute('aria-current');
   });
 });
