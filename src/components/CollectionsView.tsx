@@ -471,13 +471,12 @@ const CollectionsView: React.FC = () => {
   return (
     <div className="flex flex-col h-full gap-6 py-6 sm:px-4 max-w-6xl mx-auto">
       {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: -12 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="flex flex-wrap items-center justify-between gap-3"
-      >
-        <PageHeader title={t('collections.title')} description={t('collections.subtitle')} />
-        <UiButton onClick={() => setIsModalOpen(true)}>{t('collections.new')}</UiButton>
+      <motion.div initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }}>
+        <PageHeader
+          title={t('collections.title')}
+          description={t('collections.subtitle')}
+          action={<UiButton onClick={() => setIsModalOpen(true)}>{t('collections.new')}</UiButton>}
+        />
       </motion.div>
 
       {/* Grid */}

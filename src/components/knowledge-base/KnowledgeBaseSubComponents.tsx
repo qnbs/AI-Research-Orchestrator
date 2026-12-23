@@ -266,11 +266,11 @@ export const BulkActionsToolbar: React.FC = () => {
       className="sticky top-[112px] z-10 bg-surface p-3 rounded-lg border border-border mb-4 flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center shadow-lg animate-fadeIn"
       style={{ animationDuration: '200ms' }}
     >
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <UiIconButton label={t('kb.clear_selection')} onClick={() => setSelectedPmids([])}>
           <XCircleIcon className="h-6 w-6" />
         </UiIconButton>
-        <span className="font-semibold text-text-primary">
+        <span className="whitespace-nowrap font-semibold text-text-primary">
           {t(selectedPmids.length === 1 ? 'kb.selected_one' : 'kb.selected_other', {
             count: selectedPmids.length,
           })}
