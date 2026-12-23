@@ -24,12 +24,12 @@ export const BaseUrlValidationAlerts: React.FC<BaseUrlValidationAlertsProps> = (
 }) => (
   <>
     {validation.status === 'invalid' && (
-      <p className="text-xs text-red-500 mt-1" role="alert">
+      <p className="text-xs text-danger mt-1" role="alert">
         {t('settings.ai.base_url_invalid', { reason: validation.reason })}
       </p>
     )}
     {validation.status === 'csp' && (
-      <p className="text-xs text-amber-600 dark:text-amber-400 mt-1" role="alert">
+      <p className="text-xs text-warning mt-1" role="alert">
         {t('settings.ai.base_url_csp_blocked', { origin: validation.origin })}
       </p>
     )}
@@ -43,7 +43,7 @@ export const BaseUrlValidationAlerts: React.FC<BaseUrlValidationAlertsProps> = (
       </button>
     )}
     {validation.status === 'ok' && approved === validation.origin && (
-      <p className="text-xs text-green-600 dark:text-green-400 mt-1">
+      <p className="text-xs text-success mt-1">
         {t('settings.ai.base_url_approved', { origin: approved })}
       </p>
     )}

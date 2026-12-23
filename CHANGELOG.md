@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Readable colors (#507):** warnings, status messages, tags, navigation labels and chart labels now meet the 4.5:1 text contrast in the light, dark and matrix themes. Status colors follow the theme, and headings and buttons no longer use gradients.
 - **Preprints come from Europe PMC instead of arXiv (#401):** arXiv does not allow requests from a browser, so the preprint option returned nothing in the hosted app, and in heuristic mode it had been sent the PubMed Boolean query. Preprints are now searched with the topic's words across medRxiv, bioRxiv, Research Square and other servers indexed by Europe PMC, cited by DOI and labelled as preprints. The CSP allows `www.ebi.ac.uk` and no longer allows `export.arxiv.org`. Saved reports that cite arXiv records still display. A preprint that PubMed also returns (same DOI, or the same title of five or more words) counts once, as the PubMed record.
 - **Settings apply immediately (#506):** the _Save Changes_ step is gone. Each change takes effect
   and is stored at once. Unfinished numbers, an empty model name and endpoint URLs that are not yet

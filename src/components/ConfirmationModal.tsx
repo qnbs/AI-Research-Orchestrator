@@ -10,9 +10,15 @@ interface ConfirmationModalProps {
   message: React.ReactNode;
   confirmText: string;
   isConfirming?: boolean;
-  confirmButtonClass?: string;
+  /** `danger` for destructive actions, `accent` for all others. */
+  tone?: 'danger' | 'accent';
   titleClass?: string;
 }
+
+const CONFIRM_TONE = {
+  danger: 'bg-danger text-background hover:bg-danger/90',
+  accent: 'bg-brand-accent text-brand-text-on-accent hover:bg-brand-accent/90',
+} as const;
 
 export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
   onConfirm,
@@ -21,8 +27,8 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
   message,
   confirmText,
   isConfirming = false,
-  confirmButtonClass = 'bg-red-600 hover:bg-red-700',
-  titleClass = 'text-red-400',
+  tone = 'danger',
+  titleClass = 'text-danger',
 }) => {
   const modalRef = useFocusTrap<HTMLDivElement>(true, {
     onEscape: onCancel,
@@ -65,7 +71,7 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
           <button
             onClick={onConfirm}
             disabled={isConfirming}
-            className={`px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white ${confirmButtonClass} disabled:opacity-50 disabled:cursor-wait focus-ring-aa`}
+            className={`px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm ${CONFIRM_TONE[tone]} disabled:opacity-50 disabled:cursor-wait focus-ring-aa`}
           >
             {confirmText}
           </button>

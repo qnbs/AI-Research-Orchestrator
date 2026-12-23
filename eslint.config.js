@@ -7,6 +7,10 @@ import globals from 'globals';
 import eslintConfigPrettier from 'eslint-config-prettier';
 import localRules from './eslint-local-rules/no-bare-outline-none.js';
 
+const PALETTE_CLASS =
+  '\\b(text|bg|border|ring|from|to|via|fill|stroke|shadow|divide|outline|accent|decoration|placeholder)-' +
+  '(red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone)-\\d';
+
 export default tseslint.config(
   {
     ignores: [
@@ -61,6 +65,21 @@ export default tseslint.config(
       'no-console': ['error', { allow: ['warn', 'error'] }],
     },
     settings: { react: { version: 'detect' } },
+  },
+  {
+    // Fixed palette colors ignore the theme; docs/design-system.md lists the tokens.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/test/**', 'src/**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...['Literal[value=', 'TemplateElement[value.raw='].map((node) => ({
+          selector: `${node}/${PALETTE_CLASS}/]`,
+          message:
+            'Use a semantic color token such as text-danger or bg-success/10 instead of a fixed Tailwind color.',
+        })),
+      ],
+    },
   },
   eslintConfigPrettier,
 );

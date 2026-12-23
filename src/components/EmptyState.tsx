@@ -33,7 +33,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         <button
           type="button"
           onClick={action.onClick}
-          className="mt-6 inline-flex items-center min-h-11 px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-brand-text-on-accent bg-brand-accent hover:bg-opacity-90 focus-ring-aa"
+          className="mt-6 inline-flex items-center min-h-11 px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-brand-text-on-accent bg-brand-accent hover:bg-brand-accent/90 focus-ring-aa"
         >
           {action.icon && <span className="mr-2 -ml-1">{action.icon}</span>}
           {action.text}

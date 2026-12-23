@@ -6,7 +6,7 @@ export const StatusDot: React.FC<{ status: AgentStatus }> = ({ status }) => {
     idle: 'bg-text-secondary/40',
     running: 'bg-brand-accent animate-pulse',
     done: 'bg-accent-green',
-    error: 'bg-red-400',
+    error: 'bg-danger',
     skipped: 'bg-accent-amber opacity-60',
   };
   return <span className={`inline-block w-2 h-2 rounded-full flex-shrink-0 ${cls[status]}`} />;

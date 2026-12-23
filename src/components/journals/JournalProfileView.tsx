@@ -155,7 +155,7 @@ export const JournalProfileView: React.FC<JournalProfileViewProps> = ({ onStartR
         {persistSaveFailed ? (
           <div
             role="status"
-            className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-text-primary max-w-full sm:max-w-xl"
+            className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-text-primary max-w-full sm:max-w-xl"
           >
             <span className="flex-1">{t('journals.profile.save_failed_banner')}</span>
             <button
@@ -172,7 +172,7 @@ export const JournalProfileView: React.FC<JournalProfileViewProps> = ({ onStartR
                   setIsRetryingSave(false);
                 }
               }}
-              className="shrink-0 rounded-md border border-amber-600/50 bg-background/80 px-3 py-1.5 text-sm font-medium text-text-primary hover:bg-surface-hover focus:outline-none focus:ring-2 focus:ring-brand-accent disabled:opacity-60"
+              className="shrink-0 rounded-md border border-warning/50 bg-background/80 px-3 py-1.5 text-sm font-medium text-text-primary hover:bg-surface-hover focus:outline-none focus:ring-2 focus:ring-brand-accent disabled:opacity-60"
             >
               {isRetryingSave
                 ? t('journals.profile.retrying_save')
@@ -253,7 +253,7 @@ export const JournalProfileView: React.FC<JournalProfileViewProps> = ({ onStartR
               <SparklesIcon className="h-5 w-5 text-brand-accent" />
               {t('journals.section.articles')}
               {foundArticles && (
-                <span className="text-xs font-medium bg-brand-accent text-white px-2 py-0.5 rounded-full">
+                <span className="text-xs font-medium bg-brand-accent text-brand-text-on-accent px-2 py-0.5 rounded-full">
                   {foundArticles.length}
                 </span>
               )}

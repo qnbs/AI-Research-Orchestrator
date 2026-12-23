@@ -95,7 +95,7 @@ const DashboardComponent: React.FC<OrchestratorDashboardProps> = ({
   return (
     <div className="mt-12 animate-fadeIn">
       <div className="flex items-center gap-3 mb-6">
-        <HistoryIcon className="h-7 w-7 brand-gradient-text" />
+        <HistoryIcon className="h-7 w-7 text-text-primary" />
         <h2 className="text-2xl font-bold text-text-primary">
           {t('orchestrator.dashboard.recent')}
         </h2>

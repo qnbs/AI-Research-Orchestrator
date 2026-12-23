@@ -104,7 +104,7 @@ const KnowledgeBaseViewLayout: React.FC = () => {
           })}
           confirmText={isExporting ? t('kb.export.exporting') : t('kb.export.confirm')}
           isConfirming={isExporting}
-          confirmButtonClass="bg-brand-accent"
+          tone="accent"
         />
       )}
       {isExporting && showExportModal === 'pdf' && <PdfExportingOverlay />}

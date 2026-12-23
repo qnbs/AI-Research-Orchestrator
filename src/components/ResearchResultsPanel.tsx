@@ -124,7 +124,7 @@ const SimilarArticlesSection: React.FC<{
       <div className="space-y-3" aria-live="polite" aria-busy={state.loading}>
         {state.loading && <SkeletonLoader lines={3} />}
         {state.error && (
-          <p className="text-red-400 text-sm text-center">{t('research.error.similar')}</p>
+          <p className="text-danger text-sm text-center">{t('research.error.similar')}</p>
         )}
         {state.articles && state.articles.length === 0 && (
           <p className="text-text-secondary text-sm text-center">{t('research.similar.empty')}</p>
@@ -170,7 +170,7 @@ const OnlineFindingsSection: React.FC<{
       <div aria-live="polite" aria-busy={state.loading}>
         {state.loading && <SkeletonLoader lines={1} className="p-3" />}
         {state.error && (
-          <p className="text-red-400 text-sm text-center">{t('research.error.online')}</p>
+          <p className="text-danger text-sm text-center">{t('research.error.online')}</p>
         )}
         {state.findings && (
           <div className="bg-surface p-3 rounded-md border border-border/70 animate-fadeIn">
@@ -221,7 +221,7 @@ const ContinuationCta: React.FC<{
         <button
           type="button"
           onClick={() => onStartNewReview(topic)}
-          className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-brand-text-on-accent bg-brand-accent hover:bg-opacity-90"
+          className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-brand-text-on-accent bg-brand-accent hover:bg-brand-accent/90"
         >
           <DocumentIcon className="h-5 w-5 mr-2" />
           {t('research.continue.cta')}

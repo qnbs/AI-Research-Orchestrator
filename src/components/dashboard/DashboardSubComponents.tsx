@@ -47,7 +47,7 @@ export const CyberTooltip = ({ active, payload, label }: TooltipContentProps) =>
       }}
     >
       {label != null && (
-        <p style={{ color: '#7d8590', marginBottom: 4, fontWeight: 500 }}>{label}</p>
+        <p style={{ color: '#94a3b8', marginBottom: 4, fontWeight: 500 }}>{label}</p>
       )}
       {payload.map((entry) => {
         const entryKey = `${String(entry.name)}:${String(entry.value)}:${String(entry.dataKey ?? '')}`;
@@ -72,6 +72,9 @@ export const CyberTooltip = ({ active, payload, label }: TooltipContentProps) =>
 };
 
 // ── Treemap Cell ──────────────────────────────────────────────────────────────
+/** Dark text clears 4.5:1 on every palette color; the tiles are opaque in all themes. */
+const TILE_TEXT = '#070b12';
+
 export const TreemapCell = (props: TreemapNode) => {
   const { x, y, width, height, name, value, index, depth } = props;
   if (!width || !height || depth > 1) return <g />;
@@ -86,7 +89,7 @@ export const TreemapCell = (props: TreemapNode) => {
         width={width - 4}
         height={height - 4}
         rx={6}
-        style={{ fill: color, fillOpacity: 0.72, stroke: 'rgba(13,17,23,0.55)', strokeWidth: 1.5 }}
+        style={{ fill: color, stroke: 'var(--color-background)', strokeWidth: 1.5 }}
       />
       {showLabel && (
         <>
@@ -97,7 +100,7 @@ export const TreemapCell = (props: TreemapNode) => {
             dominantBaseline="middle"
             style={{
               fontSize: Math.min(13, width / 6 + 5),
-              fill: '#fff',
+              fill: TILE_TEXT,
               fontWeight: 600,
               pointerEvents: 'none',
             }}
@@ -110,7 +113,7 @@ export const TreemapCell = (props: TreemapNode) => {
               y={y + height / 2 + 9}
               textAnchor="middle"
               dominantBaseline="middle"
-              style={{ fontSize: 9, fill: 'rgba(255,255,255,0.65)', pointerEvents: 'none' }}
+              style={{ fontSize: 11, fill: TILE_TEXT, pointerEvents: 'none' }}
             >
               ×{value}
             </text>
@@ -373,8 +376,8 @@ export const CoAuthorshipNetwork: React.FC<{ articles: AggregatedArticle[] }> = 
                 x={node.x}
                 y={node.y + radius + 11}
                 textAnchor="middle"
-                fontSize="8.5"
-                fill="#7d8590"
+                fontSize="11"
+                fill="var(--color-text-secondary)"
               >
                 {labelText}
               </text>
@@ -404,7 +407,7 @@ export const ChartCard: React.FC<{
     >
       <div className="flex items-start justify-between mb-4 gap-2">
         <div>
-          <h3 className="text-sm font-semibold brand-gradient-text">{title}</h3>
+          <h3 className="text-sm font-semibold text-text-primary">{title}</h3>
           {subtitle && <p className="text-xs text-text-secondary mt-0.5">{subtitle}</p>}
         </div>
         {exportName && chartRef && (

@@ -25,7 +25,7 @@ interface ReportPublicationChartProps {
 export function ReportPublicationChart({ data }: ReportPublicationChartProps): React.ReactElement {
   const { t } = useTranslation();
   const { settings } = useSettings();
-  const tickFill = settings.theme === 'dark' ? '#7d8590' : '#57606a';
+  const tickFill = 'var(--color-text-secondary)';
   const gridStroke =
     settings.theme === 'dark' ? 'rgba(125, 133, 144, 0.1)' : 'rgba(87, 96, 106, 0.1)';
 

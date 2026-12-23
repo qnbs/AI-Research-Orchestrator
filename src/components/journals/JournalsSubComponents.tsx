@@ -60,7 +60,7 @@ export const JournalCard: React.FC<{ name: string; description: string; onClick:
       onClick={onClick}
       className="group relative w-full h-full p-5 bg-surface border border-border rounded-lg text-left transition-all duration-300 hover:shadow-xl hover:border-brand-accent/50 hover:-translate-y-1.5 focus:outline-none focus:ring-2 focus:ring-brand-accent ring-offset-2 ring-offset-background"
     >
-      <h4 className="text-lg font-bold text-text-primary transition-colors duration-300 group-hover:brand-gradient-text mb-2">
+      <h4 className="text-lg font-bold text-text-primary transition-colors duration-300 group-hover:mb-2">
         {name}
       </h4>
       <p className="text-sm text-text-secondary leading-relaxed">{description}</p>
@@ -137,7 +137,7 @@ export const JournalLandingView: React.FC = () => {
     <div className="pt-2 space-y-12">
       <div className="space-y-8">
         <div className="text-center">
-          <h1 className="text-4xl font-bold brand-gradient-text">{t('journals.title')}</h1>
+          <h1 className="text-4xl font-bold text-text-primary">{t('journals.title')}</h1>
           <p className="mt-2 text-lg text-text-secondary max-w-3xl mx-auto">
             {t('journals.subtitle')}
           </p>
@@ -210,7 +210,7 @@ export const JournalLandingView: React.FC = () => {
                   <Toggle checked={onlyOa} onChange={setOnlyOa}>
                     <div className="flex items-center gap-2 text-sm">
                       <UnlockIcon
-                        className={`h-4 w-4 ${onlyOa ? 'text-green-400' : 'text-text-secondary'}`}
+                        className={`h-4 w-4 ${onlyOa ? 'text-success' : 'text-text-secondary'}`}
                       />
                       <span>{t('journals.oa_only')}</span>
                     </div>
@@ -219,7 +219,7 @@ export const JournalLandingView: React.FC = () => {
               </div>
             )}
           </form>
-          {searchError && <p className="text-center text-red-400 mt-4 text-sm">{searchError}</p>}
+          {searchError && <p className="text-center text-danger mt-4 text-sm">{searchError}</p>}
         </div>
       </div>
 
@@ -230,7 +230,7 @@ export const JournalLandingView: React.FC = () => {
             <p className="text-text-secondary">{t('journals.suggest.loading')}</p>
           </div>
         )}
-        {suggestionError && <p className="text-center text-red-400">{suggestionError}</p>}
+        {suggestionError && <p className="text-center text-danger">{suggestionError}</p>}
         {suggestedJournals && (
           <div className="animate-fadeIn">
             <h2 className="text-2xl font-bold text-text-primary text-center mb-6">
@@ -282,7 +282,7 @@ export const FeaturedJournalsView: React.FC = () => {
 
   if (error) {
     return (
-      <div className="text-center py-8 text-red-400 bg-surface rounded-lg border border-red-500/20">
+      <div className="text-center py-8 text-danger bg-surface rounded-lg border border-danger/20">
         <p>{error}</p>
       </div>
     );
@@ -371,7 +371,7 @@ export const JournalDisambiguationView: React.FC = () => {
             onClick={() => handleSelectCandidate(candidate)}
             className="group w-full h-full p-5 bg-surface border border-border rounded-lg text-left transition-all duration-300 hover:shadow-xl hover:border-brand-accent/50 hover:-translate-y-1.5 focus:outline-none focus:ring-2 focus:ring-brand-accent ring-offset-2 ring-offset-background"
           >
-            <h3 className="text-lg font-bold text-text-primary group-hover:brand-gradient-text transition-colors duration-300">
+            <h3 className="text-lg font-bold text-text-primary group-hover:transition-colors duration-300">
               {candidate.name}
             </h3>
             {candidate.issn && (

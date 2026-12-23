@@ -309,7 +309,12 @@ describe('workspace skill drift', () => {
     sandbox = mkdtempSync(join(tmpdir(), 'aro-docs-drift-'));
     repo = join(sandbox, 'repo');
     entry = join(repo, skillsDir, skillName, 'SKILL.md');
-    for (const name of [skillName, 'aro-offline-pwa-a11y', 'aro-supply-chain-sbom']) {
+    for (const name of [
+      skillName,
+      'aro-design-system',
+      'aro-offline-pwa-a11y',
+      'aro-supply-chain-sbom',
+    ]) {
       writeSkill(name);
     }
     writeFileSync(

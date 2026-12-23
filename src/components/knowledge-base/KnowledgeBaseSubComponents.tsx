@@ -191,7 +191,9 @@ export const SidebarFilters: React.FC = () => {
             aria-hidden="true"
             className={`w-5 h-5 rounded-md border-2 transition-all duration-200 flex items-center justify-center group-hover:border-brand-accent ${filter.showOpenAccessOnly ? 'bg-brand-accent border-brand-accent' : 'bg-surface border-border'}`}
           >
-            {filter.showOpenAccessOnly && <UnlockIcon className="w-3 h-3 text-white" />}
+            {filter.showOpenAccessOnly && (
+              <UnlockIcon className="w-3 h-3 text-brand-text-on-accent" />
+            )}
           </div>
         </div>
         <span className="ml-3 text-sm font-medium text-text-primary group-hover:text-brand-accent transition-colors">
@@ -210,7 +212,7 @@ export const HeaderControls: React.FC = () => {
     <div className="flex flex-col gap-4 mb-4">
       <KbArticleSearchInput id="kb-article-search-mobile" className="md:hidden" />
       <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
-        <h2 className="text-2xl font-bold brand-gradient-text">
+        <h2 className="text-2xl font-bold text-text-primary">
           {t(filteredArticles.length === 1 ? 'kb.articles_found_one' : 'kb.articles_found_other', {
             count: filteredArticles.length,
           })}
@@ -231,7 +233,7 @@ export const HeaderControls: React.FC = () => {
               onClick={() => setViewMode('grid')}
               aria-label={t('kb.view.grid')}
               aria-pressed={viewMode === 'grid'}
-              className={`p-1 rounded ${viewMode === 'grid' ? 'bg-brand-accent text-white' : 'hover:bg-surface'}`}
+              className={`p-1 rounded ${viewMode === 'grid' ? 'bg-brand-accent text-brand-text-on-accent' : 'hover:bg-surface'}`}
             >
               <GridViewIcon className="h-5 w-5" />
             </button>
@@ -240,7 +242,7 @@ export const HeaderControls: React.FC = () => {
               onClick={() => setViewMode('list')}
               aria-label={t('kb.view.list')}
               aria-pressed={viewMode === 'list'}
-              className={`p-1 rounded ${viewMode === 'list' ? 'bg-brand-accent text-white' : 'hover:bg-surface'}`}
+              className={`p-1 rounded ${viewMode === 'list' ? 'bg-brand-accent text-brand-text-on-accent' : 'hover:bg-surface'}`}
             >
               <ListViewIcon className="h-5 w-5" />
             </button>
@@ -294,7 +296,7 @@ export const BulkActionsToolbar: React.FC = () => {
           type="button"
           onClick={() => setShowDeleteModal(true)}
           aria-label={t('kb.delete_selected')}
-          className="p-2 rounded-md bg-red-500/10 text-red-400 hover:bg-red-500/20"
+          className="p-2 rounded-md bg-danger/10 text-danger hover:bg-danger/20"
         >
           <TrashIcon className="h-5 w-5" />
         </button>
@@ -384,7 +386,7 @@ const KBArticleCard: React.FC<{
           {(article.keywords || []).slice(0, 3).map((kw) => (
             <span
               key={kw}
-              className="bg-sky-500/10 text-sky-300 text-xs font-medium px-2 py-0.5 rounded-full border border-sky-500/20"
+              className="bg-info/10 text-info text-xs font-medium px-2 py-0.5 rounded-full border border-info/20"
             >
               {kw}
             </span>
@@ -456,7 +458,7 @@ const KBArticleListItem: React.FC<{
           relative={article.relevanceScale === 'relative'}
         />
         {article.isOpenAccess && (
-          <div className="flex items-center text-xs text-green-400 font-medium">
+          <div className="flex items-center text-xs text-success font-medium">
             <UnlockIcon className="h-4 w-4 mr-1" />
             <span>OA</span>
           </div>

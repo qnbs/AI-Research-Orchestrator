@@ -132,7 +132,7 @@ const AgentDebuggerPanel: React.FC = () => {
               <button
                 type="button"
                 onClick={handleClose}
-                className="p-1.5 rounded-md text-text-secondary hover:text-red-400 transition-colors"
+                className="p-1.5 rounded-md text-text-secondary hover:text-danger transition-colors"
                 aria-label={t('debugger.close')}
               >
                 ✕
@@ -281,7 +281,7 @@ const AgentDebuggerPanel: React.FC = () => {
               <button
                 type="button"
                 onClick={handleClearHistory}
-                className="text-xs text-text-secondary hover:text-red-400 transition-colors"
+                className="text-xs text-text-secondary hover:text-danger transition-colors"
               >
                 {t('debugger.clear')}
               </button>

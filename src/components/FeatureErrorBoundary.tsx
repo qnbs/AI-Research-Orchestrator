@@ -43,11 +43,8 @@ export class FeatureErrorBoundary extends Component<Props, State> {
     const feature = translateSync(this.props.featureNameKey);
 
     return (
-      <div
-        role="alert"
-        className="rounded-xl border border-red-500/30 bg-red-500/5 p-6 text-center"
-      >
-        <ExclamationTriangleIcon className="mx-auto h-10 w-10 text-red-400 mb-3" aria-hidden />
+      <div role="alert" className="rounded-xl border border-danger/30 bg-danger/5 p-6 text-center">
+        <ExclamationTriangleIcon className="mx-auto h-10 w-10 text-danger mb-3" aria-hidden />
         <h2 className="text-lg font-semibold text-text-primary mb-2">
           {translateSync('error.feature.unavailable', { feature })}
         </h2>
@@ -57,7 +54,7 @@ export class FeatureErrorBoundary extends Component<Props, State> {
         <button
           type="button"
           onClick={this.handleRetry}
-          className="px-4 py-2 rounded-lg bg-brand-accent text-white text-sm font-medium hover:opacity-90 focus-ring-aa"
+          className="px-4 py-2 rounded-lg bg-brand-accent text-brand-text-on-accent text-sm font-medium hover:opacity-90 focus-ring-aa"
         >
           {translateSync('error.feature.retry')}
         </button>

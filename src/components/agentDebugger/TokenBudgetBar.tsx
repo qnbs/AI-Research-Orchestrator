@@ -11,12 +11,7 @@ export const TokenBudgetBar: React.FC<{
 }> = ({ used, cost, durationSec, isRunning }) => {
   const { t } = useTranslation();
   const pct = Math.min((used / TOKEN_BUDGET) * 100, 100);
-  const gradientClass =
-    pct < 30
-      ? 'from-accent-green to-brand-accent'
-      : pct < 70
-        ? 'from-brand-accent to-accent-cyan'
-        : 'from-accent-amber to-red-400';
+  const barClass = pct < 30 ? 'bg-success' : pct < 70 ? 'bg-brand-accent' : 'bg-warning';
 
   return (
     <div className="space-y-1.5">
@@ -39,7 +34,7 @@ export const TokenBudgetBar: React.FC<{
       </div>
       <div className="w-full h-1.5 bg-border rounded-full overflow-hidden">
         <motion.div
-          className={`h-full rounded-full bg-gradient-to-r ${gradientClass}`}
+          className={`h-full rounded-full ${barClass}`}
           initial={{ width: 0 }}
           animate={{ width: `${pct}%` }}
           transition={{

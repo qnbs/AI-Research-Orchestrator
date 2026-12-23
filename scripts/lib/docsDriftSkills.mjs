@@ -4,7 +4,12 @@ import { JSON_SCHEMA, load, YAMLException } from 'js-yaml';
 import { marked, Parser } from 'marked';
 
 const SKILLS_DIR = '.agents/skills';
-const REQUIRED_SKILLS = ['aro-dual-merge-gate', 'aro-offline-pwa-a11y', 'aro-supply-chain-sbom'];
+const REQUIRED_SKILLS = [
+  'aro-design-system',
+  'aro-dual-merge-gate',
+  'aro-offline-pwa-a11y',
+  'aro-supply-chain-sbom',
+];
 const FRONTMATTER = /^---\r?\n((?:[^\n]*\n)*?)---[ \t]*(?:\r?\n|$)/;
 const SKILL_NAME = /^(?=.{1,64}$)[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const EXTERNAL_LINK = /^(?:https?:\/\/|mailto:)/i;

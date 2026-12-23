@@ -68,7 +68,7 @@ export const historyEntryIcon = (sourceType: KnowledgeBaseEntry['sourceType']) =
     case 'author':
       return { Icon: AuthorIcon, color: 'text-accent-magenta' };
     case 'journal':
-      return { Icon: BookOpenIcon, color: 'text-green-400' };
+      return { Icon: BookOpenIcon, color: 'text-accent-green' };
     case 'research':
       return { Icon: DocumentIcon, color: 'text-brand-accent' };
     default: {

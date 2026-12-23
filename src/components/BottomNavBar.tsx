@@ -72,7 +72,7 @@ const NavItem: React.FC<{
       title={title ?? accessibleName}
       className={`flex min-w-[44px] flex-1 flex-col items-center justify-center min-h-[44px] touch-target-aa px-1 pt-3 pb-2 text-xs font-medium transition-all duration-200 focus-ring-aa rounded-lg relative ${
         isActive ? 'text-brand-accent' : 'text-text-secondary hover:text-text-primary'
-      } ${muted ? 'opacity-60' : ''}`}
+      } ${muted ? '[&_svg]:opacity-60' : ''}`}
       aria-current={ariaExpanded === undefined && isActive ? 'page' : undefined}
       aria-expanded={ariaExpanded}
       aria-controls={ariaControls}
@@ -95,7 +95,7 @@ const NavItem: React.FC<{
         {icon}
       </div>
       <span
-        className={`mt-1 w-full text-center leading-tight ${isActive ? 'opacity-100 font-bold text-brand-accent' : 'opacity-80'}`}
+        className={`mt-1 w-full text-center leading-tight ${isActive ? 'font-bold text-brand-accent' : ''}`}
       >
         {label}
       </span>
@@ -282,7 +282,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
                 }
                 closeMore();
               }}
-              className={`w-full text-left flex items-center gap-3 px-4 py-3 min-h-11 text-sm hover:bg-surface-hover focus-ring-aa border-b border-border/40 ${item.muted ? 'opacity-60' : ''}`}
+              className={`w-full text-left flex items-center gap-3 px-4 py-3 min-h-11 text-sm hover:bg-surface-hover focus-ring-aa border-b border-border/40 ${item.muted ? '[&_svg]:opacity-60' : ''}`}
             >
               {item.icon}
               {item.label}

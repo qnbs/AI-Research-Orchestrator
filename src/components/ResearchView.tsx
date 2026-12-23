@@ -74,7 +74,7 @@ const ResearchQueryForm: React.FC<{
         <button
           type="submit"
           disabled={isSubmitDisabled}
-          className="w-full mt-4 inline-flex justify-center items-center py-2.5 px-4 border border-transparent shadow-sm text-sm font-semibold rounded-md text-brand-text-on-accent bg-brand-accent hover:bg-opacity-90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-surface focus:ring-brand-accent disabled:bg-border disabled:text-text-secondary disabled:cursor-not-allowed transition-colors"
+          className="w-full mt-4 inline-flex justify-center items-center py-2.5 px-4 border border-transparent shadow-sm text-sm font-semibold rounded-md text-brand-text-on-accent bg-brand-accent hover:bg-brand-accent/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-surface focus:ring-brand-accent disabled:bg-border disabled:text-text-secondary disabled:cursor-not-allowed transition-colors"
         >
           {isLoading ? (
             <>
@@ -153,7 +153,7 @@ const ResearchBody: React.FC<{
   }
   if (error) {
     return (
-      <div className="mt-8 text-center text-red-400 font-semibold p-8 bg-surface rounded-lg border border-red-500/20">
+      <div className="mt-8 text-center text-danger font-semibold p-8 bg-surface rounded-lg border border-danger/20">
         {t('research.error.analysis')}
       </div>
     );

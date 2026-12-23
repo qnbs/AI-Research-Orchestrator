@@ -10,7 +10,7 @@ const StorageUsageCard: React.FC = () => {
   const { storageUsage, t } = useSettingsView();
   return (
     <SettingCard
-      icon={<ShieldCheckIcon className="w-6 h-6 text-green-500" />}
+      icon={<ShieldCheckIcon className="w-6 h-6 text-success" />}
       title={t('settings.data.storage.title')}
       description={t('settings.data.storage.desc')}
     >
@@ -117,7 +117,7 @@ const DangerZoneCard: React.FC = () => {
   const { setModalState, t } = useSettingsView();
   return (
     <SettingCard
-      icon={<TrashIcon className="w-6 h-6 text-red-500" />}
+      icon={<TrashIcon className="w-6 h-6 text-danger" />}
       title={t('settings.data.danger.title')}
       description={t('settings.data.danger.desc')}
     >
@@ -125,7 +125,7 @@ const DangerZoneCard: React.FC = () => {
         <button
           type="button"
           onClick={() => setModalState({ type: 'clear' })}
-          className="w-full flex items-center justify-center text-sm px-3 py-2 rounded-md text-red-400 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 transition-colors"
+          className="w-full flex items-center justify-center text-sm px-3 py-2 rounded-md text-danger bg-danger/10 hover:bg-danger/20 border border-danger/20 transition-colors"
         >
           <TrashIcon className="h-4 w-4 mr-2" />
           {t('settings.data.danger.clear_kb')}
@@ -133,7 +133,7 @@ const DangerZoneCard: React.FC = () => {
         <button
           type="button"
           onClick={() => setModalState({ type: 'reset' })}
-          className="w-full flex items-center justify-center text-sm px-3 py-2 rounded-md text-red-400 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 transition-colors"
+          className="w-full flex items-center justify-center text-sm px-3 py-2 rounded-md text-danger bg-danger/10 hover:bg-danger/20 border border-danger/20 transition-colors"
         >
           <TrashIcon className="h-4 w-4 mr-2" />
           {t('settings.data.danger.reset')}

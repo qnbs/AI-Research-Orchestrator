@@ -77,7 +77,7 @@ export const CheckpointResumeBanner: React.FC<CheckpointResumeBannerProps> = ({
                 <button
                   type="button"
                   onClick={() => onDiscard(ckpt.id)}
-                  className="text-xs px-2.5 py-1.5 rounded-md text-text-secondary hover:text-red-400 transition-colors"
+                  className="text-xs px-2.5 py-1.5 rounded-md text-text-secondary hover:text-danger transition-colors"
                 >
                   {t('checkpoint.discard')}
                 </button>

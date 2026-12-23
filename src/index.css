@@ -180,7 +180,7 @@
   --color-border-subtle: rgba(100, 116, 139, 0.28);
   --color-text-primary: #0f172a;
   --color-text-secondary: #475569;
-  --color-brand-accent: #0f766e;
+  --color-brand-accent: #0c665f;
   --color-brand-primary: #0d9488;
   --color-brand-secondary: #0284c7;
   --color-brand-text-on-accent: #ffffff;
@@ -459,17 +459,6 @@
   }
 
   /* ── Gradient Text ── */
-  .brand-gradient-text {
-    background: linear-gradient(
-      135deg,
-      var(--color-brand-accent) 0%,
-      var(--color-brand-secondary) 100%
-    );
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-
   /* ── Neon Ring ── */
   .neon-ring {
     filter: drop-shadow(0 0 4px var(--color-brand-accent));
@@ -939,10 +928,6 @@
 
 :root.matrix * {
   text-shadow: none;
-}
-
-:root.matrix .brand-gradient-text {
-  filter: drop-shadow(0 0 6px rgba(0, 255, 65, 0.8));
 }
 
 :root.matrix .neon-card:hover {

@@ -17,6 +17,7 @@ import {
   Cell,
   Treemap,
 } from 'recharts';
+import type { PieLabelRenderProps } from 'recharts';
 import { motion } from 'framer-motion';
 import type { KnowledgeBaseFilter } from '../types';
 import type { View } from '../contexts/UIContext';
@@ -46,8 +47,28 @@ interface DashboardViewProps {
   onViewChange: (v: View) => void;
 }
 
+/** Slice share in the theme's text color; Recharts would paint it in the slice color. */
+const PieShareLabel: React.FC<
+  Pick<PieLabelRenderProps, 'x' | 'y' | 'textAnchor' | 'percent'> & {
+    digits: number;
+    minShare?: number;
+  }
+> = ({ x, y, textAnchor, percent = 0, digits, minShare = 0 }) =>
+  percent > minShare ? (
+    <text
+      x={x}
+      y={y}
+      textAnchor={textAnchor}
+      dominantBaseline="central"
+      fontSize={12}
+      fill="var(--color-text-primary)"
+    >
+      {`${(percent * 100).toFixed(digits)}%`}
+    </text>
+  ) : null;
+
 const mutedLegendFormatter = (value: string | number) => (
-  <span style={{ fontSize: 10, color: '#7d8590' }}>{String(value)}</span>
+  <span style={{ fontSize: 10, color: 'var(--color-text-secondary)' }}>{String(value)}</span>
 );
 
 const DashboardViewComponent: React.FC<DashboardViewProps> = ({ onFilterChange, onViewChange }) => {
@@ -149,7 +170,7 @@ const DashboardViewComponent: React.FC<DashboardViewProps> = ({ onFilterChange, 
   return (
     <div className="space-y-6 pb-8 animate-fadeIn">
       <div className="text-center">
-        <h1 className="text-4xl font-bold brand-gradient-text">{t('dashboard.title')}</h1>
+        <h1 className="text-4xl font-bold text-text-primary">{t('dashboard.title')}</h1>
         <p className="mt-1.5 text-sm text-text-secondary">
           {t('dashboard.subtitle', {
             count: articles.length.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US'),
@@ -168,8 +189,11 @@ const DashboardViewComponent: React.FC<DashboardViewProps> = ({ onFilterChange, 
           <ResponsiveContainer width="100%" height={270}>
             <BarChart data={data.years} margin={{ top: 4, right: 8, left: 0, bottom: 4 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(125,133,144,0.1)" />
-              <XAxis dataKey="year" tick={{ fontSize: 10, fill: '#7d8590' }} />
-              <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: '#7d8590' }} />
+              <XAxis dataKey="year" tick={{ fontSize: 10, fill: 'var(--color-text-secondary)' }} />
+              <YAxis
+                allowDecimals={false}
+                tick={{ fontSize: 10, fill: 'var(--color-text-secondary)' }}
+              />
               <Tooltip content={(props) => <CyberTooltip {...props} />} />
               <Bar dataKey="count" name={t('dashboard.series.articles')} radius={[4, 4, 0, 0]}>
                 {data.years.map((row) => (
@@ -206,12 +230,16 @@ const DashboardViewComponent: React.FC<DashboardViewProps> = ({ onFilterChange, 
                 stroke="rgba(125,133,144,0.1)"
                 horizontal={false}
               />
-              <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10, fill: '#7d8590' }} />
+              <XAxis
+                type="number"
+                allowDecimals={false}
+                tick={{ fontSize: 10, fill: 'var(--color-text-secondary)' }}
+              />
               <YAxis
                 type="category"
                 dataKey="name"
                 width={115}
-                tick={{ fontSize: 9, fill: '#7d8590' }}
+                tick={{ fontSize: 9, fill: 'var(--color-text-secondary)' }}
               />
               <Tooltip content={(props) => <CyberTooltip {...props} />} />
               <Bar
@@ -261,9 +289,7 @@ const DashboardViewComponent: React.FC<DashboardViewProps> = ({ onFilterChange, 
                 innerRadius={55}
                 outerRadius={96}
                 paddingAngle={3}
-                label={({ percent }) =>
-                  (percent ?? 0) > 0.06 ? `${((percent ?? 0) * 100).toFixed(0)}%` : ''
-                }
+                label={(props) => <PieShareLabel {...props} digits={0} minShare={0.06} />}
                 labelLine={{ stroke: 'rgba(125,133,144,0.4)' }}
                 onClick={(d) => {
                   const payload = d.payload as { articleType?: string } | undefined;
@@ -305,7 +331,7 @@ const DashboardViewComponent: React.FC<DashboardViewProps> = ({ onFilterChange, 
                 innerRadius={55}
                 outerRadius={96}
                 paddingAngle={4}
-                label={({ percent }) => `${((percent ?? 0) * 100).toFixed(1)}%`}
+                label={(props) => <PieShareLabel {...props} digits={1} />}
                 labelLine={{ stroke: 'rgba(125,133,144,0.4)' }}
               >
                 {data.oa.map((row) => (
@@ -340,7 +366,7 @@ const DashboardViewComponent: React.FC<DashboardViewProps> = ({ onFilterChange, 
                 innerRadius={55}
                 outerRadius={96}
                 paddingAngle={4}
-                label={({ percent }) => `${((percent ?? 0) * 100).toFixed(1)}%`}
+                label={(props) => <PieShareLabel {...props} digits={1} />}
                 labelLine={{ stroke: 'rgba(125,133,144,0.4)' }}
               >
                 {data.source.map((row) => (
@@ -387,7 +413,7 @@ const DashboardViewComponent: React.FC<DashboardViewProps> = ({ onFilterChange, 
         className="glass-panel rounded-xl p-4"
       >
         <div className="mb-4">
-          <h3 className="text-sm font-semibold brand-gradient-text">
+          <h3 className="text-sm font-semibold text-text-primary">
             {t('dashboard.chart.coauthors')}
           </h3>
           <p className="text-xs text-text-secondary mt-0.5">{t('dashboard.chart.coauthors_sub')}</p>

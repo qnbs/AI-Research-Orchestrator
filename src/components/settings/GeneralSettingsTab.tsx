@@ -58,14 +58,14 @@ const LanguageSettingsCard: React.FC = () => {
         <LanguageOptionButton
           lang="en"
           badge="EN"
-          badgeClass="bg-blue-100 text-blue-800"
+          badgeClass="bg-info/10 text-info"
           labelKey="settings.language.en"
           hintKey="settings.language.en_hint"
         />
         <LanguageOptionButton
           lang="de"
           badge="DE"
-          badgeClass="bg-yellow-100 text-yellow-800"
+          badgeClass="bg-warning/10 text-warning"
           labelKey="settings.language.de"
           hintKey="settings.language.de_hint"
         />
@@ -141,7 +141,7 @@ const ThemePicker: React.FC = () => {
       label: t('settings.theme.matrix'),
       preview: (
         <span className="w-20 h-12 bg-[#020805] rounded-md flex items-center justify-center border border-success/40">
-          <span className="text-success font-mono text-xs font-semibold">
+          <span className="text-[#34d399] font-mono text-xs font-semibold">
             {t('settings.theme.matrix').toUpperCase()}
           </span>
         </span>
@@ -304,7 +304,7 @@ const PwaBrandPreview: React.FC = () => {
 const PwaInstalledBody: React.FC = () => {
   const { t } = useSettingsView();
   return (
-    <div className="flex items-center gap-3 text-green-400 font-medium">
+    <div className="flex items-center gap-3 text-success font-medium">
       <CheckCircleIcon className="h-6 w-6" />
       <span>{t('settings.pwa.installed')}</span>
     </div>
@@ -318,7 +318,7 @@ const PwaInstallPromptBody: React.FC = () => {
       <button
         type="button"
         onClick={handleInstallPwa}
-        className="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-brand-text-on-accent bg-brand-accent hover:bg-opacity-90"
+        className="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-brand-text-on-accent bg-brand-accent hover:bg-brand-accent/90"
       >
         <InstallIcon className="h-5 w-5 mr-2" />
         {t('settings.pwa.install_cta')}

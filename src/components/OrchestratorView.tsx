@@ -230,7 +230,7 @@ const OrchestratorViewComponent: React.FC<OrchestratorViewProps> = ({
       )}
 
       {error && (
-        <div className="text-center text-red-400 font-semibold p-8 bg-surface rounded-lg border border-red-500/20">
+        <div className="text-center text-danger font-semibold p-8 bg-surface rounded-lg border border-danger/20">
           {error}
         </div>
       )}

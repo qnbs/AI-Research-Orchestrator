@@ -93,7 +93,7 @@ const OnboardingView: React.FC<OnboardingViewProps> = ({ onComplete }) => {
         </div>
         <h1 className="text-4xl sm:text-5xl font-bold text-text-primary mb-3">
           {t('onboarding.welcome_prefix')}{' '}
-          <span className="brand-gradient-text">{t('onboarding.welcome_highlight')}</span>
+          <span className="text-text-primary">{t('onboarding.welcome_highlight')}</span>
         </h1>
         <p className="max-w-2xl mx-auto text-lg text-text-secondary mb-4">
           {t('onboarding.subtitle')}
@@ -119,7 +119,7 @@ const OnboardingView: React.FC<OnboardingViewProps> = ({ onComplete }) => {
             ref={primaryRef}
             type="button"
             onClick={() => onComplete()}
-            className="inline-flex items-center min-h-11 px-8 py-3 border border-transparent text-base font-bold rounded-md shadow-lg text-brand-text-on-accent bg-gradient-to-r from-brand-primary to-accent-cyan hover:shadow-xl hover:shadow-brand-accent/30 focus:outline-none focus-ring-aa focus:ring-offset-2 focus:ring-offset-background"
+            className="inline-flex items-center min-h-11 px-8 py-3 border border-transparent text-base font-bold rounded-md shadow-lg text-brand-text-on-accent bg-brand-accent hover:bg-brand-accent/90 hover:shadow-xl hover:shadow-brand-accent/30 focus:outline-none focus-ring-aa focus:ring-offset-2 focus:ring-offset-background"
           >
             {t('onboarding.start')}
           </button>

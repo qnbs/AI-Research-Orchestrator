@@ -30,7 +30,7 @@ const STATUS_DOT_COLORS: Record<AgentStatus, string> = {
   idle: 'bg-text-secondary',
   running: 'bg-brand-accent',
   done: 'bg-accent-green',
-  error: 'bg-red-400',
+  error: 'bg-danger',
   skipped: 'bg-border',
 };
 
@@ -68,10 +68,7 @@ const TokenBar: React.FC<{ tokensIn?: number; tokensOut?: number }> = ({
         <span>out {tokensOut.toLocaleString()}</span>
       </div>
       <div className="h-1.5 w-full rounded-full overflow-hidden bg-border/50">
-        <div
-          className="h-full rounded-full bg-gradient-to-r from-brand-accent to-accent-cyan"
-          style={{ width: `${inPct}%` }}
-        />
+        <div className="h-full rounded-full bg-brand-accent" style={{ width: `${inPct}%` }} />
       </div>
     </div>
   );

@@ -113,7 +113,7 @@ const SettingsViewLayout: React.FC = () => {
         className="static md:sticky md:top-[max(9rem,var(--chrome-height,0px))] z-10 flex flex-col sm:flex-row sm:justify-between items-end sm:items-center gap-2 sm:gap-0 mb-8 py-2 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 bg-surface/70 backdrop-blur-xl border-b border-border/50"
       >
         <div className="w-full sm:w-auto">
-          <h1 className="text-4xl font-bold brand-gradient-text">{t('settings.title')}</h1>
+          <h1 className="text-4xl font-bold text-text-primary">{t('settings.title')}</h1>
           <p className="mt-1 text-lg text-text-secondary">{t('settings.subtitle')}</p>
         </div>
         <AutoSaveStatus />
@@ -213,7 +213,7 @@ const SettingsViewLayout: React.FC = () => {
               )}`}
               confirmText={t('settings.modal.import.confirm')}
               isConfirming={isProcessing}
-              confirmButtonClass="bg-brand-accent hover:bg-opacity-90"
+              tone="accent"
               titleClass="text-brand-accent"
               onConfirm={() =>
                 handleConfirmKnowledgeBaseImport(modalState.data, modalState.quarantine)
@@ -243,7 +243,7 @@ const SettingsViewLayout: React.FC = () => {
                   &lt; {pruneScore}
                 </span>
               </div>
-              <div className="mt-4 p-3 bg-red-500/10 border border-red-500/20 text-red-300 rounded-md text-center text-sm">
+              <div className="mt-4 p-3 bg-danger/10 border border-danger/20 text-danger rounded-md text-center text-sm">
                 {t('settings.modal.prune.warning', { count: articlesToPruneCount })}
               </div>
               <div className="mt-6 flex justify-end">
@@ -251,12 +251,12 @@ const SettingsViewLayout: React.FC = () => {
                   type="button"
                   onClick={handlePrune}
                   disabled={isProcessing}
-                  className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-background bg-danger hover:bg-danger/90 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isProcessing ? (
                     <>
                       <svg
-                        className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
+                        className="animate-spin -ml-1 mr-2 h-4 w-4"
                         xmlns="http://www.w3.org/2000/svg"
                         fill="none"
                         viewBox="0 0 24 24"
@@ -295,7 +295,7 @@ const SettingsViewLayout: React.FC = () => {
                   : t('settings.modal.merge.confirm')
               }
               isConfirming={isProcessing}
-              confirmButtonClass="bg-brand-accent hover:bg-opacity-90"
+              tone="accent"
               titleClass="text-brand-accent"
               onConfirm={handleMergeDuplicates}
               onCancel={() => setModalState(null)}

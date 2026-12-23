@@ -57,7 +57,7 @@ const ArticleHeader: React.FC<{
           </span>
         </div>
         {article.isOpenAccess ? (
-          <div className="mt-2 flex items-center text-xs text-green-400 font-medium">
+          <div className="mt-2 flex items-center text-xs text-success font-medium">
             <UnlockIcon className="h-4 w-4 mr-1.5" />
             <span>{t('report.article.openAccess')}</span>
           </div>
@@ -302,7 +302,7 @@ export const ReportArticleCard: React.FC<{
           {(article.keywords || []).map((kw) => (
             <span
               key={kw}
-              className="bg-sky-500/10 text-sky-300 text-xs font-medium px-2.5 py-0.5 rounded-full border border-sky-500/20"
+              className="bg-info/10 text-info text-xs font-medium px-2.5 py-0.5 rounded-full border border-info/20"
             >
               {kw}
             </span>
