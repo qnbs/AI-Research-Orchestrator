@@ -9,19 +9,20 @@ const sources = import.meta.glob<string>('./*Icon.tsx', {
 const icons = Object.entries(sources).map(([file, source]) => ({
   name: file.replace(/^\.\/|\.tsx$/g, ''),
   source,
-  paths: [...source.matchAll(/\bd="([^"]+)"/g)].map((match) => match[1]),
+  /** Everything inside the svg element, so shapes other than paths count too. */
+  drawing: (/<svg[^>]*>([\s\S]*)<\/svg>/.exec(source)?.[1] ?? '').replace(/\s+/g, ' ').trim(),
+  strokeWidths: [...source.matchAll(/strokeWidth=\{?"?([\d.]+)/g)].map((match) => match[1]),
 }));
 
 describe('UI icons', () => {
-  it('finds the icon components and their paths', () => {
+  it('finds the icon components and their drawings', () => {
     expect(icons.length).toBeGreaterThan(50);
-    expect(icons.filter((icon) => icon.paths.length === 0).map((icon) => icon.name)).toEqual([]);
+    expect(icons.filter((icon) => !icon.drawing).map((icon) => icon.name)).toEqual([]);
   });
 
   it('gives every icon its own drawing', () => {
     const byDrawing = new Map<string, string[]>();
-    for (const { name, paths } of icons) {
-      const drawing = paths.join('|');
+    for (const { name, drawing } of icons) {
       byDrawing.set(drawing, [...(byDrawing.get(drawing) ?? []), name]);
     }
     const duplicates = [...byDrawing.values()].filter((names) => names.length > 1);
@@ -30,10 +31,11 @@ describe('UI icons', () => {
 
   it('draws every icon on the same grid with the same stroke', () => {
     const deviating = icons.filter(
-      ({ source }) =>
+      ({ source, strokeWidths }) =>
         !source.includes('viewBox="0 0 24 24"') ||
         !source.includes('stroke="currentColor"') ||
-        [...source.matchAll(/strokeWidth=\{?"?([\d.]+)/g)].some((match) => match[1] !== '1.5'),
+        strokeWidths.length === 0 ||
+        strokeWidths.some((width) => width !== '1.5'),
     );
     expect(deviating.map((icon) => icon.name)).toEqual([]);
   });
