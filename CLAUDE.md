@@ -8,6 +8,10 @@ AI Research Orchestrator — a client-only React 19 PWA for agentic biomedical l
 
 **Canonical docs** — read before non-trivial changes: `AGENTS.md` (full agent guide with required-reading order), `docs/adr/0001`–`0021` (architecture decisions — see `docs/adr/README.md`), `docs/ci-branch-governance.md` + `docs/pr-merge-gate.md` + `docs/agent-execution-playbook.md` + `docs/project-facts.json` (CI/ruleset / dual merge gate / agent loop), `.cursor/rules/*.mdc` (numbered: `000` meta, `001` security, `010`/`011`/`012`/`013` content & PR-bot gates, `100`s APIs, `200`s architecture limits, `300`s UI, `800`s testing). Prefer `AGENTS.md` if anything conflicts with older notes. Merge policy: `docs/pr-merge-gate.md`.
 
+## Only this repository
+
+Each agent works only in its own repository. Read another qnbs repository only when the owner names it as a model, and never change or start anything there: no files, branches, pull requests, issues or workflows. Do not touch processes, folders or worktrees of other agents on this machine. If something concerns other repositories too, tell the owner in one sentence.
+
 ## Commands
 
 ```bash

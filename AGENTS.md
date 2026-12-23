@@ -20,6 +20,7 @@ Main features: Orchestrator pipeline, Knowledge Base (dedup, faceted filtering, 
 3. **`.cursor/rules/*.mdc`** — contextual rules (Security, APIs, Architecture, UI, QA — numbering scheme in `000-cursor-rules.mdc`).
 4. **`docs/adr/`** — architecture decisions; see `docs/adr/README.md` for the full, current index (0001 state management … **0021** partial-report completion state).
 5. **`docs/ci-branch-governance.md`** + **`docs/pr-merge-gate.md`** + **`docs/agent-execution-playbook.md`** + **`docs/project-facts.json`** — required CI checks, dual merge gate (CI + review quiescence including arrival wait), agent execution loop, concurrency, ruleset expectations, drift-gated facts.
+6. **`docs/PRODUCT.md`** + **`docs/DESIGN.md`**: one page each on whom the app is for, what it must never do, and how it should feel. Check visible changes with the `verify` skill (`.claude/skills/verify/SKILL.md`).
 
 ## Technology Stack
 
