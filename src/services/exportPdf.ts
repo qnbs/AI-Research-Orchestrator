@@ -1,5 +1,6 @@
 import jsPDF from 'jspdf';
 import {
+  GeneratedQuery,
   RankedArticle,
   ResearchInput,
   AggregatedArticle,
@@ -14,6 +15,7 @@ import {
   normalizePmcidValue,
   resolveArticleId,
 } from '../lib/sourceIdentifier';
+import { pubmedFoundNothing, searchOutcome, searchSourceName } from '../lib/searchLog';
 import { formatReleaseLabel, formatReportReleaseLabel } from '../lib/appReleaseInfo';
 import { formatSourceList } from '../lib/exportIdentifiers';
 import { downloadBinaryFile } from '../lib/exportSafety';
@@ -38,6 +40,18 @@ const PDF_CONSTANTS = {
     LINK: '#2980b9',
     LINE: '#cccccc',
   },
+};
+
+const describeSearchResult = (search: GeneratedQuery): string => {
+  const source = searchSourceName(search);
+  const outcome = searchOutcome(search);
+  if (!source || !outcome) return '';
+  const result = {
+    hits: `${search.hits} ${search.hits === 1 ? 'result' : 'results'}`,
+    failed: 'search failed, number of results unknown',
+    'not-sent': 'not sent',
+  }[outcome];
+  return `${source}: ${result}`;
 };
 
 /**
@@ -291,6 +305,14 @@ class PdfExporter {
       this.addPage();
     }
 
+    if (pubmedFoundNothing(report)) {
+      this.addBodyText(
+        report.rankedArticles.length > 0
+          ? 'PubMed returned no articles for this search. Everything below comes from preprints, which are not peer-reviewed.'
+          : 'PubMed returned no articles for this search.',
+      );
+    }
+
     if (this.settings.includeSynthesis) {
       this.addSectionTitle('Executive Synthesis', { addToToc });
       this.addBodyText(report.synthesis);
@@ -312,10 +334,11 @@ class PdfExporter {
     report.rankedArticles.forEach((article, index) => this.addArticle(article, index));
 
     if (this.settings.includeQueries) {
-      this.addSectionTitle('Generated PubMed Queries', { addToToc });
+      this.addSectionTitle('Searches', { addToToc });
       report.generatedQueries.forEach((q) => {
         this.checkPageBreak(20);
         this.addKeyValue('Query:', q.query);
+        this.addKeyValue('Result:', describeSearchResult(q));
         this.addKeyValue('Explanation:', q.explanation);
         this.currentY += 5;
       });

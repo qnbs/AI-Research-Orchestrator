@@ -93,12 +93,27 @@ async function pubmedFetch(url: string, init: RequestInit = {}): Promise<Respons
 }
 
 /** Search PubMed and return an array of PMIDs. */
+export interface PubMedSearchResult {
+  ids: string[];
+  /** All matches in PubMed; `ids` holds at most `retmax` of them. */
+  total: number;
+}
+
 export async function searchPubMedForIds(
   query: string,
   retmax: number,
   signal?: AbortSignal,
   apiKey?: string,
 ): Promise<string[]> {
+  return (await searchPubMed(query, retmax, signal, apiKey)).ids;
+}
+
+export async function searchPubMed(
+  query: string,
+  retmax: number,
+  signal?: AbortSignal,
+  apiKey?: string,
+): Promise<PubMedSearchResult> {
   const url = withNcbiApiKey(
     `${PUBMED_BASE}/esearch.fcgi?db=pubmed&term=${encodeURIComponent(query)}&retmax=${retmax}&sort=relevance&retmode=json`,
     apiKey,
@@ -107,7 +122,9 @@ export async function searchPubMedForIds(
     const response = await pubmedFetch(url, { signal });
     if (!response.ok) throw pubMedHttpError(response);
     const data = await response.json();
-    return data.esearchresult?.idlist ?? [];
+    const ids: string[] = data.esearchresult?.idlist ?? [];
+    const total = Number(data.esearchresult?.count);
+    return { ids, total: Number.isInteger(total) ? Math.max(total, ids.length) : ids.length };
   } catch (error) {
     if (isAbortError(error) || error instanceof AppError) throw error;
     if (error instanceof Error) {

@@ -3,7 +3,7 @@
  * Provides shared interfaces for deterministic, offline-capable literature research.
  */
 
-import type { RankedArticle } from '../../types';
+import type { GeneratedQuery, RankedArticle } from '../../types';
 import type { PreprintFetchOutcome } from '../europePmcUtils';
 
 /** Badge string for Non-AI (deterministic) mode outputs. */
@@ -31,6 +31,8 @@ export interface RetrievalResult {
   pubmedCount: number;
   /** Total count of preprints. */
   preprintCount: number;
+  /** Every search that was sent, in order, with its number of matches. */
+  searches: GeneratedQuery[];
   /** API calls made (for rate limiting awareness). */
   apiCalls: number;
   /** Non-abort retrieval errors swallowed while attempting sources (P0 quarantine). */
