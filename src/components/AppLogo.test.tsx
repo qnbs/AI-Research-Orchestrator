@@ -11,12 +11,14 @@ describe('AppLogo', () => {
 });
 
 describe('AppBrandMark', () => {
-  it('renders logo with optional emoji badge', () => {
-    const { container, rerender } = render(<AppBrandMark showEmoji aria-label="Brand" />);
+  it('shows the named mark alone, without an emoji beside it', () => {
+    const { container } = render(<AppBrandMark aria-label="Brand" />);
     expect(screen.getByRole('img', { name: 'Brand' })).toBeInTheDocument();
-    expect(container.textContent).toContain('🔬');
+    expect(container.textContent).toBe('');
+  });
 
-    rerender(<AppBrandMark aria-label="Brand" />);
-    expect(container.textContent).not.toContain('🔬');
+  it('is hidden from assistive technology when it is decoration', () => {
+    render(<AppBrandMark aria-hidden aria-label="Brand" />);
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
   });
 });

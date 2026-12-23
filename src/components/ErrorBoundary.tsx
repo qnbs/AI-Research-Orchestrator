@@ -97,7 +97,7 @@ class ErrorBoundary extends Component<Props, State> {
             <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-danger/10 border border-danger/20 mb-4">
               <BugAntIcon className="h-10 w-10 text-danger animate-pulse" />
             </div>
-            <AppBrandMark size="sm" showEmoji className="mx-auto mb-6 opacity-80" aria-hidden />
+            <AppBrandMark size="sm" className="mx-auto mb-6 opacity-80" aria-hidden />
 
             <h1 className="text-3xl font-bold text-text-primary mb-2 tracking-tight">
               {errorBoundaryCopy.title}

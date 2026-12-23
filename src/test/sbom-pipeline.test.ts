@@ -115,6 +115,14 @@ function makeValidBom(
 }
 
 describe('CycloneDX 1.5 SBOM & supply-chain pipeline (#496)', () => {
+  it('names both icon licenses in the script and in the register it writes', () => {
+    for (const file of ['scripts/generate-sbom.mjs', 'docs/supply-chain/asset-register.json']) {
+      const text = readFileSync(file, 'utf8');
+      expect(text).toContain('MIT-licensed Heroicons');
+      expect(text).toContain('ISC-licensed Lucide');
+    }
+  });
+
   it('verifies live docs/supply-chain/asset-register.json matches every tracked public/ file', () => {
     const register = JSON.parse(
       readFileSync(join(ROOT, 'docs/supply-chain/asset-register.json'), 'utf8'),

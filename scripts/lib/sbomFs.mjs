@@ -23,7 +23,6 @@ export const KNOWN_PWA_ICON_DERIVATIVES = new Set([
   'public/icons/favicon-32.png',
   'public/icons/favicon-16.png',
   'public/icons/maskable-512.png',
-  'public/icons/favicon.svg',
 ]);
 
 const KNOWN_FIRST_PARTY_SHELL_ASSETS = new Set([
@@ -157,7 +156,7 @@ export function classifyPublicAsset(relPath) {
       source: 'workbox-* npm packages copied via scripts/copy-workbox.mjs',
     };
   }
-  if (relPath === 'public/icons/app-icon.svg') {
+  if (relPath === 'public/icons/app-icon.svg' || relPath === 'public/icons/favicon.svg') {
     return {
       category: 'brand-icon-master',
       provenance: 'first-party-original',
@@ -172,7 +171,7 @@ export function classifyPublicAsset(relPath) {
       provenance: 'first-party-derived',
       license: 'Apache-2.0',
       copyright: 'Copyright 2024-2026 qnbs',
-      source: 'Generated from public/icons/app-icon.svg via scripts/generate-pwa-icons.mjs',
+      source: `Generated from public/icons/${relPath === 'public/icons/favicon-16.png' ? 'favicon.svg' : 'app-icon.svg'} via scripts/generate-pwa-icons.mjs`,
     };
   }
   if (KNOWN_FIRST_PARTY_SHELL_ASSETS.has(relPath)) {

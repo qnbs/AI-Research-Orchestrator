@@ -36,7 +36,7 @@
       "copyright": "Copyright 2024-2026 qnbs",
       "source": "First-party original SVG",
       "distributedInBuild": true,
-      "sha256": "4a36a04e22e52616df0ddc43c1002bfde92d619c5928ef5524a7471ddb90e278"
+      "sha256": "c2210d991efdc837933ca68b91e52a3866eda846c02a13d0a1d1a63e21720988"
     },
     {
       "path": "public/icons/apple-touch-icon.png",
@@ -46,7 +46,7 @@
       "copyright": "Copyright 2024-2026 qnbs",
       "source": "Generated from public/icons/app-icon.svg via scripts/generate-pwa-icons.mjs",
       "distributedInBuild": true,
-      "sha256": "f49d0b994be2be598f0525d3d1f84088f7e233525b87e375b5bc3e0617f2b1ac"
+      "sha256": "e1e1c4ab5ef74f73141baedaebbcc090498cc5e5f7a488acfc6f8625de823cda"
     },
     {
       "path": "public/icons/favicon-16.png",
@@ -54,9 +54,9 @@
       "provenance": "first-party-derived",
       "license": "Apache-2.0",
       "copyright": "Copyright 2024-2026 qnbs",
-      "source": "Generated from public/icons/app-icon.svg via scripts/generate-pwa-icons.mjs",
+      "source": "Generated from public/icons/favicon.svg via scripts/generate-pwa-icons.mjs",
       "distributedInBuild": true,
-      "sha256": "ae80d8091df2ad88e42fbfffcbfa126c54b1efdc01c9d90e39f9a4adc1186a82"
+      "sha256": "ac5ba8b7ce5a67badc23cae406090dfb263324e3cb5a305a0538f29d61e05e76"
     },
     {
       "path": "public/icons/favicon-32.png",
@@ -66,17 +66,17 @@
       "copyright": "Copyright 2024-2026 qnbs",
       "source": "Generated from public/icons/app-icon.svg via scripts/generate-pwa-icons.mjs",
       "distributedInBuild": true,
-      "sha256": "d4f74b202c8185a14f11407acc934c82fe4742a6b76ac9153e7722141b09ce47"
+      "sha256": "4b7553b95037a99ff97890a3aa4a1bf369f5564da8c6e412049a8c7a0fc4486a"
     },
     {
       "path": "public/icons/favicon.svg",
-      "category": "pwa-icon-derivative",
-      "provenance": "first-party-derived",
+      "category": "brand-icon-master",
+      "provenance": "first-party-original",
       "license": "Apache-2.0",
       "copyright": "Copyright 2024-2026 qnbs",
-      "source": "Generated from public/icons/app-icon.svg via scripts/generate-pwa-icons.mjs",
+      "source": "First-party original SVG",
       "distributedInBuild": true,
-      "sha256": "4a36a04e22e52616df0ddc43c1002bfde92d619c5928ef5524a7471ddb90e278"
+      "sha256": "03544da728d1952bae616c3fba4e7b181db08a88d54fd0e6cb8a29994e982ff6"
     },
     {
       "path": "public/icons/icon-192.png",
@@ -86,7 +86,7 @@
       "copyright": "Copyright 2024-2026 qnbs",
       "source": "Generated from public/icons/app-icon.svg via scripts/generate-pwa-icons.mjs",
       "distributedInBuild": true,
-      "sha256": "2c8a623d14d64754bb1dc2bbf86096b6d54c2a6680fd609a9096481ca651386c"
+      "sha256": "4a368fe7a3bf14940a671ff2dc006a0eeddb658f437874fba51e66f03cc23850"
     },
     {
       "path": "public/icons/icon-512.png",
@@ -96,7 +96,7 @@
       "copyright": "Copyright 2024-2026 qnbs",
       "source": "Generated from public/icons/app-icon.svg via scripts/generate-pwa-icons.mjs",
       "distributedInBuild": true,
-      "sha256": "4e8e4d0a76624020ee609e7e1200bcc11582d1b35d9b2e919a5ed1c90dcd89f9"
+      "sha256": "2eae0d2b811ed666b76a91fbfa74d4d45632a6a0afb663405df5d3857c44db2e"
     },
     {
       "path": "public/icons/maskable-512.png",
@@ -106,7 +106,7 @@
       "copyright": "Copyright 2024-2026 qnbs",
       "source": "Generated from public/icons/app-icon.svg via scripts/generate-pwa-icons.mjs",
       "distributedInBuild": true,
-      "sha256": "2a540308c82407602d6bac50f47e3cf4baa667e4bcf5b41ff06529fc1787ad31"
+      "sha256": "7f0eb11c4ab4f663484a74ed9e835e4b841909aa7afdff4b859eed1a938289ce"
     },
     {
       "path": "public/manifest.json",
@@ -116,7 +116,7 @@
       "copyright": "Copyright 2024-2026 qnbs",
       "source": "First-party PWA static asset",
       "distributedInBuild": true,
-      "sha256": "134e5ebff59dab82fdc22f08c2130d8b0cc36ed38e19a5916928d5787341ac0c"
+      "sha256": "72503b7bfcd7be786e0373e632daa7efcdf69020e51420608a0959bf04c760a8"
     },
     {
       "path": "public/register-sw.js",

@@ -53,7 +53,11 @@ async function revealAll(page: Page): Promise<void> {
     const isBelowEnd = (top: number) => top < document.documentElement.scrollHeight;
     for (let top = 0, step = 0; isBelowEnd(top) && step < 200; top += innerHeight / 2, step += 1) {
       window.scrollTo({ top, behavior: 'instant' });
-      await new Promise((resolve) => requestAnimationFrame(resolve));
+      // The browser sometimes stops painting for good, and then no frame ever comes.
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => resolve());
+        setTimeout(resolve, 100);
+      });
     }
     window.scrollTo({ top: 0, behavior: 'instant' });
   });
