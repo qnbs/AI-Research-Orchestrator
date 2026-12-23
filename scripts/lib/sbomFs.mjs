@@ -23,7 +23,6 @@ export const KNOWN_PWA_ICON_DERIVATIVES = new Set([
   'public/icons/favicon-32.png',
   'public/icons/favicon-16.png',
   'public/icons/maskable-512.png',
-  'public/icons/favicon.svg',
 ]);
 
 const KNOWN_FIRST_PARTY_SHELL_ASSETS = new Set([
@@ -157,7 +156,7 @@ export function classifyPublicAsset(relPath) {
       source: 'workbox-* npm packages copied via scripts/copy-workbox.mjs',
     };
   }
-  if (relPath === 'public/icons/app-icon.svg') {
+  if (relPath === 'public/icons/app-icon.svg' || relPath === 'public/icons/favicon.svg') {
     return {
       category: 'brand-icon-master',
       provenance: 'first-party-original',

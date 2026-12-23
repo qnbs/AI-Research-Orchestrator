@@ -41,15 +41,21 @@ describe('UI icons', () => {
   });
 });
 
-describe('logo gradient', () => {
-  // SVG skips a bounding-box gradient on strokes without width or height.
-  it.each(['src/components/AppLogo.tsx', 'public/icons/app-icon.svg'])(
-    'is defined in user space in %s',
-    (file) => {
-      const source = readFileSync(file, 'utf8');
-      const gradients = source.match(/<linearGradient[^>]*>/g) ?? [];
-      expect(gradients).toHaveLength(1);
-      expect(gradients[0]).toContain('gradientUnits="userSpaceOnUse"');
-    },
-  );
+describe('logo', () => {
+  const shapes = (file: string) =>
+    [...readFileSync(file, 'utf8').matchAll(/ (?:d|cx|cy|r|x|y|width|height|rx)="[^"]+"/g)]
+      .map(([attribute]) => attribute.trim())
+      .filter((attribute) => !/="(?:28|100|512|20)"/.test(attribute));
+
+  it('is the same drawing in the app and in the app icon', () => {
+    const inApp = shapes('src/components/AppLogo.tsx');
+    expect(inApp.length).toBeGreaterThan(20);
+    expect(shapes('public/icons/app-icon.svg')).toEqual(inApp);
+  });
+
+  it('uses flat colors, because SVG skips box gradients on straight strokes', () => {
+    for (const file of ['src/components/AppLogo.tsx', 'public/icons/app-icon.svg']) {
+      expect(readFileSync(file, 'utf8')).not.toContain('Gradient');
+    }
+  });
 });
