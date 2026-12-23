@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { searchPubMedForIds, fetchArticleDetails } from './pubmedUtils';
+import { searchPubMed, searchPubMedForIds, fetchArticleDetails } from './pubmedUtils';
 import { resetAllCircuitBreakers } from '../lib/circuitBreaker';
 
 const mockResponse = (overrides: {
@@ -49,6 +49,15 @@ describe('pubmedUtils', () => {
     const ids = await searchPubMedForIds('cancer', 10);
     expect(ids).toEqual(['123', '456']);
     expect(fetch).toHaveBeenCalled();
+  });
+
+  it('searchPubMed reports all matches, not only the ids it loaded', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      mockResponse({
+        json: async () => ({ esearchresult: { count: '1284', idlist: ['123', '456'] } }),
+      }),
+    );
+    await expect(searchPubMed('cancer', 2)).resolves.toEqual({ ids: ['123', '456'], total: 1284 });
   });
 
   it('searchPubMedForIds returns empty list when idlist missing', async () => {

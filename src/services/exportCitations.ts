@@ -58,6 +58,10 @@ const bibtexIdentifierFields = (ids: ExportIdentifiers): string[] =>
     ['pmcid   = ', ids.primary.type === 'pmcid' ? ids.pmcid : ''],
   ]).map(([name, value]) => name + bibtexIdentifier(value));
 
+/** The PMCID for the notes; empty when it already is the identifier of the article. */
+const additionalPmcid = (ids: ExportIdentifiers, settings: CitationSettings): string =>
+  settings.includePmcid && ids.primary.type !== 'pmcid' ? ids.pmcid : '';
+
 const bibtexNote = (
   article: AggregatedArticle,
   ids: ExportIdentifiers,
@@ -66,7 +70,7 @@ const bibtexNote = (
   filled([
     ['', ids.primary.type === 'demo' ? ids.label : ''],
     ['Custom Tags: ', selected(settings.includeTags, article.customTags).join(', ')],
-    ['PMCID: ', settings.includePmcid ? ids.pmcid : ''],
+    ['PMCID: ', additionalPmcid(ids, settings)],
   ])
     .map(([name, value]) => name + value)
     .join('; ');
@@ -83,7 +87,7 @@ const bibtexEntry = (
     `author  = ${bibtexText(article.authors.split(', ').join(' and '))}`,
     `title   = ${bibtexText(article.title)}`,
     `journal = ${bibtexText(article.journal)}`,
-    `year    = {${article.pubYear}}`,
+    `year    = ${bibtexText(article.pubYear)}`,
     ...bibtexIdentifierFields(ids),
     ...(settings.includeAbstract ? [`abstract = ${bibtexText(article.summary)}`] : []),
     ...(keywords ? [`keywords = ${bibtexText(keywords)}`] : []),
@@ -122,7 +126,7 @@ const risIdentifierFields = (article: AggregatedArticle): (readonly [string, str
 };
 
 const risEntry = (article: AggregatedArticle, settings: CitationSettings): string => {
-  const { pmcid } = exportIdentifiers(article);
+  const pmcid = additionalPmcid(exportIdentifiers(article), settings);
   const keywords = [
     ...selected(settings.includeKeywords, article.keywords),
     ...selected(settings.includeTags, article.customTags),
@@ -137,7 +141,7 @@ const risEntry = (article: AggregatedArticle, settings: CitationSettings): strin
     ...keywords.map((keyword) => ['KW', keyword] as const),
     ...risIdentifierFields(article),
     // N1 is often used for notes.
-    ...(settings.includePmcid && pmcid ? [['N1', `PMCID: ${pmcid}`] as const] : []),
+    ...(pmcid ? [['N1', `PMCID: ${pmcid}`] as const] : []),
   ];
   return `${fields.map(([tag, value]) => `${tag}  - ${risText(value)}\n`).join('')}ER  - \n`;
 };

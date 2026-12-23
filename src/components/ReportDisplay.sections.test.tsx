@@ -61,11 +61,57 @@ describe('ReportDisplay sections', () => {
     expect(screen.queryByText(resolveTranslation('en', 'report.keywords.empty'))).toBeNull();
   });
 
+  it('shows every search with its source and number of results', () => {
+    renderReport({
+      ...emptyReport,
+      generatedQueries: [
+        { query: 'strict', explanation: '', source: 'pubmed', hits: 1 },
+        { query: 'wide', explanation: '', source: 'pubmed', hits: 1284 },
+        { query: 'down', explanation: '', source: 'europepmc', status: 'failed' },
+        { query: 'offline', explanation: '', source: 'pubmed', status: 'not-sent' },
+      ],
+    });
+    for (const text of [
+      'PubMed: 1 result',
+      'PubMed: 1,284 results',
+      'Europe PMC: search failed, number of results unknown',
+      'PubMed: not sent',
+    ]) {
+      expect(screen.getByText(text)).toBeInTheDocument();
+    }
+    expect(screen.queryByText(/PubMed returned no articles/)).toBeNull();
+  });
+
+  it('says plainly when PubMed had no result and only preprints are left', () => {
+    renderReport({
+      ...emptyReport,
+      rankedArticles: [
+        {
+          pmid: 'doi:10.1101/a',
+          title: 'Preprint',
+          authors: '',
+          journal: 'medRxiv (preprint)',
+          pubYear: '2026',
+          summary: '',
+          relevanceScore: 1,
+          relevanceExplanation: '',
+          keywords: [],
+          isOpenAccess: true,
+        },
+      ],
+      generatedQueries: [
+        { query: 'q', explanation: '', source: 'pubmed', hits: 0 },
+        { query: 'p', explanation: '', source: 'europepmc', hits: 12 },
+      ],
+    });
+    expect(
+      screen.getByText(/PubMed returned no articles for this search\. Everything below comes from/),
+    ).toBeInTheDocument();
+  });
+
   it('opens and closes a section with its heading', () => {
     renderReport(emptyReport);
-    const heading = within(screen.getByRole('heading', { name: /Generated PubMed/ })).getByRole(
-      'button',
-    );
+    const heading = within(screen.getByRole('heading', { name: /Searches/ })).getByRole('button');
     fireEvent.click(heading);
     expect(heading).toHaveAttribute('aria-expanded', 'true');
     fireEvent.click(heading);

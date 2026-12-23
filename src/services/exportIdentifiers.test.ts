@@ -79,6 +79,18 @@ describe('BibTeX identifiers', () => {
     expect(bib).toContain('doi     = {10.1016/S0140-6736(20)1,2%7Bx%7D}');
   });
 
+  it('escapes the year like every other field', async () => {
+    expect(await cite(article({ pubYear: '2024}' }), 'bib')).toContain('year    = {2024\\}}');
+  });
+
+  it('does not repeat a PMCID that is the identifier as a note', async () => {
+    const settings = { ...citationSettings, includePmcid: true };
+    exportCitations([pmc], settings, 'bib');
+    expect(await downloaded()).not.toContain('note');
+    exportCitations([pmc], settings, 'ris');
+    expect(await downloaded()).not.toContain('N1');
+  });
+
   it('gives different articles different citation keys', async () => {
     const articles = ['doi:10.1000/a(b)c', 'doi:10.1000/a-b-c', 'doi:10.1000/a[b]c'];
     exportCitations(
