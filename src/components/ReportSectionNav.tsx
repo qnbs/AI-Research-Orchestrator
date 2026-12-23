@@ -33,29 +33,44 @@ const useCurrentSection = (ids: string): string | null => {
   return current;
 };
 
-const SCROLL_KEYS = new Set(['PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown']);
+/** The jump to a section is over once the page has not scrolled for this long. */
+const JUMP_QUIET_MS = 200;
 
-const isScrollKey = ({ key, target }: KeyboardEvent): boolean =>
-  SCROLL_KEYS.has(key) && !(target as Element).matches?.('input, textarea, select');
+/** The chat scrolls the page itself while a message is written or answered. */
+const isTyping = (): boolean => document.activeElement?.matches('input, textarea') ?? false;
 
 /** The last sections cannot reach the reading line, so a choice counts until the reader scrolls. */
 const useChosenSection = () => {
-  const [chosen, setChosen] = useState<string | null>(null);
+  // A new object for every choice, so choosing a section again starts a new jump.
+  const [chosen, setChosen] = useState<{ id: string } | null>(null);
   useEffect(() => {
+    if (!chosen) return undefined;
     const release = () => setChosen(null);
-    const releaseOnKey = (event: KeyboardEvent) => {
-      if (isScrollKey(event)) release();
+    let hasArrived = false;
+    const awaitArrival = () =>
+      setTimeout(() => {
+        hasArrived = true;
+      }, JUMP_QUIET_MS);
+    let timer = awaitArrival();
+    const handleScroll = () => {
+      if (!hasArrived) {
+        clearTimeout(timer);
+        timer = awaitArrival();
+      } else if (!isTyping()) {
+        release();
+      }
     };
+    window.addEventListener('scroll', handleScroll, { passive: true });
     window.addEventListener('wheel', release, { passive: true });
     window.addEventListener('touchmove', release, { passive: true });
-    window.addEventListener('keydown', releaseOnKey);
     return () => {
+      clearTimeout(timer);
+      window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('wheel', release);
       window.removeEventListener('touchmove', release);
-      window.removeEventListener('keydown', releaseOnKey);
     };
-  }, []);
-  return [chosen, setChosen] as const;
+  }, [chosen]);
+  return [chosen?.id, setChosen] as const;
 };
 
 interface ReportSectionNavProps {
@@ -76,7 +91,7 @@ export const ReportSectionNav: React.FC<ReportSectionNavProps> = ({ sections, on
 
   const select = (id: string) => {
     setIsExpanded(false);
-    setChosen(id);
+    setChosen({ id });
     onSelect(id);
   };
 

@@ -69,7 +69,10 @@ describe('ReportDisplay sections', () => {
   });
 
   it('opens a section from the navigation and moves the focus there', () => {
-    const scrollIntoView = vi.fn();
+    let openWhenScrolled: string | null = null;
+    const scrollIntoView = vi.fn(function (this: Element) {
+      openWhenScrolled = this.querySelector('button')?.getAttribute('aria-expanded') ?? null;
+    });
     Element.prototype.scrollIntoView = scrollIntoView;
     renderReport(emptyReport);
     const heading = within(screen.getByRole('heading', { name: /Ranked Articles/ })).getByRole(
@@ -83,6 +86,7 @@ describe('ReportDisplay sections', () => {
     expect(heading).toHaveAttribute('aria-expanded', 'true');
     expect(heading).toHaveFocus();
     expect(scrollIntoView).toHaveBeenCalled();
+    expect(openWhenScrolled).toBe('true');
     Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
   });
 

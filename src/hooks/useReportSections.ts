@@ -1,4 +1,4 @@
-import { useCallback, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 
 const headingIdOf = (id: string) => `${id}-heading`;
 
@@ -8,13 +8,24 @@ export const useReportSections = (initiallyOpen: string) => {
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(
     () => new Set([`${prefix}-${initiallyOpen}`]),
   );
+  // A new object for every jump, so jumping to the same section again scrolls again.
+  const [jump, setJump] = useState<{ id: string } | null>(null);
 
-  const toggle = (id: string) =>
+  // Scrolls once the section is open and the list is folded, because both move the target.
+  useEffect(() => {
+    if (!jump) return;
+    document.getElementById(jump.id)?.scrollIntoView({ block: 'start' });
+    document.getElementById(headingIdOf(jump.id))?.focus({ preventScroll: true });
+  }, [jump]);
+
+  const toggle = (id: string) => {
+    setJump(null);
     setOpenIds((previous) => {
       const next = new Set(previous);
       if (!next.delete(id)) next.add(id);
       return next;
     });
+  };
 
   const sectionProps = (key: string) => {
     const id = `${prefix}-${key}`;
@@ -22,14 +33,15 @@ export const useReportSections = (initiallyOpen: string) => {
       id,
       headingId: headingIdOf(id),
       isOpen: openIds.has(id),
+      /** While a section grows, the page is too short to scroll it into place. */
+      opensAtOnce: jump?.id === id,
       onToggle: () => toggle(id),
     };
   };
 
   const showSection = useCallback((id: string) => {
     setOpenIds((previous) => new Set(previous).add(id));
-    document.getElementById(id)?.scrollIntoView({ block: 'start' });
-    document.getElementById(headingIdOf(id))?.focus({ preventScroll: true });
+    setJump({ id });
   }, []);
 
   return { sectionProps, showSection };

@@ -1,26 +1,22 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import type { ResearchReport, ResearchInput, AggregatedArticle, ChatMessage } from '../types';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
+import { ReportExportMenu } from './ReportExportMenu';
 import { ReportSection } from './ReportSection';
 import { ReportSectionNav } from './ReportSectionNav';
 import { ReportSynthesis } from './ReportSynthesis';
-import { ChevronDownIcon } from './icons/ChevronDownIcon';
 import { SearchIcon } from './icons/SearchIcon';
 import { BookmarkSquareIcon } from './icons/BookmarkSquareIcon';
 import { CheckCircleIcon } from './icons/CheckCircleIcon';
 import { ClipboardIcon } from './icons/ClipboardIcon';
-import { PdfIcon } from './icons/PdfIcon';
-import { CsvIcon } from './icons/CsvIcon';
 import { ConfirmationModal } from './ConfirmationModal';
 import { exportToPdf, exportToCsv, exportInsightsToCsv } from '../services/exportService';
 import { exportErrorUserMessage } from '../lib/exportSafety';
-import { SparklesIcon } from './icons/SparklesIcon';
 import { useSettings } from '../contexts/SettingsContext';
 import { GlobeAltIcon } from './icons/GlobeAltIcon';
 import { useUI } from '../contexts/UIContext';
 import { useTranslation } from '../hooks/useTranslation';
-import { ExportIcon } from './icons/ExportIcon';
 import { ChatInterface } from './ChatInterface';
 import { ChatBubbleLeftRightIcon } from './icons/ChatBubbleLeftRightIcon';
 import { ReportArticleCard } from './ReportArticleCard';
@@ -98,18 +94,6 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
   const { settings } = useSettings();
   const { setNotification } = useUI();
   const { t } = useTranslation();
-  const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
-  const exportMenuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (exportMenuRef.current && !exportMenuRef.current.contains(event.target as Node)) {
-        setIsExportMenuOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
 
   // Compute chart data for the report's articles (Recharts)
   const chartData = useMemo(() => {
@@ -270,53 +254,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
               </div>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
-              <div className="relative" ref={exportMenuRef}>
-                <button
-                  onClick={() => setIsExportMenuOpen((prev) => !prev)}
-                  title={t('report.export.optionsTitle')}
-                  className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-brand-text-on-accent bg-brand-accent hover:bg-brand-accent/90"
-                >
-                  <ExportIcon className="h-5 w-5 mr-2" />
-                  {t('report.export')}
-                  <ChevronDownIcon
-                    className={`h-4 w-4 ml-1.5 transform transition-transform duration-200 ${isExportMenuOpen ? 'rotate-180' : ''}`}
-                  />
-                </button>
-                {isExportMenuOpen && (
-                  <div
-                    className="absolute right-0 mt-2 w-48 bg-surface border border-border rounded-md shadow-lg z-10 animate-fadeIn"
-                    style={{ animationDuration: '150ms' }}
-                  >
-                    <button
-                      onClick={() => {
-                        setModalState({ type: 'pdf' });
-                        setIsExportMenuOpen(false);
-                      }}
-                      className="w-full text-left flex items-center gap-3 px-3 py-2 text-sm hover:bg-surface-hover"
-                    >
-                      <PdfIcon className="h-4 w-4" /> {t('report.export.pdf')}
-                    </button>
-                    <button
-                      onClick={() => {
-                        setModalState({ type: 'csv' });
-                        setIsExportMenuOpen(false);
-                      }}
-                      className="w-full text-left flex items-center gap-3 px-3 py-2 text-sm hover:bg-surface-hover"
-                    >
-                      <CsvIcon className="h-4 w-4" /> {t('report.export.csv')}
-                    </button>
-                    <button
-                      onClick={() => {
-                        setModalState({ type: 'insights' });
-                        setIsExportMenuOpen(false);
-                      }}
-                      className="w-full text-left flex items-center gap-3 px-3 py-2 text-sm hover:bg-surface-hover"
-                    >
-                      <SparklesIcon className="h-4 w-4" /> {t('report.export.insightsCsv')}
-                    </button>
-                  </div>
-                )}
-              </div>
+              <ReportExportMenu onSelect={(type) => setModalState({ type })} />
               {isSaved ? (
                 <div className="flex items-center px-4 py-2 text-sm font-medium rounded-md text-success bg-success/10 border border-success/20">
                   <CheckCircleIcon className="h-5 w-5 mr-2" />

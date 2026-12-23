@@ -27,6 +27,7 @@ const renderNav = () => {
 
 describe('ReportSectionNav', () => {
   beforeEach(() => {
+    vi.useFakeTimers();
     vi.stubGlobal(
       'IntersectionObserver',
       class {
@@ -38,7 +39,10 @@ describe('ReportSectionNav', () => {
       },
     );
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
 
   it('leads to every section and folds up after a choice', () => {
     const onSelect = renderNav();
@@ -56,13 +60,28 @@ describe('ReportSectionNav', () => {
     act(() => report([{ isIntersecting: true, target: document.getElementById('synthesis')! }]));
     const articles = screen.getByRole('button', { name: 'Articles 12' });
     fireEvent.click(articles);
-    fireEvent.keyDown(articles, { key: 'Tab' });
-    fireEvent.pointerDown(document.body);
-    fireEvent.keyDown(screen.getByRole('textbox'), { key: 'ArrowUp' });
     expect(articles).toHaveAttribute('aria-current', 'location');
 
-    fireEvent.keyDown(articles, { key: 'PageUp' });
+    // The jump itself scrolls.
+    fireEvent.scroll(window);
+    act(() => vi.advanceTimersByTime(150));
+    fireEvent.scroll(window);
+    act(() => vi.advanceTimersByTime(250));
+    expect(articles).toHaveAttribute('aria-current', 'location');
+
+    // So does the chat below the text field.
+    screen.getByRole('textbox').focus();
+    fireEvent.scroll(window);
+    expect(articles).toHaveAttribute('aria-current', 'location');
+
+    screen.getByRole('textbox').blur();
+    fireEvent.scroll(window);
     expect(articles).not.toHaveAttribute('aria-current');
+  });
+
+  it('lets the reader interrupt the jump', () => {
+    renderNav();
+    const articles = screen.getByRole('button', { name: 'Articles 12' });
     fireEvent.click(articles);
     fireEvent.wheel(window);
     expect(articles).not.toHaveAttribute('aria-current');

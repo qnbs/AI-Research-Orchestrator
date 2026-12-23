@@ -6,6 +6,8 @@ interface ReportSectionProps {
   /** The heading button takes the focus when the reader jumps to the section. */
   headingId: string;
   isOpen: boolean;
+  /** Skips the opening animation. */
+  opensAtOnce: boolean;
   onToggle: () => void;
   title: React.ReactNode;
   children: React.ReactNode;
@@ -23,6 +25,7 @@ export const ReportSection: React.FC<ReportSectionProps> = ({
   id,
   headingId,
   isOpen,
+  opensAtOnce,
   onToggle,
   title,
   children,
@@ -67,7 +70,7 @@ export const ReportSection: React.FC<ReportSectionProps> = ({
         role="region"
         aria-labelledby={headingId}
         inert={!isOpen}
-        className={`grid transition-all duration-500 ease-in-out ${isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+        className={`grid ${opensAtOnce ? '' : 'transition-all duration-500 ease-in-out'} ${isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
       >
         <div className="overflow-hidden">
           <div className="p-4 bg-background/50">
