@@ -1,41 +1,89 @@
 import React from 'react';
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
-type ButtonSize = 'sm' | 'md';
+type ButtonSize = 'sm' | 'md' | 'lg';
 
 const variantClass: Record<ButtonVariant, string> = {
-  primary:
-    'bg-brand-accent text-brand-text-on-accent border-transparent hover:opacity-95 shadow-sm',
-  secondary:
-    'bg-surface text-text-primary border-border hover:border-brand-accent/40 hover:bg-surface-hover',
+  primary: 'border-transparent bg-brand-accent text-brand-text-on-accent hover:bg-brand-accent/90',
+  secondary: 'border-border bg-surface text-text-primary hover:bg-surface-hover',
   ghost:
-    'bg-transparent text-text-secondary border-transparent hover:text-text-primary hover:bg-surface-hover',
-  danger: 'bg-danger/15 text-danger border-danger/40 hover:bg-danger/25',
+    'border-transparent bg-transparent text-text-secondary hover:bg-surface-hover hover:text-text-primary',
+  danger: 'border-transparent bg-danger text-background hover:bg-danger/90',
 };
 
 const sizeClass: Record<ButtonSize, string> = {
-  sm: 'px-3 py-1.5 text-xs',
-  md: 'px-4 py-2 text-sm',
+  sm: 'min-h-9 px-3 py-1.5 text-xs font-medium',
+  md: 'min-h-11 px-4 py-2 text-sm font-medium',
+  lg: 'min-h-12 px-4 py-3 text-base font-bold',
 };
 
-export type UiButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
+/** An unavailable button stays legible: it loses its color, not its contrast. */
+const BASE_CLASS =
+  'inline-flex items-center justify-center gap-2 rounded-md border transition-colors focus-ring-aa disabled:cursor-not-allowed disabled:border-border disabled:bg-surface-hover disabled:text-text-secondary';
+
+const Spinner: React.FC = () => (
+  <svg className="h-5 w-5 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+    <path
+      className="opacity-75"
+      fill="currentColor"
+      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+    />
+  </svg>
+);
+
+export type UiButtonProps = React.ComponentPropsWithRef<'button'> & {
+  /** One primary button per area; `danger` only for the step that destroys something. */
   variant?: ButtonVariant;
+  /** `sm` is for banners and dense lists, `lg` for the one main action of a page. */
   size?: ButtonSize;
+  /** The action runs: shows a spinner and blocks a second click. */
+  isBusy?: boolean;
 };
 
-/**
- * Shared button primitive — prefer over ad-hoc accent/red classes.
- */
+/** The button for every action with a text label. */
 export const UiButton: React.FC<UiButtonProps> = ({
   variant = 'primary',
   size = 'md',
+  isBusy = false,
+  className = '',
+  type = 'button',
+  disabled,
+  children,
+  ...props
+}) => (
+  <button
+    type={type}
+    disabled={disabled || isBusy}
+    aria-busy={isBusy || undefined}
+    className={`${BASE_CLASS} ${variantClass[variant]} ${sizeClass[size]} ${className}`}
+    {...props}
+  >
+    {isBusy && <Spinner />}
+    {children}
+  </button>
+);
+
+export type UiIconButtonProps = Omit<
+  React.ComponentPropsWithRef<'button'>,
+  'aria-label' | 'title'
+> & {
+  /** Says what the button does; also shown as a tooltip. */
+  label: string;
+};
+
+/** A button that shows only an icon, 44 px in both directions. */
+export const UiIconButton: React.FC<UiIconButtonProps> = ({
+  label,
   className = '',
   type = 'button',
   ...props
 }) => (
   <button
     type={type}
-    className={`inline-flex items-center justify-center gap-2 rounded-md border font-medium transition-all duration-200 focus-ring-aa disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98] ${variantClass[variant]} ${sizeClass[size]} ${className}`}
+    aria-label={label}
+    title={label}
+    className={`${BASE_CLASS} ${variantClass.ghost} h-11 w-11 shrink-0 ${className}`}
     {...props}
   />
 );

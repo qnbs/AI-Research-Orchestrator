@@ -16,6 +16,7 @@ import { ProviderStatusLine } from './ProviderStatusLine';
 import { useTranslation } from '../hooks/useTranslation';
 import { useUI } from '../contexts/UIContext';
 import { safeLogError } from '../lib/safeLog';
+import { UiButton } from './ui/UiPrimitives';
 
 interface InputFormProps {
   onSubmit: (data: ResearchInput) => void;
@@ -353,29 +354,27 @@ const InputFormComponent: React.FC<InputFormProps> = ({
           )}
 
           {seedInput && onCancelEdit ? (
-            <button
-              type="button"
-              onClick={onCancelEdit}
-              className="w-full py-2.5 px-4 text-sm font-medium rounded-lg border border-border text-text-primary bg-surface hover:bg-surface-hover focus-ring-aa touch-target-aa"
-            >
+            <UiButton onClick={onCancelEdit} variant="secondary" className="w-full">
               {t('orchestrator.brief.cancel_edit')}
-            </button>
+            </UiButton>
           ) : null}
 
-          <button
+          <UiButton
             type="submit"
-            disabled={isLoading || hasErrors || topicBlank}
-            className="w-full inline-flex justify-center items-center py-3.5 px-4 border border-transparent shadow-sm text-base font-bold rounded-lg text-brand-text-on-accent bg-brand-accent hover:bg-brand-accent/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-surface focus:ring-brand-accent disabled:bg-surface-hover disabled:text-text-secondary disabled:cursor-not-allowed transition-all duration-300 motion-reduce:hover:scale-100 hover:scale-[1.01] active:scale-[0.99]"
+            isBusy={isLoading}
+            disabled={hasErrors || topicBlank}
+            size="lg"
+            className="w-full"
           >
             {isLoading ? (
               <span className="tracking-wide">{t('inputForm.submit.loading')}</span>
             ) : (
               <>
-                <SearchIcon className="h-5 w-5 mr-2" />
+                <SearchIcon className="h-5 w-5" />
                 {t('inputForm.submit')}
               </>
             )}
-          </button>
+          </UiButton>
         </form>
       </div>
       {isPresetModalOpen && (
@@ -412,21 +411,12 @@ const InputFormComponent: React.FC<InputFormProps> = ({
               />
             </div>
             <div className="mt-6 flex justify-end space-x-3">
-              <button
-                type="button"
-                onClick={closePresetModal}
-                className="px-4 py-2 border border-border text-sm font-medium rounded-lg shadow-sm text-text-primary bg-surface hover:bg-surface-hover transition-colors"
-              >
+              <UiButton onClick={closePresetModal} variant="secondary">
                 {t('common.cancel')}
-              </button>
-              <button
-                type="button"
-                onClick={handleSavePreset}
-                disabled={!newPresetName.trim()}
-                className="px-4 py-2 border border-transparent text-sm font-medium rounded-lg shadow-sm text-brand-text-on-accent bg-brand-accent hover:bg-brand-accent/90 disabled:opacity-50 transition-colors"
-              >
+              </UiButton>
+              <UiButton onClick={handleSavePreset} disabled={!newPresetName.trim()}>
                 {t('preset.save')}
-              </button>
+              </UiButton>
             </div>
           </div>
         </div>

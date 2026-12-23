@@ -5,6 +5,7 @@ import { CsvIcon } from './icons/CsvIcon';
 import { ExportIcon } from './icons/ExportIcon';
 import { PdfIcon } from './icons/PdfIcon';
 import { SparklesIcon } from './icons/SparklesIcon';
+import { UiButton } from './ui/UiPrimitives';
 
 interface ReportExportMenuProps {
   onSelect: (type: 'pdf' | 'csv' | 'insights') => void;
@@ -28,19 +29,17 @@ export const ReportExportMenu: React.FC<ReportExportMenuProps> = ({ onSelect }) 
 
   return (
     <div className="relative" ref={menuRef}>
-      <button
-        type="button"
+      <UiButton
         aria-expanded={isOpen}
         onClick={() => setIsOpen((prev) => !prev)}
         title={t('report.export.optionsTitle')}
-        className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-brand-text-on-accent bg-brand-accent hover:bg-brand-accent/90"
       >
-        <ExportIcon className="h-5 w-5 mr-2" />
+        <ExportIcon className="h-5 w-5" />
         {t('report.export')}
         <ChevronDownIcon
-          className={`h-4 w-4 ml-1.5 transform transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+          className={`h-4 w-4 transform transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
         />
-      </button>
+      </UiButton>
       {isOpen && (
         <div
           className="absolute right-0 mt-2 w-48 bg-surface border border-border rounded-md shadow-lg z-10 animate-fadeIn"
