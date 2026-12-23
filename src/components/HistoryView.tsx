@@ -46,7 +46,10 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onViewEntry }) => {
 
   if (knowledgeBase.length === 0) {
     return (
-      <div data-testid="empty-view" className="grid min-h-[calc(100vh-200px)] grid-rows-[auto_1fr]">
+      <div
+        data-testid="empty-view"
+        className="grid min-h-[calc(100vh-200px)] grid-cols-1 grid-rows-[auto_1fr]"
+      >
         <PageHeader title={t('history.page.title')} />
         <EmptyState
           icon={<HistoryIcon className="h-24 w-24" />}

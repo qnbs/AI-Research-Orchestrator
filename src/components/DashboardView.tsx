@@ -153,7 +153,10 @@ const DashboardViewComponent: React.FC<DashboardViewProps> = ({ onFilterChange, 
 
   if (!data) {
     return (
-      <div data-testid="empty-view" className="grid min-h-[calc(100vh-200px)] grid-rows-[auto_1fr]">
+      <div
+        data-testid="empty-view"
+        className="grid min-h-[calc(100vh-200px)] grid-cols-1 grid-rows-[auto_1fr]"
+      >
         <PageHeader title={t('dashboard.title')} />
         <EmptyState
           icon={<DatabaseIcon className="h-24 w-24" />}
