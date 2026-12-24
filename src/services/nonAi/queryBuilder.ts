@@ -6,6 +6,7 @@
 
 import { assertValidPubMedQuery } from '../../lib/pubmedQueryValidator';
 import type { BuiltQuery } from './types';
+import { buildQuerySteps, type QueryStep } from './queryBroadening';
 import { buildQueryConcepts } from './queryConcepts';
 import { searchWords } from './searchWords';
 import { normalizeText } from './utils';
@@ -27,81 +28,109 @@ export interface QueryBuildOptions {
   language?: string;
 }
 
-/**
- * Build a PubMed query from a research topic.
- * Uses MeSH lookup, synonym expansion, and Boolean construction.
- */
-export function buildQuery(topic: string, options: QueryBuildOptions = {}): BuiltQuery {
-  const { clauses, meshTerms, expandedTerms } = buildQueryConcepts(topic);
+/** NCBI answers longer GET requests with "414 URI Too Long". */
+const MAX_ENCODED_QUERY = 3500;
 
-  // A topic made only of grammar words is searched as the phrase it is.
-  if (clauses.length === 0) {
-    clauses.push(`"${searchWords(topic).join(' ')}"[Title/Abstract]`);
-  }
+const fitsRequest = (query: string): boolean =>
+  encodeURIComponent(query).length <= MAX_ENCODED_QUERY;
 
-  let query = `(${clauses.join(' AND ')})`;
+const checked = (built: BuiltQuery): BuiltQuery => {
+  assertValidPubMedQuery(built.query);
+  return built;
+};
 
-  // Add filters
+/** The form's filters as PubMed clauses. */
+function filterClauses(options: QueryBuildOptions): string[] {
   const filters: string[] = [];
-
-  // Language filter
   if (options.language && options.language !== 'all') {
     filters.push(`"${options.language}"[Language]`);
   }
-
-  // Date range filter
   if (options.minYear || options.maxYear) {
     const min = options.minYear || 1900;
     const max = options.maxYear || new Date().getFullYear();
     filters.push(`("${min}"[Date - Publication] : "${max}"[Date - Publication])`);
   }
-
-  // Publication type filter
   if (options.publicationTypes && options.publicationTypes.length > 0) {
     const ptParts = options.publicationTypes.map((pt) => `"${pt}"[Publication Type]`);
     filters.push(`(${ptParts.join(' OR ')})`);
   }
-
   // Free full text filter (closest supported PubMed semantics for "open access")
   if (options.openAccessOnly) {
     filters.push(FREE_FULL_TEXT_FILTER);
   }
+  return filters;
+}
 
-  // Combine query with filters
-  if (filters.length > 0) {
-    query = `(${query}) AND (${filters.join(' AND ')})`;
-  }
-
-  // Build explanation
-  const explanationParts: string[] = [];
+function explainQuery(
+  { meshTerms, expandedTerms }: Pick<BuiltQuery, 'meshTerms' | 'expandedTerms'>,
+  options: QueryBuildOptions,
+): string {
+  const parts: string[] = [];
   if (meshTerms.length > 0) {
-    explanationParts.push(`MeSH terms: ${meshTerms.join(', ')}`);
+    parts.push(`MeSH terms: ${meshTerms.join(', ')}`);
   }
   if (expandedTerms.length > 0) {
-    explanationParts.push(`Expanded synonyms: ${expandedTerms.slice(0, 5).join(', ')}`);
+    parts.push(`Expanded synonyms: ${expandedTerms.slice(0, 5).join(', ')}`);
   }
   if (options.minYear || options.maxYear) {
-    explanationParts.push(
-      `Date range: ${options.minYear || 'any'}–${options.maxYear || 'present'}`,
-    );
+    parts.push(`Date range: ${options.minYear || 'any'}–${options.maxYear || 'present'}`);
   }
   if (options.openAccessOnly) {
-    explanationParts.push(
-      'Free full text filter (PubMed: articles with free full text on PMC or publisher)',
-    );
+    parts.push('Free full text filter (PubMed: articles with free full text on PMC or publisher)');
+  }
+  return parts.length > 0
+    ? `Query built with: ${parts.join('; ')}.`
+    : 'Query built using title/abstract search.';
+}
+
+/**
+ * The queries for a topic from strict to wide. The first requires every concept; the
+ * others are meant for a topic that finds little. All of them keep the form's filters.
+ */
+export function buildQueryLadder(topic: string, options: QueryBuildOptions = {}): BuiltQuery[] {
+  const { concepts, meshTerms, expandedTerms } = buildQueryConcepts(topic);
+
+  // A topic made only of grammar words is searched as the phrase it is.
+  if (concepts.length === 0) {
+    const label = searchWords(topic).join(' ');
+    concepts.push({ clause: `"${label}"[Title/Abstract]`, label, joinedToPrevious: false });
   }
 
-  assertValidPubMedQuery(query);
+  const filters = filterClauses(options);
+  const withFilters = (expression: string): string =>
+    filters.length > 0 ? `(${expression}) AND (${filters.join(' AND ')})` : expression;
+  const [strict, ...wider] = buildQuerySteps(concepts, MAX_ENCODED_QUERY);
+  if (strict && !fitsRequest(withFilters(strict.expression))) {
+    const labels = concepts.map(({ label }) => `"${label}"[Title/Abstract]`);
+    return [
+      checked({
+        query: withFilters(`(${labels.join(' AND ')})`),
+        explanation: 'Long topic: every term is searched in title and abstract, without synonyms.',
+        meshTerms: [],
+        expandedTerms: [],
+      }),
+    ];
+  }
 
-  return {
-    query,
-    explanation:
-      explanationParts.length > 0
-        ? `Query built with: ${explanationParts.join('; ')}.`
-        : 'Query built using title/abstract search.',
+  const explanation = explainQuery({ meshTerms, expandedTerms }, options);
+  const queries = [strict as QueryStep, ...wider].map((step) => ({
+    query: withFilters(step.expression),
+    explanation: step.explanation
+      ? `Wider search, because the one before found few articles: ${step.explanation}.`
+      : explanation,
     meshTerms,
     expandedTerms,
-  };
+  }));
+
+  return queries.filter(({ query }) => fitsRequest(query)).map(checked);
+}
+
+/**
+ * Build a PubMed query from a research topic.
+ * Uses MeSH lookup, synonym expansion, and Boolean construction.
+ */
+export function buildQuery(topic: string, options: QueryBuildOptions = {}): BuiltQuery {
+  return buildQueryLadder(topic, options)[0] as BuiltQuery;
 }
 
 /**
