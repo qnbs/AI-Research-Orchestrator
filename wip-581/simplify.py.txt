@@ -1,0 +1,156 @@
+import sys
+def sub(p,*prs):
+    s=open(p).read()
+    for a,b in prs:
+        assert s.count(a)==1,(p,a[:80],s.count(a)); s=s.replace(a,b)
+    open(p,'w').write(s)
+def cut(p,start,end,new):
+    s=open(p).read(); i=s.index(start); j=s.index(end,i) if end else len(s)
+    open(p,'w').write(s[:i]+new+s[j:])
+w=sys.argv[1]
+if w=='578':
+    cut('src/lib/runMeter.ts',"export function createRunMeter(",None,'''const limitReached = (limitUsd: number): AppError =>
+  new AppError({
+    code: 'RUN_COST_LIMIT',
+    message: `The cost limit of $${limitUsd} for this run is reached.`,
+    retryable: false,
+    context: 'openrouter',
+  });
+
+/** Output tokens that the limit still pays for after the input; -1 when nothing is left. */
+function affordableOutput(limitUsd: number, spent: number, price: Price | null, input: number) {
+  // Without a fixed price only the money already spent can be compared.
+  if (!price) return spent > 0 && spent >= limitUsd ? -1 : Infinity;
+  const rest = (limitUsd - spent) * 1_000_000 - price.input * input;
+  if (rest < 0) return -1;
+  return price.output ? Math.floor(rest / price.output) : Infinity;
+}
+
+export function createRunMeter(limitUsd: number | null, price: Price | null): RunMeter {
+  const models = new Set<string>();
+  let costUsd: number | undefined;
+  return {
+    record(answer) {
+      if (answer.model) models.add(answer.model);
+      if (answer.costUsd !== undefined) costUsd = (costUsd ?? 0) + answer.costUsd;
+    },
+    usage: () => ({ models: [...models], ...(costUsd === undefined ? {} : { costUsd }) }),
+    allow({ input, output }) {
+      if (limitUsd === null) return undefined;
+      const affordable = affordableOutput(limitUsd, costUsd ?? 0, price, input);
+      if (affordable < output) throw limitReached(limitUsd);
+      return affordable < LONGEST_ANSWER_TOKENS ? affordable : undefined;
+    },
+  };
+}
+''')
+    p='src/components/settings/OpenRouterAccountPanel.tsx'
+    sub(p,("/** Tests the key and shows its limits. Uses none of the free requests. */\nexport const OpenRouterAccountPanel: React.FC<{ storedKey: StoredKey | null }> = ({\n  storedKey,\n}) => {\n  const { t } = useTranslation();\n","/** The state of the last check, and the way to start one. */\nfunction useAccountCheck(storedKey: StoredKey | null): [State, () => Promise<void>] {\n  const { t } = useTranslation();\n"),
+    ("      const { code } = toAppError(error, 'openrouter');\n      const message =\n        code === 'NO_API_KEY'\n          ? t('openrouter.account.noKey')\n          : toAppError(error, 'openrouter').toUserMessage();\n","      const problem = toAppError(error, 'openrouter');\n      const isKeyMissing = problem.code === 'NO_API_KEY';\n      const message = isKeyMissing ? t('openrouter.account.noKey') : problem.toUserMessage();\n"),
+    ("  };\n\n  return (\n    <div className=\"space-y-2\">","  };\n  return [state, check];\n}\n\n/** Tests the key and shows its limits. Uses none of the free requests. */\nexport const OpenRouterAccountPanel: React.FC<{ storedKey: StoredKey | null }> = ({\n  storedKey,\n}) => {\n  const { t } = useTranslation();\n  const [state, check] = useAccountCheck(storedKey);\n  return (\n    <div className=\"space-y-2\">"))
+    cut('src/components/ReportOrigin.tsx',"/** Says who wrote the report",None,'''const Privacy: React.FC<{
+  rules: NonNullable<ReportGenerationProvenance['openRouterPrivacy']>;
+}> = ({ rules }) => {
+  const { t } = useTranslation();
+  const isStrict = rules.dataCollection === 'deny';
+  return (
+    <>
+      {' '}
+      {t(isStrict ? 'report.origin.noCollection' : 'report.origin.collection')}
+      {rules.zdr && ` ${t('report.origin.zdr')}`}
+    </>
+  );
+};
+
+/** The models that answered or, when no answer named one, the requested model. */
+const modelsOf = ({ answeredBy, model }: ReportGenerationProvenance) =>
+  answeredBy?.length
+    ? ({ text: 'report.origin.answered', model: answeredBy.join(', ') } as const)
+    : ({ text: 'report.origin.requested', model: model ?? '' } as const);
+
+/** Says who wrote the report: provider, the models that answered, privacy rules and cost. */
+export const ReportOrigin: React.FC<{ provenance?: ReportGenerationProvenance }> = ({
+  provenance,
+}) => {
+  const { t } = useTranslation();
+  if (!provenance?.providerId || provenance.providerId === 'heuristic') return null;
+  const { providerId, openRouterPrivacy, costUsd } = provenance;
+  const { text, model } = modelsOf(provenance);
+  return (
+    <p className="mt-2 break-words text-sm text-text-secondary">
+      {t(text, { provider: t(PROVIDER_LABEL_KEYS[providerId]), model })}
+      {openRouterPrivacy && <Privacy rules={openRouterPrivacy} />}
+      {costUsd !== undefined && (
+        <> {t('report.origin.cost', { amount: costUsd === 0 ? '0' : costUsd.toFixed(4) })}</>
+      )}
+    </p>
+  );
+};
+''')
+if w=='579':
+    p='src/services/providers/openrouterSignIn.ts'; s=open(p).read()
+    old="  const body = (await response.json().catch(() => null)) as { key?: unknown } | null;\n  const key = body?.key;\n  if (!response.ok || typeof key !== 'string' || !validateApiKeyFormat(key, 'openrouter')) {"
+    assert s.count(old)==1; s=s.replace(old,"  const key = await readKey(response);\n  if (!key) {")
+    a="async function exchange("; assert s.count(a)==1
+    s=s.replace(a,"async function readKey(response: Response): Promise<string | undefined> {\n  if (!response.ok) return undefined;\n  const body = (await response.json().catch(() => null)) as { key?: unknown } | null;\n  const key = body?.key;\n  return typeof key === 'string' && validateApiKeyFormat(key, 'openrouter') ? key : undefined;\n}\n\n"+a); open(p,'w').write(s)
+    sub('src/openRouterReturn.ts',("  if (code === null && !(isWaiting && searchParams.has('error'))) return;","  const isCancelled = isWaiting && searchParams.has('error');\n  if (code === null && !isCancelled) return;"))
+    p='src/components/settings/ApiKeySettings.tsx'
+    cut(p,"  const handleSaveNcbi = async () => {","  if (isLoading) {","""  /** Stores or removes the NCBI key and says how it ended. `next` is what is stored afterwards. */
+  const changeNcbiKey = async (change: () => Promise<void>, next: string, failed: TranslationKey) => {
+    setNcbiError(null);
+    setNcbiSuccess(null);
+    setIsNcbiSaving(true);
+    try {
+      await change();
+      setNcbiApiKey(next);
+      setHasStoredNcbiKey(next.length > 0);
+      setNcbiSuccess(t(next.length > 0 ? 'apikey.ncbi.saved' : 'apikey.ncbi.removed'));
+    } catch (err) {
+      setNcbiError(t(failed));
+      safeLogError('Failed to change NCBI API key', err);
+    } finally {
+      setIsNcbiSaving(false);
+    }
+  };
+
+  const handleSaveNcbi = () => {
+    const trimmed = ncbiApiKey.trim();
+    return changeNcbiKey(() => saveNcbiApiKey(trimmed), trimmed, 'apikey.ncbi.save_failed');
+  };
+
+  const handleRemoveNcbi = () =>
+    changeNcbiKey(removeNcbiApiKey, '', 'apikey.ncbi.remove_failed');
+
+""")
+    sub(p,("import { useTranslation } from '../../hooks/useTranslation';\n","import { useTranslation } from '../../hooks/useTranslation';\nimport type { TranslationKey } from '../../i18n/translations';\n"))
+if w=='580':
+    cut('src/lib/reportOrigin.ts',"export function describeReportOrigin(",None,'''function describeModel({ answeredBy, model }: ReportGenerationProvenance): string | false {
+  if (answeredBy?.length) return `answered by: ${answeredBy.join(', ')}`;
+  return Boolean(model) && `requested model: ${model}`;
+}
+
+function describePrivacy(rules: ReportGenerationProvenance['openRouterPrivacy']): string[] {
+  if (!rules) return [];
+  const collection =
+    rules.dataCollection === 'deny'
+      ? 'privacy: only providers that do not collect prompts'
+      : 'privacy: providers were allowed to collect prompts';
+  return rules.zdr ? [collection, 'only providers without storage'] : [collection];
+}
+
+export function describeReportOrigin(
+  provenance: ReportGenerationProvenance | undefined,
+): string | undefined {
+  if (!provenance?.providerId) return undefined;
+  const { providerId, openRouterPrivacy, costUsd } = provenance;
+  if (providerId === 'heuristic') return 'Local heuristics, no AI model';
+  return [
+    getProviderMeta(providerId).label,
+    describeModel(provenance),
+    ...describePrivacy(openRouterPrivacy),
+    costUsd !== undefined && `reported cost: $${costUsd === 0 ? 0 : costUsd.toFixed(4)}`,
+  ]
+    .filter(Boolean)
+    .join('; ');
+}
+''')

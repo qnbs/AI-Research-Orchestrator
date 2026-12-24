@@ -1,0 +1,103 @@
+import re,json
+S='/tmp/claude-1000/s/581640823423/scratchpad/n581/'
+def sub(p,*prs):
+    s=open(p).read()
+    for a,b in prs:
+        assert s.count(a)==1,(p,a[:80],s.count(a)); s=s.replace(a,b)
+    open(p,'w').write(s)
+open('scripts/lib/modelCatalogAge.mjs','w').write(open(S+'modelCatalogAge.mjs').read())
+sub('scripts/check-docs-drift.mjs',
+("import { assertNodeBaseline } from './lib/docsDriftNode.mjs';\n","import { assertNodeBaseline } from './lib/docsDriftNode.mjs';\nimport { modelCatalogAgeWarning, runModelCatalogAgeSelfTest } from './lib/modelCatalogAge.mjs';\n"),
+("  runReleaseConstantsSelfTest();\n  console.log(","  runReleaseConstantsSelfTest();\n  runModelCatalogAgeSelfTest();\n  console.log("),
+("  if (failIfErrors(errors, 'check-docs-drift')) process.exit(1);\n","  const ageWarning = modelCatalogAgeWarning(await read('src/services/providers/modelCatalog.ts'));\n  // GitHub shows this line as a warning on the run.\n  if (ageWarning) console.log(`::warning title=Model catalog::${ageWarning}`);\n\n  if (failIfErrors(errors, 'check-docs-drift')) process.exit(1);\n"))
+s=open('README.md').read()
+s=re.sub(r"\| OpenAI            \| `sk-…`           \| Official API or OpenRouter-compatible proxies via \*\*Base URL\*\*( +)\|",lambda m:"| OpenAI            | `sk-…`           | Official API or OpenAI-compatible proxies via **Base URL**"+m[1]+"    |",s)
+i=s.index("| Local AI (Ollama) | none ")
+s=s[:i]+"| OpenRouter | `sk-or-…` or sign-in | Many models with one key, starting with a free one (`z-ai/glm-5.3:free`). Asks only for providers that do not collect prompts and never switches to a paid model or another provider — ADR [0010](docs/adr/0010-openrouter-free-model-primacy.md) |\n"+s[i:]
+a="OpenRouter example: Base URL `https://openrouter.ai/api/v1` + an OpenRouter API key.\n"; assert s.count(a)==1
+s=s.replace(a,"""**OpenRouter in five steps**
+
+1. Settings → AI Configuration → provider **OpenRouter**.
+2. **Sign in with OpenRouter**, or create a key at [openrouter.ai/keys](https://openrouter.ai/keys) and save it.
+3. **Choose a model.** Free models come first. Models without JSON output cannot do searches and ranking.
+4. **Test connection and show limits** shows how many free requests are left today. Free models allow 20 requests per minute and 50 per day, or 1000 per day after buying 10 credits once ([limits](https://openrouter.ai/docs/api_reference/limits), checked 2026-12-24).
+5. Start a research. The report and every export name the model that answered.
+""")
+s=s.replace("(`gemini`, `openai`, `anthropic`, `ollama`, `heuristic`)","(`gemini`, `openai`, `anthropic`, `openrouter`, `ollama`, `heuristic`)")
+def r(a,b,n=1):
+    global s
+    assert s.count(a)==n,(a,s.count(a)); s=s.replace(a,b)
+r("· OpenAI · Anthropic · or run","· OpenAI · Anthropic · [OpenRouter](https://openrouter.ai/) (free models) · or run")
+r("plus OpenAI, Anthropic, local **Ollama**, or","plus OpenAI, Anthropic, **OpenRouter**, local **Ollama**, or")
+r("außerdem OpenAI, Anthropic, lokales **Ollama** oder","außerdem OpenAI, Anthropic, **OpenRouter**, lokales **Ollama** oder")
+r("- Optional: Gemini / OpenAI / Anthropic API key,","- Optional: Gemini / OpenAI / Anthropic / OpenRouter API key,")
+r("- Optional: Gemini-/OpenAI-/Anthropic-Key,","- Optional: Gemini-/OpenAI-/Anthropic-/OpenRouter-Key,")
+r("(Gemini / OpenAI / Anthropic / Ollama / Heuristik). Architektur: [ADR 0008](docs/adr/0008-multi-provider-architecture.md).\n","""(Gemini / OpenAI / Anthropic / OpenRouter / Ollama / Heuristik). Architektur: [ADR 0008](docs/adr/0008-multi-provider-architecture.md).
+
+**OpenRouter in fünf Schritten**
+
+1. Einstellungen → KI-Konfiguration → Anbieter **OpenRouter**.
+2. **Mit OpenRouter anmelden** oder einen Schlüssel unter [openrouter.ai/keys](https://openrouter.ai/keys) anlegen und speichern.
+3. **Modell auswählen.** Kostenlose Modelle stehen oben. Modelle ohne JSON-Ausgabe können keine Suchanfragen und keine Bewertung.
+4. **Verbindung testen und Limits anzeigen** zeigt, wie viele kostenlose Anfragen heute noch übrig sind. Kostenlose Modelle erlauben 20 Anfragen pro Minute und 50 pro Tag, nach einmaligem Kauf von 10 Credits 1000 pro Tag ([Limits](https://openrouter.ai/docs/api_reference/limits), geprüft am 24.12.2026).
+5. Recherche starten. Der Bericht und jeder Export nennen das Modell, das geantwortet hat.
+""")
+open('README.md','w').write(s)
+s=open('AGENTS.md').read()
+r("Ollama `fetch`, **or** heuristic fallback.","Ollama `fetch`, OpenRouter through the OpenAI SDK with its own key (ADR 0010), **or** heuristic fallback.")
+r("`anthropic.ts`, `ollama.ts`, `heuristic.ts`)","`anthropic.ts`, `openrouter.ts`, `ollama.ts`, `heuristic.ts`)")
+open('AGENTS.md','w').write(s)
+s=open('SECURITY.md').read()
+s=re.sub(r"\| OpenAI / OpenRouter \| Same( +)\| OpenAI-format API key \|\n",lambda m:"| OpenAI | Same"+m[1]+"| OpenAI-format API key |\n| OpenRouter | Same; OpenRouter passes it on to the provider of the chosen model. By default only providers that do not collect prompts | OpenRouter API key |\n| OpenRouter model list | Nothing about the user; loaded only while OpenRouter is selected | None |\n",s)
+assert "OpenRouter model list" in s
+a="- Keys never committed;"; assert s.count(a)==1
+s=s.replace(a,"- OpenRouter: the sign-in uses PKCE (S256) with a random `state`. The one-time code leaves the address bar before the app starts. OpenRouter advises against keys in a browser; as with every other provider, the key is stored encrypted on the device ([ADR 0003](docs/adr/0003-security-model-client-side-keys.md), [ADR 0010](docs/adr/0010-openrouter-free-model-primacy.md)). Set a spending limit on the key at OpenRouter.\n"+a)
+open('SECURITY.md','w').write(s)
+s=open('docs/project-facts.json').read()
+s=s.replace('"anthropic", "ollama", "heuristic"]','"anthropic", "openrouter", "ollama", "heuristic"]').replace('      "ollama": "llama3.1:8b",','      "openrouter": "z-ai/glm-5.3:free",\n      "ollama": "llama3.1:8b",'); json.loads(s); assert s.count('openrouter')==2
+open('docs/project-facts.json','w').write(s)
+sub('docs/model-catalog-policy.md',
+("- Exception from #577 on: OpenRouter's list is public.","- Exception: OpenRouter's [list](https://openrouter.ai/api/v1/models) is public."),
+("Re-check vendor retirement notices","`pnpm run check:docs-drift` warns in CI when the last check is older than 60 days. It does not fail.\n\nRe-check vendor retirement notices"),
+("- `modelLists.ts` sorts out","- The live list of OpenRouter decides price, JSON output, temperature and thinking levels of its models. The default stays one fixed free model with JSON output; `openrouter/free` answers with a random model and is only used if the user picks it.\n- `modelLists.ts` sorts out"))
+H='src/i18n/helpTranslations.ts'
+sub(H,
+("such as Gemini, OpenAI, Anthropic, or Ollama for higher-fidelity","such as Gemini, OpenAI, Anthropic, OpenRouter, or Ollama for higher-fidelity"),
+("whichever provider you configure. Local heuristic","whichever provider you configure. OpenRouter also has free models with a daily limit; the app never switches from a free to a paid model by itself. Local heuristic"),
+("prompts and article metadata go to the AI provider you configure, and search queries go to NCBI/Europe PMC.'","prompts and article metadata go to the AI provider you configure, and search queries go to NCBI/Europe PMC. OpenRouter passes prompts on to the provider of the chosen model; by default the app allows only providers that do not collect them.'"),
+("wie Gemini, OpenAI, Anthropic oder Ollama für","wie Gemini, OpenAI, Anthropic, OpenRouter oder Ollama für"),
+("des jeweils konfigurierten Anbieters. Lokaler","des jeweils konfigurierten Anbieters. OpenRouter hat auch kostenlose Modelle mit Tageslimit; die App wechselt nie von selbst von einem kostenlosen zu einem kostenpflichtigen Modell. Lokaler"),
+("den konfigurierten KI-Anbieter sowie Suchanfragen an NCBI/Europe PMC.'","den konfigurierten KI-Anbieter sowie Suchanfragen an NCBI/Europe PMC. OpenRouter gibt Prompts an den Anbieter des gewählten Modells weiter; standardmäßig erlaubt die App nur Anbieter, die sie nicht sammeln.'"),
+("'live provider gemini openai anthropic ollama'","'live provider gemini openai anthropic openrouter ollama'"),
+("'live-modus anbieter gemini openai anthropic ollama'","'live-modus anbieter gemini openai anthropic openrouter ollama'"),
+("capability. OpenAI, Anthropic, Ollama, and","capability. OpenAI, Anthropic, OpenRouter, Ollama, and"),
+("Gemini-Fähigkeit. OpenAI, Anthropic, Ollama und","Gemini-Fähigkeit. OpenAI, Anthropic, OpenRouter, Ollama und"))
+# conformance: OpenRouter has a fixed address, so its requests are sent to the fake server
+T='src/services/providers/providerConformance.test.ts'
+sub(T,
+("import { createOpenAIProvider } from './openai';\n","import { createOpenAIProvider } from './openai';\nimport { createOpenRouterProvider, OPENROUTER_BASE_URL } from './openrouter';\nimport { resumeOpenRouter } from './openrouterPause';\n"),
+("id === 'openai' || id === 'anthropic' ?","['openai', 'anthropic', 'openrouter'].includes(id) ?"),
+("    server.setScenario('ok');\n  });\n","""    server.setScenario('ok');
+    // OpenRouter has a fixed address, so its requests are redirected here.
+    const realFetch = globalThis.fetch;
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = input instanceof Request ? input.url : String(input);
+      return url.startsWith(OPENROUTER_BASE_URL)
+        ? realFetch(url.replace(OPENROUTER_BASE_URL, `${server.origin}/v1`), init)
+        : realFetch(input, init);
+    });
+  });
+"""),
+("    createOllamaProvider().reset?.();\n","    createOllamaProvider().reset?.();\n    createOpenRouterProvider().reset?.();\n    resumeOpenRouter();\n    vi.unstubAllGlobals();\n"),
+("  ])(\n    '$id generateContent contract',","""    {
+      id: 'openrouter' as const,
+      create: createOpenRouterProvider,
+      // It ignores a stored address.
+      baseURL: () => 'http://unused.invalid',
+      model: 'z-ai/glm-5.3:free',
+      expectedText: 'hello from openai',
+      rateLimitCode: 'PROVIDER_RATE_LIMIT',
+      rateLimitRetryable: true,
+    },
+  ])(
+    '$id generateContent contract',"""))

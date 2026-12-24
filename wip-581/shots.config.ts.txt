@@ -1,0 +1,10 @@
+import { defineConfig } from '@playwright/test';
+export default defineConfig({
+  testDir: '/home/pc/aro-worktrees/openrouter/src/test/e2e/maintainer',
+  testMatch: 'or-shots.spec.ts',
+  workers: 1,
+  timeout: 120_000,
+  reporter: 'list',
+  outputDir: '/tmp/claude-1000/s/581640823423/scratchpad/shots/results',
+  use: { baseURL: 'http://localhost:3177', serviceWorkers: 'block', launchOptions: { args: ['--no-sandbox'] } },
+});

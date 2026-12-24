@@ -1,0 +1,76 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiKeySettings } from './ApiKeySettings';
+
+const keys = vi.hoisted(() => ({
+  saveProviderApiKey: vi.fn(),
+  getProviderApiKey: vi.fn(),
+  removeProviderApiKey: vi.fn(),
+  hasProviderApiKey: vi.fn(),
+  validateApiKeyFormat: vi.fn(),
+  saveNcbiApiKey: vi.fn(),
+  getNcbiApiKey: vi.fn(),
+  removeNcbiApiKey: vi.fn(),
+}));
+vi.mock('../../services/apiKeyService', () => keys);
+vi.mock('./SettingsViewContext', () => ({
+  useSettingsView: () => ({ tempSettings: { ai: { provider: 'gemini' } } }),
+}));
+vi.mock('../../hooks/useTranslation', () => ({
+  useTranslation: () => ({ t: (key: string) => key, lang: 'en' }),
+}));
+
+const show = async (stored: string | null) => {
+  keys.getNcbiApiKey.mockResolvedValue(stored);
+  render(<ApiKeySettings />);
+  return screen.findByRole('button', { name: 'apikey.ncbi.save' });
+};
+
+beforeEach(() => {
+  for (const mock of Object.values(keys)) mock.mockReset().mockResolvedValue(undefined);
+  keys.hasProviderApiKey.mockResolvedValue(false);
+});
+
+describe('ApiKeySettings: the NCBI key', () => {
+  it('stores the key without spaces around it', async () => {
+    const save = await show(null);
+    expect(screen.getByText('apikey.ncbi.not_configured')).toBeVisible();
+    fireEvent.change(document.querySelector('#ncbi-api-key') as Element, {
+      target: { value: '  abc  ' },
+    });
+    fireEvent.click(save);
+    expect(await screen.findByText('apikey.ncbi.saved')).toBeVisible();
+    expect(keys.saveNcbiApiKey).toHaveBeenCalledWith('abc');
+    expect(screen.getByText('apikey.ncbi.configured')).toBeVisible();
+  });
+
+  it('says that the key is gone after an empty one was saved', async () => {
+    const save = await show('abc');
+    fireEvent.change(document.querySelector('#ncbi-api-key') as Element, {
+      target: { value: ' ' },
+    });
+    fireEvent.click(save);
+    expect(await screen.findByText('apikey.ncbi.removed')).toBeVisible();
+    expect(screen.getByText('apikey.ncbi.not_configured')).toBeVisible();
+  });
+
+  it('removes the key', async () => {
+    await show('abc');
+    fireEvent.click(screen.getByRole('button', { name: 'apikey.remove' }));
+    expect(await screen.findByText('apikey.ncbi.removed')).toBeVisible();
+    expect(keys.removeNcbiApiKey).toHaveBeenCalledOnce();
+    expect(document.querySelector('#ncbi-api-key')).toHaveValue('');
+  });
+
+  it('keeps the key and says so when a change fails', async () => {
+    const save = await show('abc');
+    keys.removeNcbiApiKey.mockRejectedValue(new Error('no storage'));
+    fireEvent.click(screen.getByRole('button', { name: 'apikey.remove' }));
+    expect(await screen.findByText('apikey.ncbi.remove_failed')).toBeVisible();
+    expect(screen.getByText('apikey.ncbi.configured')).toBeVisible();
+
+    keys.saveNcbiApiKey.mockRejectedValue(new Error('no storage'));
+    fireEvent.click(save);
+    expect(await screen.findByText('apikey.ncbi.save_failed')).toBeVisible();
+  });
+});

@@ -1,0 +1,44 @@
+import { test, expect } from '@playwright/test';
+import { navigateToView, skipOnboarding } from '../e2eHelpers';
+import { mockEuropePmcRoutes, mockPubMedRoutes } from '../fixtures/networkMocks';
+import { mockOpenRouter, OPENROUTER_KEY } from '../fixtures/openRouterMocks';
+const OUT = '/tmp/claude-1000/s/581640823423/scratchpad/shots/';
+for (const theme of ['light', 'dark'] as const)
+  for (const [device, viewport] of Object.entries({ phone: { width: 390, height: 844 }, desktop: { width: 1280, height: 900 } }))
+    test(`${theme} ${device}`, async ({ page }) => {
+      const problems: string[] = [];
+      page.on('pageerror', (e) => problems.push(e.message));
+      page.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
+      await page.setViewportSize(viewport);
+      await mockPubMedRoutes(page);
+      await mockEuropePmcRoutes(page);
+      await mockOpenRouter(page);
+      await skipOnboarding(page);
+      const setTheme = () => page.evaluate((t) => { const c = document.documentElement.classList; c.remove('light', 'dark', 'matrix'); c.add(t); }, theme);
+      const shot = async (name: string, fullPage = false) => {
+        await setTheme();
+        await page.waitForTimeout(400);
+        const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        expect.soft(wide, `${name} scrolls sideways`).toBeLessThanOrEqual(0);
+        await page.screenshot({ path: `${OUT}${name}-${theme}-${device}.png`, fullPage });
+      };
+      await navigateToView(page, '#settings');
+      await page.getByRole('tab', { name: /AI Configuration/i }).click();
+      await page.locator('#ai-provider').selectOption('openrouter');
+      await page.locator('#api-key-input').fill(OPENROUTER_KEY);
+      await page.getByRole('tabpanel').getByRole('button', { name: /^save$/i }).first().click();
+      await expect(page.getByText(/API key saved securely/i)).toBeVisible();
+      await page.getByRole('button', { name: 'Test connection and show limits' }).click();
+      await expect(page.getByText(/42 of 50/)).toBeVisible();
+      await shot('settings', true);
+      await page.getByRole('button', { name: 'Choose a model' }).click();
+      await shot('picker');
+      await page.keyboard.press('Escape');
+      await navigateToView(page, '#orchestrator');
+      await page.locator('#researchTopic').fill('COVID cognition with a free model');
+      await page.locator('button[type="submit"]').first().click();
+      await expect(page.getByText(/Answered by: z-ai/)).toBeVisible({ timeout: 45_000 });
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      await shot('report', true);
+      console.log(theme, device, 'problems:', JSON.stringify(problems));
+    });
