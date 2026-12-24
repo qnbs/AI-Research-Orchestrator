@@ -1,36 +1,50 @@
 import { describe, expect, it } from 'vitest';
+import {
+  curatedModelsForProvider,
+  RETIRED_MODEL_IDS,
+  successorOfRetiredModel,
+} from '../services/providers/modelCatalog';
 import { resolveProviderRateQuote, computeUsdFromRates } from './providerPricing';
 
 describe('resolveProviderRateQuote', () => {
-  it('returns zero-cost known quote for heuristic and ollama', () => {
-    const heuristic = resolveProviderRateQuote('heuristic', 'local');
-    expect(heuristic?.inputPer1M).toBe(0);
-    expect(heuristic?.confidence).toBe('known');
-
-    const ollama = resolveProviderRateQuote('ollama', 'llama3.1:8b');
-    expect(ollama?.inputPer1M).toBe(0);
-    expect(ollama?.confidence).toBe('known');
+  it('costs nothing locally', () => {
+    expect(resolveProviderRateQuote('heuristic', 'local')).toMatchObject({ inputPer1M: 0 });
+    expect(resolveProviderRateQuote('ollama', 'llama3.1:8b')).toMatchObject({ outputPer1M: 0 });
   });
 
-  it('resolves Gemini flash and pro tiers', () => {
-    const flash = resolveProviderRateQuote('gemini', 'gemini-2.5-flash');
-    expect(flash?.tierLabel).toBe('gemini-flash');
-    const pro = resolveProviderRateQuote('gemini', 'gemini-2.5-pro');
-    expect(pro?.tierLabel).toBe('gemini-pro');
+  it.each([
+    ['gemini', 'gemini-helium', 1.5, 7.5],
+    ['openai', 'gpt-6.2-sol', 2, 10],
+    ['openai', 'gpt-6-luna', 0.1, 0.5],
+    ['anthropic', 'claude-sonnet-5-6', 2, 10],
+    ['anthropic', 'claude-opus-5-6', 4, 20],
+    ['anthropic', 'claude-haiku-4-5-20251001', 1, 5],
+  ] as const)('knows the price of %s %s', (provider, model, inputPer1M, outputPer1M) => {
+    expect(resolveProviderRateQuote(provider, model)).toMatchObject({ inputPer1M, outputPer1M });
   });
 
-  it('resolves OpenAI flagship and mini models', () => {
-    const flagship = resolveProviderRateQuote('openai', 'gpt-5');
-    expect(flagship?.tierLabel).toBe('openai-flagship');
-    const mini = resolveProviderRateQuote('openai', 'gpt-5-mini');
-    expect(mini?.tierLabel).toBe('openai-mini');
+  it('knows the price of every recommended and every successor model', () => {
+    for (const provider of ['gemini', 'openai', 'anthropic'] as const) {
+      const { defaultModel, modelSuggestions } = curatedModelsForProvider(provider);
+      for (const model of [defaultModel, ...modelSuggestions]) {
+        expect(resolveProviderRateQuote(provider, model), model).not.toBeNull();
+      }
+    }
+    for (const id of RETIRED_MODEL_IDS) {
+      const model = successorOfRetiredModel(id)!;
+      const provider = /^gemini/.test(model)
+        ? 'gemini'
+        : /^claude/.test(model)
+          ? 'anthropic'
+          : 'openai';
+      expect(resolveProviderRateQuote(provider, model), model).not.toBeNull();
+    }
   });
 
-  it('resolves Anthropic sonnet and haiku', () => {
-    const sonnet = resolveProviderRateQuote('anthropic', 'claude-sonnet-4-5');
-    expect(sonnet?.tierLabel).toBe('anthropic-sonnet-opus');
-    const haiku = resolveProviderRateQuote('anthropic', 'claude-haiku-4-5');
-    expect(haiku?.tierLabel).toBe('anthropic-haiku');
+  it('does not guess a price from a similar name', () => {
+    expect(resolveProviderRateQuote('gemini', 'gemini-9-flash')).toBeNull();
+    expect(resolveProviderRateQuote('anthropic', 'claude-sonnet-9')).toBeNull();
+    expect(resolveProviderRateQuote('openai', 'constructor')).toBeNull();
   });
 
   it('returns null for unknown custom model strings', () => {
@@ -40,7 +54,7 @@ describe('resolveProviderRateQuote', () => {
 
 describe('computeUsdFromRates', () => {
   it('computes USD from per-million rates', () => {
-    const rate = resolveProviderRateQuote('gemini', 'gemini-2.5-flash');
+    const rate = resolveProviderRateQuote('gemini', 'gemini-3.5-flash-lite');
     expect(rate).not.toBeNull();
     if (!rate) {
       throw new Error('expected gemini flash rate quote');
