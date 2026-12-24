@@ -85,12 +85,14 @@ export const getInputTokenBudget = (
     return estimateOllamaInputTokenBudget(model, { parameterSize, contextLength }).budget;
   }
   const modelKey = model.toLowerCase();
-  if (/pro|opus|gpt-[5-9]|o3/i.test(modelKey)) {
-    return 28_000;
-  }
-  if (/flash|mini|haiku|8b|7b/i.test(modelKey)) {
+  // Whole words only: "gemini" contains "mini".
+  if (/\b(?:flash|mini|nano|haiku|luna|terra|helium|8b|7b)\b/.test(modelKey)) {
     return 16_000;
   }
+  if (/\b(?:pro|opus|neon|carbon|gpt-[5-9]|o3)\b/.test(modelKey)) {
+    return 28_000;
+  }
+  if (modelKey.includes('gemini')) return 16_000;
   return PROVIDER_INPUT_TOKEN_BUDGET[provider] ?? MODEL_INPUT_TOKEN_BUDGET.default;
 };
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { getInputTokenBudget } from '../../lib/promptBudget';
 import { AI_PROVIDERS } from './provider';
 import {
   acceptsTemperature,
@@ -12,6 +13,16 @@ import type { AIProviderId } from './types';
 const CLOUD_CURATED: AIProviderId[] = ['gemini', 'openai', 'anthropic'];
 
 describe('modelCatalog', () => {
+  it.each<[AIProviderId, string, number]>([
+    ['gemini', 'gemini-helium', 16_000],
+    ['gemini', 'gemini-4-neon', 28_000],
+    ['openai', 'gpt-6.2-sol', 28_000],
+    ['openai', 'gpt-6.1-terra', 16_000],
+    ['openai', 'gpt-6-luna', 16_000],
+  ])('gives %s %s a prompt budget for its size', (provider, model, budget) => {
+    expect(getInputTokenBudget(provider, model)).toBe(budget);
+  });
+
   it('records a verification date', () => {
     expect(MODEL_CATALOG_VERIFIED_AT).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
