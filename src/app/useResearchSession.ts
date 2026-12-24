@@ -230,6 +230,7 @@ export function useResearchSession({
       const costEstimate = estimateResearchRunCost({
         provider: aiSettings.provider ?? 'gemini',
         model: aiSettings.model,
+        customBaseUrl: aiSettings.customBaseUrl,
         topic: data.researchTopic,
         maxArticlesToScan: data.maxArticlesToScan,
         topNToSynthesize: data.topNToSynthesize,
@@ -238,7 +239,7 @@ export function useResearchSession({
         const msg = t('orchestrator.cost_preflight', {
           usd: costEstimate.estimatedUsd?.toFixed(3) ?? '0',
           provider: costEstimate.providerLabel,
-          tier: costEstimate.pricingTierLabel,
+          model: costEstimate.model,
         });
         setNotification({
           id: Date.now(),
