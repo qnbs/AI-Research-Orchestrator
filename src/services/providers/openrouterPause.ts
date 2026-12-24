@@ -9,6 +9,14 @@ export const OPENROUTER_PAUSE_MS = 5 * 60_000;
 const RATE_LIMITS_BEFORE_PAUSE = 4;
 const STORAGE_KEY = 'aro-openrouter-paused-at';
 
+const listeners = new Set<() => void>();
+
+/** Calls the listener when a pause starts or is lifted. Returns the way to stop. */
+export function onOpenRouterPauseChange(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
 /** Without storage the pause still works, but does not survive a restart. */
 const openedAtStore = {
   read(): number | null {
@@ -26,6 +34,7 @@ const openedAtStore = {
     } catch {
       // Blocked or full storage must not break a request.
     }
+    for (const listener of listeners) listener();
   },
 };
 

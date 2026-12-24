@@ -33,6 +33,12 @@ describe('OpenRouterPauseNotice', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it('appears when a pause starts while it is open', () => {
+    render(<OpenRouterPauseNotice />);
+    act(pause);
+    expect(screen.getByRole('status')).toBeInTheDocument();
+  });
+
   it('ends the pause by hand', () => {
     pause();
     render(<OpenRouterPauseNotice />);

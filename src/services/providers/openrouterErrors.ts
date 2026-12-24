@@ -41,15 +41,6 @@ function requestedWait({ headers }: ErrorDetails, now: number): number | undefin
   return Number.isFinite(reset) ? Math.max(0, reset - now) : undefined;
 }
 
-/** The wait before one more try, or undefined when trying again is pointless. */
-export function waitBeforeRetry(error: unknown, now = Date.now()): number | undefined {
-  const details = readDetails(error);
-  if (![402, 429, 503].includes(details.status ?? 0)) return undefined;
-  if (details.headers?.get('X-Should-Retry') === 'false') return undefined;
-  const wait = requestedWait(details, now);
-  return wait !== undefined && wait <= LONGEST_WAIT_MS ? wait : undefined;
-}
-
 export const isRateLimit = (error: unknown): boolean => readDetails(error).status === 429;
 
 /** Routing left nobody: privacy, price or JSON output. The model itself exists. */
@@ -89,6 +80,29 @@ const BY_STATUS: Partial<Record<number, Classifier>> = {
 const classify: Classifier = (details, now) =>
   BY_STATUS[details.status ?? 0]?.(details, now) ?? 'PROVIDER_UNAVAILABLE';
 
+/** Short disturbances that often pass without OpenRouter naming a time. */
+const TRANSIENT: unknown[] = [408, 502, 503];
+const FIRST_WAIT_MS = 1_000;
+
+/** The wait before one more try, or undefined when trying again is pointless. */
+export function waitBeforeRetry(
+  error: unknown,
+  attempt: number,
+  now = Date.now(),
+): number | undefined {
+  const details = readDetails(error);
+  const mayRetry = [402, 429].includes(details.status ?? 0) || TRANSIENT.includes(details.status);
+  if (!mayRetry || details.headers?.get('X-Should-Retry') === 'false') return undefined;
+  const wait = requestedWait(details, now);
+  if (wait !== undefined) return wait <= LONGEST_WAIT_MS ? wait : undefined;
+  const mayPass =
+    TRANSIENT.includes(details.status) && classify(details, now) === 'PROVIDER_UNAVAILABLE';
+  return mayPass ? FIRST_WAIT_MS * 2 ** attempt * (1 + Math.random() / 5) : undefined;
+}
+
+/** The request itself was rejected, so the same one fails again. */
+const PERMANENT: unknown[] = [400, 413, 422];
+
 export function mapOpenRouterError(error: unknown): AppError {
   if (error instanceof AppError) return error;
   // The user cancelled: never retried.
@@ -106,7 +120,8 @@ export function mapOpenRouterError(error: unknown): AppError {
     code,
     message: details.message,
     retryable:
-      code === 'PROVIDER_RATE_LIMIT' || (code === 'PROVIDER_UNAVAILABLE' && details.status !== 400),
+      code === 'PROVIDER_RATE_LIMIT' ||
+      (code === 'PROVIDER_UNAVAILABLE' && !PERMANENT.includes(details.status)),
     cause: error,
     status: details.status,
     context: 'openrouter',
