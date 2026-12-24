@@ -5,57 +5,32 @@ import type { AIProviderId } from './types';
 const providerCache = new Map<AIProviderId, AIProvider>();
 
 /**
- * Lazily loads and caches a live AI provider implementation.
- *
- * SDK-backed providers are loaded via dynamic `import()` so their code and
- * dependencies become separate async chunks and do not bloat the initial
- * bundle. The heuristic adapter is local and has no external dependencies.
+ * Dynamic imports keep the SDKs in separate chunks and out of the initial bundle. The heuristic
+ * adapter is local and has no external dependencies.
  */
+const PROVIDER_LOADERS: Record<AIProviderId, () => Promise<AIProvider>> = {
+  gemini: async () => (await import('./gemini')).createGeminiProvider(),
+  openai: async () => (await import('./openai')).createOpenAIProvider(),
+  anthropic: async () => (await import('./anthropic')).createAnthropicProvider(),
+  openrouter: async () => (await import('./openrouter')).createOpenRouterProvider(),
+  ollama: async () => (await import('./ollama')).createOllamaProvider(),
+  heuristic: async () => (await import('./heuristic')).createHeuristicProvider(),
+};
+
+/** Lazily loads and caches a live AI provider implementation. */
 export async function getProvider(id: AIProviderId): Promise<AIProvider> {
   const cached = providerCache.get(id);
   if (cached) return cached;
 
-  let provider: AIProvider;
-  switch (id) {
-    case 'gemini': {
-      const { createGeminiProvider } = await import('./gemini');
-      provider = createGeminiProvider();
-      break;
-    }
-    case 'openai': {
-      const { createOpenAIProvider } = await import('./openai');
-      provider = createOpenAIProvider();
-      break;
-    }
-    case 'anthropic': {
-      const { createAnthropicProvider } = await import('./anthropic');
-      provider = createAnthropicProvider();
-      break;
-    }
-    case 'openrouter': {
-      const { createOpenRouterProvider } = await import('./openrouter');
-      provider = createOpenRouterProvider();
-      break;
-    }
-    case 'ollama': {
-      const { createOllamaProvider } = await import('./ollama');
-      provider = createOllamaProvider();
-      break;
-    }
-    case 'heuristic': {
-      const { createHeuristicProvider } = await import('./heuristic');
-      provider = createHeuristicProvider();
-      break;
-    }
-    default: {
-      throw new AppError({
-        code: 'VALIDATION',
-        message: `Unknown AI provider: ${String(id)}`,
-        retryable: false,
-      });
-    }
+  // Stored settings can hold an id that this version does not know.
+  if (!Object.hasOwn(PROVIDER_LOADERS, id)) {
+    throw new AppError({
+      code: 'VALIDATION',
+      message: `Unknown AI provider: ${String(id)}`,
+      retryable: false,
+    });
   }
-
+  const provider = await PROVIDER_LOADERS[id]();
   providerCache.set(id, provider);
   return provider;
 }

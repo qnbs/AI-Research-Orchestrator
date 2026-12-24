@@ -1,4 +1,5 @@
 /** Finds problems inside a response that OpenRouter sent as a success. */
+import type { ChatCompletionChunk } from 'openai/resources';
 import { AppError, type AppErrorCode } from '../../lib/errors';
 import { mapOpenRouterError } from './openrouterErrors';
 
@@ -10,6 +11,14 @@ export interface WithError {
 /** An error can stand next to an incomplete text. */
 export function throwIfFailed(part: WithError | undefined): void {
   if (part?.error) throw mapOpenRouterError({ error: part.error });
+}
+
+/** The text in one part of a streamed answer. */
+export function textOf(chunk: ChatCompletionChunk): string {
+  throwIfFailed(chunk as WithError);
+  const choice = chunk.choices[0];
+  throwIfFailed(choice as WithError | undefined);
+  return choice?.delta?.content ?? '';
 }
 
 interface Text {

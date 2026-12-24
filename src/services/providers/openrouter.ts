@@ -10,7 +10,13 @@ import { AppError } from '../../lib/errors';
 import { sleepAbortable } from '../../lib/resilience';
 import { getProviderApiKey } from '../apiKeyService';
 import { acceptsTemperature, isFreeOpenRouterModel } from './modelCatalog';
-import { throwIfFailed, throwIfIncomplete, type Ending, type WithError } from './openrouterAnswer';
+import {
+  textOf,
+  throwIfFailed,
+  throwIfIncomplete,
+  type Ending,
+  type WithError,
+} from './openrouterAnswer';
 import { isRateLimit, mapOpenRouterError } from './openrouterErrors';
 import { openRouterBreaker } from './openrouterPause';
 import { waitBeforeRetry } from './openrouterRetry';
@@ -131,16 +137,12 @@ async function* readText(stream: Stream): AsyncGenerator<string> {
   const endings: Ending[] = [];
   try {
     for await (const chunk of stream) {
-      throwIfFailed(chunk as WithError);
-      const choice = chunk.choices[0];
-      throwIfFailed(choice as WithError | undefined);
-      if (choice?.delta?.content) yield choice.delta.content;
-      if (choice?.finish_reason || (choice?.delta as Ending['delta'])?.refusal)
-        endings.push(choice);
+      const text = textOf(chunk);
+      endings.push(...chunk.choices);
+      if (text) yield text;
     }
   } catch (error) {
-    const mapped = mapOpenRouterError(error);
-    if (mapped.status === 429) openRouterBreaker().recordFailure();
+    if (isRateLimit(error)) openRouterBreaker().recordFailure();
     throw readable(error);
   }
   openRouterBreaker().recordSuccess();
