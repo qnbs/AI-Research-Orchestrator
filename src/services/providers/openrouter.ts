@@ -8,12 +8,16 @@ import type { ChatCompletionChunk, ChatCompletionMessageParam } from 'openai/res
 import { isAbortLikeError } from '../../lib/abortUtils';
 import { AppError } from '../../lib/errors';
 import { sleepAbortable } from '../../lib/resilience';
+import { limitSilence, type ClosableStream } from '../../lib/streamSilence';
 import { getProviderApiKey } from '../apiKeyService';
 import { acceptsTemperature, isFreeOpenRouterModel } from './modelCatalog';
 import {
+  silentAnswer,
   textOf,
+  throwIfEmpty,
   throwIfFailed,
   throwIfIncomplete,
+  throwIfUnfinished,
   type Ending,
   type WithError,
 } from './openrouterAnswer';
@@ -34,7 +38,7 @@ export const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1';
 const MAX_RETRIES = 2;
 
 type Client = import('openai').OpenAI;
-type Stream = AsyncIterable<ChatCompletionChunk>;
+type Stream = ClosableStream<ChatCompletionChunk>;
 
 let client: Client | null = null;
 let clientKey: string | null = null;
@@ -135,10 +139,12 @@ async function send<T>(request: () => Promise<T>, signal?: AbortSignal): Promise
 
 async function* readText(stream: Stream): AsyncGenerator<string> {
   const endings: Ending[] = [];
+  let answer = '';
   try {
-    for await (const chunk of stream) {
+    for await (const chunk of limitSilence(stream, silentAnswer)) {
       const text = textOf(chunk);
       endings.push(...chunk.choices);
+      answer += text;
       if (text) yield text;
     }
   } catch (error) {
@@ -147,7 +153,7 @@ async function* readText(stream: Stream): AsyncGenerator<string> {
   }
   openRouterBreaker().recordSuccess();
   // Only now: OpenRouter answered, and the cost arrives after the part that ends the text.
-  for (const ending of endings) throwIfIncomplete(ending);
+  throwIfUnfinished(endings, answer);
 }
 
 const systemMessage = (system?: string): ChatCompletionMessageParam[] =>
@@ -170,10 +176,13 @@ async function complete(options: BodyOptions, signal?: AbortSignal): Promise<AIC
     return response;
   }, signal);
   openRouterBreaker().recordSuccess();
-  throwIfIncomplete(completion.choices?.[0]);
+  const choice = completion.choices?.[0];
+  throwIfIncomplete(choice);
+  const text = choice?.message?.content ?? '';
+  throwIfEmpty(text);
   const { usage } = completion;
   return {
-    text: completion.choices?.[0]?.message?.content ?? '',
+    text,
     usage: usage && {
       promptTokens: usage.prompt_tokens,
       completionTokens: usage.completion_tokens,
