@@ -12,8 +12,12 @@ describe('CollectionSymbol', () => {
     },
   );
 
-  it('shows an unknown symbol as it is', () => {
-    const { container } = render(<CollectionSymbol symbol="🦠" className="h-5 w-5" />);
-    expect(container).toHaveTextContent('🦠');
-  });
+  it.each(['🦠', '__proto__', 'constructor'])(
+    'shows the unknown symbol %s in the same size',
+    (symbol) => {
+      const { container } = render(<CollectionSymbol symbol={symbol} className="h-11 w-11" />);
+      expect(container).toHaveTextContent(symbol);
+      expect(container.querySelector('svg')).toHaveClass('h-11', 'w-11');
+    },
+  );
 });

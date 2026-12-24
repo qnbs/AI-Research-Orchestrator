@@ -223,6 +223,7 @@ const PipelineTimeline: React.FC<{
           >
             <PhaseIcon className="h-4 w-4" aria-hidden="true" />
             <span>{shortLabel(phase)}</span>
+            {isDone && <span className="sr-only">{t('debugger.status.done')}</span>}
             {isActive && (
               <motion.span
                 className="inline-block w-4 h-[2px] rounded-full bg-brand-accent/60 mt-0.5"

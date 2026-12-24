@@ -29,6 +29,21 @@ export const CollectionSymbol: React.FC<{ symbol: string; className: string }> =
   symbol,
   className,
 }) => {
-  const Icon = SYMBOLS[symbol];
-  return Icon ? <Icon className={className} aria-hidden="true" /> : <span>{symbol}</span>;
+  // Own entries only: a file may name anything, also `constructor`.
+  const Icon = Object.hasOwn(SYMBOLS, symbol) ? SYMBOLS[symbol] : undefined;
+  if (Icon) return <Icon className={className} aria-hidden="true" />;
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <text
+        x="12"
+        y="12"
+        fontSize="19"
+        textAnchor="middle"
+        dominantBaseline="central"
+        fill="currentColor"
+      >
+        {symbol}
+      </text>
+    </svg>
+  );
 };
