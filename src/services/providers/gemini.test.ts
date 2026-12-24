@@ -90,9 +90,16 @@ describe('createGeminiProvider', () => {
       prompt: 'x',
       temperature: 0.2,
     });
-    const [helium, lite] = generateContentMock.mock.calls.map(([request]) => request.config);
+    await provider.generateContent({
+      model: 'gemini-2.5-flash-lite',
+      prompt: 'x',
+      temperature: 0.2,
+    });
+    const [helium, lite, older] = generateContentMock.mock.calls.map(([request]) => request.config);
     expect(helium).not.toHaveProperty('temperature');
-    expect(lite).toMatchObject({ temperature: 0.2 });
+    expect(lite).toMatchObject({ temperature: 0.2, thinkingConfig: { thinkingLevel: 'LOW' } });
+    expect(older).toMatchObject({ temperature: 0.2 });
+    expect(older).not.toHaveProperty('thinkingConfig');
   });
 
   it('tells a missing model from an invalid key', () => {

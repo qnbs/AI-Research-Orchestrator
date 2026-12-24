@@ -51,10 +51,20 @@ const MODEL_SUCCESSORS: Readonly<Record<string, string>> = {
 
 export const RETIRED_MODEL_IDS: ReadonlySet<string> = new Set(Object.keys(MODEL_SUCCESSORS));
 
+const vendorOfModel = (model: string): AIProviderId => {
+  if (model.startsWith('gemini-')) return 'gemini';
+  return model.startsWith('claude-') ? 'anthropic' : 'openai';
+};
+
 /** The successor of a retired model, or undefined. Also knows names with a date, as in `-20250929`. */
-export function successorOfRetiredModel(model: string): string | undefined {
+export function successorOfRetiredModel(
+  model: string,
+  provider: AIProviderId = vendorOfModel(model.trim()),
+): string | undefined {
   const name = model.trim().replace(/-(?:\d{8}|\d{4}-\d{2}-\d{2})$/, '');
-  return Object.hasOwn(MODEL_SUCCESSORS, name) ? MODEL_SUCCESSORS[name] : undefined;
+  return Object.hasOwn(MODEL_SUCCESSORS, name) && vendorOfModel(name) === provider
+    ? MODEL_SUCCESSORS[name]
+    : undefined;
 }
 
 /**
@@ -71,10 +81,17 @@ export function acceptsTemperature(provider: AIProviderId, model: string): boole
       return /^claude-(?:3|(?:opus|sonnet|haiku)-(?:3|4(?:-[0-6])?(?:-\d{8})?$))/.test(name);
     case 'openai':
       return !/^(?:o\d|gpt-(?:[5-9]|\d{2}))/.test(name);
+    // It writes its reports without a model.
+    case 'heuristic':
+      return false;
     default:
       return true;
   }
 }
+
+/** Before Gemini 3, `thinkingLevel` is an error; those models get no thinking setting. */
+export const acceptsThinkingLevel = (geminiModel: string): boolean =>
+  !/^gemini-[12]\b/.test(geminiModel.trim());
 
 export function assertCuratedModelsActive(modelIds: readonly string[], context: string): void {
   for (const id of modelIds) {

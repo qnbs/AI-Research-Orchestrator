@@ -2,7 +2,7 @@ import { GoogleGenAI, type ThinkingLevel } from '@google/genai';
 import { isAbortLikeError } from '../../lib/abortUtils';
 import { AppError } from '../../lib/errors';
 import { getProviderApiKey } from '../apiKeyService';
-import { acceptsTemperature, CONNECTION_TEST_MODELS } from './modelCatalog';
+import { acceptsTemperature, acceptsThinkingLevel, CONNECTION_TEST_MODELS } from './modelCatalog';
 import type { AIProvider } from './provider';
 import type {
   AIChatSessionRequest,
@@ -99,7 +99,7 @@ function generationParams(request: {
     ...(request.temperature !== undefined && acceptsTemperature('gemini', request.model)
       ? { temperature: request.temperature }
       : {}),
-    thinkingConfig: { thinkingLevel },
+    ...(acceptsThinkingLevel(request.model) ? { thinkingConfig: { thinkingLevel } } : {}),
   };
 }
 
@@ -171,6 +171,10 @@ function getGeminiErrorMessage(error: unknown): string {
   return 'An unknown AI error occurred. Please check your network connection.';
 }
 
+/** Google answers an invalid key with status 400 and this text. */
+const isKeyRejected = (status: unknown, message: string): boolean =>
+  status === 401 || status === 403 || /api key (?:is invalid|not valid)/.test(message);
+
 function mapGeminiError(error: unknown): AppError {
   if (error instanceof AppError) return error;
 
@@ -207,7 +211,7 @@ function mapGeminiError(error: unknown): AppError {
   } else if (status === 404) {
     code = 'PROVIDER_MODEL_UNAVAILABLE';
     retryable = false;
-  } else if (status === 401 || status === 403 || /api key (?:is invalid|not valid)/.test(msg)) {
+  } else if (isKeyRejected(status, msg)) {
     code = 'PROVIDER_AUTH';
     retryable = false;
   } else if (msg.includes('quota') || msg.includes('billing') || msg.includes('exhausted')) {

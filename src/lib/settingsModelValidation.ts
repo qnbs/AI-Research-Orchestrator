@@ -29,7 +29,7 @@ export function successorForStoredModel(ai: Partial<Settings['ai']>): string | u
   const vendorUrl = getProviderMeta(ai.provider ?? 'gemini').defaultBaseUrl;
   const baseUrl = ai.customBaseUrl?.trim().replace(/\/+$/, '');
   if (ai.provider === 'ollama' || (baseUrl && baseUrl !== vendorUrl)) return undefined;
-  return successorOfRetiredModel(ai.model ?? '');
+  return successorOfRetiredModel(ai.model ?? '', ai.provider ?? 'gemini');
 }
 
 export function resolveModelForProvider(provider: AIProviderSelection, candidate: string): string {

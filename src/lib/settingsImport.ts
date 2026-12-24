@@ -9,6 +9,12 @@ export function isKnownAiProviderId(value: unknown): value is AIProviderSelectio
   return typeof value === 'string' && (KNOWN_PROVIDER_IDS as string[]).includes(value);
 }
 
+/** An older backup may name a model that no longer exists. */
+const withoutRetiredModel = (ai: Settings['ai']): Settings['ai'] => ({
+  ...ai,
+  model: successorForStoredModel(ai) ?? ai.model,
+});
+
 /**
  * Normalizes AI fields after `deepMerge(current, imported)` so partial imports
  * (e.g. temperature only) keep the active provider/model unless the import
@@ -60,6 +66,5 @@ export function normalizeAiSettingsAfterImport(
   };
 
   const ai = { ...merged, ...endpoint, provider, model };
-  // An older backup may name a model that no longer exists.
-  return modelExplicit ? { ...ai, model: successorForStoredModel(ai) ?? model } : ai;
+  return modelExplicit ? withoutRetiredModel(ai) : ai;
 }

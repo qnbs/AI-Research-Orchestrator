@@ -53,6 +53,8 @@ describe('modelCatalog', () => {
     // Google limits it to existing users but has not retired it.
     expect(successorOfRetiredModel('gemini-2.5-flash-lite')).toBeUndefined();
     expect(successorOfRetiredModel('constructor')).toBeUndefined();
+    expect(successorOfRetiredModel('gpt-5', 'anthropic')).toBeUndefined();
+    expect(successorOfRetiredModel('gpt-5', 'openai')).toBe('gpt-6.2-sol');
   });
 
   it.each([
@@ -70,6 +72,7 @@ describe('modelCatalog', () => {
     ['openai', 'gpt-4o-mini', true],
     ['openai', 'gpt-oss-20b', true],
     ['ollama', 'llama3.1:8b', true],
+    ['heuristic', 'local', false],
   ] as const)('%s %s accepts a temperature: %s', (provider, model, expected) => {
     expect(acceptsTemperature(provider, model)).toBe(expected);
   });

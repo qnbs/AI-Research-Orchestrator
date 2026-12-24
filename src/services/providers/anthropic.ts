@@ -51,6 +51,14 @@ function resetClient(): void {
   clientBaseUrl = null;
 }
 
+const CODE_OF_STATUS: Partial<
+  Record<number, 'PROVIDER_AUTH' | 'PROVIDER_MODEL_UNAVAILABLE' | 'PROVIDER_RATE_LIMIT'>
+> = {
+  401: 'PROVIDER_AUTH',
+  404: 'PROVIDER_MODEL_UNAVAILABLE',
+  429: 'PROVIDER_RATE_LIMIT',
+};
+
 function mapAnthropicError(error: unknown): AppError {
   if (error instanceof AppError) return error;
 
@@ -85,9 +93,8 @@ function mapAnthropicError(error: unknown): AppError {
     }
   }
 
-  if (status === 401) code = 'PROVIDER_AUTH';
-  else if (status === 404) code = 'PROVIDER_MODEL_UNAVAILABLE';
-  else if (status === 429) code = 'PROVIDER_RATE_LIMIT';
+  const codeOfStatus = status === undefined ? undefined : CODE_OF_STATUS[status];
+  if (codeOfStatus) code = codeOfStatus;
   else if (message.toLowerCase().includes('quota')) code = 'PROVIDER_QUOTA';
 
   return new AppError({
