@@ -259,6 +259,20 @@ describe('OpenRouter errors', () => {
     expect((await codeOf(ask())).message).toBe('');
   });
 
+  it('repeats an overload that arrives inside a successful response', async () => {
+    vi.useFakeTimers();
+    const error = {
+      code: 503,
+      message: 'Provider overloaded; cannot support this request',
+      metadata: { error_type: 'provider_overloaded' },
+    };
+    fetchMock.mockResolvedValueOnce(json({ error })).mockResolvedValue(answer('ok'));
+    const pending = codeOf(ask()).catch(() => undefined);
+    await vi.advanceTimersByTimeAsync(2_000);
+    await pending;
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('finds an error inside a successful response', async () => {
     fetchMock.mockResolvedValueOnce(json({ error: { code: 402, message: 'No credits' } }));
     expect((await codeOf(ask())).code).toBe('PROVIDER_QUOTA');

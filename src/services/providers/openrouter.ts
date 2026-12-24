@@ -10,7 +10,7 @@ import { AppError } from '../../lib/errors';
 import { sleepAbortable } from '../../lib/resilience';
 import { getProviderApiKey } from '../apiKeyService';
 import { acceptsTemperature, isFreeOpenRouterModel } from './modelCatalog';
-import { throwIfFailed, throwIfIncomplete, type WithError } from './openrouterAnswer';
+import { throwIfFailed, throwIfIncomplete, type Ending, type WithError } from './openrouterAnswer';
 import { isRateLimit, mapOpenRouterError } from './openrouterErrors';
 import { openRouterBreaker } from './openrouterPause';
 import { waitBeforeRetry } from './openrouterRetry';
@@ -97,7 +97,7 @@ const paused = (): AppError =>
     context: 'openrouter',
   });
 
-/** The chat shows an error as it is thrown, so it must be translated here. */
+/** The chat gets an error as it is thrown, so it needs its code here. A cancellation stays one. */
 const readable = (error: unknown): unknown =>
   isAbortLikeError(error) ? error : mapOpenRouterError(error);
 
@@ -128,13 +128,15 @@ async function send<T>(request: () => Promise<T>, signal?: AbortSignal): Promise
 }
 
 async function* readText(stream: Stream): AsyncGenerator<string> {
+  const endings: Ending[] = [];
   try {
     for await (const chunk of stream) {
       throwIfFailed(chunk as WithError);
       const choice = chunk.choices[0];
       throwIfFailed(choice as WithError | undefined);
       if (choice?.delta?.content) yield choice.delta.content;
-      throwIfIncomplete(choice);
+      if (choice?.finish_reason || (choice?.delta as Ending['delta'])?.refusal)
+        endings.push(choice);
     }
   } catch (error) {
     const mapped = mapOpenRouterError(error);
@@ -142,6 +144,8 @@ async function* readText(stream: Stream): AsyncGenerator<string> {
     throw readable(error);
   }
   openRouterBreaker().recordSuccess();
+  // Only now: OpenRouter answered, and the cost arrives after the part that ends the text.
+  for (const ending of endings) throwIfIncomplete(ending);
 }
 
 const systemMessage = (system?: string): ChatCompletionMessageParam[] =>
