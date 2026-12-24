@@ -10,7 +10,7 @@ import { AppError } from '../../lib/errors';
 import { sleepAbortable } from '../../lib/resilience';
 import { limitSilence, type ClosableStream } from '../../lib/streamSilence';
 import { getProviderApiKey } from '../apiKeyService';
-import { acceptsTemperature, isFreeOpenRouterModel } from './modelCatalog';
+import { acceptsTemperature, isFreeOpenRouterModel, openRouterEffort } from './modelCatalog';
 import {
   silentAnswer,
   textOf,
@@ -31,6 +31,7 @@ import type {
   AIContentResponse,
   AIStreamChunk,
   ProviderChatSession,
+  ThinkingEffort,
 } from './types';
 import { openRouterCapabilities } from './types';
 
@@ -85,16 +86,20 @@ interface BodyOptions {
   temperature?: number;
   maxOutputTokens?: number;
   json?: boolean;
+  effort?: ThinkingEffort;
 }
 
-function requestBody({ model, messages, temperature, maxOutputTokens, json }: BodyOptions) {
+function requestBody(options: BodyOptions) {
+  const { model, messages, temperature, maxOutputTokens, json } = options;
+  const effort = openRouterEffort(model, options.effort);
   return {
     model,
     messages,
     ...(acceptsTemperature('openrouter', model) ? { temperature: temperature ?? 0.7 } : {}),
     ...(maxOutputTokens === undefined ? {} : { max_tokens: maxOutputTokens }),
     ...(json ? { response_format: { type: 'json_object' as const } } : {}),
-    // Not part of the OpenAI types; the SDK sends it as it is.
+    // Not part of the OpenAI types; the SDK sends both as they are.
+    ...(effort ? { reasoning: { effort } } : {}),
     provider: routing(model, json ?? false),
   };
 }

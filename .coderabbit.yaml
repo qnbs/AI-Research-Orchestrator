@@ -9,9 +9,9 @@ reviews:
   # Review draft PRs so Cloud Agents can address feedback before merge.
   auto_review:
     drafts: true
-    # One review at the end of a pull request, on request. Every push would use up the quota.
+    # Later pushes are reviewed only on request, once at the end. Each review uses up the quota.
     auto_incremental_review: false
   path_filters:
-    - "!**/pnpm-lock.yaml"
+    - '!**/pnpm-lock.yaml'
 chat:
   auto_reply: true
