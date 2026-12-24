@@ -291,6 +291,12 @@ export const translations = {
       'The provider refused this request because of its content rules.',
     'errors.code.answerCutOff':
       'The answer of the model ended at its length limit, so it is incomplete. Try fewer articles or another model.',
+    'errors.code.answerInterrupted':
+      'The answer broke off before it was finished, so it is incomplete. Please try again.',
+    'errors.code.answerSilent':
+      'The model has sent nothing for too long, so the app stopped waiting. Try again or choose another model in Settings.',
+    'errors.code.answerEmpty':
+      'The model returned an empty answer. Choose another model in Settings.',
     'errors.code.providerPaused':
       'OpenRouter is paused for five minutes after repeated limits. You can end the pause in Settings.',
     'errors.code.runCostLimit':
@@ -616,6 +622,12 @@ export const translations = {
       'Der Anbieter hat diese Anfrage wegen seiner Inhaltsregeln abgelehnt.',
     'errors.code.answerCutOff':
       'Die Antwort des Modells endete an ihrer Längengrenze und ist deshalb unvollständig. Versuchen Sie es mit weniger Artikeln oder einem anderen Modell.',
+    'errors.code.answerInterrupted':
+      'Die Antwort brach ab, bevor sie fertig war, und ist deshalb unvollständig. Bitte versuchen Sie es erneut.',
+    'errors.code.answerSilent':
+      'Das Modell hat zu lange nichts gesendet, deshalb wartet die App nicht weiter. Versuchen Sie es erneut oder wählen Sie in den Einstellungen ein anderes Modell.',
+    'errors.code.answerEmpty':
+      'Das Modell hat eine leere Antwort geschickt. Wählen Sie in den Einstellungen ein anderes Modell.',
     'errors.code.providerPaused':
       'OpenRouter pausiert nach wiederholten Limits für fünf Minuten. Sie können die Pause in den Einstellungen beenden.',
     'errors.code.runCostLimit':
