@@ -11,7 +11,7 @@ interface ProviderStatusLineProps {
   onConfigure?: (view: View) => void;
 }
 
-const CLOUD_PROVIDER_IDS = ['gemini', 'openai', 'anthropic', 'heuristic'] as const;
+const CLOUD_PROVIDER_IDS = ['gemini', 'openai', 'anthropic', 'openrouter', 'heuristic'] as const;
 
 /** Prefer a configured Ollama tag; ignore leftover cloud-provider defaults. */
 export function ollamaStatusModel(configured: string | undefined): string {

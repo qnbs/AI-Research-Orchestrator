@@ -213,10 +213,13 @@ export const translations = {
     'settings.ai.provider_label.gemini': 'Google Gemini',
     'settings.ai.provider_label.openai': 'OpenAI',
     'settings.ai.provider_label.anthropic': 'Anthropic',
+    'settings.ai.provider_label.openrouter': 'OpenRouter',
     'settings.ai.provider_label.ollama': 'Local AI (Ollama)',
     'settings.ai.provider_label.heuristic': 'Heuristic (local)',
     'settings.ai.model': 'AI Model',
     'settings.ai.model_desc': 'Enter any model identifier supported by {provider}.',
+    'settings.openrouter.paused': 'OpenRouter is paused until {time} after repeated limits.',
+    'settings.openrouter.resume': 'End pause',
     'settings.ai.models_loading': 'Loading the current models from {provider}…',
     'settings.ai.models_loaded':
       '{count} text models loaded from {provider}. Clear the field to see them all.',
@@ -280,6 +283,22 @@ export const translations = {
       'AI provider authentication failed. Check your API key in Settings.',
     'errors.code.modelUnavailable':
       'This AI model is not available. Check the model and, if you set one, the endpoint address in Settings.',
+    'errors.code.noMatchingProvider':
+      'No provider of this model fits your settings: no data collection, the price limit and JSON output. Choose another model in Settings. The app does not switch by itself.',
+    'errors.code.dailyLimit':
+      "The provider's daily limit for this model is reached. Try again tomorrow or choose another model in Settings.",
+    'errors.code.providerRefused':
+      'The provider refused this request because of its content rules.',
+    'errors.code.answerCutOff':
+      'The answer of the model ended at its length limit, so it is incomplete. Try fewer articles or another model.',
+    'errors.code.answerInterrupted':
+      'The answer broke off before it was finished, so it is incomplete. Please try again.',
+    'errors.code.answerSilent':
+      'The model has sent nothing for too long, so the app stopped waiting. Try again or choose another model in Settings.',
+    'errors.code.answerEmpty':
+      'The model returned an empty answer. Choose another model in Settings.',
+    'errors.code.providerPaused':
+      'OpenRouter is paused for five minutes after repeated limits. You can end the pause in Settings.',
     'errors.code.ncbiRateLimit':
       'PubMed/NCBI rate limit. Optionally add an NCBI API key in Settings.',
     'errors.code.ncbiNetwork': 'PubMed is temporarily unavailable. Please try again.',
@@ -519,11 +538,14 @@ export const translations = {
     'settings.ai.provider_label.gemini': 'Google Gemini',
     'settings.ai.provider_label.openai': 'OpenAI',
     'settings.ai.provider_label.anthropic': 'Anthropic',
+    'settings.ai.provider_label.openrouter': 'OpenRouter',
     'settings.ai.provider_label.ollama': 'Lokale KI (Ollama)',
     'settings.ai.provider_label.heuristic': 'Heuristik (lokal)',
     'settings.ai.model': 'KI-Modell',
     'settings.ai.model_desc':
       'Geben Sie eine beliebige Modellkennung ein, die {provider} unterstützt.',
+    'settings.openrouter.paused': 'OpenRouter pausiert nach wiederholten Limits bis {time}.',
+    'settings.openrouter.resume': 'Pause beenden',
     'settings.ai.models_loading': 'Aktuelle Modelle von {provider} werden geladen …',
     'settings.ai.models_loaded':
       '{count} Textmodelle von {provider} geladen. Leeren Sie das Feld, um alle zu sehen.',
@@ -591,6 +613,22 @@ export const translations = {
       'KI-Anbieter-Authentifizierung fehlgeschlagen. Überprüfen Sie Ihren API-Schlüssel in den Einstellungen.',
     'errors.code.modelUnavailable':
       'Dieses KI-Modell ist nicht verfügbar. Prüfen Sie in den Einstellungen das Modell und, falls angegeben, die Adresse des Endpunkts.',
+    'errors.code.noMatchingProvider':
+      'Kein Anbieter dieses Modells passt zu Ihren Einstellungen: keine Datensammlung, Preisgrenze und JSON-Ausgabe. Wählen Sie in den Einstellungen ein anderes Modell. Die App wechselt nicht von selbst.',
+    'errors.code.dailyLimit':
+      'Das Tageslimit des Anbieters für dieses Modell ist erreicht. Versuchen Sie es morgen erneut oder wählen Sie in den Einstellungen ein anderes Modell.',
+    'errors.code.providerRefused':
+      'Der Anbieter hat diese Anfrage wegen seiner Inhaltsregeln abgelehnt.',
+    'errors.code.answerCutOff':
+      'Die Antwort des Modells endete an ihrer Längengrenze und ist deshalb unvollständig. Versuchen Sie es mit weniger Artikeln oder einem anderen Modell.',
+    'errors.code.answerInterrupted':
+      'Die Antwort brach ab, bevor sie fertig war, und ist deshalb unvollständig. Bitte versuchen Sie es erneut.',
+    'errors.code.answerSilent':
+      'Das Modell hat zu lange nichts gesendet, deshalb wartet die App nicht weiter. Versuchen Sie es erneut oder wählen Sie in den Einstellungen ein anderes Modell.',
+    'errors.code.answerEmpty':
+      'Das Modell hat eine leere Antwort geschickt. Wählen Sie in den Einstellungen ein anderes Modell.',
+    'errors.code.providerPaused':
+      'OpenRouter pausiert nach wiederholten Limits für fünf Minuten. Sie können die Pause in den Einstellungen beenden.',
     'errors.code.ncbiRateLimit':
       'PubMed/NCBI-Ratenlimit. Optional einen NCBI-API-Schlüssel in den Einstellungen hinzufügen.',
     'errors.code.ncbiNetwork':

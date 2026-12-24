@@ -18,6 +18,7 @@ const PROVIDER_STORAGE_KEYS: Record<AIProviderId, string> = {
   gemini: 'encrypted-api-key-gemini',
   openai: 'encrypted-api-key-openai',
   anthropic: 'encrypted-api-key-anthropic',
+  openrouter: 'encrypted-api-key-openrouter',
   ollama: 'encrypted-api-key-ollama',
   heuristic: 'encrypted-api-key-heuristic',
 };
@@ -445,6 +446,8 @@ export function validateApiKeyFormat(apiKey: string, provider: AIProviderId = 'g
       return /^sk-[a-zA-Z0-9_-]{20,}$/.test(apiKey);
     case 'anthropic':
       return /^sk-ant-[a-zA-Z0-9_-]{20,}$/.test(apiKey);
+    case 'openrouter':
+      return /^sk-or-[a-zA-Z0-9_-]{20,}$/.test(apiKey);
     case 'ollama':
       return true;
     default:

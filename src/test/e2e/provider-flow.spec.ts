@@ -29,17 +29,18 @@ test.describe('Provider selection flow', () => {
     const select = page.locator('#ai-provider');
     await expect(select).toBeVisible();
     const options = select.locator('option');
-    await expect(options).toHaveCount(5);
+    await expect(options).toHaveCount(6);
     await expect(select.locator('option[value="gemini"]')).toHaveCount(1);
     await expect(select.locator('option[value="openai"]')).toHaveCount(1);
     await expect(select.locator('option[value="anthropic"]')).toHaveCount(1);
+    await expect(select.locator('option[value="openrouter"]')).toHaveCount(1);
     await expect(select.locator('option[value="ollama"]')).toHaveCount(1);
     await expect(select.locator('option[value="heuristic"]')).toHaveCount(1);
   });
 
   test('switching provider updates the select value', async ({ page }) => {
     const select = page.locator('#ai-provider');
-    for (const id of ['openai', 'anthropic', 'ollama', 'gemini'] as const) {
+    for (const id of ['openai', 'anthropic', 'openrouter', 'ollama', 'gemini'] as const) {
       await select.selectOption(id);
       await expect(select).toHaveValue(id);
     }

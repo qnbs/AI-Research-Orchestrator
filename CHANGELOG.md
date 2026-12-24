@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **OpenRouter (#576):** a provider of its own with its own encrypted key and a fixed address. It starts with a free model, asks only for providers that do not collect prompts, and never switches to a paid model, another model or another provider. Key, credit, daily limit, missing model and missing provider have their own messages. After repeated limits OpenRouter pauses for five minutes; the pause can be ended in Settings.
+
 ### Changed
 
 - **Model lists from the provider (#573):** once a key is saved, Settings loads the current text models of Google, OpenAI or Anthropic and offers them for selection. Without a key nothing is sent, and the built-in suggestions stay for offline use, defaults and prices.
