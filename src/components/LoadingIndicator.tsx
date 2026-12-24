@@ -4,6 +4,15 @@ import { useTranslation } from '../hooks/useTranslation';
 import { useMotionSafeLoop } from '../hooks/useMotionSafeLoop';
 import { XIcon } from './icons/XIcon';
 import { UiButton } from './ui/UiPrimitives';
+import { BookmarkIcon } from './icons/BookmarkIcon';
+import { BrainIcon } from './icons/BrainIcon';
+import { CheckIcon } from './icons/CheckIcon';
+import { DnaIcon } from './icons/DnaIcon';
+import { DocumentIcon } from './icons/DocumentIcon';
+import { ListViewIcon } from './icons/ListViewIcon';
+import { PencilIcon } from './icons/PencilIcon';
+import { SearchIcon } from './icons/SearchIcon';
+import { SparklesIcon } from './icons/SparklesIcon';
 
 const ACTIVE_CHIP_PULSE_ANIMATE = { scaleX: [1, 0.4, 1] };
 const ACTIVE_CHIP_PULSE_TRANSITION = { repeat: Infinity, duration: 1.4 };
@@ -136,11 +145,16 @@ function shortLabel(phase: string): string {
     .slice(0, 26);
 }
 
-// Emojis for each pipeline stage
-function phaseIcon(index: number): string {
-  const icons = ['🧠', '🔍', '📡', '🧬', '⭐', '📝', '✨', '🔖'];
-  return icons[index % icons.length];
-}
+const PHASE_ICONS = [
+  BrainIcon,
+  SearchIcon,
+  DocumentIcon,
+  DnaIcon,
+  ListViewIcon,
+  PencilIcon,
+  SparklesIcon,
+  BookmarkIcon,
+];
 
 // ── Swipeable Pipeline Timeline ───────────────────────────────────────────────
 const PipelineTimeline: React.FC<{
@@ -182,6 +196,7 @@ const PipelineTimeline: React.FC<{
         const isDone = i < currentIndex;
         const isActive = i === currentIndex;
         const isPending = i > currentIndex;
+        const PhaseIcon = isDone ? CheckIcon : PHASE_ICONS[i % PHASE_ICONS.length];
 
         return (
           <motion.div
@@ -206,7 +221,7 @@ const PipelineTimeline: React.FC<{
               isPending ? 'border-border/40 bg-surface text-text-secondary' : '',
             ].join(' ')}
           >
-            <span className="text-base leading-none">{isDone ? '✓' : phaseIcon(i)}</span>
+            <PhaseIcon className="h-4 w-4" aria-hidden="true" />
             <span>{shortLabel(phase)}</span>
             {isActive && (
               <motion.span

@@ -4,6 +4,7 @@ import { useAppSelector, useAppDispatch } from '../../store/hooks';
 import { toggleDebugger } from '../../store/slices/agentDebugSlice';
 import { useTranslation } from '../../hooks/useTranslation';
 import { useMotionSafeLoop } from '../../hooks/useMotionSafeLoop';
+import { BugAntIcon } from '../icons/BugAntIcon';
 
 const RUNNING_PULSE_ANIMATE = { scale: [1, 1.35, 1] };
 const RUNNING_PULSE_TRANSITION = { duration: 1, repeat: Infinity };
@@ -30,7 +31,7 @@ export const AgentDebuggerToggle: React.FC = () => {
       aria-pressed={isVisible}
       aria-label={t('debugger.toggle.aria')}
     >
-      🐛
+      <BugAntIcon className="h-5 w-5" aria-hidden="true" />
       {isRunning && (
         <motion.span
           className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-brand-accent"

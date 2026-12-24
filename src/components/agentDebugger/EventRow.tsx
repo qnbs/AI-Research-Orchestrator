@@ -4,6 +4,7 @@ import type { AgentTraceEvent } from '../../types';
 import { useTranslation } from '../../hooks/useTranslation';
 import type { TranslationKey } from '../../i18n/translations';
 import { parsePromptBudgetFromMetadata } from '../../lib/promptBudget';
+import { CogIcon } from '../icons/CogIcon';
 import { AGENT_ICONS, STATUS_RING, STATUS_TEXT } from './constants';
 import { StatusDot } from './StatusDot';
 
@@ -31,6 +32,7 @@ export const EventRow: React.FC<{
   isLast: boolean;
 }> = ({ event, index, isLast }) => {
   const { t } = useTranslation();
+  const AgentIcon = AGENT_ICONS[event.agentName] ?? CogIcon;
   const [expanded, setExpanded] = useState(false);
   const detailsId = `event-details-${event.id}`;
   const promptBudget = parsePromptBudgetFromMetadata(event.metadata);
@@ -65,7 +67,7 @@ export const EventRow: React.FC<{
         <div
           className={`w-9 h-9 rounded-full flex items-center justify-center text-base z-10 flex-shrink-0 transition-all duration-300 ${STATUS_RING[event.status]}`}
         >
-          {AGENT_ICONS[event.agentName] ?? '⚙️'}
+          <AgentIcon className="h-5 w-5" aria-hidden="true" />
         </div>
         {!isLast && (
           <motion.div

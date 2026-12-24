@@ -26,6 +26,7 @@ import {
   buildCollectionPortablePayload,
   serializeCollectionPortablePayload,
 } from '../lib/collectionPortableExport';
+import { CollectionSymbol } from './CollectionSymbol';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const COLLECTION_COLORS = [
@@ -65,7 +66,7 @@ const CollectionCover: React.FC<{ color: string; icon: string }> = ({ color, ico
       background: `${color}33`,
     }}
   >
-    <span className="text-5xl z-10 relative drop-shadow-sm select-none">{icon}</span>
+    <CollectionSymbol symbol={icon} className="h-11 w-11 text-brand-accent" />
   </div>
 );
 
@@ -105,7 +106,7 @@ const CollectionPortableExportModal: React.FC<{
         style={{ boxShadow: 'var(--shadow-lg)' }}
       >
         <div className="flex items-center gap-3 mb-4">
-          <span className="text-3xl">{collection.icon}</span>
+          <CollectionSymbol symbol={collection.icon} className="h-8 w-8 text-brand-accent" />
           <div className="min-w-0 flex-1">
             <h2 className="text-sm font-semibold text-text-primary truncate">{collection.name}</h2>
             <p className="text-xs text-text-secondary">{t('collections.export.title')}</p>
@@ -310,10 +311,10 @@ const CollectionModal: React.FC<{
                   onClick={() => setIcon(ic)}
                   aria-pressed={icon === ic}
                   aria-label={COLLECTION_ICON_KEYS[ic] ? t(COLLECTION_ICON_KEYS[ic]) : ic}
-                  className={`w-9 h-9 rounded-lg text-lg transition-all
+                  className={`w-9 h-9 rounded-lg inline-flex items-center justify-center transition-all
                     ${icon === ic ? 'ring-2 ring-brand-accent bg-brand-accent/10' : 'glass-panel hover:bg-surface-hover'}`}
                 >
-                  {ic}
+                  <CollectionSymbol symbol={ic} className="h-5 w-5" />
                 </button>
               ))}
             </div>
