@@ -24,6 +24,10 @@ import type { AggregatedArticle, OverallKeyword } from '../types';
 import { useTranslation } from '../hooks/useTranslation';
 import type { TranslationKey } from '../hooks/useTranslation';
 import { ChartAccessibleTable } from './charts/ChartAccessibleTable';
+import { AuthorIcon } from './icons/AuthorIcon';
+import { BookOpenIcon } from './icons/BookOpenIcon';
+import { HistoryIcon } from './icons/HistoryIcon';
+import { TagIcon } from './icons/TagIcon';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 interface AuthorNode {
@@ -159,11 +163,11 @@ const getJournalDistribution = (articles: AggregatedArticle[], unknownLabel: str
 
 // ── Tab Types ─────────────────────────────────────────────────────────────────
 type Tab = 'authors' | 'years' | 'journals' | 'keywords';
-const TABS: { id: Tab; labelKey: TranslationKey; icon: string }[] = [
-  { id: 'authors', labelKey: 'scientometrics.authors', icon: '👥' },
-  { id: 'years', labelKey: 'scientometrics.timeline', icon: '📅' },
-  { id: 'journals', labelKey: 'scientometrics.journals', icon: '📰' },
-  { id: 'keywords', labelKey: 'scientometrics.keywords', icon: '🏷️' },
+const TABS: { id: Tab; labelKey: TranslationKey; Icon: typeof TagIcon }[] = [
+  { id: 'authors', labelKey: 'scientometrics.authors', Icon: AuthorIcon },
+  { id: 'years', labelKey: 'scientometrics.timeline', Icon: HistoryIcon },
+  { id: 'journals', labelKey: 'scientometrics.journals', Icon: BookOpenIcon },
+  { id: 'keywords', labelKey: 'scientometrics.keywords', Icon: TagIcon },
 ];
 
 // ── Main Component ────────────────────────────────────────────────────────────
@@ -250,7 +254,7 @@ const ScientometricHub: React.FC<Props> = ({ articles, keywords = [], title }) =
                   : 'text-text-secondary hover:text-text-primary'
               }`}
           >
-            <span>{tab.icon}</span>
+            <tab.Icon className="h-4 w-4" aria-hidden="true" />
             <span>{t(tab.labelKey)}</span>
           </button>
         ))}

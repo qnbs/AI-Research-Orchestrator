@@ -10,6 +10,11 @@ import { useMotionSafeLoop } from '../../hooks/useMotionSafeLoop';
 import { TokenBudgetBar } from './TokenBudgetBar';
 import { EventRow } from './EventRow';
 import { HistoryRow } from './HistoryRow';
+import { BugAntIcon } from '../icons/BugAntIcon';
+import { HistoryIcon } from '../icons/HistoryIcon';
+import { PinIcon } from '../icons/PinIcon';
+import { SearchIcon } from '../icons/SearchIcon';
+import { XIcon } from '../icons/XIcon';
 
 const LIVE_PULSE_ANIMATE = { opacity: [1, 0.5, 1] };
 const LIVE_PULSE_TRANSITION = { duration: 1.4, repeat: Infinity };
@@ -101,7 +106,7 @@ const AgentDebuggerPanel: React.FC = () => {
         >
           <div className="flex items-center justify-between px-4 py-3 border-b border-border flex-shrink-0">
             <div className="flex items-center gap-2">
-              <span className="text-base select-none">🐛</span>
+              <BugAntIcon className="h-5 w-5 text-brand-accent" aria-hidden="true" />
               <span className="text-sm font-semibold text-text-primary">{t('debugger.title')}</span>
               {currentTrace?.status === 'running' && (
                 <motion.span
@@ -127,7 +132,7 @@ const AgentDebuggerPanel: React.FC = () => {
                 }`}
                 aria-pressed={isPinned}
               >
-                📌
+                <PinIcon className="h-4 w-4" aria-hidden="true" />
               </button>
               <button
                 type="button"
@@ -135,7 +140,7 @@ const AgentDebuggerPanel: React.FC = () => {
                 className="p-1.5 rounded-md text-text-secondary hover:text-danger transition-colors"
                 aria-label={t('debugger.close')}
               >
-                ✕
+                <XIcon className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -199,7 +204,7 @@ const AgentDebuggerPanel: React.FC = () => {
               >
                 {!currentTrace?.events.length ? (
                   <div className="text-center text-text-secondary text-xs py-12">
-                    <p className="text-4xl mb-3 select-none">🔍</p>
+                    <SearchIcon className="mx-auto mb-3 h-10 w-10" aria-hidden="true" />
                     <p className="font-medium text-text-primary">{t('debugger.empty.title')}</p>
                     <p className="mt-1 max-w-xs mx-auto">{t('debugger.empty')}</p>
                   </div>
@@ -238,7 +243,7 @@ const AgentDebuggerPanel: React.FC = () => {
               >
                 {history.length === 0 ? (
                   <div className="text-center text-text-secondary text-xs py-12">
-                    <p className="text-4xl mb-3 select-none">📜</p>
+                    <HistoryIcon className="mx-auto mb-3 h-10 w-10" aria-hidden="true" />
                     <p>{t('debugger.history.empty')}</p>
                   </div>
                 ) : (
