@@ -270,13 +270,26 @@ const originalLength = (markdown: string, { source, start }: PlacedCitation): nu
   return pattern.exec(markdown)?.[0].length ?? 0;
 };
 
+/** Where the text names a link definition: a mark in there would break the link. */
+const linkLabels = (markdown: string, index: CitationIndex<unknown>): [number, number][] => {
+  const { links } = new Marked().lexer(markdown);
+  return [...markdown.matchAll(/\[((?:[^[\]\\]|\\.)+)\]/g)]
+    .filter(([text, label]) => {
+      const name = label.toLowerCase().replace(/\s+/g, ' ');
+      return Object.hasOwn(links, name) && !readCitationRun(text, index);
+    })
+    .map(({ 0: text, index: start }) => [start, start + text.length]);
+};
+
 /**
  * Finds the citations and their places. Tokens do not know where they came from and lack the
  * markers of quotes and lists, so each possible citation gets a mark that names its place.
  */
 const placeCitations = (markdown: string, index: CitationIndex<unknown>): PlacedCitation[] => {
+  const untouched = linkLabels(markdown, index);
   const labels: number[] = [];
   const marked = markdown.replace(new RegExp(CITATION_START, 'gi'), (text, offset: number) => {
+    if (untouched.some(([start, end]) => offset >= start && offset < end)) return text;
     const bracket = /^[[(]?/.exec(text)?.[0] ?? '';
     labels.push(offset + bracket.length);
     return `${bracket}\uE000${labels.length - 1}\uE001${text.slice(bracket.length)}`;

@@ -44,6 +44,20 @@ describe('code blocks with blank lines', () => {
     ]);
   });
 
+  it.each(['- ', '1. '])('knows a fence after "%s"', (marker) => {
+    const indent = ' '.repeat(marker.length);
+    const text = [
+      `${marker}~~~`,
+      `${indent}PMID: 222`,
+      '',
+      `${indent}~~~`,
+      `${marker}Result [PMID: 111].`,
+    ].join('\n');
+    expect(extractGroundedClaimsFromMarkdown(text, ['111', '222'])).toEqual([
+      { text, pmids: ['111'] },
+    ]);
+  });
+
   it('keeps the claims after a fence that is never closed', () => {
     const text = '~~~text\nexample\n\nResult [PMID: 111].';
     expect(extractGroundedClaimsFromMarkdown(text, ['111'])).toEqual([

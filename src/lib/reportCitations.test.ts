@@ -145,6 +145,18 @@ describe('numberCitations', () => {
     );
   });
 
+  it.each([
+    '[study PMID: 111]',
+    '[study PMID: 111][]',
+    '[text][study PMID: 111]',
+    '![study PMID: 111]',
+  ])('keeps the reference link %s', (link) => {
+    const definition = '[study PMID: 111]: https://example.org';
+    expect(number(`${link} and PMID: 111\n\n${definition}`)).toBe(
+      `${link} and [1]\n\n${definition}`,
+    );
+  });
+
   it('numbers citations after code in a quote and in a list', () => {
     expect(number('> ```\n> PMID: 111\n> ```\n\nResult PMID: 111.')).toBe(
       '> ```\n> PMID: 111\n> ```\n\nResult [1].',
