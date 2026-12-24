@@ -1,5 +1,6 @@
 /** What the app needs to know about the models of OpenRouter, and how the choice is narrowed. */
 import { isFreeOpenRouterModel, OPENROUTER_FREE_ROUTER } from '../services/providers/modelCatalog';
+import type { ThinkingEffort } from '../services/providers/types';
 
 export interface OpenRouterModel {
   id: string;
@@ -9,6 +10,8 @@ export interface OpenRouterModel {
   price: { input: number; output: number } | null;
   /** Request parameters at least one provider of the model supports. */
   parameters: string[];
+  /** Thinking levels the app can ask for, weakest first; missing when there is no choice. */
+  efforts?: ThinkingEffort[];
   /** ISO date on which OpenRouter removes the model. */
   expiresOn?: string;
 }
@@ -39,31 +42,45 @@ function readPrice(pricing: unknown): OpenRouterModel['price'] {
   return input >= 0 && output >= 0 ? { input, output } : null;
 }
 
+const EFFORTS: readonly ThinkingEffort[] = ['low', 'medium', 'high'];
+
+/** `supported_efforts: null` means every level; without the field there is no choice. */
+function readEfforts(reasoning: unknown): Pick<OpenRouterModel, 'efforts'> {
+  const { supported_efforts: supported } = (reasoning ?? {}) as { supported_efforts?: unknown };
+  if (supported === null) return { efforts: [...EFFORTS] };
+  if (!Array.isArray(supported)) return {};
+  return { efforts: EFFORTS.filter((level) => supported.includes(level)) };
+}
+
 const isTextOnly = (architecture: unknown): boolean => {
   const { output_modalities: output } = (architecture ?? {}) as { output_modalities?: unknown };
   return !Array.isArray(output) || output.every((kind) => kind === 'text');
 };
 
+/** Batch variants answer much later, not in a conversation. */
+const isUsable = (entry: Record<string, unknown> | null): entry is { id: string } =>
+  typeof entry?.id === 'string' && !entry.id.endsWith(':batch') && isTextOnly(entry.architecture);
+
+const readParameters = (supported: unknown): string[] =>
+  Array.isArray(supported) ? RELEVANT_PARAMETERS.filter((name) => supported.includes(name)) : [];
+
+function readModel(entry: { id: string } & Record<string, unknown>): OpenRouterModel {
+  const { id, name, expiration_date: expiresOn } = entry;
+  return {
+    id,
+    name: typeof name === 'string' ? name : id,
+    contextLength: Number(entry.context_length) || 0,
+    price: readPrice(entry.pricing),
+    parameters: readParameters(entry.supported_parameters),
+    ...readEfforts(entry.reasoning),
+    ...(typeof expiresOn === 'string' ? { expiresOn } : {}),
+  };
+}
+
 /** Reads the answer of `/api/v1/models`. Entries without the needed fields are left out. */
 export function parseOpenRouterModels(body: unknown): OpenRouterModel[] {
   const data = (body as { data?: unknown } | null)?.data;
-  if (!Array.isArray(data)) return [];
-  return data.flatMap((entry: Record<string, unknown> | null) => {
-    if (typeof entry?.id !== 'string' || !isTextOnly(entry.architecture)) return [];
-    // Batch variants answer much later, not in a conversation.
-    if (entry.id.endsWith(':batch')) return [];
-    const parameters = Array.isArray(entry.supported_parameters) ? entry.supported_parameters : [];
-    return [
-      {
-        id: entry.id,
-        name: typeof entry.name === 'string' ? entry.name : entry.id,
-        contextLength: Number(entry.context_length) || 0,
-        price: readPrice(entry.pricing),
-        parameters: RELEVANT_PARAMETERS.filter((name) => parameters.includes(name)),
-        ...(typeof entry.expiration_date === 'string' ? { expiresOn: entry.expiration_date } : {}),
-      },
-    ];
-  });
+  return Array.isArray(data) ? data.filter(isUsable).map(readModel) : [];
 }
 
 /** The random router comes after the fixed free models, unknown prices come last. */
@@ -73,28 +90,32 @@ const rank = (model: OpenRouterModel): number => {
   return model.price ? 2 : 3;
 };
 
+/** Free first, then the cheapest, then the longest context. */
+const byPrice = (a: OpenRouterModel, b: OpenRouterModel): number =>
+  rank(a) - rank(b) ||
+  (a.price?.output ?? 0) - (b.price?.output ?? 0) ||
+  b.contextLength - a.contextLength;
+
+const costsAtMost = ({ price }: OpenRouterModel, limit: number | null): boolean =>
+  limit === null || (price !== null && price.output <= limit);
+
 export function filterOpenRouterModels(
   models: readonly OpenRouterModel[],
   { search, freeOnly, jsonOnly, minContext, maxPrice }: ModelFilter,
 ): OpenRouterModel[] {
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
-  return models
-    .filter((model) => {
-      const text = `${model.name} ${model.id}`.toLowerCase();
-      return (
-        words.every((word) => text.includes(word)) &&
-        (!freeOnly || isFreeModel(model)) &&
-        (!jsonOnly || returnsJson(model)) &&
-        model.contextLength >= minContext &&
-        (maxPrice === null || (model.price !== null && model.price.output <= maxPrice))
-      );
-    })
-    .sort(
-      (a, b) =>
-        rank(a) - rank(b) ||
-        (a.price?.output ?? 0) - (b.price?.output ?? 0) ||
-        b.contextLength - a.contextLength,
-    );
+  const isFound = ({ name, id }: OpenRouterModel) => {
+    const text = `${name} ${id}`.toLowerCase();
+    return words.every((word) => text.includes(word));
+  };
+  const conditions: ((model: OpenRouterModel) => boolean)[] = [
+    isFound,
+    (model) => !freeOnly || isFreeModel(model),
+    (model) => !jsonOnly || returnsJson(model),
+    ({ contextLength }) => contextLength >= minContext,
+    (model) => costsAtMost(model, maxPrice),
+  ];
+  return models.filter((model) => conditions.every((fits) => fits(model))).sort(byPrice);
 }
 
 /** Fixed free models with JSON output that can take the place of a missing one. */

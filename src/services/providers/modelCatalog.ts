@@ -166,12 +166,12 @@ const OPENROUTER_EFFORTS: Partial<Record<string, readonly ThinkingEffort[]>> = {
   'prime-intellect/intellect-4:free': ['low', 'high'],
 };
 
-/** The level to send, or undefined for a model whose levels are unknown. */
+/** The level to send, or undefined for a model whose levels are unknown. The live list wins. */
 export function openRouterEffort(
   model: string,
   wanted: ThinkingEffort = 'low',
+  levels = OPENROUTER_EFFORTS[model.trim().toLowerCase()],
 ): ThinkingEffort | undefined {
-  const levels = OPENROUTER_EFFORTS[model.trim().toLowerCase()];
   return levels?.includes(wanted) ? wanted : levels?.[0];
 }
 

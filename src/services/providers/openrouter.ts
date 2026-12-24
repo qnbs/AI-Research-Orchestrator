@@ -112,7 +112,7 @@ const takesTemperature = (model: string): boolean =>
 
 function requestBody(options: BodyOptions) {
   const { model, messages, temperature, maxOutputTokens, json, privacy } = options;
-  const effort = openRouterEffort(model, options.effort);
+  const effort = openRouterEffort(model, options.effort, knownOpenRouterModel(model)?.efforts);
   return {
     model,
     messages,
