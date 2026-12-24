@@ -1,7 +1,7 @@
 /** Runs one flow in every combination a user may have, with a picture of each result. */
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type ConsoleMessage, type Page } from '@playwright/test';
 import { LOCALES, SCENARIOS, type Locale, type Theme } from '../ux/surfaces';
 
 interface FlowContext {
@@ -21,12 +21,19 @@ const VIEWPORTS = {
 };
 const THEMES: readonly Theme[] = ['light', 'dark'];
 
-const EXPECTED_ERRORS = [
-  // Every external request is blocked or mocked, and the browser logs that by itself.
-  /^Failed to load resource/,
-  // Known defect, noted in #572: browsers reject this address in a Content Security Policy.
-  /invalid source: 'http:\/\/\[::1\]:11434'/,
-];
+// Known defect, noted in #572: browsers reject this address in a Content Security Policy.
+const KNOWN_ERROR = /invalid source: 'http:\/\/\[::1\]:11434'/;
+
+/** Requests to other origins are blocked or mocked; a missing file of the app is a problem. */
+function isExpectedError(message: ConsoleMessage, appOrigin: string): boolean {
+  if (KNOWN_ERROR.test(message.text())) return true;
+  const { url } = message.location();
+  return (
+    message.text().startsWith('Failed to load resource') &&
+    URL.canParse(url) &&
+    new URL(url).origin !== appOrigin
+  );
+}
 
 const name = process.env.VERIFY_SCENARIO ?? 'empty';
 const flowFile = process.env.VERIFY_FLOW;
@@ -43,17 +50,24 @@ async function loadFlow(): Promise<Flow | undefined> {
 for (const theme of THEMES) {
   for (const locale of LOCALES) {
     for (const [device, viewport] of Object.entries(VIEWPORTS)) {
-      test(`${name} ${theme} ${locale} ${device}`, async ({ page }) => {
+      test(`${name} ${theme} ${locale} ${device}`, async ({ page, baseURL }) => {
         test.setTimeout(120_000);
         const scenario = SCENARIOS.find((candidate) => candidate.name === name);
         if (!scenario) {
           throw new Error(`Unknown scenario "${name}": ${SCENARIOS.map((s) => s.name).join(', ')}`);
         }
         const flow = await loadFlow();
+        const appOrigin = new URL(baseURL ?? 'http://localhost:3000').origin;
+        // The scenarios let every localhost port through, so a running Ollama could answer.
+        // They add their own mocks later, and those come first.
+        await page.context().route(
+          (url) => url.hostname === 'localhost' && url.origin !== appOrigin,
+          (route) => route.abort(),
+        );
         const problems: string[] = [];
         page.on('pageerror', (error) => problems.push(error.message));
         page.on('console', (message) => {
-          if (message.type() === 'error' && !EXPECTED_ERRORS.some((e) => e.test(message.text()))) {
+          if (message.type() === 'error' && !isExpectedError(message, appOrigin)) {
             problems.push(message.text());
           }
         });

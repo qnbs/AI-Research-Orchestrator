@@ -22,7 +22,7 @@ description: Check a visible or behavioral change of this app in a real browser 
    };
    ```
 
-4. **Look at the pictures** in `verify-output/`. The run fails on console errors, page errors and sideways scrolling, but only you can see whether the change looks right.
+4. **Look at the pictures** in `verify-output/`. The run fails on page errors, sideways scrolling and console errors (except for blocked requests to other origins and one known CSP message), but only you can see whether the change looks right.
 5. **Prove the check.** For a bug fix, the flow has to fail on `main`.
 6. **Report** what you ran, what you saw and what you did not check. Real provider calls are never made here, so list them as not tested.
 
