@@ -12,10 +12,10 @@ describe('estimateResearchRunCost', () => {
     const est = estimateResearchRunCost({
       ...base,
       provider: 'gemini',
-      model: 'gemini-2.5-flash',
+      model: 'gemini-helium',
     });
     expect(est.providerLabel).toContain('Gemini');
-    expect(est.pricingTierLabel).toBe('gemini-flash');
+    expect(est.pricePer1M).toEqual({ input: 1.5, output: 7.5 });
     expect(est.estimatedUsd).not.toBeNull();
     expect(est.estimatedUsd ?? 0).toBeGreaterThan(0);
     expect(est.estimatedInputTokens).toBeGreaterThan(1000);
@@ -25,10 +25,10 @@ describe('estimateResearchRunCost', () => {
     const est = estimateResearchRunCost({
       ...base,
       provider: 'openai',
-      model: 'gpt-5',
+      model: 'gpt-6.2-sol',
     });
     expect(est.providerLabel).toBe('OpenAI');
-    expect(est.pricingTierLabel).toBe('openai-flagship');
+    expect(est.pricePer1M).toEqual({ input: 2, output: 10 });
     expect(est.estimatedUsd).not.toBeNull();
   });
 
@@ -36,7 +36,7 @@ describe('estimateResearchRunCost', () => {
     const est = estimateResearchRunCost({
       ...base,
       provider: 'anthropic',
-      model: 'claude-sonnet-4-5',
+      model: 'claude-sonnet-5-6',
     });
     expect(est.providerLabel).toBe('Anthropic');
     expect(est.estimatedUsd).not.toBeNull();
@@ -61,6 +61,17 @@ describe('estimateResearchRunCost', () => {
     expect(est.estimatedUsd).toBe(0);
   });
 
+  it('does not use the vendor price for a custom endpoint', () => {
+    const vendor = { ...base, provider: 'openai', model: 'gpt-6.2-sol' } as const;
+    const custom = estimateResearchRunCost({
+      ...vendor,
+      customBaseUrl: 'https://openrouter.ai/api/v1',
+    });
+    expect(custom.estimatedUsd).toBeNull();
+    const own = estimateResearchRunCost({ ...vendor, customBaseUrl: 'https://api.openai.com/v1/' });
+    expect(own.estimatedUsd).toBeGreaterThan(0);
+  });
+
   it('does not guess USD for unknown OpenAI model', () => {
     const est = estimateResearchRunCost({
       ...base,
@@ -80,7 +91,7 @@ describe('shouldWarnAboutResearchCost', () => {
       maxArticlesToScan: 120,
       topNToSynthesize: 20,
       provider: 'gemini',
-      model: 'gemini-2.5-pro',
+      model: 'gemini-4-neon',
     });
     expect(shouldWarnAboutResearchCost(high)).toBe(true);
 

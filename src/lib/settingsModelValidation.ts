@@ -21,16 +21,22 @@ export function isStoredModelValidForProvider(
   return true;
 }
 
+/** Whether requests go to the vendor itself and not to a custom endpoint. */
+export function usesVendorEndpoint(provider: AIProviderSelection, customBaseUrl?: string): boolean {
+  const { defaultBaseUrl, supportsBaseUrl } = getProviderMeta(provider);
+  // A provider without its own endpoint ignores a stored address.
+  const baseUrl = supportsBaseUrl ? customBaseUrl?.trim().replace(/\/+$/, '') : '';
+  return !baseUrl || baseUrl === defaultBaseUrl;
+}
+
 /**
  * The successor of a stored model that its vendor shut down, or undefined. A custom endpoint may
  * still serve the old name, so its setting stays as it is.
  */
 export function successorForStoredModel(ai: Partial<Settings['ai']>): string | undefined {
-  const { defaultBaseUrl: vendorUrl, supportsBaseUrl } = getProviderMeta(ai.provider ?? 'gemini');
-  // A provider without its own endpoint ignores a stored address.
-  const baseUrl = supportsBaseUrl ? ai.customBaseUrl?.trim().replace(/\/+$/, '') : '';
-  if (ai.provider === 'ollama' || (baseUrl && baseUrl !== vendorUrl)) return undefined;
-  return successorOfRetiredModel(ai.model ?? '', ai.provider ?? 'gemini');
+  const provider = ai.provider ?? 'gemini';
+  if (provider === 'ollama' || !usesVendorEndpoint(provider, ai.customBaseUrl)) return undefined;
+  return successorOfRetiredModel(ai.model ?? '', provider);
 }
 
 export function resolveModelForProvider(provider: AIProviderSelection, candidate: string): string {
