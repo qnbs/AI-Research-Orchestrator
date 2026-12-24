@@ -20,6 +20,7 @@ import {
   updateEntry,
   bulkUpdateEntriesInTransaction,
 } from '../../services/databaseService';
+import { aggregateArticle } from '../../lib/aggregateArticle';
 import { sanitizeKnowledgeBaseEntryForImport } from '../../lib/knowledgeBaseImport';
 import { canonicalArticleKey, resolveArticleId } from '../../lib/sourceIdentifier';
 import type { RootState } from '../store';
@@ -180,7 +181,7 @@ export const selectUniqueArticles = createSelector([selectAllEntries], (entries)
       const existing = articleMap.get(key);
       // Keep the one with highest relevance
       if (!existing || article.relevanceScore > existing.relevanceScore) {
-        articleMap.set(key, { ...article, sourceId: entry.id, sourceTitle: entry.title });
+        articleMap.set(key, aggregateArticle(article, entry));
       }
     });
   });

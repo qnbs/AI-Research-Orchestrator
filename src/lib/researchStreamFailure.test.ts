@@ -172,7 +172,46 @@ describe('handleResearchStreamFailure', () => {
     expect(handlers.setError).toHaveBeenCalledWith(
       'PubMed is temporarily unavailable. Please try again.',
     );
+    // The finished parts stay visible, next to the error.
+    expect(handlers.setReportStatus).toHaveBeenCalledWith('partial');
+    expect(handlers.setReportStatus).not.toHaveBeenCalledWith('error');
+    expect(handlers.setReport).toHaveBeenCalledWith(
+      expect.objectContaining({ completionStatus: 'partial', synthesis: 'partial synthesis' }),
+    );
+  });
+
+  it('reports a plain error when nothing was finished', async () => {
+    const handlers = createHandlers();
+    await handleResearchStreamFailure({
+      error: new Error('PubMed request failed'),
+      currentGenerationId: 1,
+      input,
+      phase: 'Phase 1',
+      finalReport: null,
+      finalSynthesis: '',
+      ...handlers,
+    });
     expect(handlers.setReportStatus).toHaveBeenCalledWith('error');
+    expect(handlers.setReport).not.toHaveBeenCalled();
+  });
+
+  it('records in the visible and in the stored part who had answered', async () => {
+    const handlers = createHandlers();
+    await handleResearchStreamFailure({
+      error: new Error('limit'),
+      currentGenerationId: 1,
+      input,
+      phase: 'Phase 5',
+      finalReport: report,
+      finalSynthesis: '',
+      stampReport: (partial) => ({ ...partial, corpusClass: 'retrieved' }),
+      ...handlers,
+    });
+    const stamped = expect.objectContaining({ corpusClass: 'retrieved' });
+    expect(handlers.setReport).toHaveBeenCalledWith(stamped);
+    expect(handlers.persistCheckpoint).toHaveBeenCalledWith(
+      expect.objectContaining({ report: stamped }),
+    );
   });
 
   it('stamps the partial report synchronously before the checkpoint write, and skips only the notification when a newer run starts while the write is in flight', async () => {

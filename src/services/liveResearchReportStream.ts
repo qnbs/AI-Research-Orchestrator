@@ -201,6 +201,18 @@ Research Topic: ${wrapUntrustedTextBlock('research_topic', topicSafe)}
     if (articleDetails.length === 0) throw noSearchResults(preprintRetrievalFailed);
 
     throwIfAborted(signal);
+    const retrievalOutcome = preprintRetrievalFailed ? 'partial_failure' : 'ok';
+    const collected: ResearchReport = {
+      generatedQueries: searches,
+      synthesis: '',
+      rankedArticles: articleDetails.map((article) => ({
+        ...(article as RankedArticle),
+        relevanceScale: 'none',
+      })),
+      aiGeneratedInsights: [],
+      overallKeywords: [],
+      retrievalOutcome,
+    };
     // STEP 4: AI Analyzes and Ranks Real Data
 
     const rankingSchema: AIJsonSchema = {
@@ -306,6 +318,7 @@ Research Topic: ${wrapUntrustedTextBlock('research_topic', topicSafe)}
     yield makePipelineEvent('ranking', {
       phase: `Phase 4: AI Ranking (${rankingSelection.accounting.includedInPrompt}/${rankingSelection.accounting.totalRetrieved} articles in prompt)...`,
       promptBudget: rankingSelection.accounting,
+      collected,
     });
 
     if (rankingSelection.accounting.includedInPrompt === 0) {
@@ -370,7 +383,7 @@ Research Topic: ${wrapUntrustedTextBlock('research_topic', topicSafe)}
       rankedArticles: grounded.rankedArticles,
       aiGeneratedInsights: grounded.insights,
       overallKeywords: analysisData.overallKeywords,
-      retrievalOutcome: preprintRetrievalFailed ? 'partial_failure' : 'ok',
+      retrievalOutcome,
     };
     yield makePipelineEvent('synthesis', { report: partialReport, runUsage: meter.usage() });
 

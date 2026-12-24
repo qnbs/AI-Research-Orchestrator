@@ -91,7 +91,7 @@ export function formatCheckpointAge(updatedAt: number, now = Date.now()): string
 /**
  * Merge checkpoint synthesis into a displayable report for soft resume.
  * Always stamped as partial: by construction this omits groundedSynthesis,
- * corpusClass, retrievalOutcome, and generationProvenance, which only the
+ * corpusClass and retrievalOutcome, which only the
  * normal completion path in useResearchSession populates - it must never be
  * shown or saved as if it were a finished report (see researchStreamFailure.ts).
  */
@@ -105,6 +105,7 @@ export function reportFromCheckpoint(ckpt: ResearchCheckpoint): ResearchReport |
     generatedQueries: base?.generatedQueries ?? [],
     aiGeneratedInsights: base?.aiGeneratedInsights ?? [],
     overallKeywords: base?.overallKeywords ?? [],
+    ...(base?.generationProvenance ? { generationProvenance: base.generationProvenance } : {}),
     completionStatus: 'partial',
     cancelledAtPhase: ckpt.phase,
     cancelledAt: ckpt.updatedAt,

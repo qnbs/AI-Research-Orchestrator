@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Models of OpenRouter (#577):** a searchable list with price, context length and JSON output, on phones as a large sheet. It is loaded while OpenRouter is selected, also without a key. If a model has disappeared or cannot return JSON, Settings says so and offers free alternatives; nothing is changed by itself.
 - **Privacy and costs with OpenRouter (#578):** requests go only to providers that do not collect prompts, unless you allow it after a clear question. Optional: only providers without storage, and a cost limit per run. Settings shows the limits of the key, and a new report names the models that answered, the privacy rule and the reported cost. An imported settings file can make these rules stricter, never looser.
 - **Sign in with OpenRouter (#579):** instead of copying a key, you can sign in at OpenRouter; the one-time code leaves the address bar at once, and the key is stored encrypted. If you use OpenRouter through the OpenAI setting, Settings offers to switch and keeps model and key.
+- **Who wrote the report (#580):** PDF, CSV, BibTeX, RIS and JSON exports name the provider, the model from the response and the privacy rule.
+- **Finished parts survive a failure (#580):** if a limit or an error ends a run, the parts finished so far stay on screen next to the message, marked as a partial report. If the ranking is missing, the articles found are listed as not rated. Before, they were hidden.
 
 ### Changed
 

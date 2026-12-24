@@ -69,10 +69,7 @@ const ArticleHeader: React.FC<{
           </div>
         ) : null}
       </div>
-      <RelevanceScoreDisplay
-        score={article.relevanceScore}
-        relative={article.relevanceScale === 'relative'}
-      />
+      <RelevanceScoreDisplay score={article.relevanceScore} scale={article.relevanceScale} />
     </div>
   );
 };

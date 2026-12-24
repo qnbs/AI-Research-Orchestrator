@@ -102,4 +102,22 @@ describe('generateLiveResearchReportStream', () => {
     expect(report?.rankedArticles).toHaveLength(1);
     expect(runUsage?.costUsd).toBeCloseTo(0.08);
   });
+
+  it('hands over the searches and the unrated articles before the ranking can fail', async () => {
+    const limit = new Error('rate limit');
+    generateContent.mockImplementation(async (request: AIContentRequest) => {
+      if (generateContent.mock.calls.length > 1) throw limit;
+      request.onAnswer?.({ model: 'a/paid' });
+      return {
+        text: JSON.stringify({ generatedQueries: [{ query: 'statins', explanation: '' }] }),
+      };
+    });
+    const { events, error } = await run(settings(null));
+    expect(error).toBe(limit);
+    expect(events.at(-1)?.collected).toMatchObject({
+      generatedQueries: [{ query: 'statins', hits: 1 }],
+      rankedArticles: [{ pmid: '1', relevanceScale: 'none' }],
+      synthesis: '',
+    });
+  });
 });

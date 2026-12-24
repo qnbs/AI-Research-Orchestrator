@@ -91,6 +91,8 @@ export type ResearchStreamEvent = {
   executionContext?: ResearchExecutionContext;
   /** Who has answered so far and what it cost. */
   runUsage?: RunUsage;
+  /** What is left to show if the next step fails: the searches and the unrated articles. */
+  collected?: ResearchReport;
 };
 
 export type MakePipelineEventExtras = {
@@ -101,6 +103,8 @@ export type MakePipelineEventExtras = {
   executionContext?: ResearchExecutionContext;
   /** Who has answered so far and what it cost. */
   runUsage?: RunUsage;
+  /** What is left to show if the next step fails: the searches and the unrated articles. */
+  collected?: ResearchReport;
 };
 
 /** Build a stream event with a stable phaseId and default display label. */

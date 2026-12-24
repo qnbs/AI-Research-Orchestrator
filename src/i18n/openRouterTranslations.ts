@@ -4,6 +4,7 @@ export const openRouterTranslations = {
     'openrouter.paused': 'OpenRouter is paused until {time} after repeated limits.',
     'openrouter.resume': 'End pause',
     'openrouter.choose': 'Choose a model',
+    'openrouter.openSettings': 'Open settings to choose a model or change the rules',
     'openrouter.catalog.loading': 'Loading the current models from OpenRouter…',
     'openrouter.catalog.loaded': '{count} text models, {free} of them free. As of {date}.',
     'openrouter.catalog.failed':
@@ -88,6 +89,7 @@ export const openRouterTranslations = {
     'openrouter.paused': 'OpenRouter pausiert nach wiederholten Limits bis {time}.',
     'openrouter.resume': 'Pause beenden',
     'openrouter.choose': 'Modell auswählen',
+    'openrouter.openSettings': 'Einstellungen öffnen: Modell wählen oder Regeln ändern',
     'openrouter.catalog.loading': 'Aktuelle Modelle von OpenRouter werden geladen …',
     'openrouter.catalog.loaded': '{count} Textmodelle, davon {free} kostenlos. Stand: {date}.',
     'openrouter.catalog.failed':

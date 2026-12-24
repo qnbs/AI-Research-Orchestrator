@@ -229,7 +229,15 @@ const OrchestratorViewComponent: React.FC<OrchestratorViewProps> = ({
 
       {error && (
         <div className="text-center text-danger font-semibold p-8 bg-surface rounded-lg border border-danger/20">
-          {error}
+          <p>{error}</p>
+          {settings.ai.provider === 'openrouter' && (
+            <a
+              href="#settings"
+              className="mt-3 inline-flex min-h-11 items-center text-brand-accent underline focus-ring-aa"
+            >
+              {t('openrouter.openSettings')}
+            </a>
+          )}
         </div>
       )}
 

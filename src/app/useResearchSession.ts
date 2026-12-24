@@ -31,7 +31,7 @@ import {
   buildAssessedGroundedSynthesis,
 } from '../lib/groundedSynthesis';
 import { deleteResearchCheckpoint } from '../services/databaseService';
-import { toAppError } from '../lib/errors';
+import { isAbortError, toAppError } from '../lib/errors';
 import type { View } from '../types/ui';
 import type { TranslationKey } from '../i18n/translations';
 import type { HapticPreset } from '../hooks/useHaptic';
@@ -263,6 +263,7 @@ export function useResearchSession({
       let lastPhase = 'Initializing...';
       let frozenExecutionContext: ResearchExecutionContext | undefined;
       let lastRunUsage: RunUsage | undefined;
+      let collectedReport: ResearchReport | null = null;
 
       try {
         const stream = generateResearchReportStream(data, aiSettings, streamSignal);
@@ -276,6 +277,7 @@ export function useResearchSession({
           promptBudget,
           executionContext,
           runUsage,
+          collected,
         } of stream) {
           if (generationIdRef.current !== currentGenId) {
             streamAbortRef.current?.abort();
@@ -283,6 +285,7 @@ export function useResearchSession({
           }
 
           if (runUsage) lastRunUsage = runUsage;
+          if (collected) collectedReport = collected;
           if (executionContext) {
             frozenExecutionContext = executionContext;
           }
@@ -424,7 +427,8 @@ export function useResearchSession({
           getActiveGenerationId: () => generationIdRef.current,
           input: data,
           phase: lastPhase,
-          finalReport,
+          // A cancelled run without a rating stays empty, as the user asked for no result.
+          finalReport: finalReport ?? (isAbortError(err) ? null : collectedReport),
           finalSynthesis,
           previousAgent: prevAgent,
           dispatch,
@@ -432,6 +436,13 @@ export function useResearchSession({
           setReportStatus,
           setError,
           setNotification,
+          stampReport: (report) =>
+            frozenExecutionContext
+              ? stampReportWithProvenance(report, {
+                  executionContext: frozenExecutionContext,
+                  runUsage: lastRunUsage,
+                })
+              : report,
         });
         onCheckpointsChanged();
       }

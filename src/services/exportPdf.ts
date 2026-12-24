@@ -24,6 +24,7 @@ import {
 } from '../lib/reportCitations';
 import { pubmedFoundNothing, searchOutcome, searchSourceName } from '../lib/searchLog';
 import { formatReleaseLabel, formatReportReleaseLabel } from '../lib/appReleaseInfo';
+import { describeReportOrigin } from '../lib/reportOrigin';
 import { formatSourceList } from '../lib/exportIdentifiers';
 import { drawPdfBrandMark } from '../lib/pdfBrandMark';
 import { downloadBinaryFile } from '../lib/exportSafety';
@@ -275,7 +276,9 @@ class PdfExporter {
     this.addKeyRawValue('Identifier:', idLabel + alternatePmcid);
     this.addKeyValue(
       'Relevance:',
-      `${article.relevanceScore}/100 - ${article.relevanceExplanation}`,
+      article.relevanceScale === 'none'
+        ? 'Not rated'
+        : `${article.relevanceScore}/100 - ${article.relevanceExplanation}`,
     );
     this.addKeyValue('Summary:', article.aiSummary || article.summary);
     if (article.keywords && article.keywords.length > 0)
@@ -360,6 +363,9 @@ class PdfExporter {
       tocPage = this.pageNumber;
       this.addPage();
     }
+
+    const origin = describeReportOrigin(report.generationProvenance);
+    if (origin) this.addKeyValue('Generated with:', origin);
 
     if (pubmedFoundNothing(report)) {
       this.addBodyText(
@@ -459,6 +465,7 @@ class PdfExporter {
     this.addSectionTitle('Exported Articles', {});
     articles.forEach((article, index) => {
       this.addArticle(article, index);
+      if (article.generatedBy) this.addKeyValue('Generated with:', article.generatedBy);
       const insights = findRelatedInsights(article.pmid);
       if (this.settings.includeInsights && insights.length > 0) {
         this.checkPageBreak(10);

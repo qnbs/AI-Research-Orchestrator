@@ -83,6 +83,7 @@ const bibtexNote = (
     ['', ids.primary.type === 'demo' ? ids.label : ''],
     ['Custom Tags: ', selected(settings.includeTags, article.customTags).join(', ')],
     ['PMCID: ', additionalPmcid(ids, settings)],
+    ['Found with: ', article.generatedBy ?? ''],
   ])
     .map(([name, value]) => name + value)
     .join('; ');
@@ -154,6 +155,7 @@ const risEntry = (article: AggregatedArticle, settings: CitationSettings): strin
     ...risIdentifierFields(article),
     // N1 is often used for notes.
     ...(pmcid ? [['N1', `PMCID: ${pmcid}`] as const] : []),
+    ...(article.generatedBy ? [['N1', `Found with: ${article.generatedBy}`] as const] : []),
   ];
   return `${fields.map(([tag, value]) => `${tag}  - ${risValue(tag, value)}\n`).join('')}ER  - \n`;
 };

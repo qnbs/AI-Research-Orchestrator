@@ -29,6 +29,10 @@ function withIdentifierColumn(
     : columns;
 }
 
+/** Not rated is not the same as rated with 0. */
+const scoreCell = ({ relevanceScale, relevanceScore }: AggregatedArticle): number | string =>
+  relevanceScale === 'none' ? '' : relevanceScore;
+
 export const exportToCsv = (
   articlesToExport: AggregatedArticle[],
   topic: string,
@@ -42,6 +46,8 @@ export const exportToCsv = (
   };
 
   const headers = withIdentifierColumn(settings.columns, articlesToExport);
+  // Who rated and summarized belongs to the data, whatever columns were chosen.
+  const hasOrigin = articlesToExport.some((article) => article.generatedBy);
   const rows = articlesToExport.map((article) => {
     const articleUrl = articleExternalUrl(article);
     const ids = exportIdentifiers(article);
@@ -58,7 +64,7 @@ export const exportToCsv = (
       pubYear: article.pubYear,
       summary: article.summary,
       aiSummary: article.aiSummary ?? '',
-      relevanceScore: article.relevanceScore,
+      relevanceScore: scoreCell(article),
       relevanceExplanation: article.relevanceExplanation,
       keywords: (article.keywords || []).join('; '),
       customTags: article.customTags?.join('; ') || '',
@@ -69,13 +75,17 @@ export const exportToCsv = (
       PMCID_URL: pmcidUrl,
     };
 
-    return headers.map((header) => escapeCsvField(rowData[header])).join(settings.delimiter);
+    return [
+      ...headers.map((header) => escapeCsvField(rowData[header])),
+      ...(hasOrigin ? [escapeCsvField(article.generatedBy)] : []),
+    ].join(settings.delimiter);
   });
 
-  const headerLine = headers.join(settings.delimiter);
+  const headerNames = [...headers, ...(hasOrigin ? ['generatedBy'] : [])];
+  const headerLine = headerNames.join(settings.delimiter);
   const watermarkRow = csvPartialProvenanceRow(
     Boolean(options?.partial),
-    headers.length,
+    headerNames.length,
     settings.delimiter,
   );
   const csvContent = [headerLine, ...(watermarkRow ? [watermarkRow] : []), ...rows].join('\n');
@@ -89,17 +99,30 @@ export const exportToCsv = (
 export const exportInsightsToCsv = (
   insights: ResearchReport['aiGeneratedInsights'],
   topic: string,
-  options?: { partial?: boolean },
+  options?: { partial?: boolean; generatedBy?: string },
 ): void => {
+  const generatedBy = options?.generatedBy;
   const escapeCsvField = (field: unknown): string => {
     if (field === null || field === undefined) return '';
     const str = sanitizeCsvFormulaInjection(String(field));
     return quoteCsvField(str, ',');
   };
 
-  const headers = ['ReportTopic', 'Question', 'Answer', 'Supporting Sources'];
+  const headers = [
+    'ReportTopic',
+    'Question',
+    'Answer',
+    'Supporting Sources',
+    ...(generatedBy ? ['generatedBy'] : []),
+  ];
   const rows = insights.map((insight) =>
-    [topic, insight.question, insight.answer, formatSourceList(insight.supportingArticles)]
+    [
+      topic,
+      insight.question,
+      insight.answer,
+      formatSourceList(insight.supportingArticles),
+      ...(generatedBy ? [generatedBy] : []),
+    ]
       .map(escapeCsvField)
       .join(','),
   );

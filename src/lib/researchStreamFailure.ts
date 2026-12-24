@@ -28,6 +28,8 @@ export interface HandleResearchStreamFailureParams {
   setError: (message: string | null) => void;
   setNotification: (notification: ResearchFailureNotification | null) => void;
   persistCheckpoint?: typeof saveResearchCheckpoint;
+  /** Records who answered until the run stopped. */
+  stampReport?: (report: ResearchReport) => ResearchReport;
 }
 
 export async function handleResearchStreamFailure({
@@ -45,6 +47,7 @@ export async function handleResearchStreamFailure({
   setError,
   setNotification,
   persistCheckpoint = saveResearchCheckpoint,
+  stampReport = (report) => report,
 }: HandleResearchStreamFailureParams): Promise<void> {
   if (getActiveGenerationId() !== currentGenerationId) {
     return;
@@ -60,16 +63,17 @@ export async function handleResearchStreamFailure({
   // useResearchSession.ts) - without this, a report cancelled mid-ranking or
   // mid-synthesis is otherwise indistinguishable from a genuinely finished
   // one once it's visible in the UI, save flow, or export.
-  const partialReport: ResearchReport | null =
-    aborted && finalReport
-      ? {
-          ...finalReport,
-          synthesis: mergedSynthesis,
-          completionStatus: 'partial',
-          cancelledAtPhase: phase,
-          cancelledAt: Date.now(),
-        }
-      : null;
+  // The same holds when an error or a limit ends the run: finished parts stay
+  // visible and are marked as incomplete.
+  const partialReport: ResearchReport | null = finalReport
+    ? stampReport({
+        ...finalReport,
+        synthesis: mergedSynthesis,
+        completionStatus: 'partial',
+        cancelledAtPhase: phase,
+        cancelledAt: Date.now(),
+      })
+    : null;
 
   // Stamp the visible report now, synchronously - still safe without a
   // generation-id re-check since nothing async has happened yet since the
@@ -93,7 +97,7 @@ export async function handleResearchStreamFailure({
     input,
     phase,
     reason: aborted ? 'abort' : 'error',
-    report: finalReport ? { ...finalReport, synthesis: mergedSynthesis } : null,
+    report: partialReport,
     synthesisSoFar: finalSynthesis,
     errorMessage: aborted ? undefined : appErr.toUserMessage(),
   });
@@ -105,12 +109,6 @@ export async function handleResearchStreamFailure({
       // already set its own report/notification) while this one's checkpoint
       // write was still in flight - never let a stale run overwrite it.
       if (getActiveGenerationId() === currentGenerationId) {
-        // partialReport was already set above (synchronously, pre-await) -
-        // only the non-aborted "real error with a usable report" case still
-        // needs a setReport call here.
-        if (!partialReport && finalReport) {
-          setReport({ ...finalReport, synthesis: mergedSynthesis });
-        }
         setNotification({
           id: Date.now(),
           type: aborted ? 'success' : 'error',
@@ -152,6 +150,6 @@ export async function handleResearchStreamFailure({
     }
     dispatch(completeTrace({ status: 'error' }));
     setError(isAppError(error) ? error.toUserMessage() : appErr.toUserMessage());
-    setReportStatus('error');
+    if (!partialReport) setReportStatus('error');
   }
 }

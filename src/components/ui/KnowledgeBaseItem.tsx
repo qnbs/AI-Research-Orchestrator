@@ -130,7 +130,8 @@ const KnowledgeBaseItemInner: React.FC<KnowledgeBaseItemProps> = ({
     summary,
   } = article;
 
-  const { labelKey: relLabelKey, className: relClass } = relevanceLabel(relevanceScore);
+  const { labelKey, className: relClass } = relevanceLabel(relevanceScore);
+  const relLabelKey = article.relevanceScale === 'none' ? 'report.relevance.none' : labelKey;
   const displaySummary = aiSummary || summary;
 
   return (

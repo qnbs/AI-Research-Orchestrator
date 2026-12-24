@@ -27,6 +27,7 @@ import { useReportSections } from '../hooks/useReportSections';
 import { stableInsightKey } from '../lib/stableReactKeys';
 import { isDemoSyntheticArticle } from '../lib/articleSourceClass';
 import { normalizeSynthesisTrustLevel } from '../lib/synthesisTrustTerminology';
+import { describeReportOrigin } from '../lib/reportOrigin';
 import { safeLogError } from '../lib/safeLog';
 import { UiButton, UiIconButton } from './ui/UiPrimitives';
 
@@ -136,6 +137,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
         ...a,
         sourceTitle: input.researchTopic,
         sourceId: `current-report-${a.pmid}`,
+        generatedBy: describeReportOrigin(report.generationProvenance),
       }));
       exportToCsv(aggregatedArticles, input.researchTopic, settings.export.csv, {
         partial: report.completionStatus === 'partial',
@@ -145,6 +147,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
   const handleInsightsExport = () =>
     runExport('Insights CSV Export failed', () =>
       exportInsightsToCsv(report.aiGeneratedInsights, input.researchTopic, {
+        generatedBy: describeReportOrigin(report.generationProvenance),
         partial: report.completionStatus === 'partial',
       }),
     );
