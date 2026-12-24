@@ -7,7 +7,7 @@ alwaysApply: false
 # AI providers, PubMed, and related APIs
 
 - **Façade (ADR 0008):** `@src/services/geminiService.ts` is the public feature API. Live stream / JSON / literature tools live in `liveResearchReportStream.ts`, `aiJson.ts`, `literatureAiTools.ts`. Never import a vendor SDK from a view or from the façade — load transports via `getProviderForSettings()` in `src/services/providers/`.
-- **Providers:** Gemini (`@google/genai`), OpenAI, Anthropic, Ollama `fetch`, or the deterministic heuristic adapter. Default live model: `gemini-2.5-flash`. OpenRouter stays `openai` + custom base URL (ADR 0010 deferred — do not add a first-class adapter).
+- **Providers:** Gemini (`@google/genai`), OpenAI, Anthropic, Ollama `fetch`, or the deterministic heuristic adapter. Default models live only in `modelCatalog.ts`. OpenRouter becomes its own provider with a fixed address (ADR 0010, #571): `data_collection: "deny"` by default, and never a silent switch to a paid model, another model or another provider.
 - **InferenceMode** `live | heuristic`: never dead-end on a missing key or offline. Use `@src/services/nonAi/` (ADR 0007/0009). Explicit Educational Demo is quarantined (ADR 0016) — never a silent substitute for failed live retrieval.
 - **PubMed / NCBI:** Rate limits and backoff from `@src/services/pubmedUtils.ts`. No scraping workarounds against NCBI ToS.
 - **Preprints:** Only through `@src/services/europePmcUtils.ts` (ADR 0022); arXiv is not queried.
