@@ -20,6 +20,8 @@ const asRecord = (value: unknown): Record<string, unknown> =>
 
 /** Reads an SDK error as well as the `error` object that can arrive inside a 200 response. */
 export function readDetails(error: unknown): ErrorDetails {
+  // An error found inside a response is already mapped; its cause still has every detail.
+  if (error instanceof AppError && error.cause) return readDetails(error.cause);
   const outer = asRecord(error);
   const inner = asRecord(outer.error);
   const code = [outer.status, inner.code, outer.code].find((value) => typeof value === 'number');
