@@ -206,6 +206,13 @@ describe('OpenRouter errors', () => {
     expect(fetchMock).toHaveBeenCalledTimes(code === 'PROVIDER_UNAVAILABLE' ? 3 : 1);
   });
 
+  it('does not wait when no provider fits, even if a time is named', async () => {
+    const message = 'No available model provider that meets your routing requirements';
+    fetchMock.mockImplementation(async () => failure(503, message, {}, { 'Retry-After': '1' }));
+    expect((await codeOf(ask())).code).toBe('PROVIDER_NO_MATCH');
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
   it('tries a disturbed provider again after a short wait', async () => {
     vi.useFakeTimers();
     fetchMock.mockResolvedValueOnce(failure(502, 'down')).mockResolvedValue(answer('ok'));
