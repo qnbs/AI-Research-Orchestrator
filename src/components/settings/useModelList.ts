@@ -16,6 +16,24 @@ const TYPING_PAUSE_MS = 500;
 const TIMEOUT_MS = 15_000;
 const FIXED: ModelList = { status: 'fixed' };
 
+/** Asks the vendor. After an error the fixed suggestions stay; the connection test names the reason. */
+async function requestList(
+  provider: AIProviderSelection,
+  baseURL: string | undefined,
+  controller: AbortController,
+): Promise<ModelList> {
+  const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    const adapter = await getProvider(provider);
+    const models = await adapter.listModels?.({ baseURL, signal: controller.signal });
+    return models?.length ? { status: 'loaded', models } : { status: 'failed' };
+  } catch {
+    return { status: 'failed' };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 /**
  * Loads the vendor's list of text models once a key is stored. Without a key, or while an
  * endpoint is not approved, nothing is sent and the fixed suggestions stay. The list is kept
@@ -40,17 +58,7 @@ export function useModelList(ai: Settings['ai'], key: StoredKey | null): ModelLi
         return; // Settings already says what is wrong with the endpoint.
       }
       setResult({ request, list: { status: 'loading' } });
-      const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
-      let list: ModelList = { status: 'failed' };
-      try {
-        const adapter = await getProvider(provider);
-        const models = await adapter.listModels?.({ baseURL, signal: controller.signal });
-        if (models?.length) list = { status: 'loaded', models };
-      } catch {
-        // The fixed suggestions stay; the connection test names the reason.
-      } finally {
-        clearTimeout(timeout);
-      }
+      const list = await requestList(provider, baseURL, controller);
       if (isCurrent) setResult({ request, list });
     };
     const pause = setTimeout(() => void load(), TYPING_PAUSE_MS);
