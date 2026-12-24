@@ -32,10 +32,8 @@ const AccountFacts: React.FC<{ account: OpenRouterAccount }> = ({ account }) => 
   );
 };
 
-/** Tests the key and shows its limits. Uses none of the free requests. */
-export const OpenRouterAccountPanel: React.FC<{ storedKey: StoredKey | null }> = ({
-  storedKey,
-}) => {
+/** The state of the last check, and the way to start one. */
+function useAccountCheck(storedKey: StoredKey | null): [State, () => Promise<void>] {
   const { t } = useTranslation();
   const [result, setResult] = useState<{ state: State; key: StoredKey | null }>({
     state: { status: 'idle' },
@@ -57,15 +55,21 @@ export const OpenRouterAccountPanel: React.FC<{ storedKey: StoredKey | null }> =
       if (!controller.signal.aborted) setState({ status: 'loaded', account });
     } catch (error) {
       if (controller.signal.aborted) return;
-      const { code } = toAppError(error, 'openrouter');
-      const message =
-        code === 'NO_API_KEY'
-          ? t('openrouter.account.noKey')
-          : toAppError(error, 'openrouter').toUserMessage();
+      const problem = toAppError(error, 'openrouter');
+      const isKeyMissing = problem.code === 'NO_API_KEY';
+      const message = isKeyMissing ? t('openrouter.account.noKey') : problem.toUserMessage();
       setState({ status: 'failed', message });
     }
   };
+  return [state, check];
+}
 
+/** Tests the key and shows its limits. Uses none of the free requests. */
+export const OpenRouterAccountPanel: React.FC<{ storedKey: StoredKey | null }> = ({
+  storedKey,
+}) => {
+  const { t } = useTranslation();
+  const [state, check] = useAccountCheck(storedKey);
   return (
     <div className="space-y-2">
       <UiButton

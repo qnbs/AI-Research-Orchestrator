@@ -170,8 +170,9 @@ const OPENROUTER_EFFORTS: Partial<Record<string, readonly ThinkingEffort[]>> = {
 export function openRouterEffort(
   model: string,
   wanted: ThinkingEffort = 'low',
-  levels = OPENROUTER_EFFORTS[model.trim().toLowerCase()],
+  listed?: { efforts?: readonly ThinkingEffort[] },
 ): ThinkingEffort | undefined {
+  const levels = listed ? listed.efforts : OPENROUTER_EFFORTS[model.trim().toLowerCase()];
   return levels?.includes(wanted) ? wanted : levels?.[0];
 }
 

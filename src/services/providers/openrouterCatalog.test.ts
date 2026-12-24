@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { openRouterEffort } from './modelCatalog';
+import { parseOpenRouterModels } from '../../lib/openRouterModels';
+import { OPENROUTER_DEFAULT_MODEL, openRouterEffort } from './modelCatalog';
 import {
   knownOpenRouterModel,
   loadOpenRouterCatalog,
@@ -62,9 +63,20 @@ describe('loadOpenRouterCatalog', () => {
     fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ data: [model] })));
     await loadOpenRouterCatalog();
     // It has no low level, so the weakest it has.
-    expect(openRouterEffort('a/thinks', 'low', knownOpenRouterModel('a/thinks')?.efforts)).toBe(
-      'medium',
-    );
+    expect(openRouterEffort('a/thinks', 'low', knownOpenRouterModel('a/thinks'))).toBe('medium');
+  });
+
+  it('believes the list when a suggested model offers no levels any more', () => {
+    const [listed] = parseOpenRouterModels({ data: [{ id: OPENROUTER_DEFAULT_MODEL }] });
+    expect(openRouterEffort(OPENROUTER_DEFAULT_MODEL, 'high', listed)).toBeUndefined();
+    expect(openRouterEffort(OPENROUTER_DEFAULT_MODEL, 'high')).toBe('high');
+  });
+
+  it('does not take an empty stored list for a loaded one', async () => {
+    const empty = JSON.stringify({ loadedAt: Date.now(), models: [] });
+    localStorage.setItem('aro-openrouter-models', empty);
+    fetchMock.mockResolvedValueOnce(list('a/b:free'));
+    expect((await loadOpenRouterCatalog()).models).toHaveLength(1);
   });
 
   it('asks with the key what the account allows, and stores neither key nor answer', async () => {
