@@ -78,7 +78,9 @@ export const canonicalArticleKey = (id: SourceIdentifier): string => {
 };
 
 /** Resolve the typed identifier for a ranked article record. */
-export const resolveArticleId = (article: RankedArticle): SourceIdentifier => {
+export const resolveArticleId = (
+  article: Pick<RankedArticle, 'pmid' | 'articleId'> & Partial<RankedArticle>,
+): SourceIdentifier => {
   const fromPmid = parseLegacyArticleKey(article.pmid);
   if (isSourceIdentifier(article.articleId)) {
     if (canonicalArticleKey(article.articleId) === canonicalArticleKey(fromPmid)) {
@@ -123,7 +125,8 @@ export const sourceIdentifierExternalUrl = (id: SourceIdentifier): string => {
     case 'arxiv':
       return `https://arxiv.org/abs/${id.value}`;
     case 'doi':
-      return `https://doi.org/${encodeURI(id.value)}`;
+      // A DOI may contain `?` and `#`, which would otherwise start a query or a fragment.
+      return `https://doi.org/${encodeURI(id.value).replace(/[?#]/g, encodeURIComponent)}`;
     case 'pmcid':
       return `https://www.ncbi.nlm.nih.gov/pmc/articles/PMC${normalizePmcidValue(id.value)}/`;
     case 'pmid':

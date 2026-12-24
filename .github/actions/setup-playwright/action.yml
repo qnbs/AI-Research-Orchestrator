@@ -1,0 +1,65 @@
+name: Set up a Playwright browser
+description: Installs one browser with its OS packages, from the cache when possible. Run it after pnpm install.
+
+inputs:
+  browser:
+    description: chromium, firefox or webkit
+    default: chromium
+
+runs:
+  using: composite
+  steps:
+    - name: Read the Playwright version
+      # Browsers change only with this version. A key from the lockfile stored them again for
+      # every dependency update and filled the 10 GB cache of the repository.
+      id: playwright
+      shell: bash
+      run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+    - name: Cache Playwright browsers
+      # actions/cache@v6.1.0
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ inputs.browser }}-${{ steps.playwright.outputs.version }}
+
+    - name: Cache OS packages
+      # actions/cache@v6.1.0. WebKit alone needs about 220 MB of apt archives.
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: ~/.cache/apt-archives
+        key: ubuntu-24.04-apt-${{ inputs.browser }}-${{ steps.playwright.outputs.version }}
+
+    - name: Keep apt packages and abort stalled downloads
+      # Mirror connections can stall for minutes; give up after 15 s without data and retry.
+      shell: bash
+      run: |
+        mkdir -p "$HOME/.cache/apt-archives/partial"
+        printf '%s\n' 'Acquire::http::Timeout "15";' 'Acquire::Retries "5";' \
+          'APT::Keep-Downloaded-Packages "true";' \
+          "Dir::Cache::archives \"$HOME/.cache/apt-archives\";" \
+          | sudo tee /etc/apt/apt.conf.d/99-ci-downloads
+
+    - name: Install the browser and its OS packages
+      shell: bash
+      env:
+        BROWSER: ${{ inputs.browser }}
+      run: |
+        for attempt in 1 2 3; do
+          if pnpm exec playwright install "$BROWSER" \
+            && pnpm exec playwright install-deps "$BROWSER"; then
+            exit 0
+          fi
+          echo "Attempt ${attempt} of 3 failed"
+          sleep 25
+          sudo apt-get update -y || true
+        done
+        exit 1
+
+    - name: Prepare OS packages for the cache
+      # Drop superseded packages; apt leaves root-owned files the cache step cannot read.
+      shell: bash
+      run: |
+        sudo apt-get autoclean -y
+        sudo rm -rf "$HOME/.cache/apt-archives/partial" "$HOME/.cache/apt-archives/lock"
+        sudo chown -R "$USER" "$HOME/.cache/apt-archives"

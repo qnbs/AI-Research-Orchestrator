@@ -188,6 +188,62 @@ export const MESH_DICTIONARY: Record<string, MeshEntry> = {
     ],
     publicationTypes: ['review'],
   },
+  'social media': {
+    heading: 'Social Media',
+    ui: 'D061108',
+    synonyms: ['social media'],
+  },
+  // Phrases of `phrases.ts` with a heading of their own; checked at NCBI on 2026-12-23.
+  'breast cancer': {
+    heading: 'Breast Neoplasms',
+    ui: 'D001943',
+    synonyms: ['breast cancer', 'breast tumor', 'breast carcinoma'],
+  },
+  'colorectal cancer': {
+    heading: 'Colorectal Neoplasms',
+    ui: 'D015179',
+    synonyms: ['colorectal cancer', 'colorectal carcinoma', 'colorectal tumor'],
+  },
+  'lung cancer': {
+    heading: 'Lung Neoplasms',
+    ui: 'D008175',
+    synonyms: ['lung cancer', 'pulmonary cancer', 'lung carcinoma'],
+  },
+  'prostate cancer': {
+    heading: 'Prostatic Neoplasms',
+    ui: 'D011471',
+    synonyms: ['prostate cancer', 'prostatic cancer'],
+  },
+  'skin cancer': {
+    heading: 'Skin Neoplasms',
+    ui: 'D012878',
+    synonyms: ['skin cancer', 'skin tumor'],
+  },
+  'gut microbiota': {
+    heading: 'Gastrointestinal Microbiome',
+    ui: 'D000069196',
+    synonyms: ['gut microbiota', 'gut microbiome', 'intestinal microbiota'],
+  },
+  'heart failure': {
+    heading: 'Heart Failure',
+    ui: 'D006333',
+    synonyms: ['heart failure', 'cardiac failure'],
+  },
+  'heart rate': {
+    heading: 'Heart Rate',
+    ui: 'D006339',
+    synonyms: ['heart rate', 'pulse rate'],
+  },
+  'immune response': {
+    heading: 'Immunity',
+    ui: 'D007109',
+    synonyms: ['immune response', 'immune responses'],
+  },
+  'vaccine hesitancy': {
+    heading: 'Vaccination Hesitancy',
+    ui: 'D000088823',
+    synonyms: ['vaccine hesitancy', 'vaccination hesitancy'],
+  },
   // Merged from services/heuristics/queryFormulation.ts during the nonAi/heuristics
   // consolidation (ADR 0009) - these 13 topics had no entry here at all.
   aspirin: {
