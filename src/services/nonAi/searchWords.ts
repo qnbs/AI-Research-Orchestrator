@@ -1,4 +1,5 @@
 /** Word splitting shared by the literature search queries (PubMed and preprints). */
+import { joinPhrases } from './phrases';
 
 /** A letter or digit after one of these belongs to it: vitamin D, type 2, omega 3. */
 const TAKES_QUALIFIER = new Set(
@@ -16,6 +17,11 @@ const TAKES_LEADING_LETTER = new Set([
   'lymphoma',
   'reactive',
 ]);
+
+/** A phrase in straight or typographic double quotes. */
+const QUOTED = /["“”„]([^"“”„]+)["“”„]/u;
+/** A longer quote is a sentence, which hardly any abstract repeats word for word. */
+const MAX_QUOTED_WORDS = 6;
 
 /** "Alzheimer's" is searched as "alzheimer"; the s is not a qualifier. */
 const POSSESSIVE = /['’]s(?![\p{L}\p{N}])/gu;
@@ -43,11 +49,31 @@ function splitSearchWords(text: string): string[] {
 }
 
 /**
- * Words of a topic, keeping "vitamin d", "b cell" or "type 2" together: the
- * single character is what distinguishes the subject.
+ * Words of a topic. Fixed phrases ("social media") and phrases of up to six words in
+ * double quotes stay together, and so do "vitamin d", "b cell" or "type 2": the single character is what
+ * distinguishes the subject.
  */
 export function searchWords(text: string): string[] {
-  const words = splitSearchWords(text);
+  const result: string[] = [];
+  // Words since the last quoted phrase; a quoted single word is one of them.
+  let loose: string[] = [];
+  const addLoose = (): void => {
+    result.push(...joinPhrases(joinQualifiers(loose)));
+    loose = [];
+  };
+  text.split(QUOTED).forEach((part, index) => {
+    const words = splitSearchWords(part);
+    // split() puts the captured quoted parts at the odd positions.
+    if (index % 2 === 1 && words.length > 1 && words.length <= MAX_QUOTED_WORDS) {
+      addLoose();
+      result.push(words.join(' '));
+    } else loose.push(...words);
+  });
+  addLoose();
+  return result;
+}
+
+function joinQualifiers(words: readonly string[]): string[] {
   const joined: string[] = [];
   for (let index = 0; index < words.length; index++) {
     const word = words[index] as string;
