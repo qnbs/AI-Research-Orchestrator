@@ -36,6 +36,7 @@ const events = (...chunks: unknown[]) =>
     { headers: { 'Content-Type': 'text/event-stream' } },
   );
 const delta = (content: string) => ({ choices: [{ index: 0, delta: { content } }] });
+const END = { choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] };
 
 const sentBody = (call = 0) => JSON.parse(String(fetchMock.mock.calls[call][1]?.body));
 const provider = createOpenRouterProvider();
@@ -138,7 +139,7 @@ describe('OpenRouter requests', () => {
 
 describe('OpenRouter streaming and chat', () => {
   it('streams text', async () => {
-    fetchMock.mockResolvedValueOnce(events(delta('a'), delta('b')));
+    fetchMock.mockResolvedValueOnce(events(delta('a'), delta('b'), END));
     const stream = provider.generateContentStream({ model: FREE, prompt: 'x' });
     expect(await collect(stream)).toEqual(['a', 'b']);
   });
@@ -170,9 +171,9 @@ describe('OpenRouter streaming and chat', () => {
 
   it('remembers complete turns only', async () => {
     fetchMock
-      .mockResolvedValueOnce(events(delta('first')))
+      .mockResolvedValueOnce(events(delta('first'), END))
       .mockResolvedValueOnce(events(delta('br'), { error: { code: 502, message: 'gone' } }))
-      .mockResolvedValueOnce(events(delta('third')));
+      .mockResolvedValueOnce(events(delta('third'), END));
     const session = await provider.createChatSession({ model: FREE, system: 'context' });
     await collect(await session.sendMessageStream({ message: 'one' }));
     await codeOf(session.sendMessageStream({ message: 'two' }).then(collect));
@@ -297,6 +298,20 @@ describe('OpenRouter errors', () => {
     expect((await codeOf(ask())).message).toBe('');
   });
 
+  it('repeats an overload that arrives inside a successful response', async () => {
+    vi.useFakeTimers();
+    const error = {
+      code: 503,
+      message: 'Provider overloaded; cannot support this request',
+      metadata: { error_type: 'provider_overloaded' },
+    };
+    fetchMock.mockResolvedValueOnce(json({ error })).mockResolvedValue(answer('ok'));
+    const pending = codeOf(ask()).catch(() => undefined);
+    await vi.advanceTimersByTimeAsync(2_000);
+    await pending;
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('finds an error inside a successful response', async () => {
     fetchMock.mockResolvedValueOnce(json({ error: { code: 402, message: 'No credits' } }));
     expect((await codeOf(ask())).code).toBe('PROVIDER_QUOTA');
@@ -359,5 +374,94 @@ describe('OpenRouter limits', () => {
     fetchMock.mockImplementation(async () => failure(500, 'down'));
     for (let i = 0; i < 6; i += 1) await codeOf(ask());
     expect(openRouterPausedUntil()).toBeNull();
+  });
+});
+
+describe('OpenRouter answers that are not finished', () => {
+  const read = async (...chunks: unknown[]) => {
+    fetchMock.mockResolvedValueOnce(events(...chunks));
+    const parts: string[] = [];
+    const run = async () => {
+      for await (const { text } of provider.generateContentStream({ model: FREE, prompt: 'x' }))
+        if (text) parts.push(text);
+    };
+    return { error: await codeOf(run()), parts };
+  };
+
+  it('does not take a stream without an ending for a finished answer', async () => {
+    const { error, parts } = await read(delta('half'));
+    expect(error.code).toBe('PROVIDER_INTERRUPTED');
+    expect(parts).toEqual(['half']);
+  });
+
+  it('does not need an error object to notice an error', async () => {
+    const choice = { index: 0, finish_reason: 'error' };
+    const { error } = await read(delta('half'), { choices: [{ ...choice, delta: {} }] });
+    expect(error.code).toBe('PROVIDER_INTERRUPTED');
+
+    fetchMock.mockResolvedValueOnce(json({ choices: [{ ...choice, message: { content: 'h' } }] }));
+    expect((await codeOf(ask())).code).toBe('PROVIDER_INTERRUPTED');
+  });
+
+  it('reports an empty answer', async () => {
+    fetchMock.mockResolvedValueOnce(answer(' \n'));
+    expect((await codeOf(ask())).code).toBe('PROVIDER_EMPTY');
+    expect((await read(END)).error.code).toBe('PROVIDER_EMPTY');
+  });
+
+  /** Sends one part and then keeps the connection open. */
+  const openConnection = (...chunks: unknown[]) => {
+    fetchMock.mockImplementationOnce(async (_url, init) => {
+      const body = new ReadableStream({
+        start(controller) {
+          for (const chunk of chunks)
+            controller.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(chunk)}\n\n`));
+          init?.signal?.addEventListener('abort', () =>
+            controller.error(new DOMException('Aborted', 'AbortError')),
+          );
+        },
+      });
+      return new Response(body, { headers: { 'Content-Type': 'text/event-stream' } });
+    });
+    return () => fetchMock.mock.calls.at(-1)?.[1]?.signal as AbortSignal;
+  };
+
+  it('stops waiting when nothing arrives any more, and closes the connection', async () => {
+    vi.useFakeTimers();
+    const signal = openConnection(delta('half'));
+    const answers = provider.generateContentStream({ model: FREE, prompt: 'x' });
+    expect(await answers[Symbol.asyncIterator]().next()).toMatchObject({ value: { text: 'half' } });
+    const pending = codeOf(collect(answers));
+    await vi.advanceTimersByTimeAsync(89_000);
+    expect(signal().aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect((await pending).code).toBe('PROVIDER_SILENT');
+    expect(signal().aborted).toBe(true);
+  });
+
+  it('gives a slow model more time for its first part', async () => {
+    vi.useFakeTimers();
+    openConnection();
+    const pending = codeOf(collect(provider.generateContentStream({ model: FREE, prompt: 'x' })));
+    let isDone = false;
+    void pending.then(() => (isDone = true));
+    await vi.advanceTimersByTimeAsync(200_000);
+    expect(isDone).toBe(false);
+    await vi.advanceTimersByTimeAsync(101_000);
+    expect((await pending).code).toBe('PROVIDER_SILENT');
+  });
+
+  it('keeps a cancellation a cancellation', async () => {
+    const controller = new AbortController();
+    openConnection(delta('half'));
+    const answers = provider.generateContentStream({
+      model: FREE,
+      prompt: 'x',
+      signal: controller.signal,
+    });
+    await answers[Symbol.asyncIterator]().next();
+    const pending = collect(answers);
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
   });
 });

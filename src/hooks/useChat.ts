@@ -2,7 +2,14 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import type { ChatMessage, ReportStatus, ResearchReport, Settings } from '../types';
 import { startChatWithReport, type ReportChatSession } from '../services/geminiService';
 import { useUI } from '../contexts/UIContext';
+import { isAppError } from '../lib/errors';
 import { safeLogError } from '../lib/safeLog';
+
+/** A known error has a translated text; its own message holds the words of the provider. */
+function chatErrorText(error: unknown, prefix: string, fallback: string): string {
+  if (isAppError(error)) return error.toUserMessage();
+  return prefix + (error instanceof Error ? error.message : fallback);
+}
 
 /**
  * Report-grounded chat session: initializes when a report reaches `done`,
@@ -66,7 +73,7 @@ export const useChat = (
         if (isMounted.current) {
           setNotification({
             id: Date.now(),
-            message: error instanceof Error ? error.message : 'Chat could not be initialized.',
+            message: chatErrorText(error, '', 'Chat could not be initialized.'),
             type: 'error',
           });
         }
@@ -128,7 +135,7 @@ export const useChat = (
         if (isMounted.current && generation === sessionGenerationRef.current) {
           setNotification({
             id: Date.now(),
-            message: `Chat error: ${err instanceof Error ? err.message : 'Unknown issue'}`,
+            message: chatErrorText(err, 'Chat error: ', 'Unknown issue'),
             type: 'error',
           });
         }

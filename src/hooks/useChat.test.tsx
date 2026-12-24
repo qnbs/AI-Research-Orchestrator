@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
 import { useChat } from './useChat';
 import type { ReportStatus, ResearchReport, Settings } from '../types';
+import { AppError } from '../lib/errors';
 import * as geminiService from '../services/geminiService';
 
 const chatMocks = vi.hoisted(() => ({
@@ -332,6 +333,30 @@ describe('useChat', () => {
         expect.objectContaining({ type: 'error', message: expect.stringContaining('stream fail') }),
       );
     });
+  });
+
+  it('shows the translated text and not the words of the provider', async () => {
+    const error = new AppError({ code: 'PROVIDER_REFUSED', message: 'raw provider text' });
+    chatMocks.sendMessageStream.mockRejectedValueOnce(error);
+    const { result } = renderHook(() => useChat(minimalReport, 'done', ai));
+    await waitFor(() => expect(geminiService.startChatWithReport).toHaveBeenCalled());
+    await act(() => result.current.sendMessage('Hi'));
+    expect(setNotification).toHaveBeenLastCalledWith(
+      expect.objectContaining({ message: error.toUserMessage(), type: 'error' }),
+    );
+    expect(error.toUserMessage()).not.toContain('raw');
+
+    vi.mocked(geminiService.startChatWithReport).mockRejectedValueOnce(
+      new AppError({ code: 'NO_API_KEY', message: '' }),
+    );
+    // The same object on every render, or the hook starts over each time.
+    const nextReport = { ...minimalReport };
+    renderHook(() => useChat(nextReport, 'done', ai));
+    await waitFor(() =>
+      expect(setNotification).toHaveBeenLastCalledWith(
+        expect.objectContaining({ message: 'Please configure your API key in Settings.' }),
+      ),
+    );
   });
 
   it('does not start a chat session for a partial report', () => {
