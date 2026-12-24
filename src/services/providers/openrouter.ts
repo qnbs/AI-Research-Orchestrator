@@ -5,6 +5,7 @@
  * limit of zero, so a request is refused rather than charged. There is no list of fallback models.
  */
 import type { ChatCompletionChunk, ChatCompletionMessageParam } from 'openai/resources';
+import { isAbortLikeError } from '../../lib/abortUtils';
 import { AppError } from '../../lib/errors';
 import { sleepAbortable } from '../../lib/resilience';
 import { getProviderApiKey } from '../apiKeyService';
@@ -41,7 +42,8 @@ async function getClient(): Promise<Client> {
   if (apiKey === '') {
     throw new AppError({
       code: 'NO_API_KEY',
-      message: 'Please configure your OpenRouter API key in Settings.',
+      // Empty: the app then shows its translated text.
+      message: '',
       retryable: false,
     });
   }
@@ -104,12 +106,16 @@ const paused = (): AppError =>
     context: 'openrouter',
   });
 
+/** The chat shows an error as it is thrown, so it must be translated here. */
+const readable = (error: unknown): unknown =>
+  isAbortLikeError(error) ? error : mapOpenRouterError(error);
+
 /** Counts a rate limit. Returns the wait before the next try, or undefined to give up. */
 function noteFailure(error: unknown, attempt: number): number | undefined {
   const breaker = openRouterBreaker();
   if (isRateLimit(error)) breaker.recordFailure();
   return attempt < MAX_RETRIES && breaker.getState() !== 'open'
-    ? waitBeforeRetry(error)
+    ? waitBeforeRetry(error, attempt)
     : undefined;
 }
 
@@ -124,7 +130,7 @@ async function send<T>(request: () => Promise<T>, signal?: AbortSignal): Promise
       return await request();
     } catch (error) {
       const wait = noteFailure(error, attempt);
-      if (wait === undefined) throw error;
+      if (wait === undefined) throw readable(error);
       await sleepAbortable(wait, signal);
     }
   }
@@ -135,6 +141,25 @@ function throwIfFailed(part: WithError | undefined): void {
   if (part?.error) throw mapOpenRouterError({ error: part.error });
 }
 
+interface Ending {
+  finish_reason?: string | null;
+  message?: { refusal?: string | null };
+  delta?: { refusal?: string | null };
+}
+
+/** A refused or cut off answer also arrives as a success, with an empty or incomplete text. */
+function throwIfIncomplete(choice: Ending | undefined): void {
+  const refusal = choice?.message?.refusal ?? choice?.delta?.refusal;
+  const isRefused = Boolean(refusal) || choice?.finish_reason === 'content_filter';
+  if (!isRefused && choice?.finish_reason !== 'length') return;
+  throw new AppError({
+    code: isRefused ? 'PROVIDER_REFUSED' : 'PROVIDER_CUT_OFF',
+    message: refusal || `The answer ended with "${choice?.finish_reason}".`,
+    retryable: false,
+    context: 'openrouter',
+  });
+}
+
 async function* readText(stream: Stream): AsyncGenerator<string> {
   try {
     for await (const chunk of stream) {
@@ -142,11 +167,12 @@ async function* readText(stream: Stream): AsyncGenerator<string> {
       const choice = chunk.choices[0];
       throwIfFailed(choice as WithError | undefined);
       if (choice?.delta?.content) yield choice.delta.content;
+      throwIfIncomplete(choice);
     }
   } catch (error) {
     const mapped = mapOpenRouterError(error);
     if (mapped.status === 429) openRouterBreaker().recordFailure();
-    throw error;
+    throw readable(error);
   }
   openRouterBreaker().recordSuccess();
 }
@@ -171,6 +197,7 @@ async function complete(options: BodyOptions, signal?: AbortSignal): Promise<AIC
     return response;
   }, signal);
   openRouterBreaker().recordSuccess();
+  throwIfIncomplete(completion.choices?.[0]);
   const { usage } = completion;
   return {
     text: completion.choices?.[0]?.message?.content ?? '',
