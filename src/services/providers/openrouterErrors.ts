@@ -8,7 +8,7 @@ import { AppError, type AppErrorCode } from '../../lib/errors';
 /** Longer waits are a daily limit and not worth waiting for. */
 export const LONGEST_WAIT_MS = 60_000;
 
-interface ErrorDetails {
+export interface ErrorDetails {
   status?: number;
   message: string;
   metadata: Record<string, unknown>;
@@ -19,7 +19,7 @@ const asRecord = (value: unknown): Record<string, unknown> =>
   value !== null && typeof value === 'object' ? (value as Record<string, unknown>) : {};
 
 /** Reads an SDK error as well as the `error` object that can arrive inside a 200 response. */
-function readDetails(error: unknown): ErrorDetails {
+export function readDetails(error: unknown): ErrorDetails {
   const outer = asRecord(error);
   const inner = asRecord(outer.error);
   const code = [outer.status, inner.code, outer.code].find((value) => typeof value === 'number');
@@ -33,7 +33,7 @@ function readDetails(error: unknown): ErrorDetails {
 }
 
 /** How long OpenRouter asks to wait (ms), or undefined when it does not say. */
-function requestedWait({ headers }: ErrorDetails, now: number): number | undefined {
+export function requestedWait({ headers }: ErrorDetails, now: number): number | undefined {
   const seconds = Number(headers?.get('Retry-After') || NaN);
   if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1000;
   // Free models send no `Retry-After`, but the time of the reset in ms since the epoch.
@@ -77,28 +77,8 @@ const BY_STATUS: Partial<Record<number, Classifier>> = {
       : 'PROVIDER_UNAVAILABLE',
 };
 
-const classify: Classifier = (details, now) =>
+export const classify: Classifier = (details, now) =>
   BY_STATUS[details.status ?? 0]?.(details, now) ?? 'PROVIDER_UNAVAILABLE';
-
-/** Short disturbances that often pass without OpenRouter naming a time. */
-const TRANSIENT: unknown[] = [408, 502, 503];
-const FIRST_WAIT_MS = 1_000;
-
-/** The wait before one more try, or undefined when trying again is pointless. */
-export function waitBeforeRetry(
-  error: unknown,
-  attempt: number,
-  now = Date.now(),
-): number | undefined {
-  const details = readDetails(error);
-  const mayRetry = [402, 429].includes(details.status ?? 0) || TRANSIENT.includes(details.status);
-  if (!mayRetry || details.headers?.get('X-Should-Retry') === 'false') return undefined;
-  const wait = requestedWait(details, now);
-  if (wait !== undefined) return wait <= LONGEST_WAIT_MS ? wait : undefined;
-  const mayPass =
-    TRANSIENT.includes(details.status) && classify(details, now) === 'PROVIDER_UNAVAILABLE';
-  return mayPass ? FIRST_WAIT_MS * 2 ** attempt * (1 + Math.random() / 5) : undefined;
-}
 
 /** The request itself was rejected, so the same one fails again. */
 const PERMANENT: unknown[] = [400, 413, 422];
