@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetAllCircuitBreakers } from '../../lib/circuitBreaker';
 import { parseOpenRouterModels } from '../../lib/openRouterModels';
 import { OPENROUTER_DEFAULT_MODEL, openRouterEffort } from './modelCatalog';
 import {
@@ -32,6 +33,7 @@ const requests = () =>
 
 beforeEach(() => {
   localStorage.clear();
+  resetAllCircuitBreakers();
   reloadOpenRouterCatalogForTests();
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
@@ -46,7 +48,7 @@ afterEach(() => {
 describe('loadOpenRouterCatalog', () => {
   it('loads the public list without a key and stores it for a day', async () => {
     fetchMock.mockResolvedValueOnce(list('a/b:free'));
-    expect((await loadOpenRouterCatalog()).allowed).toBeNull();
+    expect(await loadOpenRouterCatalog()).toMatchObject({ allowed: null, isUnchecked: false });
     expect(requests()).toEqual([
       { url: 'https://openrouter.ai/api/v1/models', authorization: null },
     ]);
@@ -114,7 +116,65 @@ describe('loadOpenRouterCatalog', () => {
     fetchMock.mockImplementation(async (url) =>
       String(url).endsWith('/user') ? new Response('{}', { status: 401 }) : list('a/b:free'),
     );
-    expect(await loadOpenRouterCatalog()).toMatchObject({ allowed: null, models: [{}] });
+    expect(await loadOpenRouterCatalog()).toMatchObject({
+      allowed: null,
+      isUnchecked: true,
+      models: [{}],
+    });
+  });
+
+  it('takes an empty account list for what it says: no model is allowed', async () => {
+    getProviderApiKey.mockResolvedValue('sk-or-strict');
+    fetchMock.mockImplementation(async (url) =>
+      String(url).endsWith('/user') ? list() : list('a/b:free'),
+    );
+    const { allowed, isUnchecked } = await loadOpenRouterCatalog();
+    expect(allowed?.size).toBe(0);
+    expect(isUnchecked).toBe(false);
+  });
+
+  it('does not take an answer without a list for an empty one', async () => {
+    getProviderApiKey.mockResolvedValue('sk-or-odd');
+    fetchMock.mockImplementation(async (url) =>
+      String(url).endsWith('/user') ? new Response('{}') : list('a/b:free'),
+    );
+    expect(await loadOpenRouterCatalog()).toMatchObject({ allowed: null, isUnchecked: true });
+  });
+
+  const oldList = () =>
+    JSON.stringify({ loadedAt: 1, models: [{ id: 'old/one', parameters: [] }] });
+
+  it.each([
+    ['the public list', 'models'],
+    ['the account', 'user'],
+  ])('ends with the cancellation while it asks for %s', async (_what, path) => {
+    localStorage.setItem('aro-openrouter-models', oldList());
+    getProviderApiKey.mockResolvedValue('sk-or-first');
+    const controller = new AbortController();
+    fetchMock.mockImplementation(async (url) => {
+      if (!String(url).endsWith(`/${path}`)) return list('a/b:free');
+      controller.abort();
+      throw new DOMException('Cancelled', 'AbortError');
+    });
+    await expect(loadOpenRouterCatalog(controller.signal)).rejects.toThrow();
+  });
+
+  it('stops asking for a while when the list keeps failing', async () => {
+    fetchMock.mockImplementation(async () => new Response('{}', { status: 404 }));
+    for (let i = 0; i < 5; i += 1) await expect(loadOpenRouterCatalog()).rejects.toThrow('404');
+    await expect(loadOpenRouterCatalog()).rejects.toThrow('Circuit open');
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+  });
+
+  it('checks a corrected key at once, however often the wrong one was refused', async () => {
+    fetchMock.mockImplementation(async (url, init) => {
+      const isRefused = new Headers(init?.headers).get('Authorization') === 'Bearer sk-or-wrong';
+      return isRefused ? new Response('{}', { status: 401 }) : list('a/b:free');
+    });
+    getProviderApiKey.mockResolvedValue('sk-or-wrong');
+    for (let i = 0; i < 6; i += 1) await loadOpenRouterCatalog();
+    getProviderApiKey.mockResolvedValue('sk-or-right');
+    expect((await loadOpenRouterCatalog()).allowed?.size).toBe(1);
   });
 
   it('falls back to an old list, but fails without any', async () => {

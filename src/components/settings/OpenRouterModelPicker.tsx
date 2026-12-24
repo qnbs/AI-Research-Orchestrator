@@ -19,7 +19,11 @@ const MAX_ROWS = 60;
 const CONTEXT_STEPS = [32_000, 128_000, 1_000_000];
 const PRICE_STEPS = [1, 5, 15];
 
-const formatPrice = (usd: number): string => String(Number(usd.toFixed(2)));
+/** A price below one cent keeps its first digits: it must not look like free. */
+const formatPrice = (usd: number): string =>
+  usd > 0 && usd < 0.01
+    ? usd.toLocaleString('en', { maximumSignificantDigits: 2 })
+    : String(Number(usd.toFixed(2)));
 
 const ModelBadges: React.FC<{ model: OpenRouterModel; isBlocked: boolean }> = ({
   model,
@@ -51,7 +55,7 @@ const ModelBadges: React.FC<{ model: OpenRouterModel; isBlocked: boolean }> = ({
       {model.expiresOn && (
         <UiBadge tone="warning">
           {t('openrouter.model.expires', {
-            date: new Date(model.expiresOn).toLocaleDateString(lang),
+            date: new Date(model.expiresOn).toLocaleDateString(lang, { timeZone: 'UTC' }),
           })}
         </UiBadge>
       )}
