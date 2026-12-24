@@ -48,6 +48,9 @@ export interface AIProvider {
   /** Optional connectivity check used by the settings UI. */
   testConnection?(baseURL?: string): Promise<boolean>;
 
+  /** The models the key can use for text, from the vendor. Sends nothing without a key. */
+  listModels?(options: { baseURL?: string; signal?: AbortSignal }): Promise<string[]>;
+
   /** Optional reset hook to clear cached clients/keys (useful in tests). */
   reset?(): void;
 }

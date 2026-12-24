@@ -3,6 +3,7 @@ import { isAbortLikeError } from '../../lib/abortUtils';
 import { AppError } from '../../lib/errors';
 import { getProviderApiKey } from '../apiKeyService';
 import { acceptsTemperature, acceptsThinkingLevel, CONNECTION_TEST_MODELS } from './modelCatalog';
+import { isTextModel, sortModelList } from './modelLists';
 import type { AIProvider } from './provider';
 import type {
   AIChatSessionRequest,
@@ -310,6 +311,18 @@ export function createGeminiProvider(): AIProvider {
         },
       });
       return true;
+    },
+
+    async listModels({ signal }): Promise<string[]> {
+      const ai = await getClient();
+      const models: string[] = [];
+      const pager = await ai.models.list({ config: { pageSize: 1000, abortSignal: signal } });
+      for await (const { name = '', supportedActions } of pager) {
+        const model = name.replace(/^models\//, '');
+        const generatesContent = supportedActions?.includes('generateContent') ?? true;
+        if (generatesContent && isTextModel('gemini', model)) models.push(model);
+      }
+      return sortModelList('gemini', models);
     },
 
     reset: resetClient,
