@@ -7,24 +7,24 @@ describe('normalizeAiSettingsAfterImport', () => {
   const openAiBefore = {
     ...defaultSettings.ai,
     provider: 'openai' as const,
-    model: 'gpt-5',
+    model: 'gpt-6.2-sol',
   };
 
   it('preserves OpenAI model IDs when provider+model are imported', () => {
     const result = normalizeAiSettingsAfterImport(
-      { ...openAiBefore, model: 'gpt-5-mini' },
-      { provider: 'openai', model: 'gpt-5-mini' },
+      { ...openAiBefore, model: 'gpt-6-luna' },
+      { provider: 'openai', model: 'gpt-6-luna' },
       openAiBefore,
     );
     expect(result.provider).toBe('openai');
-    expect(result.model).toBe('gpt-5-mini');
+    expect(result.model).toBe('gpt-6-luna');
   });
 
   it('keeps current provider/model on temperature-only partial import', () => {
     const merged = { ...openAiBefore, temperature: 0.5 };
     const result = normalizeAiSettingsAfterImport(merged, { temperature: 0.5 }, openAiBefore);
     expect(result.provider).toBe('openai');
-    expect(result.model).toBe('gpt-5');
+    expect(result.model).toBe('gpt-6.2-sol');
     expect(result.temperature).toBe(0.5);
   });
 
@@ -32,7 +32,7 @@ describe('normalizeAiSettingsAfterImport', () => {
     const merged = { ...openAiBefore, provider: 'anthropic' as const };
     const result = normalizeAiSettingsAfterImport(merged, { provider: 'anthropic' }, openAiBefore);
     expect(result.provider).toBe('anthropic');
-    expect(result.model).toBe('claude-sonnet-4-5');
+    expect(result.model).toBe('claude-sonnet-5-6');
   });
 
   it('keeps a blank imported model blank, so that it is held and reported', () => {
@@ -62,15 +62,27 @@ describe('normalizeAiSettingsAfterImport', () => {
     expect(result.model).toBe('custom-model');
   });
 
+  it('replaces a retired model of an older backup, but not on a custom endpoint', () => {
+    const imported = { provider: 'anthropic' as const, model: 'claude-sonnet-4-5' };
+    const merged = { ...openAiBefore, ...imported };
+    expect(normalizeAiSettingsAfterImport(merged, imported, openAiBefore).model).toBe(
+      'claude-sonnet-5-6',
+    );
+    const custom = { ...imported, customBaseUrl: 'https://example.org/v1' };
+    expect(
+      normalizeAiSettingsAfterImport({ ...merged, ...custom }, custom, openAiBefore).model,
+    ).toBe('claude-sonnet-4-5');
+  });
+
   it('maps foreign explicit model ids to the provider default on gemini', () => {
     const geminiBefore = {
       ...defaultSettings.ai,
       provider: 'gemini' as const,
-      model: 'gemini-2.5-flash',
+      model: 'gemini-helium',
     };
     const result = normalizeAiSettingsAfterImport(
-      { ...geminiBefore, model: 'gpt-5' },
-      { model: 'gpt-5' },
+      { ...geminiBefore, model: 'gpt-6.2-sol' },
+      { model: 'gpt-6.2-sol' },
       geminiBefore,
     );
     expect(result.model).toBe(getProviderMeta('gemini').defaultModel);
@@ -94,7 +106,7 @@ describe('normalizeAiSettingsAfterImport endpoint', () => {
     approvedEndpointOrigin: 'http://localhost:11434',
   };
 
-  const openAiBefore = { ...defaultSettings.ai, provider: 'openai' as const, model: 'gpt-5' };
+  const openAiBefore = { ...defaultSettings.ai, provider: 'openai' as const, model: 'gpt-6.2-sol' };
 
   it('drops the previous endpoint when the import switches the provider', () => {
     const imported = { provider: 'openai' as const };
@@ -140,5 +152,32 @@ describe('normalizeAiSettingsAfterImport endpoint', () => {
     const result = normalizeAiSettingsAfterImport({ ...approved, ...imported }, imported, approved);
 
     expect(result.approvedEndpointOrigin).toBe('https://openrouter.ai');
+  });
+
+  it('keeps the model while the custom endpoint from before may stay in use', () => {
+    const approved = {
+      ...openAiBefore,
+      customBaseUrl: 'https://openrouter.ai/api/v1',
+      approvedEndpointOrigin: 'https://openrouter.ai',
+    };
+    const imported = { model: 'gpt-5', customBaseUrl: 'https://api.openai.com/v1' };
+    const result = normalizeAiSettingsAfterImport({ ...approved, ...imported }, imported, approved);
+
+    expect(result.model).toBe('gpt-5');
+  });
+
+  it('replaces a retired Gemini model although an unused address is stored', () => {
+    const imported = {
+      provider: 'gemini' as const,
+      model: 'gemini-2.0-flash',
+      customBaseUrl: 'https://openrouter.ai/api/v1',
+    };
+    const result = normalizeAiSettingsAfterImport(
+      { ...openAiBefore, ...imported },
+      imported,
+      openAiBefore,
+    );
+
+    expect(result.model).toBe('gemini-3.6-flash');
   });
 });

@@ -15,8 +15,16 @@ import {
   normalizePmcidValue,
   resolveArticleId,
 } from '../lib/sourceIdentifier';
+import {
+  buildCitationIndex,
+  describeReference,
+  findSources,
+  numberCitations,
+  type CitedSource,
+} from '../lib/reportCitations';
 import { pubmedFoundNothing, searchOutcome, searchSourceName } from '../lib/searchLog';
 import { formatReleaseLabel, formatReportReleaseLabel } from '../lib/appReleaseInfo';
+import { formatSourceList } from '../lib/exportIdentifiers';
 import { downloadBinaryFile } from '../lib/exportSafety';
 import { APP_NAME, cleanText } from './exportText';
 
@@ -36,7 +44,7 @@ const PDF_CONSTANTS = {
     TITLE: '#000000',
     TEXT_PRIMARY: '#000000',
     TEXT_SECONDARY: '#505050',
-    LINK: '#2980b9',
+    LINK: '#1f6391',
     LINE: '#cccccc',
   },
 };
@@ -140,7 +148,7 @@ class PdfExporter {
   }
 
   /** Adds multi-line body text. */
-  private addBodyText(text: string) {
+  private addBodyText(text: string, spaceAfter = PDF_CONSTANTS.FONT_SIZES.BODY) {
     const lines = this.doc.splitTextToSize(
       cleanText(text),
       this.pageWidth - PDF_CONSTANTS.MARGIN * 2,
@@ -154,15 +162,20 @@ class PdfExporter {
       this.doc.text(line, PDF_CONSTANTS.MARGIN, this.currentY);
       this.currentY += PDF_CONSTANTS.FONT_SIZES.BODY * 1.2;
     }
-    this.currentY += PDF_CONSTANTS.FONT_SIZES.BODY;
+    this.currentY += spaceAfter;
   }
 
-  /** Adds a key-value pair, handling multi-line values. */
+  /** Adds a key-value pair of prose. */
   private addKeyValue(key: string, value: string) {
+    this.addKeyRawValue(key, cleanText(value));
+  }
+
+  /** Adds a key-value pair as it is: identifiers may contain `<` and `>`. */
+  private addKeyRawValue(key: string, value: string) {
     if (!value) return;
     const keyWidth = 80;
     const valueLines = this.doc.splitTextToSize(
-      cleanText(value),
+      value,
       this.pageWidth - PDF_CONSTANTS.MARGIN * 2 - keyWidth,
     );
     this.checkPageBreak(valueLines.length * PDF_CONSTANTS.FONT_SIZES.KEY_VALUE * 1.2 + 4);
@@ -185,6 +198,35 @@ class PdfExporter {
       this.doc.text(`${entry.title} ${dots} ${entry.page}`, PDF_CONSTANTS.MARGIN, this.currentY);
       this.currentY += PDF_CONSTANTS.FONT_SIZES.BODY * 1.2;
     });
+    this.currentY += PDF_CONSTANTS.FONT_SIZES.BODY;
+  }
+
+  /** The numbered list of cited articles, as below the synthesis on screen. */
+  private addReferences(sources: readonly CitedSource[], addToToc: boolean) {
+    if (sources.length === 0) return;
+    this.addSectionTitle('References', { addToToc });
+    for (const { number, article } of sources) {
+      const { authors, title, details, label, url } = describeReference(article);
+      const text = [`${number}.`, authors, title, details].filter(Boolean).join(' ');
+      this.addBodyText(text, 0);
+      this.doc.setFontSize(PDF_CONSTANTS.FONT_SIZES.BODY).setFont('helvetica', 'normal');
+      const lines = this.doc.splitTextToSize(
+        label,
+        this.pageWidth - PDF_CONSTANTS.MARGIN * 2,
+      ) as string[];
+      for (const line of lines) {
+        this.checkPageBreak(PDF_CONSTANTS.FONT_SIZES.BODY);
+        // A new page draws its header in another font and color.
+        this.doc
+          .setFontSize(PDF_CONSTANTS.FONT_SIZES.BODY)
+          .setFont('helvetica', 'normal')
+          .setTextColor(url ? PDF_CONSTANTS.COLORS.LINK : PDF_CONSTANTS.COLORS.TEXT_SECONDARY);
+        if (url) this.doc.textWithLink(line, PDF_CONSTANTS.MARGIN, this.currentY, { url });
+        else this.doc.text(line, PDF_CONSTANTS.MARGIN, this.currentY);
+        this.currentY += PDF_CONSTANTS.FONT_SIZES.BODY * 1.2;
+      }
+      this.currentY += PDF_CONSTANTS.FONT_SIZES.BODY * 0.6;
+    }
     this.currentY += PDF_CONSTANTS.FONT_SIZES.BODY;
   }
 
@@ -221,7 +263,7 @@ class PdfExporter {
 
     this.addKeyValue('Authors:', `${article.authors} (${article.pubYear})`);
     this.addKeyValue('Journal:', article.journal);
-    this.addKeyValue('Identifier:', idLabel + alternatePmcid);
+    this.addKeyRawValue('Identifier:', idLabel + alternatePmcid);
     this.addKeyValue(
       'Relevance:',
       `${article.relevanceScore}/100 - ${article.relevanceExplanation}`,
@@ -249,7 +291,12 @@ class PdfExporter {
     downloadBinaryFile(output, filename, 'application/pdf');
   }
 
-  public exportResearchReport(report: ResearchReport, input: ResearchInput) {
+  /** `onScreen` is the report as displayed: its citation order sets the numbers. */
+  public exportResearchReport(
+    report: ResearchReport,
+    input: ResearchInput,
+    onScreen: ResearchReport,
+  ) {
     if (this.settings.includeCoverPage) {
       this.doc
         .setFontSize(PDF_CONSTANTS.FONT_SIZES.TITLE)
@@ -314,7 +361,13 @@ class PdfExporter {
 
     if (this.settings.includeSynthesis) {
       this.addSectionTitle('Executive Synthesis', { addToToc });
-      this.addBodyText(report.synthesis);
+      const index = buildCitationIndex(onScreen.rankedArticles);
+      // The exported text can differ: sources that only it cites follow at the end.
+      const sources = findSources(`${onScreen.synthesis}\n\n${report.synthesis}`, index);
+      const unknown = (key: string) =>
+        `${formatLegacyArticleKeyLabel(key)}, not among the sources of this report`;
+      this.addBodyText(numberCitations(report.synthesis, index, sources, unknown));
+      this.addReferences(sources, addToToc);
     }
     if (this.settings.includeInsights) {
       this.addSectionTitle('AI-Generated Insights', { addToToc });
@@ -322,7 +375,7 @@ class PdfExporter {
         this.checkPageBreak(25);
         this.addKeyValue('Question:', insight.question);
         this.addKeyValue('Answer:', insight.answer);
-        this.addKeyValue('Sources (PMID):', insight.supportingArticles.join(', '));
+        this.addKeyRawValue('Sources:', formatSourceList(insight.supportingArticles));
         this.currentY += 5;
       });
     }
@@ -431,7 +484,7 @@ export const exportToPdf = (
 ): void => {
   const { report: sanitizedReport } = sanitizeReportForExport(report);
   const exporter = new PdfExporter(input.researchTopic, settings);
-  exporter.exportResearchReport(sanitizedReport, input);
+  exporter.exportResearchReport(sanitizedReport, input, report);
 };
 
 /** Export knowledge-base articles (and related insights) as PDF. */

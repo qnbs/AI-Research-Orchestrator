@@ -23,19 +23,19 @@ Main features: Orchestrator pipeline, Knowledge Base (dedup, faceted filtering, 
 
 ## Technology Stack
 
-| Area                 | Technology                                                                                                                                                  |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Framework / Language | React 19 (Suspense, lazy views), TypeScript 6.0 **strict**                                                                                                  |
-| Build                | Vite 8 (+ `rollup-plugin-visualizer`, terser)                                                                                                               |
-| State                | Redux Toolkit 2 + RTK Query (`apiSlice` = researchApi, `geminiApiSlice` = geminiApi)                                                                        |
-| Local DB             | Dexie 4 (IndexedDB), single entry `src/services/databaseService.ts`                                                                                         |
-| AI                   | `@google/genai`, `openai`, `@anthropic-ai/sdk` (lazy-loaded), Ollama `fetch`, **or** heuristic fallback. Default live model: **Gemini `gemini-2.5-flash`**. |
-| Styling              | Tailwind CSS v4 (`@tailwindcss/postcss`), "Cybernetic" glassmorphism design system                                                                          |
-| UI extras            | Framer Motion 13, custom ⌘+K command palette, @tanstack/react-virtual (custom icons; `lucide-react` removed as unused)                                      |
-| Charts               | Recharts (ADR 0005 — Recharts-only; do not re-add Chart.js)                                                                                                 |
-| Export / sanitize    | jsPDF + marked, DOMPurify                                                                                                                                   |
-| Tests                | Vitest + Testing Library (jsdom), Playwright (**blocking** Chromium + Firefox/WebKit/mobile Chrome + axe)                                                   |
-| Toolchain            | Node **≥22.19.0** (CI and local baseline **26.15.1**), pnpm **12.30.1**, ESLint 9 + Prettier, husky + lint-staged                                           |
+| Area                 | Technology                                                                                                                                               |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Framework / Language | React 19 (Suspense, lazy views), TypeScript 6.0 **strict**                                                                                               |
+| Build                | Vite 8 (+ `rollup-plugin-visualizer`, terser)                                                                                                            |
+| State                | Redux Toolkit 2 + RTK Query (`apiSlice` = researchApi, `geminiApiSlice` = geminiApi)                                                                     |
+| Local DB             | Dexie 4 (IndexedDB), single entry `src/services/databaseService.ts`                                                                                      |
+| AI                   | `@google/genai`, `openai`, `@anthropic-ai/sdk` (lazy-loaded), Ollama `fetch`, **or** heuristic fallback. Default live model: **Gemini `gemini-helium`**. |
+| Styling              | Tailwind CSS v4 (`@tailwindcss/postcss`), "Cybernetic" glassmorphism design system                                                                       |
+| UI extras            | Framer Motion 13, custom ⌘+K command palette, @tanstack/react-virtual (custom icons; `lucide-react` removed as unused)                                   |
+| Charts               | Recharts (ADR 0005 — Recharts-only; do not re-add Chart.js)                                                                                              |
+| Export / sanitize    | jsPDF + marked, DOMPurify                                                                                                                                |
+| Tests                | Vitest + Testing Library (jsdom), Playwright (**blocking** Chromium + Firefox/WebKit/mobile Chrome + axe)                                                |
+| Toolchain            | Node **≥22.19.0** (CI and local baseline **26.15.1**), pnpm **12.30.1**, ESLint 9 + Prettier, husky + lint-staged                                        |
 
 ## Runtime Architecture
 

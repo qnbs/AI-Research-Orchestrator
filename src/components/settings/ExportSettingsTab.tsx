@@ -9,6 +9,8 @@ import type { TranslationKey } from '../../i18n/translations';
 
 const CSV_COLUMN_LABEL_KEYS: Record<CsvExportColumn, TranslationKey> = {
   pmid: 'settings.export.csv.column.pmid',
+  doi: 'settings.export.csv.column.doi',
+  identifier: 'settings.export.csv.column.identifier',
   pmcId: 'settings.export.csv.column.pmcId',
   title: 'settings.export.csv.column.title',
   authors: 'settings.export.csv.column.authors',

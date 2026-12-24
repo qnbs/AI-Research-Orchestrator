@@ -317,4 +317,29 @@ describe('useSettingsViewLogic instant settings', () => {
       expect.objectContaining({ message: 'settings.toast.settings_imported_partly' }),
     );
   });
+
+  it('says when an imported model was replaced by its successor', async () => {
+    const { result } = renderSettingsLogic();
+    const file = new File(
+      [JSON.stringify({ ai: { provider: 'anthropic', model: 'claude-sonnet-4-5' } })],
+      'settings.json',
+      { type: 'application/json' },
+    );
+    act(() => {
+      result.current.handleImportSettings({
+        target: { files: [file] },
+      } as unknown as React.ChangeEvent<HTMLInputElement>);
+    });
+
+    await vi.waitFor(() =>
+      expect(mockSetNotification).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: 'settings.toast.settings_imported settings.ai.model_replaced',
+        }),
+      ),
+    );
+    expect(mockUpdateSettings.mock.results[0]?.value).toMatchObject({
+      ai: { model: 'claude-sonnet-5-6' },
+    });
+  });
 });

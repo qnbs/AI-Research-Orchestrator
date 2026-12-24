@@ -1,135 +1,99 @@
-/**
- * Public list-price hints for research cost estimation (P1-2).
- * Not billing data — update `asOf` when refreshing rates.
- */
+/** List prices of the vendors, for the cost estimate before a run. Not billing data. */
 
+import { withoutModelDate } from '../services/providers/modelCatalog';
 import type { AIProviderSelection } from '../services/providers/types';
 
-export type PricingConfidence = 'known' | 'approximate' | 'unknown';
+export type PricingConfidence = 'known' | 'unknown';
 
 export type ProviderRateQuote = {
   inputPer1M: number;
   outputPer1M: number;
-  confidence: PricingConfidence;
-  tierLabel: string;
   source: string;
   asOf: string;
 };
 
-type RateEntry = Omit<ProviderRateQuote, 'confidence'> & { confidence?: PricingConfidence };
+/** Last check of all prices against the vendors' own pages (ISO date). */
+const PRICES_VERIFIED_AT = '2026-12-23';
 
-const CATALOG_AS_OF = '2026-08-02';
+const SOURCES = {
+  gemini: 'https://ai.google.dev/gemini-api/docs/pricing',
+  openai: 'https://developers.openai.com/api/docs/pricing',
+  anthropic: 'https://platform.claude.com/docs/en/about-claude/pricing',
+} as const;
 
-/** USD per 1M tokens — approximate public list prices. */
-const RATE_ENTRIES: Array<{ provider: AIProviderSelection; pattern: RegExp; rate: RateEntry }> = [
-  {
-    provider: 'gemini',
-    pattern: /gemini-3|2\.5-pro|pro-preview/i,
-    rate: {
-      inputPer1M: 1.25,
-      outputPer1M: 10.0,
-      tierLabel: 'gemini-pro',
-      source: 'Google AI public list (approx.)',
-      asOf: CATALOG_AS_OF,
-      confidence: 'approximate',
-    },
+/**
+ * USD per 1M input and output tokens. Standard tier and short prompts: the prompts of the app
+ * stay far below the limits (100k to 272k tokens) above which some models cost more.
+ */
+const PRICES: Readonly<Record<keyof typeof SOURCES, Readonly<Record<string, [number, number]>>>> = {
+  gemini: {
+    'gemini-4-carbon': [4, 20],
+    'gemini-4-neon': [3, 15],
+    'gemini-4-hydrogen': [1.5, 7.5],
+    'gemini-helium': [1.5, 7.5],
+    // Half of this until 2026-12-31.
+    'gemini-3.8-flash': [1.5, 7.5],
+    'gemini-3.6-flash': [1.5, 7.5],
+    'gemini-3.5-flash-lite': [0.3, 2.5],
+    'gemini-3.1-pro-preview': [2, 12],
+    'gemini-3.1-flash-lite': [0.25, 1.5],
+    'gemini-3-flash-preview': [0.5, 3],
+    'gemini-2.5-flash-lite': [0.1, 0.4],
   },
-  {
-    provider: 'gemini',
-    pattern: /flash|2\.0/i,
-    rate: {
-      inputPer1M: 0.3,
-      outputPer1M: 2.5,
-      tierLabel: 'gemini-flash',
-      source: 'Google AI public list (approx.)',
-      asOf: CATALOG_AS_OF,
-      confidence: 'approximate',
-    },
+  openai: {
+    'gpt-6.3-astra': [8, 40],
+    'gpt-6.2-astra': [8, 40],
+    'gpt-6.2-sol': [2, 10],
+    'gpt-6.1-sol': [2, 10],
+    'gpt-6.1-terra': [1, 5],
+    'gpt-6-astra': [10, 50],
+    'gpt-6-sol': [2, 10],
+    'gpt-6-luna': [0.1, 0.5],
+    'gpt-5.6-sol': [5, 30],
+    'gpt-5.6-terra': [2, 12],
+    'gpt-5.6-luna': [0.2, 1.2],
+    'gpt-5.5': [5, 30],
+    'gpt-5.4': [2.5, 15],
+    'gpt-5.4-mini': [0.75, 4.5],
+    'gpt-5.4-nano': [0.2, 1.25],
   },
-  {
-    provider: 'openai',
-    pattern: /^gpt-5-mini|^gpt-4\.1-mini|^o4-mini/i,
-    rate: {
-      inputPer1M: 0.4,
-      outputPer1M: 1.6,
-      tierLabel: 'openai-mini',
-      source: 'OpenAI public list (approx.)',
-      asOf: CATALOG_AS_OF,
-      confidence: 'approximate',
-    },
+  anthropic: {
+    'claude-fable-5-2': [8, 40],
+    'claude-fable-5-1': [10, 50],
+    'claude-fable-5': [10, 50],
+    'claude-opus-5-6': [4, 20],
+    'claude-opus-5-5': [4, 20],
+    'claude-opus-5': [5, 25],
+    'claude-opus-4-8': [5, 25],
+    'claude-opus-4-7': [5, 25],
+    'claude-opus-4-6': [5, 25],
+    'claude-sonnet-5-6': [2, 10],
+    'claude-sonnet-5-5': [2, 10],
+    'claude-sonnet-5': [2, 10],
+    'claude-sonnet-4-6': [3, 15],
+    'claude-haiku-5-5': [0.1, 0.5],
+    'claude-haiku-4-5': [1, 5],
   },
-  {
-    provider: 'openai',
-    pattern: /^gpt-5|^o3|^gpt-4\.1/i,
-    rate: {
-      inputPer1M: 5.0,
-      outputPer1M: 15.0,
-      tierLabel: 'openai-flagship',
-      source: 'OpenAI public list (approx.)',
-      asOf: CATALOG_AS_OF,
-      confidence: 'approximate',
-    },
-  },
-  {
-    provider: 'anthropic',
-    pattern: /haiku/i,
-    rate: {
-      inputPer1M: 0.8,
-      outputPer1M: 4.0,
-      tierLabel: 'anthropic-haiku',
-      source: 'Anthropic public list (approx.)',
-      asOf: CATALOG_AS_OF,
-      confidence: 'approximate',
-    },
-  },
-  {
-    provider: 'anthropic',
-    pattern: /sonnet|opus/i,
-    rate: {
-      inputPer1M: 3.0,
-      outputPer1M: 15.0,
-      tierLabel: 'anthropic-sonnet-opus',
-      source: 'Anthropic public list (approx.)',
-      asOf: CATALOG_AS_OF,
-      confidence: 'approximate',
-    },
-  },
-];
+};
 
-const ZERO_COST_PROVIDERS: AIProviderSelection[] = ['heuristic', 'ollama'];
-
+/** The list price of a model, or null when it is not known. */
 export function resolveProviderRateQuote(
   provider: AIProviderSelection,
   model: string,
 ): ProviderRateQuote | null {
-  if (ZERO_COST_PROVIDERS.includes(provider)) {
+  if (provider === 'heuristic' || provider === 'ollama') {
     return {
       inputPer1M: 0,
       outputPer1M: 0,
-      confidence: 'known',
-      tierLabel: provider,
       source: 'Local inference — no vendor API billing',
-      asOf: CATALOG_AS_OF,
+      asOf: PRICES_VERIFIED_AT,
     };
   }
-
-  const normalizedModel = model.trim();
-  const matches = RATE_ENTRIES.filter(
-    (entry) => entry.provider === provider && entry.pattern.test(normalizedModel),
-  );
-  if (matches.length === 0) {
-    return null;
-  }
-
-  const pick = matches[0].rate;
-  return {
-    inputPer1M: pick.inputPer1M,
-    outputPer1M: pick.outputPer1M,
-    tierLabel: pick.tierLabel,
-    source: pick.source,
-    asOf: pick.asOf,
-    confidence: pick.confidence ?? 'approximate',
-  };
+  const name = withoutModelDate(model);
+  const prices = PRICES[provider];
+  if (!Object.hasOwn(prices, name)) return null;
+  const [inputPer1M, outputPer1M] = prices[name];
+  return { inputPer1M, outputPer1M, source: SOURCES[provider], asOf: PRICES_VERIFIED_AT };
 }
 
 export function computeUsdFromRates(

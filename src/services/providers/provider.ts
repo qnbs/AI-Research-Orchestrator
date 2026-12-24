@@ -16,6 +16,8 @@ import {
   ANTHROPIC_MODEL_SUGGESTIONS,
   GEMINI_DEFAULT_MODEL,
   GEMINI_MODEL_SUGGESTIONS,
+  OLLAMA_DEFAULT_MODEL,
+  OLLAMA_MODEL_SUGGESTIONS,
   OPENAI_DEFAULT_MODEL,
   OPENAI_MODEL_SUGGESTIONS,
 } from './modelCatalog';
@@ -46,18 +48,11 @@ export interface AIProvider {
   /** Optional connectivity check used by the settings UI. */
   testConnection?(baseURL?: string): Promise<boolean>;
 
+  /** The models the key can use for text, from the vendor. Sends nothing without a key. */
+  listModels?(options: { baseURL?: string; signal?: AbortSignal }): Promise<string[]>;
+
   /** Optional reset hook to clear cached clients/keys (useful in tests). */
   reset?(): void;
-}
-
-/**
- * Suggested Gemini thinking budget for a model name.
- * Returns `undefined` for models where thinking is not desired.
- */
-export function defaultGeminiThinkingBudget(model: string): number | undefined {
-  if (model.includes('gemini-3')) return 8192;
-  if (model.includes('gemini-2.5')) return 2048;
-  return undefined;
 }
 
 export const AI_PROVIDERS: Record<AIProviderSelection, ProviderMeta> = {
@@ -106,8 +101,8 @@ export const AI_PROVIDERS: Record<AIProviderSelection, ProviderMeta> = {
   ollama: {
     id: 'ollama',
     label: 'Local AI (Ollama)',
-    defaultModel: 'llama3.1:8b',
-    modelSuggestions: ['llama3.1:8b', 'llama3.3', 'qwen2.5:14b', 'mistral:7b'],
+    defaultModel: OLLAMA_DEFAULT_MODEL,
+    modelSuggestions: [...OLLAMA_MODEL_SUGGESTIONS],
     capabilities: providerCapabilities({
       requiresApiKey: false,
       supportsCustomBaseUrl: true,

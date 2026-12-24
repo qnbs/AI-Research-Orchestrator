@@ -9,6 +9,8 @@
 import { isAbortLikeError } from '../../lib/abortUtils';
 import { AppError } from '../../lib/errors';
 import { getProviderApiKey } from '../apiKeyService';
+import { acceptsTemperature, CONNECTION_TEST_MODELS } from './modelCatalog';
+import { isTextModel, sortModelList } from './modelLists';
 import type { AIProvider } from './provider';
 import type {
   AIChatSessionRequest,
@@ -16,6 +18,7 @@ import type {
   AIContentResponse,
   AIStreamChunk,
   ProviderChatSession,
+  ThinkingEffort,
 } from './types';
 import { providerCapabilities } from './types';
 
@@ -48,18 +51,30 @@ function resetClient(): void {
   clientBaseUrl = null;
 }
 
-/** Newer OpenAI models (gpt-5.x, o1/o3/o4, …) reject `max_tokens` in favor of `max_completion_tokens`. */
-function tokenLimitParams(
-  model: string,
-  maxOutputTokens: number | undefined,
-): { max_tokens?: number; max_completion_tokens?: number } {
-  if (maxOutputTokens === undefined) return {};
-  const m = model.toLowerCase();
-  const needsCompletionTokens =
-    /^o[0-9]/.test(m) || /^gpt-5/.test(m) || /^gpt-4o/.test(m) || /^chatgpt-4o/.test(m);
-  return needsCompletionTokens
-    ? { max_completion_tokens: maxOutputTokens }
-    : { max_tokens: maxOutputTokens };
+/** Thinking models reject `temperature` and `max_tokens`; `gpt-4o` rejects only the latter. */
+function generationParams(request: {
+  model: string;
+  temperature?: number;
+  effort?: ThinkingEffort;
+  maxOutputTokens?: number;
+}): {
+  temperature?: number;
+  reasoning_effort?: ThinkingEffort;
+  max_tokens?: number;
+  max_completion_tokens?: number;
+} {
+  const { model, maxOutputTokens } = request;
+  const withTemperature = acceptsTemperature('openai', model);
+  const limitName =
+    !withTemperature || /(?:^|\/)(?:chat)?gpt-4o/i.test(model)
+      ? 'max_completion_tokens'
+      : 'max_tokens';
+  return {
+    ...(withTemperature
+      ? { temperature: request.temperature ?? 0.7 }
+      : { reasoning_effort: request.effort ?? 'low' }),
+    ...(maxOutputTokens === undefined ? {} : { [limitName]: maxOutputTokens }),
+  };
 }
 
 function mapOpenAIError(error: unknown): AppError {
@@ -77,10 +92,12 @@ function mapOpenAIError(error: unknown): AppError {
 
   let message = 'An OpenAI API error occurred.';
   let status: number | undefined;
+  let errorCode: string | undefined;
   let code:
     | 'PROVIDER_RATE_LIMIT'
     | 'PROVIDER_QUOTA'
     | 'PROVIDER_AUTH'
+    | 'PROVIDER_MODEL_UNAVAILABLE'
     | 'PROVIDER_UNAVAILABLE'
     | 'PROVIDER_PARSE_FAILURE' = 'PROVIDER_UNAVAILABLE';
 
@@ -88,17 +105,20 @@ function mapOpenAIError(error: unknown): AppError {
     const err = error as Record<string, unknown>;
     if (typeof err.message === 'string') message = err.message;
     if (typeof err.status === 'number') status = err.status;
+    if (typeof err.code === 'string') errorCode = err.code;
     if (err.error && typeof err.error === 'object') {
       const inner = err.error as Record<string, unknown>;
       if (typeof inner.message === 'string') message = inner.message;
       if (typeof inner.code === 'string') {
+        errorCode = inner.code;
         if (inner.code === 'insufficient_quota') code = 'PROVIDER_QUOTA';
         if (inner.code === 'rate_limit_exceeded') code = 'PROVIDER_RATE_LIMIT';
       }
     }
   }
 
-  if (status === 401 || status === 403) code = 'PROVIDER_AUTH';
+  if (status === 404 || errorCode === 'model_not_found') code = 'PROVIDER_MODEL_UNAVAILABLE';
+  else if (status === 401 || status === 403) code = 'PROVIDER_AUTH';
   else if (status === 429) code = 'PROVIDER_RATE_LIMIT';
   else if (message.toLowerCase().includes('quota')) code = 'PROVIDER_QUOTA';
   else if (/rate.?limit/i.test(message)) code = 'PROVIDER_RATE_LIMIT';
@@ -130,8 +150,7 @@ export function createOpenAIProvider(): AIProvider {
         {
           model: request.model,
           messages,
-          temperature: request.temperature ?? 0.7,
-          ...tokenLimitParams(request.model, request.maxOutputTokens),
+          ...generationParams(request),
           response_format: request.json ? { type: 'json_object' } : undefined,
         },
         { signal: request.signal },
@@ -160,8 +179,7 @@ export function createOpenAIProvider(): AIProvider {
         {
           model: request.model,
           messages,
-          temperature: request.temperature ?? 0.7,
-          ...tokenLimitParams(request.model, request.maxOutputTokens),
+          ...generationParams(request),
           stream: true,
         },
         { signal: request.signal },
@@ -189,7 +207,7 @@ export function createOpenAIProvider(): AIProvider {
             {
               model: request.model,
               messages: turnMessages,
-              temperature: request.temperature ?? 0.7,
+              ...generationParams(request),
               stream: true,
             },
             { signal: request.signal },
@@ -217,13 +235,29 @@ export function createOpenAIProvider(): AIProvider {
       const openai = await getClient(baseURL);
       await openai.chat.completions.create(
         {
-          model: 'gpt-4.1-mini',
+          model: CONNECTION_TEST_MODELS.openai,
           messages: [{ role: 'user', content: 'ping' }],
-          ...tokenLimitParams('gpt-4.1-mini', 1),
+          // Thinking counts as output, so a limit of 1 would be too small for an answer.
+          ...generationParams({ model: CONNECTION_TEST_MODELS.openai, maxOutputTokens: 256 }),
         },
         { signal: AbortSignal.timeout(15_000) },
       );
       return true;
+    },
+
+    async listModels({ baseURL, signal }): Promise<string[]> {
+      const openai = await getClient(baseURL);
+      // A gateway names its models in its own way, so its list is shown as it is.
+      const isVendor = !baseURL || new URL(baseURL).hostname === 'api.openai.com';
+      const models: { id: string; created: number }[] = [];
+      for await (const model of openai.models.list({ signal })) {
+        if (!isVendor || isTextModel('openai', model.id)) models.push(model);
+      }
+      if (isVendor) models.sort((a, b) => b.created - a.created);
+      return sortModelList(
+        'openai',
+        models.map(({ id }) => id),
+      );
     },
 
     reset: resetClient,

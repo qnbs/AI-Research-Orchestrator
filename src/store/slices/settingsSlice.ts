@@ -1,4 +1,5 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
+import { GEMINI_DEFAULT_MODEL } from '../../services/providers/modelCatalog';
 import type { Settings, CyberTheme } from '../../types';
 import { CSV_EXPORT_COLUMNS } from '../../types';
 
@@ -25,7 +26,7 @@ export const defaultSettings: Settings = {
   },
   ai: {
     provider: 'gemini',
-    model: 'gemini-2.5-flash',
+    model: GEMINI_DEFAULT_MODEL,
     customPreamble: '',
     temperature: 0.2,
     aiLanguage: 'English',
