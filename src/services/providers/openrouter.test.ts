@@ -197,9 +197,59 @@ describe('OpenRouter errors', () => {
       'PROVIDER_NO_MATCH',
     ],
   ])('tells %i "%s" apart', async (status, message, metadata, code) => {
+    vi.useFakeTimers();
     fetchMock.mockImplementation(async () => failure(status, message, metadata));
-    expect(await codeOf(ask())).toMatchObject({ code, status });
+    const pending = codeOf(ask());
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(await pending).toMatchObject({ code, status });
+    // Only a disturbance that may pass by itself is tried again.
+    expect(fetchMock).toHaveBeenCalledTimes(code === 'PROVIDER_UNAVAILABLE' ? 3 : 1);
+  });
+
+  it('tries a disturbed provider again after a short wait', async () => {
+    vi.useFakeTimers();
+    fetchMock.mockResolvedValueOnce(failure(502, 'down')).mockResolvedValue(answer('ok'));
+    const pending = ask();
+    await vi.advanceTimersByTimeAsync(900);
     expect(fetchMock).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(400);
+    expect((await pending).text).toBe('ok');
+  });
+
+  it.each([400, 413, 422])('does not call a rejected request (%i) retryable', async (status) => {
+    fetchMock.mockImplementation(async () => failure(status, 'Too large'));
+    expect((await codeOf(ask())).retryable).toBe(false);
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it.each<[{ finish_reason: string; refusal?: string }, string]>([
+    [{ finish_reason: 'content_filter' }, 'PROVIDER_REFUSED'],
+    [{ finish_reason: 'stop', refusal: 'I cannot help with that.' }, 'PROVIDER_REFUSED'],
+    [{ finish_reason: 'length' }, 'PROVIDER_CUT_OFF'],
+  ])('does not take %o for a finished answer', async ({ finish_reason, refusal }, code) => {
+    const text = { content: '', refusal };
+    fetchMock.mockResolvedValueOnce(
+      json({ choices: [{ index: 0, message: text, finish_reason }] }),
+    );
+    expect((await codeOf(ask())).code).toBe(code);
+
+    fetchMock.mockResolvedValueOnce(
+      events(delta('part'), { choices: [{ index: 0, delta: text, finish_reason }] }),
+    );
+    const session = await provider.createChatSession({ model: FREE });
+    const parts: string[] = [];
+    const chat = async () => {
+      for await (const part of await session.sendMessageStream({ message: 'x' }))
+        parts.push(part.text ?? '');
+    };
+    // The chat shows the error itself, so it must arrive translated.
+    await expect(chat()).rejects.toMatchObject({ name: 'AppError', code });
+    expect(parts).toEqual(['part']);
+  });
+
+  it('leaves the text for a missing key to the translations', async () => {
+    getProviderApiKey.mockResolvedValue(null);
+    expect((await codeOf(ask())).message).toBe('');
   });
 
   it('finds an error inside a successful response', async () => {
@@ -261,7 +311,7 @@ describe('OpenRouter limits', () => {
   });
 
   it('does not count other errors', async () => {
-    fetchMock.mockImplementation(async () => failure(502, 'down'));
+    fetchMock.mockImplementation(async () => failure(500, 'down'));
     for (let i = 0; i < 6; i += 1) await codeOf(ask());
     expect(openRouterPausedUntil()).toBeNull();
   });

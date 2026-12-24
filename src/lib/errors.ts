@@ -26,6 +26,7 @@ export type AppErrorCode =
   | 'PROVIDER_DAILY_LIMIT'
   | 'PROVIDER_REFUSED'
   | 'PROVIDER_PAUSED'
+  | 'PROVIDER_CUT_OFF'
   | 'NCBI_RATE_LIMIT'
   | 'NCBI_NETWORK'
   | 'ARXIV_NETWORK'
@@ -87,6 +88,7 @@ const ERROR_CODE_KEYS: Partial<Record<AppErrorCode, TranslationKey>> = {
   PROVIDER_DAILY_LIMIT: 'errors.code.dailyLimit',
   PROVIDER_REFUSED: 'errors.code.providerRefused',
   PROVIDER_PAUSED: 'errors.code.providerPaused',
+  PROVIDER_CUT_OFF: 'errors.code.answerCutOff',
   NCBI_RATE_LIMIT: 'errors.code.ncbiRateLimit',
   NCBI_NETWORK: 'errors.code.ncbiNetwork',
   ARXIV_NETWORK: 'errors.code.arxivNetwork',

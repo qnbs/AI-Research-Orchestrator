@@ -289,6 +289,8 @@ export const translations = {
       "The provider's daily limit for this model is reached. Try again tomorrow or choose another model in Settings.",
     'errors.code.providerRefused':
       'The provider refused this request because of its content rules.',
+    'errors.code.answerCutOff':
+      'The answer of the model ended at its length limit, so it is incomplete. Try fewer articles or another model.',
     'errors.code.providerPaused':
       'OpenRouter is paused for five minutes after repeated limits. You can end the pause in Settings.',
     'errors.code.ncbiRateLimit':
@@ -611,6 +613,8 @@ export const translations = {
       'Das Tageslimit des Anbieters für dieses Modell ist erreicht. Versuchen Sie es morgen erneut oder wählen Sie in den Einstellungen ein anderes Modell.',
     'errors.code.providerRefused':
       'Der Anbieter hat diese Anfrage wegen seiner Inhaltsregeln abgelehnt.',
+    'errors.code.answerCutOff':
+      'Die Antwort des Modells endete an ihrer Längengrenze und ist deshalb unvollständig. Versuchen Sie es mit weniger Artikeln oder einem anderen Modell.',
     'errors.code.providerPaused':
       'OpenRouter pausiert nach wiederholten Limits für fünf Minuten. Sie können die Pause in den Einstellungen beenden.',
     'errors.code.ncbiRateLimit':
