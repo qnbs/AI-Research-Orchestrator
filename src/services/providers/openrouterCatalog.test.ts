@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { openRouterEffort } from './modelCatalog';
 import {
   knownOpenRouterModel,
   loadOpenRouterCatalog,
@@ -53,6 +54,17 @@ describe('loadOpenRouterCatalog', () => {
     expect((await loadOpenRouterCatalog()).models[0].id).toBe('a/b:free');
     expect(knownOpenRouterModel(' a/b:free ')?.contextLength).toBe(1000);
     expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it('tells the adapter the thinking levels of a listed model', async () => {
+    const reasoning = { supported_efforts: ['high', 'medium'] };
+    const model = { id: 'a/thinks', supported_parameters: ['reasoning'], reasoning };
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ data: [model] })));
+    await loadOpenRouterCatalog();
+    // It has no low level, so the weakest it has.
+    expect(openRouterEffort('a/thinks', 'low', knownOpenRouterModel('a/thinks')?.efforts)).toBe(
+      'medium',
+    );
   });
 
   it('asks with the key what the account allows, and stores neither key nor answer', async () => {
