@@ -1,6 +1,6 @@
 /** List prices of the vendors, for the cost estimate before a run. Not billing data. */
 
-import { withoutModelDate } from '../services/providers/modelCatalog';
+import { isFreeOpenRouterModel, withoutModelDate } from '../services/providers/modelCatalog';
 import type { AIProviderSelection } from '../services/providers/types';
 
 export type PricingConfidence = 'known' | 'unknown';
@@ -86,6 +86,16 @@ export function resolveProviderRateQuote(
       inputPer1M: 0,
       outputPer1M: 0,
       source: 'Local inference — no vendor API billing',
+      asOf: PRICES_VERIFIED_AT,
+    };
+  }
+  if (provider === 'openrouter') {
+    // Paid models have no fixed price here, so their cost stays unknown.
+    if (!isFreeOpenRouterModel(model)) return null;
+    return {
+      inputPer1M: 0,
+      outputPer1M: 0,
+      source: 'https://openrouter.ai/api/v1/models',
       asOf: PRICES_VERIFIED_AT,
     };
   }

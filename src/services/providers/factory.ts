@@ -32,6 +32,11 @@ export async function getProvider(id: AIProviderId): Promise<AIProvider> {
       provider = createAnthropicProvider();
       break;
     }
+    case 'openrouter': {
+      const { createOpenRouterProvider } = await import('./openrouter');
+      provider = createOpenRouterProvider();
+      break;
+    }
     case 'ollama': {
       const { createOllamaProvider } = await import('./ollama');
       provider = createOllamaProvider();

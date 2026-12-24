@@ -81,6 +81,10 @@ export function successorOfRetiredModel(
 export function acceptsTemperature(provider: AIProviderId, model: string): boolean {
   // Gateways put the vendor in front, as in `openai/gpt-6.2-sol`.
   const name = model.trim().toLowerCase().split('/').at(-1) ?? '';
+  if (provider === 'openrouter') {
+    const vendor = vendorOfOpenRouterModel(model);
+    return vendor === undefined || acceptsTemperature(vendor, name);
+  }
   switch (provider) {
     case 'gemini':
       return /^gemini-(?:[12]\b|3-|3\.[0-4]|3\.5(?!-flash-lite))/.test(name);
@@ -94,6 +98,13 @@ export function acceptsTemperature(provider: AIProviderId, model: string): boole
     default:
       return true;
   }
+}
+
+/** The vendor behind a model such as `openai/gpt-6.2-sol`, if this catalog knows its rules. */
+function vendorOfOpenRouterModel(model: string): AIProviderId | undefined {
+  const vendor = model.trim().toLowerCase().replace(/^~/, '').split('/')[0];
+  if (vendor === 'google') return model.includes('gemini') ? 'gemini' : undefined;
+  return vendor === 'openai' || vendor === 'anthropic' ? vendor : undefined;
 }
 
 /** Before Gemini 3, `thinkingLevel` is an error; those models get no thinking setting. */
@@ -132,6 +143,27 @@ export const OPENAI_MODEL_SUGGESTIONS: readonly string[] = [
   'gpt-6-luna',
 ];
 
+/**
+ * A fixed free model with JSON output. On 2026-12-24 it was the only general free text model in
+ * OpenRouter's list of endpoints without data retention: https://openrouter.ai/api/v1/endpoints/zdr
+ */
+export const OPENROUTER_DEFAULT_MODEL = 'z-ai/glm-5.3:free';
+
+/** Free models with JSON output, from https://openrouter.ai/api/v1/models (2026-12-24). */
+export const OPENROUTER_MODEL_SUGGESTIONS: readonly string[] = [
+  'z-ai/glm-5.3:free',
+  'particle-ai/particle-1:free',
+  'prime-intellect/intellect-4:free',
+];
+
+/** Picks a free model at random, so it is never preselected. */
+export const OPENROUTER_FREE_ROUTER = 'openrouter/free';
+
+export const isFreeOpenRouterModel = (model: string): boolean => {
+  const name = model.trim().toLowerCase();
+  return name.endsWith(':free') || name === OPENROUTER_FREE_ROUTER;
+};
+
 export const OLLAMA_DEFAULT_MODEL = 'llama3.1:8b';
 
 /** Sizes for ordinary computers, from https://ollama.com/library. */
@@ -164,6 +196,11 @@ export function curatedModelsForProvider(provider: AIProviderId): {
       };
     case 'openai':
       return { defaultModel: OPENAI_DEFAULT_MODEL, modelSuggestions: OPENAI_MODEL_SUGGESTIONS };
+    case 'openrouter':
+      return {
+        defaultModel: OPENROUTER_DEFAULT_MODEL,
+        modelSuggestions: OPENROUTER_MODEL_SUGGESTIONS,
+      };
     case 'ollama':
       return {
         defaultModel: OLLAMA_DEFAULT_MODEL,

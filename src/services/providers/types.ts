@@ -8,7 +8,8 @@
  */
 
 /** Live backends supported by the factory. */
-export type AIProviderId = 'gemini' | 'openai' | 'anthropic' | 'ollama' | 'heuristic';
+export type AIProviderId =
+  'gemini' | 'openai' | 'anthropic' | 'openrouter' | 'ollama' | 'heuristic';
 
 /** Value persisted in Settings; 'heuristic' is a mode, not a transport provider. */
 export type AIProviderSelection = AIProviderId | 'heuristic';
@@ -113,6 +114,12 @@ export function heuristicProviderCapabilities(): ProviderCapabilities {
     },
   });
 }
+
+/** Shared by the adapter and `AI_PROVIDERS.openrouter`. The address is fixed. */
+export const openRouterCapabilities = (): ProviderCapabilities =>
+  providerCapabilities({
+    structuredOutput: { jsonObjectMode: true, nativeJsonSchema: false },
+  });
 
 /** JSON Schema subset used for structured responses. */
 export type AIJsonSchema = Record<string, unknown>;

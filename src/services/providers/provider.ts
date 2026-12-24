@@ -10,7 +10,11 @@ import type {
   ProviderChatSession,
   ProviderMeta,
 } from './types';
-import { heuristicProviderCapabilities, providerCapabilities } from './types';
+import {
+  heuristicProviderCapabilities,
+  openRouterCapabilities,
+  providerCapabilities,
+} from './types';
 import {
   ANTHROPIC_DEFAULT_MODEL,
   ANTHROPIC_MODEL_SUGGESTIONS,
@@ -20,6 +24,8 @@ import {
   OLLAMA_MODEL_SUGGESTIONS,
   OPENAI_DEFAULT_MODEL,
   OPENAI_MODEL_SUGGESTIONS,
+  OPENROUTER_DEFAULT_MODEL,
+  OPENROUTER_MODEL_SUGGESTIONS,
 } from './modelCatalog';
 
 /**
@@ -97,6 +103,16 @@ export const AI_PROVIDERS: Record<AIProviderSelection, ProviderMeta> = {
     keyDocsUrl: 'https://console.anthropic.com/settings/keys',
     supportsBaseUrl: true,
     defaultBaseUrl: 'https://api.anthropic.com',
+  },
+  openrouter: {
+    id: 'openrouter',
+    label: 'OpenRouter',
+    defaultModel: OPENROUTER_DEFAULT_MODEL,
+    modelSuggestions: [...OPENROUTER_MODEL_SUGGESTIONS],
+    capabilities: openRouterCapabilities(),
+    keyHint: 'sk-or-...',
+    keyPlaceholder: 'sk-or-...',
+    keyDocsUrl: 'https://openrouter.ai/keys',
   },
   ollama: {
     id: 'ollama',

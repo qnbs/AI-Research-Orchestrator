@@ -31,6 +31,7 @@ const VALID_PROVIDERS: AIProviderSelection[] = [
   'gemini',
   'openai',
   'anthropic',
+  'openrouter',
   'ollama',
   'heuristic',
 ];

@@ -1,0 +1,227 @@
+/**
+ * OpenRouter adapter (ADR 0010): a fixed address, its own key and strict routing.
+ *
+ * Every request asks for providers that do not collect prompts. A free model also carries a price
+ * limit of zero, so a request is refused rather than charged. There is no list of fallback models.
+ */
+import type { ChatCompletionChunk, ChatCompletionMessageParam } from 'openai/resources';
+import { AppError } from '../../lib/errors';
+import { sleepAbortable } from '../../lib/resilience';
+import { getProviderApiKey } from '../apiKeyService';
+import { acceptsTemperature, isFreeOpenRouterModel } from './modelCatalog';
+import { isRateLimit, mapOpenRouterError, waitBeforeRetry } from './openrouterErrors';
+import { openRouterBreaker } from './openrouterPause';
+import type { AIProvider } from './provider';
+import type {
+  AIChatSessionRequest,
+  AIContentRequest,
+  AIContentResponse,
+  AIStreamChunk,
+  ProviderChatSession,
+} from './types';
+import { openRouterCapabilities } from './types';
+
+export const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1';
+const MAX_RETRIES = 2;
+
+type Client = import('openai').OpenAI;
+type Stream = AsyncIterable<ChatCompletionChunk>;
+
+/** Parts of a response that OpenRouter adds to the OpenAI format. */
+interface WithError {
+  error?: unknown;
+}
+
+let client: Client | null = null;
+let clientKey: string | null = null;
+
+async function getClient(): Promise<Client> {
+  const apiKey = (await getProviderApiKey('openrouter')) ?? '';
+  if (apiKey === '') {
+    throw new AppError({
+      code: 'NO_API_KEY',
+      message: 'Please configure your OpenRouter API key in Settings.',
+      retryable: false,
+    });
+  }
+  if (client === null || clientKey !== apiKey) {
+    const { default: OpenAI } = await import('openai');
+    client = new OpenAI({
+      apiKey,
+      baseURL: OPENROUTER_BASE_URL,
+      dangerouslyAllowBrowser: true,
+      // The adapter waits as OpenRouter asks and counts every rate limit.
+      maxRetries: 0,
+    });
+    clientKey = apiKey;
+  }
+  return client;
+}
+
+function resetClient(): void {
+  client = null;
+  clientKey = null;
+}
+
+const routing = (model: string, json: boolean) => ({
+  data_collection: 'deny',
+  ...(isFreeOpenRouterModel(model) ? { max_price: { prompt: 0, completion: 0 } } : {}),
+  // Otherwise a provider may ignore the request for JSON.
+  ...(json ? { require_parameters: true } : {}),
+});
+
+interface BodyOptions {
+  model: string;
+  messages: ChatCompletionMessageParam[];
+  temperature?: number;
+  maxOutputTokens?: number;
+  json?: boolean;
+}
+
+function requestBody({ model, messages, temperature, maxOutputTokens, json }: BodyOptions) {
+  return {
+    model,
+    messages,
+    ...(acceptsTemperature('openrouter', model) ? { temperature: temperature ?? 0.7 } : {}),
+    ...(maxOutputTokens === undefined ? {} : { max_tokens: maxOutputTokens }),
+    ...(json ? { response_format: { type: 'json_object' as const } } : {}),
+    // Not part of the OpenAI types; the SDK sends it as it is.
+    provider: routing(model, json ?? false),
+  };
+}
+
+const paused = (): AppError =>
+  new AppError({
+    code: 'PROVIDER_PAUSED',
+    message: 'OpenRouter is paused after repeated rate limits.',
+    retryable: false,
+    context: 'openrouter',
+  });
+
+/**
+ * Sends a request unless OpenRouter is paused. Waits and tries again only when OpenRouter names a
+ * short time. The caller reports success, because an answer can still break off.
+ */
+async function send<T>(request: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+  const breaker = openRouterBreaker();
+  for (let attempt = 0; ; attempt += 1) {
+    if (breaker.getState() === 'open') throw paused();
+    try {
+      return await request();
+    } catch (error) {
+      if (isRateLimit(error)) breaker.recordFailure();
+      const wait = attempt < MAX_RETRIES ? waitBeforeRetry(error) : undefined;
+      if (wait === undefined || breaker.getState() === 'open') throw error;
+      await sleepAbortable(wait, signal);
+    }
+  }
+}
+
+/** Errors can arrive inside a successful response, next to an incomplete text. */
+function throwIfFailed(part: WithError | undefined): void {
+  if (part?.error) throw mapOpenRouterError({ error: part.error });
+}
+
+async function* readText(stream: Stream): AsyncGenerator<string> {
+  try {
+    for await (const chunk of stream) {
+      throwIfFailed(chunk as WithError);
+      const choice = chunk.choices[0];
+      throwIfFailed(choice as WithError | undefined);
+      if (choice?.delta?.content) yield choice.delta.content;
+    }
+  } catch (error) {
+    const mapped = mapOpenRouterError(error);
+    if (mapped.status === 429) openRouterBreaker().recordFailure();
+    throw error;
+  }
+  openRouterBreaker().recordSuccess();
+}
+
+const systemMessage = (system?: string): ChatCompletionMessageParam[] =>
+  system ? [{ role: 'system', content: system }] : [];
+
+async function openStream(options: BodyOptions, signal?: AbortSignal): Promise<Stream> {
+  const openRouter = await getClient();
+  return send(
+    () => openRouter.chat.completions.create({ ...requestBody(options), stream: true }, { signal }),
+    signal,
+  );
+}
+
+async function complete(options: BodyOptions, signal?: AbortSignal): Promise<AIContentResponse> {
+  const openRouter = await getClient();
+  const completion = await send(async () => {
+    const response = await openRouter.chat.completions.create(requestBody(options), { signal });
+    throwIfFailed(response as WithError);
+    throwIfFailed(response.choices?.[0] as WithError | undefined);
+    return response;
+  }, signal);
+  openRouterBreaker().recordSuccess();
+  const { usage } = completion;
+  return {
+    text: completion.choices?.[0]?.message?.content ?? '',
+    usage: usage && {
+      promptTokens: usage.prompt_tokens,
+      completionTokens: usage.completion_tokens,
+      totalTokens: usage.total_tokens,
+    },
+  };
+}
+
+const contentOptions = (request: AIContentRequest): BodyOptions => ({
+  ...request,
+  messages: [...systemMessage(request.system), { role: 'user', content: request.prompt }],
+});
+
+async function createChatSession(request: AIChatSessionRequest): Promise<ProviderChatSession> {
+  // Fails now and not at the first question when there is no key.
+  await getClient();
+  const messages: ChatCompletionMessageParam[] = [
+    ...systemMessage(request.system),
+    ...(request.history ?? []).map(({ role, text }) => ({
+      role: role === 'model' ? ('assistant' as const) : ('user' as const),
+      content: text,
+    })),
+  ];
+  return {
+    async sendMessageStream({ message }) {
+      const question = { role: 'user' as const, content: message };
+      const stream = await openStream(
+        { ...request, messages: [...messages, question] },
+        request.signal,
+      );
+      return (async function* () {
+        let answer = '';
+        for await (const text of readText(stream)) {
+          answer += text;
+          yield { text };
+        }
+        // Only a complete turn becomes part of the conversation.
+        messages.push(question, { role: 'assistant', content: answer });
+      })();
+    },
+  };
+}
+
+export function createOpenRouterProvider(): AIProvider {
+  return {
+    id: 'openrouter',
+    capabilities: openRouterCapabilities(),
+    generateContent: (request) => complete(contentOptions(request), request.signal),
+    async *generateContentStream(request): AsyncGenerator<AIStreamChunk> {
+      const stream = await openStream(contentOptions(request), request.signal);
+      for await (const text of readText(stream)) yield { text };
+      yield { done: true };
+    },
+    createChatSession,
+    mapError: mapOpenRouterError,
+    async testConnection(): Promise<boolean> {
+      // Checks the key without using up one of the few free requests of the day.
+      const openRouter = await getClient();
+      await openRouter.get('/key', { signal: AbortSignal.timeout(15_000) });
+      return true;
+    },
+    reset: resetClient,
+  };
+}

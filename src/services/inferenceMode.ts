@@ -89,6 +89,8 @@ export function providerChromeLabel(
       return 'OpenAI';
     case 'anthropic':
       return 'Anthropic';
+    case 'openrouter':
+      return 'OpenRouter';
     case 'ollama':
       return 'Ollama';
     case 'heuristic':
