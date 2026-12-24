@@ -11,7 +11,6 @@ import { ARTICLE_TYPES } from '../../types';
 import type { Settings } from '../../types';
 import { InferenceModeSettings, useApiKeyInferenceRefresh } from './InferenceModeSettings';
 import { AI_PROVIDERS, getProviderMeta } from '../../services/providers/provider';
-import { acceptsTemperature } from '../../services/providers/modelCatalog';
 import type { AIProviderSelection } from '../../services/providers/types';
 import { isNonAiAvailable } from '../../services/nonAi';
 import type { TranslationKey } from '../../i18n/translations';
@@ -25,6 +24,7 @@ import { OllamaHealthPanel } from './OllamaHealthPanel';
 import { OpenRouterRules } from './OpenRouterRules';
 import { OpenRouterSwitchHint } from './OpenRouterSwitchHint';
 import { settingsInputClass } from './settingsInputClass';
+import { useAcceptsTemperature } from './useAcceptsTemperature';
 import type { StoredKey } from './useModelList';
 
 type AiPersona = Settings['ai']['aiPersona'];
@@ -247,7 +247,7 @@ const PersonaPicker: React.FC = () => {
 
 const TemperatureControl: React.FC = () => {
   const { tempSettings, setTempSettings, t } = useSettingsView();
-  const isUsed = acceptsTemperature(tempSettings.ai.provider ?? 'gemini', tempSettings.ai.model);
+  const isUsed = useAcceptsTemperature(tempSettings.ai.provider ?? 'gemini', tempSettings.ai.model);
   return (
     <div>
       <div className="flex items-center gap-2">
