@@ -18,6 +18,7 @@
 
 - With a saved key, Settings loads the vendor's list ([Google](https://ai.google.dev/api/models), [Anthropic](https://platform.claude.com/docs/en/api/models/list), [OpenAI](https://developers.openai.com/api/reference/resources/models/methods/list), checked 2026-12-24) and offers its text models. The list stays in memory only.
 - Without a key, or while a custom endpoint is not approved, no request is sent. Offline or after an error, the fixed suggestions stay.
+- Exception from #577 on: OpenRouter's list is public. It is also loaded without a key while OpenRouter is selected, and only that version may be stored ([ADR 0010](adr/0010-openrouter-free-model-primacy.md)).
 - `modelLists.ts` sorts out models by name, because the OpenAI list does not say what a model can do. The OpenAI `-pro` models are left out: they answer only on the Responses API.
 - The catalog stays the source for defaults and successors, and `src/lib/providerPricing.ts` for prices.
 
