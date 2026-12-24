@@ -11,6 +11,7 @@ import {
   resetSettings as resetSettingsAction,
   setLoading,
 } from '../store/slices/settingsSlice';
+import { setNotification } from '../store/slices/uiSlice';
 import {
   getSettings as getSettingsFromDb,
   saveSettings as saveSettingsToDb,
@@ -18,7 +19,11 @@ import {
 import { saveNcbiApiKey } from '../services/apiKeyService';
 import type { AIProviderSelection } from '../services/providers/types';
 import { getProviderMeta } from '../services/providers/provider';
-import { isStoredModelValidForProvider } from '../lib/settingsModelValidation';
+import {
+  isStoredModelValidForProvider,
+  successorForStoredModel,
+} from '../lib/settingsModelValidation';
+import { translateSync } from '../i18n/translate';
 import { safeLogError } from '../lib/safeLog';
 import { clampScanDefaults } from '../lib/scanLimits';
 
@@ -92,10 +97,27 @@ export function SettingsHydrator(): null {
         }
         const baseline = store.getState().settings.data ?? defaultSettings;
         const merged = mergeSettingsWithDefaults(storedSettings, baseline);
-        // A value stored before the limits were enforced would stay "not applied" for good.
-        const mergedSettings = { ...merged, defaults: clampScanDefaults(merged.defaults) };
+        const successor = successorForStoredModel(merged.ai);
+        const mergedSettings = {
+          ...merged,
+          ai: successor ? { ...merged.ai, model: successor } : merged.ai,
+          // A value stored before the limits were enforced would stay "not applied" for good.
+          defaults: clampScanDefaults(merged.defaults),
+        };
         dispatch(setSettings(mergedSettings));
-        if (legacyNcbiApiKey) {
+        if (successor) {
+          dispatch(
+            setNotification({
+              id: Date.now(),
+              message: translateSync('settings.ai.model_replaced', {
+                old: merged.ai.model,
+                new: successor,
+              }),
+              type: 'success',
+            }),
+          );
+        }
+        if (legacyNcbiApiKey || successor) {
           await saveSettingsToDb(mergedSettings);
         }
       } catch (error) {

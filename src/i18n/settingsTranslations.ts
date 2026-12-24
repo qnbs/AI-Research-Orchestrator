@@ -69,6 +69,11 @@ export const settingsTranslations = {
     'settings.ai.persona.creative': 'Creative Synthesizer',
     'settings.ai.persona.creative_desc':
       'Identifies and highlights novel connections, cross-disciplinary links, and innovative perspectives found in the literature.',
+    'settings.ai.model_replaced':
+      '{old} is retired by its provider. The app now uses {new}. You can change this in Settings.',
+    'settings.ai.gemini_logs':
+      'The app asks Google with every request not to save it in the logs of your project. The abuse checks of Google are separate from this.',
+    'settings.ai.temperature_unused': 'The chosen model does not use this setting.',
     'settings.ai.temperature': 'AI Creativity (Temperature)',
     'settings.ai.temperature_tooltip':
       "Controls randomness in the AI's output. Lower values are more focused, higher values are more creative.",
@@ -360,6 +365,11 @@ export const settingsTranslations = {
     'settings.ai.persona.creative': 'Kreative Synthese',
     'settings.ai.persona.creative_desc':
       'Hebt neuartige Verbindungen, interdisziplinäre Links und innovative Perspektiven in der Literatur hervor.',
+    'settings.ai.model_replaced':
+      'Der Anbieter stellt {old} ein. Die App verwendet jetzt {new}. Sie können das in den Einstellungen ändern.',
+    'settings.ai.gemini_logs':
+      'Die App bittet Google bei jeder Anfrage, sie nicht in den Protokollen Ihres Projekts zu speichern. Die Missbrauchsprüfung von Google ist davon getrennt.',
+    'settings.ai.temperature_unused': 'Das gewählte Modell nutzt diese Einstellung nicht.',
     'settings.ai.temperature': 'KI-Kreativität (Temperatur)',
     'settings.ai.temperature_tooltip':
       'Steuert die Zufälligkeit der KI-Ausgabe. Niedrigere Werte sind fokussierter, höhere kreativer.',

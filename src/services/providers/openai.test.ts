@@ -60,6 +60,50 @@ describe('createOpenAIProvider', () => {
     expect(createMock.mock.calls[0][0]).not.toHaveProperty('max_tokens');
   });
 
+  it.each(['gpt-6.2-sol', 'openai/gpt-6.2-sol'])(
+    'sends %s an effort instead of a temperature, also when streaming and in chats',
+    async (model) => {
+      createMock.mockImplementation(async (body: { stream?: boolean }) =>
+        body.stream
+          ? {
+              [Symbol.asyncIterator]: async function* () {
+                yield { choices: [{ delta: { content: 'ok' } }] };
+              },
+            }
+          : { choices: [{ message: { content: 'ok' } }] },
+      );
+      const provider = createOpenAIProvider();
+      const request = { model, prompt: 'x', temperature: 0.2, maxOutputTokens: 64 };
+      await provider.generateContent({ ...request, effort: 'medium' });
+      for await (const _chunk of provider.generateContentStream(request)) {
+        // drain
+      }
+      const session = await provider.createChatSession({ model, temperature: 0.2 });
+      await session.sendMessageStream({ message: 'x' });
+
+      const bodies = createMock.mock.calls.map(([body]) => body);
+      expect(bodies.map((body) => body.reasoning_effort)).toEqual(['medium', 'low', 'low']);
+      expect(bodies[0]).toMatchObject({ max_completion_tokens: 64 });
+      for (const body of bodies) {
+        expect(body).not.toHaveProperty('temperature');
+        expect(body).not.toHaveProperty('max_tokens');
+      }
+      createMock.mockReset();
+    },
+  );
+
+  it('tells a missing model from an invalid key', () => {
+    const provider = createOpenAIProvider();
+    expect(provider.mapError({ status: 404 })).toMatchObject({
+      code: 'PROVIDER_MODEL_UNAVAILABLE',
+      retryable: false,
+    });
+    expect(provider.mapError({ status: 403, code: 'model_not_found' }).code).toBe(
+      'PROVIDER_MODEL_UNAVAILABLE',
+    );
+    expect(provider.mapError({ status: 401 }).code).toBe('PROVIDER_AUTH');
+  });
+
   it('keeps max_tokens for legacy chat models', async () => {
     createMock.mockResolvedValueOnce({
       choices: [{ message: { content: 'ok' } }],
@@ -297,8 +341,9 @@ describe('createOpenAIProvider', () => {
     await expect(provider.testConnection!('https://api.openai.com/v1')).resolves.toBe(true);
     expect(createMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        model: 'gpt-4.1-mini',
+        model: 'gpt-6-luna',
         messages: [{ role: 'user', content: 'ping' }],
+        max_completion_tokens: 256,
       }),
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );

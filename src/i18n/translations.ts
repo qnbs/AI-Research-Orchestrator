@@ -273,6 +273,8 @@ export const translations = {
       'The AI service is temporarily unavailable. Please try again later.',
     'errors.code.providerAuth':
       'AI provider authentication failed. Check your API key in Settings.',
+    'errors.code.modelUnavailable':
+      'This AI model is not available. Check the model and, if you set one, the endpoint address in Settings.',
     'errors.code.ncbiRateLimit':
       'PubMed/NCBI rate limit. Optionally add an NCBI API key in Settings.',
     'errors.code.ncbiNetwork': 'PubMed is temporarily unavailable. Please try again.',
@@ -577,6 +579,8 @@ export const translations = {
       'Der KI-Dienst ist vorübergehend nicht verfügbar. Bitte versuchen Sie es später erneut.',
     'errors.code.providerAuth':
       'KI-Anbieter-Authentifizierung fehlgeschlagen. Überprüfen Sie Ihren API-Schlüssel in den Einstellungen.',
+    'errors.code.modelUnavailable':
+      'Dieses KI-Modell ist nicht verfügbar. Prüfen Sie in den Einstellungen das Modell und, falls angegeben, die Adresse des Endpunkts.',
     'errors.code.ncbiRateLimit':
       'PubMed/NCBI-Ratenlimit. Optional einen NCBI-API-Schlüssel in den Einstellungen hinzufügen.',
     'errors.code.ncbiNetwork':
