@@ -36,6 +36,43 @@ describe('extractGroundedClaimsFromMarkdown', () => {
   });
 });
 
+describe('code blocks with blank lines', () => {
+  it('keeps the claim after the code and ignores identifiers inside it', () => {
+    const text = '~~~text\nPMID: 222\n\n~~~\nResult [PMID: 111].';
+    expect(extractGroundedClaimsFromMarkdown(text, ['111', '222'])).toEqual([
+      { text, pmids: ['111'] },
+    ]);
+  });
+
+  it.each(['- ', '1. '])('knows a fence after "%s"', (marker) => {
+    const indent = ' '.repeat(marker.length);
+    const text = [
+      `${marker}~~~`,
+      `${indent}PMID: 222`,
+      '',
+      `${indent}~~~`,
+      `${marker}Result [PMID: 111].`,
+    ].join('\n');
+    expect(extractGroundedClaimsFromMarkdown(text, ['111', '222'])).toEqual([
+      { text, pmids: ['111'] },
+    ]);
+  });
+
+  it('reads a long line of list markers without delay', () => {
+    const line = '*\t\t'.repeat(5_000);
+    const start = performance.now();
+    expect(extractGroundedClaimsFromMarkdown(`${line}x`, ['111'])).toEqual([]);
+    expect(performance.now() - start).toBeLessThan(1_000);
+  });
+
+  it('keeps the claims after a fence that is never closed', () => {
+    const text = '~~~text\nexample\n\nResult [PMID: 111].';
+    expect(extractGroundedClaimsFromMarkdown(text, ['111'])).toEqual([
+      { text: 'Result [PMID: 111].', pmids: ['111'] },
+    ]);
+  });
+});
+
 describe('sanitizeGroundedClaims', () => {
   it('drops claims with no valid corpus PMIDs', () => {
     const corpus = new Set(['1']);
@@ -124,5 +161,22 @@ describe('rebuildSynthesisFromClaims', () => {
         { text: 'Second.', pmids: ['2'] },
       ]),
     ).toBe('First.\n\nSecond.');
+  });
+});
+
+describe('claims that cite preprints', () => {
+  const corpus = ['111', '222', 'doi:10.1101/x'];
+
+  it.each([
+    ['the label the app writes', 'Text [DOI: 10.1101/x].', ['doi:10.1101/x']],
+    ['the key a model copies', 'Text [PMID: doi:10.1101/x].', ['doi:10.1101/x']],
+    ['a list after one label', 'Text (PMID: 111, 222).', ['111', '222']],
+  ])('are recognized with %s', (_name, text, pmids) => {
+    expect(extractGroundedClaimsFromMarkdown(text, corpus)).toEqual([{ text, pmids }]);
+  });
+
+  it('stay in the exported synthesis', () => {
+    const synthesis = 'First [PMID: 111].\n\nSecond [DOI: 10.1101/x].';
+    expect(sanitizeSynthesisForExport(synthesis, undefined, corpus).synthesis).toBe(synthesis);
   });
 });

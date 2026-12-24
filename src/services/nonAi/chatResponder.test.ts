@@ -105,6 +105,14 @@ describe('answerFromReport', () => {
     expect(answer).toContain('relative score 90 (this result set)');
   });
 
+  it('lists identifiers with their real type', () => {
+    const [article] = makeReport().rankedArticles;
+    const report = makeReport({ rankedArticles: [article, { ...article, pmid: 'doi:10.1101/x' }] });
+    const answer = answerFromReport(report, 'List the top articles');
+    expect(answer).toContain('1. PMID: 12345678 — ');
+    expect(answer).toContain('2. DOI: 10.1101/x — ');
+  });
+
   it('returns the synthesis for a summary request', () => {
     const answer = answerFromReport(makeReport(), 'Give me a summary');
     expect(answer).toContain('TL;DR');
