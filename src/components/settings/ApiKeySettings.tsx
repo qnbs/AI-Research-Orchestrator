@@ -17,10 +17,11 @@ import { KeyIcon } from '../icons/KeyIcon';
 import { useTranslation } from '../../hooks/useTranslation';
 import { useSettingsView } from './SettingsViewContext';
 import { getProviderMeta } from '../../services/providers/provider';
+import type { AIProviderSelection } from '../../services/providers/types';
 import { safeLogError } from '../../lib/safeLog';
 
 interface ApiKeySettingsProps {
-  onKeyChange?: (hasKey: boolean) => void;
+  onKeyChange?: (hasKey: boolean, provider: AIProviderSelection) => void;
 }
 
 export const ApiKeySettings: React.FC<ApiKeySettingsProps> = ({ onKeyChange }) => {
@@ -63,7 +64,7 @@ export const ApiKeySettings: React.FC<ApiKeySettingsProps> = ({ onKeyChange }) =
       setHasStoredKey(stored);
       setHasStoredNcbiKey(!!storedNcbiKey);
       setNcbiApiKey(storedNcbiKey ?? '');
-      onKeyChange?.(stored);
+      onKeyChange?.(stored, provider);
     } catch (err) {
       // Guard against stale responses from previous provider selections
       if (requestIdRef.current === requestId) {
@@ -108,7 +109,7 @@ export const ApiKeySettings: React.FC<ApiKeySettingsProps> = ({ onKeyChange }) =
       setHasStoredKey(true);
       setApiKey('');
       setSuccess(t('apikey.saved'));
-      onKeyChange?.(true);
+      onKeyChange?.(true, provider);
     } catch (err) {
       setError(t('apikey.save_failed'));
       safeLogError('Failed to save provider API key', err);
@@ -125,7 +126,7 @@ export const ApiKeySettings: React.FC<ApiKeySettingsProps> = ({ onKeyChange }) =
       setHasStoredKey(false);
       setApiKey('');
       setSuccess(t('apikey.removed'));
-      onKeyChange?.(false);
+      onKeyChange?.(false, provider);
     } catch (err) {
       setError(t('apikey.remove_failed'));
       safeLogError('Failed to remove provider API key', err);

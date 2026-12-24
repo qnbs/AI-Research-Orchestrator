@@ -217,6 +217,11 @@ export const translations = {
     'settings.ai.provider_label.heuristic': 'Heuristic (local)',
     'settings.ai.model': 'AI Model',
     'settings.ai.model_desc': 'Enter any model identifier supported by {provider}.',
+    'settings.ai.models_loading': 'Loading the current models from {provider}…',
+    'settings.ai.models_loaded':
+      '{count} text models loaded from {provider}. Clear the field to see them all.',
+    'settings.ai.models_failed':
+      'The model list from {provider} could not be loaded. The built-in suggestions are shown.',
     'settings.ai.base_url': 'Base URL',
     'settings.ai.base_url_desc':
       'Optional. Use a proxy or an OpenAI-compatible endpoint. You must approve the destination origin before requests are sent.',
@@ -519,6 +524,11 @@ export const translations = {
     'settings.ai.model': 'KI-Modell',
     'settings.ai.model_desc':
       'Geben Sie eine beliebige Modellkennung ein, die {provider} unterstützt.',
+    'settings.ai.models_loading': 'Aktuelle Modelle von {provider} werden geladen …',
+    'settings.ai.models_loaded':
+      '{count} Textmodelle von {provider} geladen. Leeren Sie das Feld, um alle zu sehen.',
+    'settings.ai.models_failed':
+      'Die Modellliste von {provider} konnte nicht geladen werden. Angezeigt werden die festen Vorschläge.',
     'settings.ai.base_url': 'Basis-URL',
     'settings.ai.base_url_desc':
       'Optional. Nutzen Sie einen Proxy oder einen OpenAI-kompatiblen Endpunkt. Sie müssen den Ziel-Origin genehmigen, bevor Anfragen gesendet werden.',
