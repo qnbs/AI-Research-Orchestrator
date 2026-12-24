@@ -21,6 +21,15 @@ export type AppErrorCode =
   | 'PROVIDER_UNAVAILABLE'
   | 'PROVIDER_AUTH'
   | 'PROVIDER_MODEL_UNAVAILABLE'
+  // The model exists, but no provider meets the privacy setting, the price limit or JSON output.
+  | 'PROVIDER_NO_MATCH'
+  | 'PROVIDER_DAILY_LIMIT'
+  | 'PROVIDER_REFUSED'
+  | 'PROVIDER_PAUSED'
+  | 'PROVIDER_CUT_OFF'
+  | 'PROVIDER_INTERRUPTED'
+  | 'PROVIDER_SILENT'
+  | 'PROVIDER_EMPTY'
   | 'NCBI_RATE_LIMIT'
   | 'NCBI_NETWORK'
   | 'ARXIV_NETWORK'
@@ -78,6 +87,14 @@ const ERROR_CODE_KEYS: Partial<Record<AppErrorCode, TranslationKey>> = {
   PROVIDER_UNAVAILABLE: 'errors.code.providerUnavailable',
   PROVIDER_AUTH: 'errors.code.providerAuth',
   PROVIDER_MODEL_UNAVAILABLE: 'errors.code.modelUnavailable',
+  PROVIDER_NO_MATCH: 'errors.code.noMatchingProvider',
+  PROVIDER_DAILY_LIMIT: 'errors.code.dailyLimit',
+  PROVIDER_REFUSED: 'errors.code.providerRefused',
+  PROVIDER_PAUSED: 'errors.code.providerPaused',
+  PROVIDER_CUT_OFF: 'errors.code.answerCutOff',
+  PROVIDER_INTERRUPTED: 'errors.code.answerInterrupted',
+  PROVIDER_SILENT: 'errors.code.answerSilent',
+  PROVIDER_EMPTY: 'errors.code.answerEmpty',
   NCBI_RATE_LIMIT: 'errors.code.ncbiRateLimit',
   NCBI_NETWORK: 'errors.code.ncbiNetwork',
   ARXIV_NETWORK: 'errors.code.arxivNetwork',

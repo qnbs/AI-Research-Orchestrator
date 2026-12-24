@@ -15,6 +15,8 @@ export interface CircuitBreakerOptions {
   /** Successes in half-open needed to close. Default 1. */
   successThreshold?: number;
   now?: () => number;
+  /** Keeps the start of an open period, so that it survives a restart. */
+  openedAtStore?: { read(): number | null; write(openedAt: number | null): void };
 }
 
 export type WithCircuitBreakerOptions<T> = CircuitBreakerOptions & {
@@ -42,6 +44,7 @@ export class CircuitBreaker {
   private readonly cooldownMs: number;
   private readonly successThreshold: number;
   private readonly now: () => number;
+  private readonly openedAtStore: CircuitBreakerOptions['openedAtStore'];
 
   constructor(
     readonly service: string,
@@ -51,11 +54,23 @@ export class CircuitBreaker {
     this.cooldownMs = options.cooldownMs ?? 30_000;
     this.successThreshold = options.successThreshold ?? 1;
     this.now = options.now ?? Date.now;
+    this.openedAtStore = options.openedAtStore;
+    const openedAt = this.openedAtStore?.read() ?? null;
+    if (openedAt !== null) {
+      this.state = 'open';
+      // A clock that was set back must not make the pause longer.
+      this.openedAt = Math.min(openedAt, this.now());
+    }
   }
 
   getState(): CircuitState {
     this.maybeTransitionToHalfOpen();
     return this.state;
+  }
+
+  /** When the open period ends (ms since the epoch), or null when calls are allowed. */
+  getOpenUntil(): number | null {
+    return this.getState() === 'open' ? this.openedAt + this.cooldownMs : null;
   }
 
   /** Throws CircuitOpenError if the circuit is open. */
@@ -97,6 +112,7 @@ export class CircuitBreaker {
     this.state = 'closed';
     this.openedAt = 0;
     this.halfOpenProbeInFlight = false;
+    this.openedAtStore?.write(null);
   }
 
   tryAcquireHalfOpenProbe(): boolean {
@@ -113,6 +129,7 @@ export class CircuitBreaker {
   private trip(): void {
     this.state = 'open';
     this.openedAt = this.now();
+    this.openedAtStore?.write(this.openedAt);
     this.successes = 0;
     this.halfOpenProbeInFlight = false;
   }

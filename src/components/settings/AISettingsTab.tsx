@@ -19,6 +19,7 @@ import { PROVIDER_LABEL_KEYS } from '../../i18n/providerLabelKeys';
 import { validateCustomEndpointUrl, isOriginCspAllowed } from '../../lib/endpointPolicy';
 import { BaseUrlValidationAlerts } from './BaseUrlValidationAlerts';
 import { ModelField } from './ModelField';
+import { OpenRouterPauseNotice } from './OpenRouterPauseNotice';
 import { OllamaHealthPanel } from './OllamaHealthPanel';
 import { settingsInputClass } from './settingsInputClass';
 import type { StoredKey } from './useModelList';
@@ -190,6 +191,7 @@ const ProviderFields: React.FC<{ storedKey: StoredKey | null }> = ({ storedKey }
       <ModelField storedKey={storedKey} />
       <BaseUrlField />
       {provider === 'ollama' && <OllamaHealthPanel />}
+      {provider === 'openrouter' && <OpenRouterPauseNotice />}
     </>
   );
 };
