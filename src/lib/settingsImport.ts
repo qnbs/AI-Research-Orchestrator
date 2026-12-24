@@ -1,6 +1,7 @@
 import type { Settings } from '../types';
 import { AI_PROVIDERS, getProviderMeta } from '../services/providers/provider';
 import type { AIProviderSelection } from '../services/providers/types';
+import { stricterOpenRouterSettings } from './openRouterPolicy';
 import { resolveModelForProvider, successorForStoredModel } from './settingsModelValidation';
 
 const KNOWN_PROVIDER_IDS = Object.keys(AI_PROVIDERS) as AIProviderSelection[];
@@ -68,6 +69,10 @@ export function normalizeAiSettingsAfterImport(
     approvedEndpointOrigin: sameProvider ? beforeImport.approvedEndpointOrigin : '',
   };
 
-  const ai = { ...merged, ...endpoint, provider, model };
+  // Like the approval above: a file never lifts a protection.
+  const openRouter = importedPartial.openRouter
+    ? stricterOpenRouterSettings(beforeImport.openRouter, importedPartial.openRouter)
+    : beforeImport.openRouter;
+  const ai = { ...merged, ...endpoint, provider, model, ...(openRouter && { openRouter }) };
   return modelExplicit ? withoutRetiredModel(ai, beforeImport) : ai;
 }

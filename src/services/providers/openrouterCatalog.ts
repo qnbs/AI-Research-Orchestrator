@@ -111,6 +111,10 @@ export function knownOpenRouterModel(id: string): OpenRouterModel | undefined {
   return publicList?.models.find((model) => model.id === id.trim());
 }
 
+/** ISO date of the list that `knownOpenRouterModel` reads. */
+export const openRouterListDate = (): string | undefined =>
+  publicList ? new Date(publicList.loadedAt).toISOString().slice(0, 10) : undefined;
+
 /** Test helper: forgets what is in memory, as after a restart. */
 export function reloadOpenRouterCatalogForTests(): void {
   publicList = null;

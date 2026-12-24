@@ -105,6 +105,23 @@ describe('OpenRouter requests', () => {
     expect(sentBody()).not.toHaveProperty('temperature');
   });
 
+  it('sends the rules of the user, but only after they were loosened', async () => {
+    fetchMock.mockImplementation(async () => answer('ok'));
+    const openRouter = { dataCollection: 'allow', zdr: true, maxRunUsd: null } as const;
+    const loosened = provider.forSettings?.({ openRouter });
+    await loosened?.generateContent({ model: 'openai/gpt-6.2-sol', prompt: 'x' });
+    expect(sentBody().provider).toEqual({ data_collection: 'allow', zdr: true });
+    await provider.forSettings?.({}).generateContent({ model: 'openai/gpt-6.2-sol', prompt: 'x' });
+    expect(sentBody(1).provider).toEqual({ data_collection: 'deny' });
+  });
+
+  it('reports the model that answered and the cost', async () => {
+    const onAnswer = vi.fn();
+    fetchMock.mockResolvedValueOnce(answer('ok'));
+    await ask({ model: 'openrouter/free', onAnswer });
+    expect(onAnswer).toHaveBeenCalledWith({ model: FREE, costUsd: 0 });
+  });
+
   it('sends nothing without a key', async () => {
     getProviderApiKey.mockResolvedValue(null);
     expect((await codeOf(ask())).code).toBe('NO_API_KEY');
@@ -124,6 +141,14 @@ describe('OpenRouter streaming and chat', () => {
     fetchMock.mockResolvedValueOnce(events(delta('a'), delta('b')));
     const stream = provider.generateContentStream({ model: FREE, prompt: 'x' });
     expect(await collect(stream)).toEqual(['a', 'b']);
+  });
+
+  it('reports the model with the first part and the cost with the last', async () => {
+    const onAnswer = vi.fn();
+    const last = { model: FREE, choices: [], usage: { cost: 0.01 } };
+    fetchMock.mockResolvedValueOnce(events({ model: FREE, ...delta('a') }, delta('b'), last));
+    await collect(provider.generateContentStream({ model: FREE, prompt: 'x', onAnswer }));
+    expect(onAnswer.mock.calls).toEqual([[{ model: FREE }], [{ model: FREE, costUsd: 0.01 }]]);
   });
 
   it('keeps the text before an error in the middle of the stream and reports the error', async () => {

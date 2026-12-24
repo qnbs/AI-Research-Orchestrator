@@ -25,6 +25,7 @@ import {
 } from '../lib/settingsModelValidation';
 import { translateSync } from '../i18n/translate';
 import { safeLogError } from '../lib/safeLog';
+import { openRouterSettings } from '../lib/openRouterPolicy';
 import { clampScanDefaults } from '../lib/scanLimits';
 
 const VALID_PROVIDERS: AIProviderSelection[] = [
@@ -69,6 +70,7 @@ function mergeSettingsWithDefaults(
     provider: effectiveProvider,
     model,
     ncbiApiKey: '',
+    openRouter: openRouterSettings(storedAi?.openRouter),
     researchAssistant: {
       ...baseline.ai.researchAssistant,
       ...(storedAi?.researchAssistant ?? {}),

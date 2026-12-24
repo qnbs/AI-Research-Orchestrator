@@ -6,6 +6,7 @@
  */
 import type { ChatCompletionChunk, ChatCompletionMessageParam } from 'openai/resources';
 import { AppError } from '../../lib/errors';
+import { openRouterSettings, type OpenRouterPrivacy } from '../../lib/openRouterPolicy';
 import { sleepAbortable } from '../../lib/resilience';
 import { getProviderApiKey } from '../apiKeyService';
 import { acceptsTemperature, isFreeOpenRouterModel } from './modelCatalog';
@@ -14,6 +15,7 @@ import { isRateLimit, mapOpenRouterError, waitBeforeRetry } from './openrouterEr
 import { openRouterBreaker } from './openrouterPause';
 import type { AIProvider } from './provider';
 import type {
+  AIAnswerInfo,
   AIChatSessionRequest,
   AIContentRequest,
   AIContentResponse,
@@ -31,6 +33,15 @@ type Stream = AsyncIterable<ChatCompletionChunk>;
 /** Parts of a response that OpenRouter adds to the OpenAI format. */
 interface WithError {
   error?: unknown;
+}
+interface Answer {
+  model?: string;
+  usage?: object | null;
+}
+
+function readAnswer({ model, usage }: Answer): AIAnswerInfo {
+  const { cost } = (usage ?? {}) as { cost?: unknown };
+  return { model, ...(typeof cost === 'number' ? { costUsd: cost } : {}) };
 }
 
 let client: Client | null = null;
@@ -64,14 +75,17 @@ function resetClient(): void {
   clientKey = null;
 }
 
-const routing = (model: string, json: boolean) => ({
-  data_collection: 'deny',
+const routing = (model: string, json: boolean, { dataCollection, zdr }: OpenRouterPrivacy) => ({
+  data_collection: dataCollection,
+  ...(zdr ? { zdr } : {}),
   ...(isFreeOpenRouterModel(model) ? { max_price: { prompt: 0, completion: 0 } } : {}),
   // Otherwise a provider may ignore the request for JSON.
   ...(json ? { require_parameters: true } : {}),
 });
 
 interface BodyOptions {
+  privacy: OpenRouterPrivacy;
+  onAnswer?: AIContentRequest['onAnswer'];
   model: string;
   messages: ChatCompletionMessageParam[];
   temperature?: number;
@@ -84,7 +98,8 @@ const takesTemperature = (model: string): boolean =>
   knownOpenRouterModel(model)?.parameters.includes('temperature') ??
   acceptsTemperature('openrouter', model);
 
-function requestBody({ model, messages, temperature, maxOutputTokens, json }: BodyOptions) {
+function requestBody(options: BodyOptions) {
+  const { model, messages, temperature, maxOutputTokens, json, privacy } = options;
   return {
     model,
     messages,
@@ -92,7 +107,7 @@ function requestBody({ model, messages, temperature, maxOutputTokens, json }: Bo
     ...(maxOutputTokens === undefined ? {} : { max_tokens: maxOutputTokens }),
     ...(json ? { response_format: { type: 'json_object' as const } } : {}),
     // Not part of the OpenAI types; the SDK sends it as it is.
-    provider: routing(model, json ?? false),
+    provider: routing(model, json ?? false, privacy),
   };
 }
 
@@ -135,10 +150,17 @@ function throwIfFailed(part: WithError | undefined): void {
   if (part?.error) throw mapOpenRouterError({ error: part.error });
 }
 
-async function* readText(stream: Stream): AsyncGenerator<string> {
+async function* readText(
+  stream: Stream,
+  onAnswer?: AIContentRequest['onAnswer'],
+): AsyncGenerator<string> {
+  let isFirst = true;
   try {
     for await (const chunk of stream) {
       throwIfFailed(chunk as WithError);
+      // The model is known at once, the cost only with the last part.
+      if (isFirst || chunk.usage) onAnswer?.(readAnswer(chunk));
+      isFirst = false;
       const choice = chunk.choices[0];
       throwIfFailed(choice as WithError | undefined);
       if (choice?.delta?.content) yield choice.delta.content;
@@ -171,6 +193,7 @@ async function complete(options: BodyOptions, signal?: AbortSignal): Promise<AIC
     return response;
   }, signal);
   openRouterBreaker().recordSuccess();
+  options.onAnswer?.(readAnswer(completion));
   const { usage } = completion;
   return {
     text: completion.choices?.[0]?.message?.content ?? '',
@@ -182,12 +205,16 @@ async function complete(options: BodyOptions, signal?: AbortSignal): Promise<AIC
   };
 }
 
-const contentOptions = (request: AIContentRequest): BodyOptions => ({
+const contentOptions = (request: AIContentRequest, privacy: OpenRouterPrivacy): BodyOptions => ({
   ...request,
+  privacy,
   messages: [...systemMessage(request.system), { role: 'user', content: request.prompt }],
 });
 
-async function createChatSession(request: AIChatSessionRequest): Promise<ProviderChatSession> {
+async function createChatSession(
+  request: AIChatSessionRequest,
+  privacy: OpenRouterPrivacy,
+): Promise<ProviderChatSession> {
   // Fails now and not at the first question when there is no key.
   await getClient();
   const messages: ChatCompletionMessageParam[] = [
@@ -201,12 +228,12 @@ async function createChatSession(request: AIChatSessionRequest): Promise<Provide
     async sendMessageStream({ message }) {
       const question = { role: 'user' as const, content: message };
       const stream = await openStream(
-        { ...request, messages: [...messages, question] },
+        { ...request, privacy, messages: [...messages, question] },
         request.signal,
       );
       return (async function* () {
         let answer = '';
-        for await (const text of readText(stream)) {
+        for await (const text of readText(stream, request.onAnswer)) {
           answer += text;
           yield { text };
         }
@@ -217,17 +244,22 @@ async function createChatSession(request: AIChatSessionRequest): Promise<Provide
   };
 }
 
-export function createOpenRouterProvider(): AIProvider {
+/** Without settings the strict rules apply. */
+export function createOpenRouterProvider(
+  privacy: OpenRouterPrivacy = openRouterSettings(undefined),
+): AIProvider {
   return {
     id: 'openrouter',
     capabilities: openRouterCapabilities(),
-    generateContent: (request) => complete(contentOptions(request), request.signal),
+    generateContent: (request) => complete(contentOptions(request, privacy), request.signal),
     async *generateContentStream(request): AsyncGenerator<AIStreamChunk> {
-      const stream = await openStream(contentOptions(request), request.signal);
-      for await (const text of readText(stream)) yield { text };
+      const stream = await openStream(contentOptions(request, privacy), request.signal);
+      for await (const text of readText(stream, request.onAnswer)) yield { text };
       yield { done: true };
     },
-    createChatSession,
+    createChatSession: (request) => createChatSession(request, privacy),
+    forSettings: (aiSettings) =>
+      createOpenRouterProvider(openRouterSettings(aiSettings.openRouter)),
     mapError: mapOpenRouterError,
     async testConnection(): Promise<boolean> {
       // Checks the key without using up one of the few free requests of the day.

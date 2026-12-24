@@ -127,7 +127,16 @@ export type AIJsonSchema = Record<string, unknown>;
 /** Levels that every thinking model of every vendor supports. */
 export type ThinkingEffort = 'low' | 'medium' | 'high';
 
+/** What a response says about itself. A stream may report twice: the model first, then the cost. */
+export interface AIAnswerInfo {
+  /** The model that answered; a router can pick another one than requested. */
+  model?: string;
+  costUsd?: number;
+}
+
 export interface AIContentRequest {
+  /** Told who answered and what it cost. Only OpenRouter reports this. */
+  onAnswer?: (answer: AIAnswerInfo) => void;
   /** Provider-specific model identifier. */
   model: string;
   /** User / assistant prompt text. */
@@ -185,6 +194,7 @@ export interface AIChatHistoryMessage {
 }
 
 export interface AIChatSessionRequest {
+  onAnswer?: AIContentRequest['onAnswer'];
   model: string;
   system?: string;
   history?: AIChatHistoryMessage[];

@@ -39,6 +39,37 @@ export const openRouterTranslations = {
     'openrouter.model.blocked': 'Not allowed by your account',
     'openrouter.model.expires': 'Ends on {date}',
     'openrouter.model.selected': 'Selected',
+    'openrouter.privacy': 'Privacy and costs',
+    'openrouter.collection': 'Also allow providers that collect prompts',
+    'openrouter.collection.off':
+      'Off: requests go only to providers that do not collect your prompts. If a model has none, the request fails instead of being sent elsewhere.',
+    'openrouter.collection.on':
+      'On: providers may store your topics and texts and use them for training.',
+    'openrouter.collection.confirmTitle': 'Allow collection of your prompts?',
+    'openrouter.collection.confirm':
+      'More models become available. In return, the provider that answers may store your research topics, the article texts sent along and your chat questions, and use them to train models. You can switch this off again, but data already collected stays with the provider.',
+    'openrouter.collection.allow': 'Allow collection',
+    'openrouter.zdr': 'Only providers without storage',
+    'openrouter.zdr.hint':
+      'Uses only providers with zero data retention. Some may still keep requests for safety checks; this can be excluded in your OpenRouter account. Fewer models are available.',
+    'openrouter.limit': 'Cost limit per run (USD)',
+    'openrouter.limit.none': 'No limit',
+    'openrouter.limit.hint':
+      'Checked before each step with estimated tokens. If the next step would cost too much, the run stops. For models with a varying price, only the money already spent counts.',
+    'openrouter.limit.invalid': 'Enter an amount such as 0.50 or leave the field empty.',
+    'openrouter.account.check': 'Test connection and show limits',
+    'openrouter.account.ok': 'The key works.',
+    'openrouter.account.noKey': 'Save an OpenRouter key first.',
+    'openrouter.account.free': 'Free models: {remaining} of {limit} requests left today.',
+    'openrouter.account.left': 'Limit of this key: {amount} left.',
+    'openrouter.account.noLimit': 'This key has no spending limit of its own.',
+    'openrouter.account.used': 'Spent with this key so far: {amount}.',
+    'report.origin.answered': 'Written with {provider}. Answered by: {model}.',
+    'report.origin.requested': 'Written with {provider}. Requested model: {model}.',
+    'report.origin.noCollection': 'Privacy: only providers that do not collect prompts.',
+    'report.origin.collection': 'Privacy: providers were allowed to collect prompts.',
+    'report.origin.zdr': 'Only providers without storage.',
+    'report.origin.cost': 'Cost reported by the provider: ${amount}.',
   },
   de: {
     'openrouter.paused': 'OpenRouter pausiert nach wiederholten Limits bis {time}.',
@@ -79,5 +110,38 @@ export const openRouterTranslations = {
     'openrouter.model.blocked': 'Von Ihrem Konto nicht zugelassen',
     'openrouter.model.expires': 'Endet am {date}',
     'openrouter.model.selected': 'Ausgewählt',
+    'openrouter.privacy': 'Datenschutz und Kosten',
+    'openrouter.collection': 'Auch Anbieter zulassen, die Eingaben sammeln',
+    'openrouter.collection.off':
+      'Aus: Anfragen gehen nur an Anbieter, die Ihre Eingaben nicht sammeln. Hat ein Modell keinen solchen Anbieter, schlägt die Anfrage fehl und geht an niemanden sonst.',
+    'openrouter.collection.on':
+      'An: Anbieter dürfen Ihre Themen und Texte speichern und für Training verwenden.',
+    'openrouter.collection.confirmTitle': 'Sammeln Ihrer Eingaben erlauben?',
+    'openrouter.collection.confirm':
+      'Damit stehen mehr Modelle bereit. Dafür darf der antwortende Anbieter Ihre Recherchethemen, die mitgesendeten Artikeltexte und Ihre Chatfragen speichern und zum Training von Modellen verwenden. Sie können das wieder ausschalten, bereits gesammelte Daten bleiben aber beim Anbieter.',
+    'openrouter.collection.allow': 'Sammeln erlauben',
+    'openrouter.zdr': 'Nur Anbieter ohne Speicherung',
+    'openrouter.zdr.hint':
+      'Nutzt nur Anbieter, die nichts speichern (Zero Data Retention). Einige dürfen Anfragen trotzdem für Sicherheitsprüfungen aufbewahren; das lässt sich in Ihrem OpenRouter-Konto ausschließen. Es stehen weniger Modelle bereit.',
+    'openrouter.limit': 'Kostenlimit pro Lauf (USD)',
+    'openrouter.limit.none': 'Kein Limit',
+    'openrouter.limit.hint':
+      'Wird vor jedem Schritt mit geschätzten Token geprüft. Wäre der nächste Schritt zu teuer, endet der Lauf. Bei Modellen mit wechselndem Preis zählt nur, was schon ausgegeben wurde.',
+    'openrouter.limit.invalid':
+      'Geben Sie einen Betrag wie 0,50 ein oder lassen Sie das Feld leer.',
+    'openrouter.account.check': 'Verbindung testen und Limits anzeigen',
+    'openrouter.account.ok': 'Der Schlüssel funktioniert.',
+    'openrouter.account.noKey': 'Speichern Sie zuerst einen OpenRouter-Schlüssel.',
+    'openrouter.account.free':
+      'Kostenlose Modelle: heute noch {remaining} von {limit} Anfragen übrig.',
+    'openrouter.account.left': 'Limit dieses Schlüssels: noch {amount}.',
+    'openrouter.account.noLimit': 'Dieser Schlüssel hat kein eigenes Ausgabenlimit.',
+    'openrouter.account.used': 'Bisher mit diesem Schlüssel ausgegeben: {amount}.',
+    'report.origin.answered': 'Erstellt mit {provider}. Geantwortet hat: {model}.',
+    'report.origin.requested': 'Erstellt mit {provider}. Angefragtes Modell: {model}.',
+    'report.origin.noCollection': 'Datenschutz: nur Anbieter, die Eingaben nicht sammeln.',
+    'report.origin.collection': 'Datenschutz: Anbieter durften Eingaben sammeln.',
+    'report.origin.zdr': 'Nur Anbieter ohne Speicherung.',
+    'report.origin.cost': 'Vom Anbieter gemeldete Kosten: ${amount}.',
   },
 } as const;

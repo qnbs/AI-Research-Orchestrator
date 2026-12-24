@@ -1,4 +1,5 @@
 import { AppError } from '../../lib/errors';
+import type { Settings } from '../../types';
 import type { AIProvider } from './provider';
 import type { AIProviderId } from './types';
 
@@ -74,9 +75,11 @@ export function resetProviderInstances(): void {
  * provider; normally the facade's heuristic fork handles heuristic mode before
  * calling the provider.
  */
-export async function getProviderForSettings(aiSettings: {
-  provider?: AIProviderId | 'heuristic';
-}): Promise<AIProvider> {
+export async function getProviderForSettings(
+  aiSettings: Pick<Settings['ai'], 'provider' | 'openRouter'>,
+): Promise<AIProvider> {
   const id = aiSettings.provider ?? 'gemini';
-  return getProvider(id);
+  const provider = await getProvider(id);
+  // Binds the user's rules here, so that no call site can forget them.
+  return provider.forSettings?.(aiSettings) ?? provider;
 }

@@ -43,6 +43,7 @@ import {
 } from '../lib/researchExecutionContext';
 import type { PipelinePhaseId } from '../types/pipelineEvents';
 import { PIPELINE_PHASE_LABEL, PIPELINE_TIMELINE_INDEX } from '../types/pipelineEvents';
+import type { RunUsage } from '../lib/runMeter';
 import { safeLogError } from '../lib/safeLog';
 import { computeReportSaveFingerprint } from '../lib/reportSaveFingerprint';
 
@@ -261,6 +262,7 @@ export function useResearchSession({
       let finalReport: ResearchReport | null = null;
       let lastPhase = 'Initializing...';
       let frozenExecutionContext: ResearchExecutionContext | undefined;
+      let lastRunUsage: RunUsage | undefined;
 
       try {
         const stream = generateResearchReportStream(data, aiSettings, streamSignal);
@@ -273,12 +275,14 @@ export function useResearchSession({
           phaseId,
           promptBudget,
           executionContext,
+          runUsage,
         } of stream) {
           if (generationIdRef.current !== currentGenId) {
             streamAbortRef.current?.abort();
             return;
           }
 
+          if (runUsage) lastRunUsage = runUsage;
           if (executionContext) {
             frozenExecutionContext = executionContext;
           }
@@ -380,7 +384,7 @@ export function useResearchSession({
         const completeReport = stampReportWithProvenance(
           { ...finalReport, synthesis: synthesisText },
           frozenExecutionContext
-            ? { executionContext: frozenExecutionContext }
+            ? { executionContext: frozenExecutionContext, runUsage: lastRunUsage }
             : {
                 // Defensive fallback only if the stream omitted the freeze event.
                 inferenceMode: 'heuristic',

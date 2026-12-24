@@ -5,6 +5,7 @@ import DOMPurify from 'dompurify';
 import { ReportExportMenu } from './ReportExportMenu';
 import { ReportInsightCard } from './ReportInsightCard';
 import { PubmedEmptyNotice, ReportSearchLog } from './ReportSearchLog';
+import { ReportOrigin } from './ReportOrigin';
 import { ReportSection } from './ReportSection';
 import { ReportSectionNav } from './ReportSectionNav';
 import { ReportSynthesis } from './ReportSynthesis';
@@ -254,6 +255,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
                   </>
                 )}
               </div>
+              <ReportOrigin provenance={report.generationProvenance} />
             </div>
             <div className="flex items-center gap-2 flex-wrap print:hidden">
               <ReportExportMenu onSelect={(type) => setModalState({ type })} />

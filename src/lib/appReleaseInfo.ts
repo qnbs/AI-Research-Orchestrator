@@ -7,6 +7,7 @@ import type { InferenceMode, InferenceModeReason } from '../services/inferenceMo
 import type { AIProviderSelection } from '../services/providers/types';
 import type { ResearchReport, ReportGenerationProvenance } from '../types';
 import { DEXIE_SCHEMA_VERSION, SW_CACHE_VERSION } from './appVersionConstants';
+import type { RunUsage } from './runMeter';
 import type { InferenceTransition, ResearchExecutionContext } from './researchExecutionContext';
 
 export interface AppReleaseInfo {
@@ -62,6 +63,8 @@ export interface StampReportProvenanceOptions {
   endpointOrigin?: string;
   promptRegistryVersion?: string;
   transitions?: InferenceTransition[];
+  /** Who answered during the run and what it cost. */
+  runUsage?: RunUsage;
 }
 
 export const buildReportGenerationProvenance = (
@@ -102,6 +105,9 @@ export const buildReportGenerationProvenance = (
     ...(endpointOrigin ? { endpointOrigin } : {}),
     ...(promptRegistryVersion ? { promptRegistryVersion } : {}),
     ...(transitions ? { transitions } : {}),
+    ...(options.runUsage?.models.length ? { answeredBy: options.runUsage.models } : {}),
+    ...(options.runUsage?.costUsd === undefined ? {} : { costUsd: options.runUsage.costUsd }),
+    ...(ctx?.openRouterPrivacy ? { openRouterPrivacy: ctx.openRouterPrivacy } : {}),
   };
 };
 
