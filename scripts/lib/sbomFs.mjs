@@ -23,6 +23,7 @@ export const KNOWN_PWA_ICON_DERIVATIVES = new Set([
   'public/icons/favicon-32.png',
   'public/icons/favicon-16.png',
   'public/icons/maskable-512.png',
+  'public/icons/social-preview.png',
 ]);
 
 const KNOWN_FIRST_PARTY_SHELL_ASSETS = new Set([

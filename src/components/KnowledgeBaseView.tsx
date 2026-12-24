@@ -1,6 +1,5 @@
 import React, { memo } from 'react';
 import type { KnowledgeBaseFilter } from '../types';
-import { DatabaseIcon } from './icons/DatabaseIcon';
 import { ArticleDetailPanel } from './ArticleDetailPanel';
 import { ConfirmationModal } from './ConfirmationModal';
 import type { View } from '../contexts/UIContext';
@@ -58,7 +57,6 @@ const KnowledgeBaseViewLayout: React.FC = () => {
       >
         <PageHeader title={t('nav.knowledgeBase')} />
         <EmptyState
-          icon={<DatabaseIcon className="h-24 w-24" />}
           title={t('kb.empty.title')}
           message={t('kb.empty.message')}
           action={{

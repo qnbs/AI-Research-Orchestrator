@@ -1,4 +1,5 @@
 import React from 'react';
+import { AppBrandMark } from './AppBrandMark';
 
 interface EmptyStateAction {
   text: string;
@@ -7,25 +8,16 @@ interface EmptyStateAction {
 }
 
 interface EmptyStateProps {
-  icon: React.ReactNode;
   title: string;
   message: string;
   footnote?: React.ReactNode;
   action?: EmptyStateAction;
 }
 
-export const EmptyState: React.FC<EmptyStateProps> = ({
-  icon,
-  title,
-  message,
-  footnote,
-  action,
-}) => {
+export const EmptyState: React.FC<EmptyStateProps> = ({ title, message, footnote, action }) => {
   return (
     <div className="flex flex-col items-center justify-center h-full text-center px-2 py-8 sm:p-8 animate-fadeIn">
-      <div className="relative mb-6">
-        <div className="text-border">{icon}</div>
-      </div>
+      <AppBrandMark size="xl" className="mb-6" aria-hidden />
       <h2 className="text-2xl font-bold text-text-primary mb-3">{title}</h2>
       <p className="max-w-md mx-auto text-base text-text-secondary">{message}</p>
       {footnote && <p className="max-w-md mx-auto mt-2 text-sm text-text-secondary">{footnote}</p>}

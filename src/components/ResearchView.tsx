@@ -31,7 +31,6 @@ const ResearchEmptyState: React.FC = () => {
   const { requestViewChange } = useUI();
   return (
     <EmptyState
-      icon={<BeakerIcon className="h-24 w-24" />}
       title={t('research.empty.title')}
       message={t('research.empty.body')}
       action={{

@@ -21,6 +21,7 @@ import { BookmarkSquareIcon } from './icons/BookmarkSquareIcon';
 import { ExportIcon } from './icons/ExportIcon';
 import { BookOpenIcon } from './icons/BookOpenIcon';
 import type { CyberTheme } from '../types';
+import { GridViewIcon } from './icons/GridViewIcon';
 
 type CommandType = 'navigation' | 'action' | 'theme';
 
@@ -226,7 +227,7 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({
         type: 'theme',
         title: t('cmd.theme.matrix'),
         keywords: t('cmd.kw.theme_matrix'),
-        icon: <span className="h-5 w-5 text-lg">🟩</span>,
+        icon: <GridViewIcon className="h-5 w-5" />,
         action: () => updateSettings((s) => ({ ...s, theme: 'matrix' as CyberTheme })),
       },
     );

@@ -13,9 +13,9 @@ import {
 import type { ResearchCollection } from '../types';
 import { useTranslation } from '../hooks/useTranslation';
 import { useUI } from '../hooks/useUI';
+import { AppBrandMark } from './AppBrandMark';
 import { ConfirmationModal } from './ConfirmationModal';
 import { CheckIcon } from './icons/CheckIcon';
-import { CollectionIcon } from './icons/CollectionIcon';
 import { ExportIcon } from './icons/ExportIcon';
 import { PencilIcon } from './icons/PencilIcon';
 import { TrashIcon } from './icons/TrashIcon';
@@ -26,6 +26,7 @@ import {
   buildCollectionPortablePayload,
   serializeCollectionPortablePayload,
 } from '../lib/collectionPortableExport';
+import { CollectionSymbol } from './CollectionSymbol';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const COLLECTION_COLORS = [
@@ -65,7 +66,7 @@ const CollectionCover: React.FC<{ color: string; icon: string }> = ({ color, ico
       background: `${color}33`,
     }}
   >
-    <span className="text-5xl z-10 relative drop-shadow-sm select-none">{icon}</span>
+    <CollectionSymbol symbol={icon} className="h-11 w-11 text-brand-accent" />
   </div>
 );
 
@@ -105,7 +106,7 @@ const CollectionPortableExportModal: React.FC<{
         style={{ boxShadow: 'var(--shadow-lg)' }}
       >
         <div className="flex items-center gap-3 mb-4">
-          <span className="text-3xl">{collection.icon}</span>
+          <CollectionSymbol symbol={collection.icon} className="h-8 w-8 text-brand-accent" />
           <div className="min-w-0 flex-1">
             <h2 className="text-sm font-semibold text-text-primary truncate">{collection.name}</h2>
             <p className="text-xs text-text-secondary">{t('collections.export.title')}</p>
@@ -310,10 +311,10 @@ const CollectionModal: React.FC<{
                   onClick={() => setIcon(ic)}
                   aria-pressed={icon === ic}
                   aria-label={COLLECTION_ICON_KEYS[ic] ? t(COLLECTION_ICON_KEYS[ic]) : ic}
-                  className={`w-9 h-9 rounded-lg text-lg transition-all
+                  className={`w-9 h-9 rounded-lg inline-flex items-center justify-center transition-all
                     ${icon === ic ? 'ring-2 ring-brand-accent bg-brand-accent/10' : 'glass-panel hover:bg-surface-hover'}`}
                 >
-                  {ic}
+                  <CollectionSymbol symbol={ic} className="h-5 w-5" />
                 </button>
               ))}
             </div>
@@ -492,7 +493,7 @@ const CollectionsView: React.FC = () => {
           animate={{ opacity: 1 }}
           className="flex-1 flex flex-col items-center justify-center text-center py-16"
         >
-          <CollectionIcon className="mb-4 h-16 w-16 text-text-secondary" aria-hidden="true" />
+          <AppBrandMark size="lg" className="mb-4" aria-hidden />
           <p className="text-text-primary font-semibold">{t('collections.empty.title')}</p>
           <p className="text-sm text-text-secondary mt-1">{t('collections.empty.desc')}</p>
           <UiButton className="mt-4" onClick={() => setIsModalOpen(true)}>

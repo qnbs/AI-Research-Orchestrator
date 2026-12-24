@@ -3,6 +3,8 @@ import { motion } from 'framer-motion';
 import type { AgentPipelineTrace } from '../../types';
 import { useTranslation } from '../../hooks/useTranslation';
 import { StatusDot } from './StatusDot';
+import { DatabaseIcon } from '../icons/DatabaseIcon';
+import { HistoryIcon } from '../icons/HistoryIcon';
 
 export const HistoryRow: React.FC<{
   trace: AgentPipelineTrace;
@@ -44,9 +46,15 @@ export const HistoryRow: React.FC<{
         <span className="text-xs text-text-secondary flex-shrink-0">{date}</span>
       </div>
       <div className="flex gap-3 mt-0.5 text-xs font-mono text-text-secondary">
-        <span>🪙 {trace.totalTokens.toLocaleString()}</span>
-        <span>💵 ${trace.totalCostUsd.toFixed(4)}</span>
-        <span>⏱ {dur}</span>
+        <span className="inline-flex items-center gap-1">
+          <DatabaseIcon className="h-3.5 w-3.5" aria-hidden="true" />
+          {trace.totalTokens.toLocaleString()}
+        </span>
+        <span>${trace.totalCostUsd.toFixed(4)}</span>
+        <span className="inline-flex items-center gap-1">
+          <HistoryIcon className="h-3.5 w-3.5" aria-hidden="true" />
+          {dur}
+        </span>
         <span className="ml-auto">
           {trace.events.length === 1
             ? t('debugger.steps_one', { count: trace.events.length })

@@ -77,6 +77,13 @@ describe('LoadingIndicator CyberneticSpinner reduced-motion', () => {
 });
 
 describe('LoadingIndicator cancel control', () => {
+  it('says which steps are done', () => {
+    wrap(<LoadingIndicator {...baseProps} phase={baseProps.phases[1]} />);
+    const [first, second] = screen.getAllByRole('listitem');
+    expect(first).toHaveTextContent('done');
+    expect(second).not.toHaveTextContent('done');
+  });
+
   it('renders no cancel button when the cancel prop is not provided', () => {
     wrap(<LoadingIndicator {...baseProps} />);
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
