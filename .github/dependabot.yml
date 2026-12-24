@@ -15,7 +15,9 @@ updates:
       # red until someone does that manual step.
       - dependency-name: "workbox-*"
   - package-ecosystem: github-actions
-    directory: /
+    directories:
+      - /
+      - /.github/actions/*
     schedule:
       interval: weekly
     open-pull-requests-limit: 10
