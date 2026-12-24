@@ -114,7 +114,7 @@ export function answerFromReport(report: ResearchReport, question: string): stri
       .slice(0, 8)
       .map(
         (a, i) =>
-          `${i + 1}. ${a.pmid} — ${a.title} (${formatRelativeRelevanceScore(a.relevanceScore)})`,
+          `${i + 1}. ${formatLegacyArticleKeyLabel(a.pmid)} — ${a.title} (${formatRelativeRelevanceScore(a.relevanceScore)})`,
       )
       .join('\n')}`;
   }

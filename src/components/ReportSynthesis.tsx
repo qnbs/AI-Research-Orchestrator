@@ -1,79 +1,27 @@
 import React, { useEffect, useId, useMemo, useRef } from 'react';
-import { Marked, type TokenizerAndRendererExtension, type Tokens } from 'marked';
 import type { RankedArticle } from '../types';
 import { useTranslation } from '../hooks/useTranslation';
 import {
   buildCitationIndex,
-  findCitationStart,
+  createCitationExtension,
+  describeArticle,
+  describeReference,
   findCitedArticle,
-  numberCitedSources,
-  readCitationRun,
-  type CitationIndex,
+  findSources,
   type CitedSource,
 } from '../lib/reportCitations';
-import {
-  articleExternalUrl,
-  canonicalArticleKey,
-  formatLegacyArticleKeyLabel,
-  resolveArticleId,
-} from '../lib/sourceIdentifier';
+import { formatLegacyArticleKeyLabel } from '../lib/sourceIdentifier';
 import { ScientificProse } from './ui/ScientificProse';
 
 const escapeHtml = (text: string): string =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-const asSentence = (text: string): string => (/[.?!]$/.test(text) ? text : `${text}.`);
-
-/** Journal, year and type, as far as the corpus has them. */
-const publicationDetails = ({ journal, pubYear, articleType }: RankedArticle): string =>
-  // "Other" is the value for an unknown study type and tells the reader nothing.
-  [journal, pubYear, articleType === 'Other' ? '' : articleType].filter(Boolean).join(', ');
-
-const describeArticle = (article: RankedArticle): string =>
-  `${asSentence(article.title)} ${publicationDetails(article)}`.trim();
-
-interface CitationToken extends Tokens.Generic {
-  type: 'citation';
-  keys: string[];
-}
-
-/** Reads citations as Markdown syntax, so code and existing links stay as they are. */
-const createCitationExtension = (
-  index: CitationIndex,
-  renderKey: (key: string) => string,
-): TokenizerAndRendererExtension => ({
-  name: 'citation',
-  level: 'inline',
-  start(text) {
-    const start = findCitationStart(text);
-    return start < 0 ? undefined : start;
-  },
-  tokenizer(text): CitationToken | undefined {
-    if (this.lexer.state.inLink) return undefined;
-    const run = readCitationRun(text, index);
-    return run ? { type: 'citation', raw: run.raw, keys: run.keys } : undefined;
-  },
-  renderer: (token) => `[${(token as CitationToken).keys.map(renderKey).join(', ')}]`,
-});
-
-const findSources = (markdown: string, index: CitationIndex): CitedSource[] => {
-  const reader = new Marked({ extensions: [createCitationExtension(index, escapeHtml)] });
-  const keys: string[] = [];
-  reader.walkTokens(reader.lexer(markdown), (token) => {
-    if (token.type === 'citation') keys.push(...(token as CitationToken).keys);
-  });
-  return numberCitedSources(keys, index);
-};
-
 const ReferenceItem: React.FC<{ source: CitedSource; id: string }> = ({ source, id }) => {
-  const { article } = source;
-  const url = articleExternalUrl(article);
-  const label = formatLegacyArticleKeyLabel(canonicalArticleKey(resolveArticleId(article)));
-  const details = publicationDetails(article);
+  const { authors, title, details, label, url } = describeReference(source.article);
   return (
     <li id={id} tabIndex={-1} className="focus-ring-aa rounded-sm">
-      {article.authors && <>{asSentence(article.authors)} </>}
-      <strong>{asSentence(article.title)}</strong> {details && `${details}. `}
+      {authors && <>{authors} </>}
+      <strong>{title}</strong> {details && `${details} `}
       {url ? (
         <a href={url} target="_blank" rel="noopener noreferrer">
           {label}

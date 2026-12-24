@@ -78,7 +78,9 @@ export const canonicalArticleKey = (id: SourceIdentifier): string => {
 };
 
 /** Resolve the typed identifier for a ranked article record. */
-export const resolveArticleId = (article: RankedArticle): SourceIdentifier => {
+export const resolveArticleId = (
+  article: Pick<RankedArticle, 'pmid' | 'articleId'> & Partial<RankedArticle>,
+): SourceIdentifier => {
   const fromPmid = parseLegacyArticleKey(article.pmid);
   if (isSourceIdentifier(article.articleId)) {
     if (canonicalArticleKey(article.articleId) === canonicalArticleKey(fromPmid)) {
