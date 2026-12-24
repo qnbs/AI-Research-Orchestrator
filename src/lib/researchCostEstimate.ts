@@ -7,6 +7,7 @@ import type { AIProviderSelection } from '../services/providers/types';
 import type { RankedArticle } from '../types';
 import { getProviderMeta } from '../services/providers/provider';
 import { estimateTokensFromText } from './resilience';
+import { usesVendorEndpoint } from './settingsModelValidation';
 import {
   DEFAULT_PROMPT_FIELD_LIMITS,
   RANKING_PROMPT_OVERHEAD_TOKENS,
@@ -29,7 +30,8 @@ export type ResearchCostEstimate = {
   estimatedOutputTokens: number;
   currency: 'USD';
   pricingConfidence: PricingConfidence;
-  pricingTierLabel: string;
+  /** USD per 1M input and output tokens, or null when unknown. */
+  pricePer1M: { input: number; output: number } | null;
   pricingSource?: string;
   pricingAsOf?: string;
 };
@@ -113,6 +115,8 @@ function estimatePipelineTokens(
 export function estimateResearchRunCost(params: {
   provider: AIProviderSelection;
   model: string;
+  /** A custom endpoint has its own prices, so the estimate is unknown. */
+  customBaseUrl?: string;
   topic: string;
   maxArticlesToScan: number;
   topNToSynthesize: number;
@@ -128,7 +132,8 @@ export function estimateResearchRunCost(params: {
     params.topNToSynthesize,
   );
 
-  const rate = resolveProviderRateQuote(provider, model);
+  const hasListPrice = provider === 'ollama' || usesVendorEndpoint(provider, params.customBaseUrl);
+  const rate = hasListPrice ? resolveProviderRateQuote(provider, model) : null;
   if (!rate) {
     return {
       provider,
@@ -139,7 +144,7 @@ export function estimateResearchRunCost(params: {
       estimatedOutputTokens: outputTokens,
       currency: 'USD',
       pricingConfidence: 'unknown',
-      pricingTierLabel: 'unknown',
+      pricePer1M: null,
     };
   }
 
@@ -153,38 +158,10 @@ export function estimateResearchRunCost(params: {
     estimatedInputTokens: inputTokens,
     estimatedOutputTokens: outputTokens,
     currency: 'USD',
-    pricingConfidence: rate.confidence,
-    pricingTierLabel: rate.tierLabel,
+    pricingConfidence: 'known',
+    pricePer1M: { input: rate.inputPer1M, output: rate.outputPer1M },
     pricingSource: rate.source,
     pricingAsOf: rate.asOf,
-  };
-}
-
-/** @deprecated Use `estimateResearchRunCost` — kept for legacy call sites during migration. */
-export function estimateResearchRunCostUsd(params: {
-  topic: string;
-  maxArticlesToScan: number;
-  topNToSynthesize: number;
-  model?: string;
-  provider?: AIProviderSelection;
-}): {
-  estimatedUsd: number;
-  estimatedInputTokens: number;
-  estimatedOutputTokens: number;
-  tier: string;
-} {
-  const estimate = estimateResearchRunCost({
-    provider: params.provider ?? 'gemini',
-    model: params.model ?? 'gemini-2.5-flash',
-    topic: params.topic,
-    maxArticlesToScan: params.maxArticlesToScan,
-    topNToSynthesize: params.topNToSynthesize,
-  });
-  return {
-    estimatedUsd: estimate.estimatedUsd ?? 0,
-    estimatedInputTokens: estimate.estimatedInputTokens,
-    estimatedOutputTokens: estimate.estimatedOutputTokens,
-    tier: estimate.pricingTierLabel,
   };
 }
 

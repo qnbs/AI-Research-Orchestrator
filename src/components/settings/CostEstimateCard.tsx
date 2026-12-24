@@ -24,6 +24,7 @@ export const CostEstimateCard: React.FC = () => {
   const estimate = estimateResearchRunCost({
     provider,
     model: tempSettings.ai.model,
+    customBaseUrl: tempSettings.ai.customBaseUrl,
     topic: 'sample research topic for cost estimation',
     maxArticlesToScan: tempSettings.defaults.maxArticlesToScan,
     topNToSynthesize: tempSettings.defaults.topNToSynthesize,
@@ -65,7 +66,11 @@ export const CostEstimateCard: React.FC = () => {
               {t('settings.cost.tier')}
             </dt>
             <dd className="mt-1 font-medium text-text-primary capitalize">
-              {showZero ? t('settings.cost.tier_heuristic') : estimate.pricingTierLabel}
+              {showZero
+                ? t('settings.cost.tier_heuristic')
+                : estimate.pricePer1M
+                  ? `$${estimate.pricePer1M.input.toFixed(2)} / $${estimate.pricePer1M.output.toFixed(2)}`
+                  : t('settings.cost.unknown_pricing')}
             </dd>
           </div>
           <div className="rounded-lg border border-border bg-surface px-3 py-2">
