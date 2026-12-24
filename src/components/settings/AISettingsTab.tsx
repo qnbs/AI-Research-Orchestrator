@@ -11,6 +11,7 @@ import { ARTICLE_TYPES } from '../../types';
 import type { Settings } from '../../types';
 import { InferenceModeSettings, useApiKeyInferenceRefresh } from './InferenceModeSettings';
 import { AI_PROVIDERS, getProviderMeta } from '../../services/providers/provider';
+import { acceptsTemperature } from '../../services/providers/modelCatalog';
 import type { AIProviderSelection } from '../../services/providers/types';
 import { isNonAiAvailable } from '../../services/nonAi';
 import type { TranslationKey } from '../../i18n/translations';
@@ -139,6 +140,9 @@ const ModelField: React.FC = () => {
           provider: t(PROVIDER_LABEL_KEYS[providerMeta.id]),
         })}
       </p>
+      {providerMeta.id === 'gemini' && (
+        <p className="text-xs text-text-secondary mt-1">{t('settings.ai.gemini_logs')}</p>
+      )}
     </div>
   );
 };
@@ -272,6 +276,7 @@ const PersonaPicker: React.FC = () => {
 
 const TemperatureControl: React.FC = () => {
   const { tempSettings, setTempSettings, t } = useSettingsView();
+  const isUsed = acceptsTemperature(tempSettings.ai.provider ?? 'gemini', tempSettings.ai.model);
   return (
     <div>
       <div className="flex items-center gap-2">
@@ -304,18 +309,25 @@ const TemperatureControl: React.FC = () => {
           max="1"
           step="0.1"
           value={tempSettings.ai.temperature}
+          disabled={!isUsed}
+          aria-describedby={isUsed ? undefined : 'ai-temperature-unused'}
           onChange={(e) =>
             setTempSettings((s) => ({
               ...s,
               ai: { ...s.ai, temperature: parseFloat(e.target.value) },
             }))
           }
-          className="w-full h-2 bg-border rounded-lg appearance-none cursor-pointer"
+          className="w-full h-2 bg-border rounded-lg appearance-none cursor-pointer disabled:cursor-not-allowed"
         />
         <span className="ml-4 font-mono text-sm text-text-primary bg-input-bg border border-border rounded-md px-2 py-1 w-16 text-center">
           {tempSettings.ai.temperature.toFixed(1)}
         </span>
       </div>
+      {!isUsed && (
+        <p id="ai-temperature-unused" className="text-xs text-text-secondary mt-1">
+          {t('settings.ai.temperature_unused')}
+        </p>
+      )}
     </div>
   );
 };

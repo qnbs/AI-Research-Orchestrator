@@ -10,7 +10,6 @@ import type {
   GeneratedQuery,
 } from '../types';
 import { getNcbiApiKey } from './apiKeyService';
-import { defaultGeminiThinkingBudget } from './providers/provider';
 import { getProviderForSettings } from './providers/factory';
 import type { AIJsonSchema } from './providers/types';
 import { probeOllamaHealth } from './providers/ollamaHealth';
@@ -306,7 +305,7 @@ Research Topic: ${wrapUntrustedTextBlock('research_topic', topicSafe)}
         system: systemInstruction,
         temperature: aiSettings.temperature,
         jsonSchema: rankingSchema,
-        thinkingBudget: defaultGeminiThinkingBudget(aiSettings.model),
+        effort: 'medium',
         prompt: `${corpusScopeNote}From the provided list of articles, please perform the following analysis based on the original research topic: ${wrapUntrustedTextBlock('research_topic', topicSafe)}.
             1.  Rank the top ${input.topNToSynthesize} articles based on their relevance to the topic. For each, provide its PMID, a relevance score (1-100), a brief explanation for the score, 3-5 keywords from title/abstract when present, classify its article type, and write a new, concise summary (as 'aiSummary') that extracts the core methodology, key findings, and limitations of the study. When abstractStatus is "missing", rank from title/metadata only and state that limitation in relevanceExplanation. Ensure you ONLY use PMIDs from the provided list.
             2.  Generate 3-5 AI-powered insights based on the provided articles. Each insight should be a question/answer pair. List the PMIDs from the provided list that support each insight.
@@ -377,7 +376,7 @@ Research Topic: ${wrapUntrustedTextBlock('research_topic', topicSafe)}
       model: aiSettings.model,
       system: systemInstruction,
       temperature: aiSettings.temperature,
-      thinkingBudget: defaultGeminiThinkingBudget(aiSettings.model),
+      effort: 'medium',
       prompt: synthesisPrompt,
       baseURL: resolveApprovedBaseUrl(aiSettings.customBaseUrl, aiSettings.approvedEndpointOrigin),
       signal,

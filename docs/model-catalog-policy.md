@@ -1,22 +1,22 @@
 # AI provider model catalog policy
 
-**Verified:** 2026-10-02 (Composer 2.5 full-scale audit, master prompt §7)
+**Verified:** 2026-12-23 against [Google](https://ai.google.dev/gemini-api/docs/deprecations), [Anthropic](https://platform.claude.com/docs/en/about-claude/model-deprecations), [OpenAI](https://developers.openai.com/api/docs/deprecations) and [Ollama](https://ollama.com/library)
 
 ## Goals
 
-- Curated **recommended** model IDs in Settings must not include vendor-retired or known-shutdown models.
-- **Defaults** stay cost-aware (`gemini-2.5-flash`, `claude-sonnet-4-5`, `gpt-5`) until a deliberate product change.
-- Users may still enter **free-text** model IDs for OpenAI, Anthropic, and Ollama (`settingsModelValidation` allows any non-empty string except Gemini/heuristic curation rules).
+- Recommended models and defaults (`gemini-helium`, `claude-sonnet-5-6`, `gpt-6.2-sol`) are active at the vendor.
+- Users may enter any model name. A name that belongs to another provider falls back to the default for Gemini.
+- A saved model that its vendor retires moves to the successor the vendor names, once and with a notice. Names on a custom endpoint and all other own entries stay as they are.
 
 ## Source of truth
 
-- Catalog entries and the retired-ID blocklist live in `src/services/providers/modelCatalog.ts`.
-- `AI_PROVIDERS` in `provider.ts` reads suggested lists and defaults from that module.
-- Regression tests in `modelCatalog.test.ts` fail if a retired ID re-enters suggestions or defaults.
+- `src/services/providers/modelCatalog.ts` is the only place with model names: defaults, suggestions, connection test models, successors of retired models, and which models take a `temperature`.
+- Thinking models get a thinking effort (`low`, for the report `medium`) instead of a `temperature`; Settings disables the temperature control for them.
+- `modelCatalog.test.ts` fails if a retired name enters the defaults, suggestions or successors.
 
 ## Verification cadence
 
-Re-check vendor retirement notices and model families when bumping provider SDKs or cutting a release. Update `MODEL_CATALOG_VERIFIED_AT` and the blocklist with a short note in `CHANGELOG.md`.
+Re-check vendor retirement notices and model families when bumping provider SDKs or cutting a release. Update `MODEL_CATALOG_VERIFIED_AT` and the successor list with a short note in `CHANGELOG.md`.
 
 ## Out of scope
 

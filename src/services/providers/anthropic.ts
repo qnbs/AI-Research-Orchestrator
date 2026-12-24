@@ -10,6 +10,7 @@
 import { isAbortLikeError } from '../../lib/abortUtils';
 import { AppError } from '../../lib/errors';
 import { getProviderApiKey } from '../apiKeyService';
+import { acceptsTemperature, CONNECTION_TEST_MODELS } from './modelCatalog';
 import type { AIProvider } from './provider';
 import type {
   AIChatSessionRequest,
@@ -17,6 +18,7 @@ import type {
   AIContentResponse,
   AIStreamChunk,
   ProviderChatSession,
+  ThinkingEffort,
 } from './types';
 import { providerCapabilities } from './types';
 
@@ -49,6 +51,14 @@ function resetClient(): void {
   clientBaseUrl = null;
 }
 
+const CODE_OF_STATUS: Partial<
+  Record<number, 'PROVIDER_AUTH' | 'PROVIDER_MODEL_UNAVAILABLE' | 'PROVIDER_RATE_LIMIT'>
+> = {
+  401: 'PROVIDER_AUTH',
+  404: 'PROVIDER_MODEL_UNAVAILABLE',
+  429: 'PROVIDER_RATE_LIMIT',
+};
+
 function mapAnthropicError(error: unknown): AppError {
   if (error instanceof AppError) return error;
 
@@ -68,6 +78,7 @@ function mapAnthropicError(error: unknown): AppError {
     | 'PROVIDER_RATE_LIMIT'
     | 'PROVIDER_QUOTA'
     | 'PROVIDER_AUTH'
+    | 'PROVIDER_MODEL_UNAVAILABLE'
     | 'PROVIDER_UNAVAILABLE'
     | 'PROVIDER_PARSE_FAILURE' = 'PROVIDER_UNAVAILABLE';
 
@@ -82,8 +93,8 @@ function mapAnthropicError(error: unknown): AppError {
     }
   }
 
-  if (status === 401) code = 'PROVIDER_AUTH';
-  else if (status === 429) code = 'PROVIDER_RATE_LIMIT';
+  const codeOfStatus = status === undefined ? undefined : CODE_OF_STATUS[status];
+  if (codeOfStatus) code = codeOfStatus;
   else if (message.toLowerCase().includes('quota')) code = 'PROVIDER_QUOTA';
 
   return new AppError({
@@ -93,6 +104,19 @@ function mapAnthropicError(error: unknown): AppError {
     cause: error,
     status,
   });
+}
+
+/** Room for thinking and answer together. Single answers stay below the SDK's limit for streaming. */
+const MAX_TOKENS = { single: 16_000, stream: 32_000 };
+
+function generationParams(request: {
+  model: string;
+  temperature?: number;
+  effort?: ThinkingEffort;
+}): { temperature: number } | { output_config: { effort: ThinkingEffort } } {
+  return acceptsTemperature('anthropic', request.model)
+    ? { temperature: request.temperature ?? 0.7 }
+    : { output_config: { effort: request.effort ?? 'low' } };
 }
 
 function buildSystemPrompt(request: AIContentRequest): string {
@@ -117,8 +141,8 @@ export function createAnthropicProvider(): AIProvider {
       const response = await anthropic.messages.create(
         {
           model: request.model,
-          max_tokens: request.maxOutputTokens ?? 4096,
-          temperature: request.temperature ?? 0.7,
+          max_tokens: request.maxOutputTokens ?? MAX_TOKENS.single,
+          ...generationParams(request),
           system: buildSystemPrompt(request) || undefined,
           messages: [{ role: 'user', content: request.prompt }],
         },
@@ -134,8 +158,8 @@ export function createAnthropicProvider(): AIProvider {
       const stream = await anthropic.messages.create(
         {
           model: request.model,
-          max_tokens: request.maxOutputTokens ?? 4096,
-          temperature: request.temperature ?? 0.7,
+          max_tokens: request.maxOutputTokens ?? MAX_TOKENS.stream,
+          ...generationParams(request),
           system: buildSystemPrompt(request) || undefined,
           messages: [{ role: 'user', content: request.prompt }],
           stream: true,
@@ -165,8 +189,8 @@ export function createAnthropicProvider(): AIProvider {
           const stream = await anthropic.messages.create(
             {
               model: request.model,
-              max_tokens: 4096,
-              temperature: request.temperature ?? 0.7,
+              max_tokens: MAX_TOKENS.stream,
+              ...generationParams(request),
               system,
               messages,
               stream: true,
@@ -195,7 +219,7 @@ export function createAnthropicProvider(): AIProvider {
       const anthropic = await getClient(baseURL);
       await anthropic.messages.create(
         {
-          model: 'claude-haiku-4-5',
+          model: CONNECTION_TEST_MODELS.anthropic,
           max_tokens: 1,
           messages: [{ role: 'user', content: 'ping' }],
         },
