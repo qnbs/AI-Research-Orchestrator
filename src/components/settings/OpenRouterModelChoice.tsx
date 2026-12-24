@@ -86,6 +86,11 @@ export const OpenRouterModelChoice: React.FC<{ storedKey: StoredKey | null }> = 
           date: new Date(catalog.loadedAt).toLocaleDateString(lang),
         })}
       </p>
+      {catalog.isUnchecked && (
+        <p role="status" className="text-sm text-text-secondary">
+          {t('openrouter.catalog.unchecked')}
+        </p>
+      )}
       {isOpen && (
         <OpenRouterModelPicker
           catalog={catalog}

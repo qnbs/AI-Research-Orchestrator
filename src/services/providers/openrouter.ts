@@ -10,7 +10,7 @@ import { AppError } from '../../lib/errors';
 import { sleepAbortable } from '../../lib/resilience';
 import { limitSilence, type ClosableStream } from '../../lib/streamSilence';
 import { getProviderApiKey } from '../apiKeyService';
-import { acceptsTemperature, isFreeOpenRouterModel, openRouterEffort } from './modelCatalog';
+import { isFreeOpenRouterModel, openRouterEffort } from './modelCatalog';
 import {
   silentAnswer,
   textOf,
@@ -21,7 +21,7 @@ import {
   type Ending,
   type WithError,
 } from './openrouterAnswer';
-import { knownOpenRouterModel } from './openrouterCatalog';
+import { knownOpenRouterModel, openRouterAcceptsTemperature } from './openrouterCatalog';
 import { isRateLimit, mapOpenRouterError } from './openrouterErrors';
 import { openRouterBreaker } from './openrouterPause';
 import { waitBeforeRetry } from './openrouterRetry';
@@ -90,18 +90,13 @@ interface BodyOptions {
   effort?: ThinkingEffort;
 }
 
-/** JSON requests go only to providers that know every parameter, so an unknown one would fail. */
-const takesTemperature = (model: string): boolean =>
-  knownOpenRouterModel(model)?.parameters.includes('temperature') ??
-  acceptsTemperature('openrouter', model);
-
 function requestBody(options: BodyOptions) {
   const { model, messages, temperature, maxOutputTokens, json } = options;
   const effort = openRouterEffort(model, options.effort, knownOpenRouterModel(model));
   return {
     model,
     messages,
-    ...(takesTemperature(model) ? { temperature: temperature ?? 0.7 } : {}),
+    ...(openRouterAcceptsTemperature(model) ? { temperature: temperature ?? 0.7 } : {}),
     ...(maxOutputTokens === undefined ? {} : { max_tokens: maxOutputTokens }),
     ...(json ? { response_format: { type: 'json_object' as const } } : {}),
     // Not part of the OpenAI types; the SDK sends both as they are.
