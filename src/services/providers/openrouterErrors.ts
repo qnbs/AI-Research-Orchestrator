@@ -56,40 +56,38 @@ export const isRateLimit = (error: unknown): boolean => readDetails(error).statu
 const NO_MATCHING_PROVIDER =
   /data polic|privacy|zero data|\bzdr\b|training|parameter|requirement|max.?price|support/i;
 
-function classify(details: ErrorDetails, now: number): AppErrorCode {
-  const { status, message, metadata } = details;
-  const type = metadata.error_type;
-  switch (status) {
-    case 401:
-      return 'PROVIDER_AUTH';
-    case 402:
-      return 'PROVIDER_QUOTA';
-    case 403:
-      if (metadata.limit_source) return 'PROVIDER_QUOTA';
-      if (type === 'content_policy_violation' || type === 'refusal' || metadata.reasons) {
-        return 'PROVIDER_REFUSED';
-      }
-      return 'PROVIDER_AUTH';
-    case 404:
-      return NO_MATCHING_PROVIDER.test(message)
-        ? 'PROVIDER_NO_MATCH'
-        : 'PROVIDER_MODEL_UNAVAILABLE';
-    case 400:
-      return /valid model|model .*not (?:found|exist)/i.test(message)
-        ? 'PROVIDER_MODEL_UNAVAILABLE'
-        : 'PROVIDER_UNAVAILABLE';
-    case 429:
-      return (requestedWait(details, now) ?? 0) > LONGEST_WAIT_MS
-        ? 'PROVIDER_DAILY_LIMIT'
-        : 'PROVIDER_RATE_LIMIT';
-    case 503:
-      return type !== 'provider_overloaded' && NO_MATCHING_PROVIDER.test(message)
-        ? 'PROVIDER_NO_MATCH'
-        : 'PROVIDER_UNAVAILABLE';
-    default:
-      return 'PROVIDER_UNAVAILABLE';
-  }
+type Classifier = (details: ErrorDetails, now: number) => AppErrorCode;
+
+const REFUSALS: unknown[] = ['content_policy_violation', 'refusal'];
+
+function classifyForbidden({ metadata }: ErrorDetails): AppErrorCode {
+  if (metadata.limit_source) return 'PROVIDER_QUOTA';
+  const isRefusal = Boolean(metadata.reasons) || REFUSALS.includes(metadata.error_type);
+  return isRefusal ? 'PROVIDER_REFUSED' : 'PROVIDER_AUTH';
 }
+
+const BY_STATUS: Partial<Record<number, Classifier>> = {
+  400: ({ message }) =>
+    /valid model|model .*not (?:found|exist)/i.test(message)
+      ? 'PROVIDER_MODEL_UNAVAILABLE'
+      : 'PROVIDER_UNAVAILABLE',
+  401: () => 'PROVIDER_AUTH',
+  402: () => 'PROVIDER_QUOTA',
+  403: classifyForbidden,
+  404: ({ message }) =>
+    NO_MATCHING_PROVIDER.test(message) ? 'PROVIDER_NO_MATCH' : 'PROVIDER_MODEL_UNAVAILABLE',
+  429: (details, now) =>
+    (requestedWait(details, now) ?? 0) > LONGEST_WAIT_MS
+      ? 'PROVIDER_DAILY_LIMIT'
+      : 'PROVIDER_RATE_LIMIT',
+  503: ({ message, metadata }) =>
+    metadata.error_type !== 'provider_overloaded' && NO_MATCHING_PROVIDER.test(message)
+      ? 'PROVIDER_NO_MATCH'
+      : 'PROVIDER_UNAVAILABLE',
+};
+
+const classify: Classifier = (details, now) =>
+  BY_STATUS[details.status ?? 0]?.(details, now) ?? 'PROVIDER_UNAVAILABLE';
 
 export function mapOpenRouterError(error: unknown): AppError {
   if (error instanceof AppError) return error;
