@@ -7,7 +7,6 @@ import { UiButton } from './ui/UiPrimitives';
 import { BookmarkIcon } from './icons/BookmarkIcon';
 import { BrainIcon } from './icons/BrainIcon';
 import { CheckIcon } from './icons/CheckIcon';
-import { DnaIcon } from './icons/DnaIcon';
 import { DocumentIcon } from './icons/DocumentIcon';
 import { ListViewIcon } from './icons/ListViewIcon';
 import { PencilIcon } from './icons/PencilIcon';
@@ -145,14 +144,14 @@ function shortLabel(phase: string): string {
     .slice(0, 26);
 }
 
+/** In the order of a literature review: query, search, details, ranking, synthesis, finish. */
 const PHASE_ICONS = [
   BrainIcon,
   SearchIcon,
   DocumentIcon,
-  DnaIcon,
   ListViewIcon,
-  PencilIcon,
   SparklesIcon,
+  PencilIcon,
   BookmarkIcon,
 ];
 

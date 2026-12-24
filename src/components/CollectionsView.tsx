@@ -13,9 +13,9 @@ import {
 import type { ResearchCollection } from '../types';
 import { useTranslation } from '../hooks/useTranslation';
 import { useUI } from '../hooks/useUI';
+import { AppBrandMark } from './AppBrandMark';
 import { ConfirmationModal } from './ConfirmationModal';
 import { CheckIcon } from './icons/CheckIcon';
-import { CollectionIcon } from './icons/CollectionIcon';
 import { ExportIcon } from './icons/ExportIcon';
 import { PencilIcon } from './icons/PencilIcon';
 import { TrashIcon } from './icons/TrashIcon';
@@ -493,7 +493,7 @@ const CollectionsView: React.FC = () => {
           animate={{ opacity: 1 }}
           className="flex-1 flex flex-col items-center justify-center text-center py-16"
         >
-          <CollectionIcon className="mb-4 h-16 w-16 text-text-secondary" aria-hidden="true" />
+          <AppBrandMark size="lg" className="mb-4" aria-hidden />
           <p className="text-text-primary font-semibold">{t('collections.empty.title')}</p>
           <p className="text-sm text-text-secondary mt-1">{t('collections.empty.desc')}</p>
           <UiButton className="mt-4" onClick={() => setIsModalOpen(true)}>
