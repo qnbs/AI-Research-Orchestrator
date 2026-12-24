@@ -11,6 +11,9 @@
 import React, { memo } from 'react';
 import { motion } from 'framer-motion';
 import type { AgentName, AgentStatus } from '../../types';
+import { AGENT_ICONS } from '../agentDebugger/constants';
+import { CogIcon } from '../icons/CogIcon';
+import { HistoryIcon } from '../icons/HistoryIcon';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -28,15 +31,6 @@ const STATUS_DOT_COLORS: Record<AgentStatus, string> = {
   done: 'bg-accent-green',
   error: 'bg-danger',
   skipped: 'bg-border',
-};
-
-const AGENT_ICONS: Record<AgentName, string> = {
-  QueryGenerator: '🔍',
-  PubMedFetcher: '📚',
-  PreprintFetcher: '📡',
-  Ranker: '⚡',
-  Synthesizer: '🧬',
-  ResearchAnalyst: '🔬',
 };
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
@@ -101,6 +95,7 @@ const AgentCardInner: React.FC<AgentCardProps> = ({
   onClick,
   index = 0,
 }) => {
+  const AgentIcon = AGENT_ICONS[agentName] ?? CogIcon;
   return (
     <motion.div
       layout
@@ -123,9 +118,7 @@ const AgentCardInner: React.FC<AgentCardProps> = ({
       {/* Header row */}
       <div className="relative flex items-start justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <span className="text-xl select-none" aria-hidden="true">
-            {AGENT_ICONS[agentName] ?? '🤖'}
-          </span>
+          <AgentIcon className="h-5 w-5 shrink-0 text-brand-accent" aria-hidden="true" />
           <div>
             <p className="text-sm font-semibold text-text-primary leading-tight">{agentName}</p>
             {description && (
@@ -148,7 +141,8 @@ const AgentCardInner: React.FC<AgentCardProps> = ({
         <div className="relative mt-3 flex items-center gap-3 flex-wrap">
           {metrics.durationMs !== undefined && (
             <span className="inline-flex items-center gap-1 text-xs font-mono text-text-secondary bg-background/40 px-2 py-0.5 rounded">
-              ⏱ {(metrics.durationMs / 1000).toFixed(2)}s
+              <HistoryIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              {(metrics.durationMs / 1000).toFixed(2)}s
             </span>
           )}
           {metrics.cost !== undefined && metrics.cost > 0 && (

@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from '../../hooks/useTranslation';
 import { TOKEN_BUDGET } from './constants';
+import { HistoryIcon } from '../icons/HistoryIcon';
 
 export const TokenBudgetBar: React.FC<{
   used: number;
@@ -22,7 +23,12 @@ export const TokenBudgetBar: React.FC<{
         </span>
         <div className="flex items-center gap-3 text-text-secondary">
           <span className="text-accent-amber">${cost.toFixed(5)}</span>
-          {durationSec !== null && <span>⏱ {durationSec.toFixed(1)}s</span>}
+          {durationSec !== null && (
+            <span className="inline-flex items-center gap-1">
+              <HistoryIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              {durationSec.toFixed(1)}s
+            </span>
+          )}
           <span
             className={`font-medium ${
               pct < 30 ? 'text-accent-green' : pct < 70 ? 'text-brand-accent' : 'text-accent-amber'

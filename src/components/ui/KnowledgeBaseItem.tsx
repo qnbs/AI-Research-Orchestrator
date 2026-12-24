@@ -16,6 +16,7 @@ import { motion } from 'framer-motion';
 import type { RankedArticle } from '../../types';
 import { useTranslation, type TranslationKey } from '../../hooks/useTranslation';
 import { relevanceBand, RELEVANCE_BAND_THRESHOLDS } from '../../lib/relevanceScore';
+import { UnlockIcon } from '../icons/UnlockIcon';
 
 // ─── Relevance colour helper ──────────────────────────────────────────────────
 
@@ -61,7 +62,8 @@ const relevanceLabel = (score: number): { labelKey: TranslationKey; className: s
 const OABadge: React.FC<{ label: string }> = ({ label }) => {
   return (
     <span className="inline-flex items-center gap-1 text-xs font-semibold px-1.5 py-0.5 rounded bg-accent-green/10 text-accent-green border border-accent-green/30">
-      🔓 {label}
+      <UnlockIcon className="h-3.5 w-3.5" aria-hidden="true" />
+      {label}
     </span>
   );
 };
