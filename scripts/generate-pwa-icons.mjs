@@ -3,6 +3,9 @@
  * Generate PWA / favicon raster assets from public/icons/app-icon.svg.
  * The 16 px icon comes from public/icons/favicon.svg, a simplified drawing for tiny sizes.
  * Run via `pnpm run icons` after changing one of the two SVG files.
+ *
+ * The preview image for shared links contains text in a font of this machine. A build must not
+ * redraw it, so it is only written by `pnpm run icons --social`; check the result.
  */
 import sharp from 'sharp';
 import { readFileSync, mkdirSync, existsSync } from 'fs';
@@ -47,7 +50,10 @@ for (const { name, size, padding = 0, source } of outputs) {
   await pipeline.png().toFile(join(outDir, name));
 }
 
-// Preview image for shared links. The text uses a font of this machine, so check the result.
+console.log(`Wrote ${outputs.map((o) => o.name).join(', ')}`);
+
+if (!process.argv.includes('--social')) process.exit(0);
+
 const mark = svg.toString().match(/<g transform="translate\(10 9\)[\s\S]*<\/g>/)?.[0];
 if (!mark) throw new Error('app-icon.svg: microscope group not found');
 const preview = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630">
@@ -62,4 +68,4 @@ const preview = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="63
 </svg>`;
 await sharp(Buffer.from(preview)).png({ palette: true }).toFile(join(outDir, 'social-preview.png'));
 
-console.log(`Wrote ${outputs.map((o) => o.name).join(', ')}, social-preview.png`);
+console.log('Wrote social-preview.png');

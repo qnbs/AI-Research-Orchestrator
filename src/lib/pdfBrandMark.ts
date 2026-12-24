@@ -43,6 +43,8 @@ export function drawPdfBrandMark(doc: jsPDF, left: number, top: number, size: nu
     doc.lines(steps, start[0], start[1], [1, 1], corner > 0 ? 'FD' : 'F', true);
   };
 
+  const lineWidth = doc.getLineWidth();
+  const drawColor = doc.getDrawColor();
   doc.saveGraphicsState();
   doc.setFillColor(BRAND_MARK_COLORS.tile);
   doc.roundedRect(left, top, size, size, 20 * tile, 20 * tile, 'F');
@@ -84,4 +86,6 @@ export function drawPdfBrandMark(doc: jsPDF, left: number, top: number, size: nu
   const [jointX, jointY] = place([68, 60]);
   doc.circle(jointX, jointY, 7.5 * scale, 'F');
   doc.restoreGraphicsState();
+  // jsPDF writes its own copy of these settings on every new page.
+  doc.setLineWidth(lineWidth).setDrawColor(drawColor).setLineCap('butt').setLineJoin('miter');
 }

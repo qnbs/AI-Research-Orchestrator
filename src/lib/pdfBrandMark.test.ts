@@ -24,4 +24,17 @@ describe('drawPdfBrandMark', () => {
     const drawing = pdf.slice(pdf.indexOf('stream'), pdf.indexOf('endstream'));
     expect(drawing.match(/^q$/gm)).toHaveLength(drawing.match(/^Q$/gm)?.length ?? -1);
   });
+
+  it('leaves lines and areas of the next page as they were', () => {
+    const nextPage = (withMark: boolean): string => {
+      const doc = new jsPDF({ compress: false });
+      if (withMark) drawPdfBrandMark(doc, 10, 10, 28);
+      doc.addPage();
+      doc.line(10, 10, 100, 10).rect(10, 20, 30, 30, 'F');
+      const pdf = doc.output();
+      const page = pdf.slice(pdf.lastIndexOf('\nstream'), pdf.lastIndexOf('endstream'));
+      return page.replace(/^0\. G$/m, '0 G'); // The same black, written differently.
+    };
+    expect(nextPage(true)).toBe(nextPage(false));
+  });
 });
