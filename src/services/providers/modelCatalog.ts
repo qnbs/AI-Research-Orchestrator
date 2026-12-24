@@ -1,4 +1,4 @@
-import type { AIProviderId } from './types';
+import type { AIProviderId, ThinkingEffort } from './types';
 
 /** Last check of all names and rules below against the vendors' own pages (ISO date). */
 export const MODEL_CATALOG_VERIFIED_AT = '2026-12-23';
@@ -155,6 +155,25 @@ export const OPENROUTER_MODEL_SUGGESTIONS: readonly string[] = [
   'particle-ai/particle-1:free',
   'prime-intellect/intellect-4:free',
 ];
+
+/**
+ * The thinking levels of these models, weakest first, from the `reasoning.supported_efforts` field
+ * of the same list (2026-12-24). Without a level GLM 5.3 and Intellect 4 think at `max`.
+ */
+const OPENROUTER_EFFORTS: Partial<Record<string, readonly ThinkingEffort[]>> = {
+  'z-ai/glm-5.3:free': ['low', 'high'],
+  'particle-ai/particle-1:free': ['low', 'medium', 'high'],
+  'prime-intellect/intellect-4:free': ['low', 'high'],
+};
+
+/** The level to send, or undefined for a model whose levels are unknown. */
+export function openRouterEffort(
+  model: string,
+  wanted: ThinkingEffort = 'low',
+): ThinkingEffort | undefined {
+  const levels = OPENROUTER_EFFORTS[model.trim().toLowerCase()];
+  return levels?.includes(wanted) ? wanted : levels?.[0];
+}
 
 /** Picks a free model at random, so it is never preselected. */
 export const OPENROUTER_FREE_ROUTER = 'openrouter/free';

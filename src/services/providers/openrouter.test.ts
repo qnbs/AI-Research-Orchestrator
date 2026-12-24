@@ -138,6 +138,19 @@ describe('OpenRouter requests', () => {
 });
 
 describe('OpenRouter streaming and chat', () => {
+  it.each([
+    ['z-ai/glm-5.3:free', undefined, 'low'],
+    // This model has no medium level.
+    ['z-ai/glm-5.3:free', 'medium', 'low'],
+    ['z-ai/glm-5.3:free', 'high', 'high'],
+    ['particle-ai/particle-1:free', 'medium', 'medium'],
+    ['example/unknown', 'medium', undefined],
+  ])('lets %s with effort %s think at %s', async (model, effort, expected) => {
+    fetchMock.mockResolvedValueOnce(answer('ok'));
+    await ask({ model, effort });
+    expect(sentBody().reasoning).toEqual(expected && { effort: expected });
+  });
+
   it('streams text', async () => {
     fetchMock.mockResolvedValueOnce(events(delta('a'), delta('b'), END));
     const stream = provider.generateContentStream({ model: FREE, prompt: 'x' });
@@ -147,7 +160,7 @@ describe('OpenRouter streaming and chat', () => {
   it('reports the model with the first part and the cost with the last', async () => {
     const onAnswer = vi.fn();
     const last = { model: FREE, choices: [], usage: { cost: 0.01 } };
-    fetchMock.mockResolvedValueOnce(events({ model: FREE, ...delta('a') }, delta('b'), last));
+    fetchMock.mockResolvedValueOnce(events({ model: FREE, ...delta('a') }, delta('b'), END, last));
     await collect(provider.generateContentStream({ model: FREE, prompt: 'x', onAnswer }));
     expect(onAnswer.mock.calls).toEqual([[{ model: FREE }], [{ model: FREE, costUsd: 0.01 }]]);
   });
@@ -306,9 +319,9 @@ describe('OpenRouter errors', () => {
       metadata: { error_type: 'provider_overloaded' },
     };
     fetchMock.mockResolvedValueOnce(json({ error })).mockResolvedValue(answer('ok'));
-    const pending = codeOf(ask()).catch(() => undefined);
+    const pending = ask();
     await vi.advanceTimersByTimeAsync(2_000);
-    await pending;
+    expect((await pending).text).toBe('ok');
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
