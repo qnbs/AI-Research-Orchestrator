@@ -39,6 +39,19 @@ export const openRouterTranslations = {
     'openrouter.model.blocked': 'Not allowed by your account',
     'openrouter.model.expires': 'Ends on {date}',
     'openrouter.model.selected': 'Selected',
+    'openrouter.signIn': 'Sign in with OpenRouter',
+    'openrouter.signIn.hint':
+      'Opens OpenRouter. There you confirm a key for this app and can set a spending limit. You can also enter a key yourself.',
+    'openrouter.signIn.saved': 'Signed in with OpenRouter. The key is stored encrypted.',
+    'openrouter.signIn.cancelled':
+      'The sign-in with OpenRouter was cancelled. Nothing was changed.',
+    'openrouter.signIn.mismatch':
+      'This sign-in does not belong to this window or has expired. Nothing was stored. Please start it again here.',
+    'openrouter.signIn.failed':
+      'The sign-in with OpenRouter did not work. Please try again or enter a key.',
+    'openrouter.switch.hint':
+      'You use OpenRouter through the OpenAI setting. The new OpenRouter provider adds the model list, privacy rules, cost limit and clearer errors. The model stays the same, and a stored OpenRouter key is copied.',
+    'openrouter.switch': 'Switch to OpenRouter',
     'openrouter.privacy': 'Privacy and costs',
     'openrouter.collection': 'Also allow providers that collect prompts',
     'openrouter.collection.off':
@@ -110,6 +123,20 @@ export const openRouterTranslations = {
     'openrouter.model.blocked': 'Von Ihrem Konto nicht zugelassen',
     'openrouter.model.expires': 'Endet am {date}',
     'openrouter.model.selected': 'Ausgewählt',
+    'openrouter.signIn': 'Mit OpenRouter anmelden',
+    'openrouter.signIn.hint':
+      'Öffnet OpenRouter. Dort bestätigen Sie einen Schlüssel für diese App und können ein Ausgabenlimit setzen. Sie können auch selbst einen Schlüssel eingeben.',
+    'openrouter.signIn.saved':
+      'Mit OpenRouter angemeldet. Der Schlüssel ist verschlüsselt gespeichert.',
+    'openrouter.signIn.cancelled':
+      'Die Anmeldung bei OpenRouter wurde abgebrochen. Es wurde nichts geändert.',
+    'openrouter.signIn.mismatch':
+      'Diese Anmeldung gehört nicht zu diesem Fenster oder ist abgelaufen. Es wurde nichts gespeichert. Bitte starten Sie sie hier neu.',
+    'openrouter.signIn.failed':
+      'Die Anmeldung bei OpenRouter hat nicht geklappt. Bitte versuchen Sie es erneut oder geben Sie einen Schlüssel ein.',
+    'openrouter.switch.hint':
+      'Sie nutzen OpenRouter über die Einstellung für OpenAI. Der neue Anbieter OpenRouter bringt Modellliste, Datenschutzregeln, Kostenlimit und klarere Fehlermeldungen. Das Modell bleibt gleich, ein gespeicherter OpenRouter-Schlüssel wird kopiert.',
+    'openrouter.switch': 'Zu OpenRouter wechseln',
     'openrouter.privacy': 'Datenschutz und Kosten',
     'openrouter.collection': 'Auch Anbieter zulassen, die Eingaben sammeln',
     'openrouter.collection.off':

@@ -15,6 +15,7 @@ import { EyeIcon } from '../icons/EyeIcon';
 import { EyeSlashIcon } from '../icons/EyeSlashIcon';
 import { KeyIcon } from '../icons/KeyIcon';
 import { useTranslation } from '../../hooks/useTranslation';
+import { OpenRouterSignInButton, SIGNED_IN_EVENT } from './OpenRouterSignIn';
 import { useSettingsView } from './SettingsViewContext';
 import { getProviderMeta } from '../../services/providers/provider';
 import type { AIProviderSelection } from '../../services/providers/types';
@@ -87,6 +88,12 @@ export const ApiKeySettings: React.FC<ApiKeySettingsProps> = ({ onKeyChange }) =
     setSuccess(null);
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [provider, checkStoredKey]);
+
+  useEffect(() => {
+    const onSignedIn = () => void checkStoredKey();
+    window.addEventListener(SIGNED_IN_EVENT, onSignedIn);
+    return () => window.removeEventListener(SIGNED_IN_EVENT, onSignedIn);
+  }, [checkStoredKey]);
 
   const handleSave = async () => {
     if (provider === 'heuristic' || !providerMeta.capabilities.requiresApiKey) return;
@@ -277,6 +284,8 @@ export const ApiKeySettings: React.FC<ApiKeySettingsProps> = ({ onKeyChange }) =
               </>
             )}
           </div>
+
+          {provider === 'openrouter' && <OpenRouterSignInButton />}
 
           <div className="space-y-3">
             <label htmlFor="api-key-input" className="block font-medium text-text-primary">

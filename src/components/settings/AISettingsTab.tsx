@@ -23,6 +23,7 @@ import { OpenRouterAccountPanel } from './OpenRouterAccountPanel';
 import { OpenRouterPauseNotice } from './OpenRouterPauseNotice';
 import { OllamaHealthPanel } from './OllamaHealthPanel';
 import { OpenRouterRules } from './OpenRouterRules';
+import { OpenRouterSwitchHint } from './OpenRouterSwitchHint';
 import { settingsInputClass } from './settingsInputClass';
 import type { StoredKey } from './useModelList';
 
@@ -190,6 +191,7 @@ const ProviderFields: React.FC<{ storedKey: StoredKey | null }> = ({ storedKey }
   return (
     <>
       <ProviderSelect />
+      <OpenRouterSwitchHint />
       <ModelField storedKey={storedKey} />
       <BaseUrlField />
       {provider === 'ollama' && <OllamaHealthPanel />}

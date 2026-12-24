@@ -1,4 +1,5 @@
 import './src/spaRouteRestore';
+import './src/openRouterBoot';
 import './src/index.css';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
