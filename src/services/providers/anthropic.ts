@@ -11,6 +11,7 @@ import { isAbortLikeError } from '../../lib/abortUtils';
 import { AppError } from '../../lib/errors';
 import { getProviderApiKey } from '../apiKeyService';
 import { acceptsTemperature, CONNECTION_TEST_MODELS } from './modelCatalog';
+import { isTextModel, sortModelList } from './modelLists';
 import type { AIProvider } from './provider';
 import type {
   AIChatSessionRequest,
@@ -226,6 +227,15 @@ export function createAnthropicProvider(): AIProvider {
         { signal: AbortSignal.timeout(15_000) },
       );
       return true;
+    },
+
+    async listModels({ baseURL, signal }): Promise<string[]> {
+      const anthropic = await getClient(baseURL);
+      const models: string[] = [];
+      for await (const { id } of anthropic.models.list({ limit: 1000 }, { signal })) {
+        if (isTextModel('anthropic', id)) models.push(id);
+      }
+      return sortModelList('anthropic', models);
     },
 
     reset: resetClient,

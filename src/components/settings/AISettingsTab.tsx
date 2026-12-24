@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useSettingsView } from './SettingsViewContext';
 import { ApiKeySettings } from './ApiKeySettings';
 import { CostEstimateCard } from './CostEstimateCard';
@@ -18,7 +18,10 @@ import type { TranslationKey } from '../../i18n/translations';
 import { PROVIDER_LABEL_KEYS } from '../../i18n/providerLabelKeys';
 import { validateCustomEndpointUrl, isOriginCspAllowed } from '../../lib/endpointPolicy';
 import { BaseUrlValidationAlerts } from './BaseUrlValidationAlerts';
+import { ModelField } from './ModelField';
 import { OllamaHealthPanel } from './OllamaHealthPanel';
+import { settingsInputClass } from './settingsInputClass';
+import type { StoredKey } from './useModelList';
 
 type AiPersona = Settings['ai']['aiPersona'];
 
@@ -103,50 +106,6 @@ const ProviderSelect: React.FC = () => {
   );
 };
 
-const defaultsInputClass = (hasError: boolean) =>
-  `block w-full bg-input-bg border rounded-md shadow-sm py-2 px-3 focus:outline-none focus-visible:ring-2 sm:text-sm ${hasError ? 'border-danger focus-visible:ring-danger' : 'border-border focus-visible:ring-brand-accent'}`;
-
-const ModelField: React.FC = () => {
-  const { tempSettings, setTempSettings, errors, t } = useSettingsView();
-  const providerMeta = getProviderMeta(tempSettings.ai.provider ?? 'gemini');
-  return (
-    <div>
-      <label htmlFor="ai-model" className="font-medium text-text-primary">
-        {t('settings.ai.model')}
-      </label>
-      <input
-        id="ai-model"
-        type="text"
-        list="ai-model-suggestions"
-        value={tempSettings.ai.model}
-        onChange={(e) => setTempSettings((s) => ({ ...s, ai: { ...s.ai, model: e.target.value } }))}
-        placeholder={providerMeta.defaultModel}
-        aria-invalid={Boolean(errors.model)}
-        aria-describedby={errors.model ? 'ai-model-error' : undefined}
-        className={`mt-1 ${defaultsInputClass(Boolean(errors.model))}`}
-      />
-      {errors.model && (
-        <p id="ai-model-error" className="text-xs text-danger mt-1">
-          {errors.model}
-        </p>
-      )}
-      <datalist id="ai-model-suggestions">
-        {providerMeta.modelSuggestions.map((model) => (
-          <option key={model} value={model} />
-        ))}
-      </datalist>
-      <p className="text-xs text-text-secondary mt-1">
-        {t('settings.ai.model_desc', {
-          provider: t(PROVIDER_LABEL_KEYS[providerMeta.id]),
-        })}
-      </p>
-      {providerMeta.id === 'gemini' && (
-        <p className="text-xs text-text-secondary mt-1">{t('settings.ai.gemini_logs')}</p>
-      )}
-    </div>
-  );
-};
-
 function baseUrlHelpKey(providerId: string): TranslationKey {
   return providerId === 'ollama' ? 'settings.ai.base_url_desc.ollama' : 'settings.ai.base_url_desc';
 }
@@ -222,13 +181,13 @@ const BaseUrlField: React.FC = () => {
   );
 };
 
-const ProviderFields: React.FC = () => {
+const ProviderFields: React.FC<{ storedKey: StoredKey | null }> = ({ storedKey }) => {
   const { tempSettings } = useSettingsView();
   const provider = tempSettings.ai.provider ?? 'gemini';
   return (
     <>
       <ProviderSelect />
-      <ModelField />
+      <ModelField storedKey={storedKey} />
       <BaseUrlField />
       {provider === 'ollama' && <OllamaHealthPanel />}
     </>
@@ -383,7 +342,7 @@ const LanguageAndPreamble: React.FC = () => {
   );
 };
 
-const AiConfigurationCard: React.FC = () => {
+const AiConfigurationCard: React.FC<{ storedKey: StoredKey | null }> = ({ storedKey }) => {
   const { tempSettings, setTempSettings, t } = useSettingsView();
   return (
     <SettingCard
@@ -392,7 +351,7 @@ const AiConfigurationCard: React.FC = () => {
       description={t('settings.ai.desc')}
     >
       <div className="space-y-6">
-        <ProviderFields />
+        <ProviderFields storedKey={storedKey} />
         <PersonaPicker />
         <TemperatureControl />
         <LanguageAndPreamble />
@@ -501,7 +460,7 @@ const DefaultScanFields: React.FC = () => {
               defaults: { ...s.defaults, maxArticlesToScan: Number.parseInt(e.target.value, 10) },
             }))
           }
-          className={defaultsInputClass(err)}
+          className={settingsInputClass(err)}
         />
       </div>
       <div>
@@ -520,7 +479,7 @@ const DefaultScanFields: React.FC = () => {
               defaults: { ...s.defaults, topNToSynthesize: Number.parseInt(e.target.value, 10) },
             }))
           }
-          className={defaultsInputClass(err)}
+          className={settingsInputClass(err)}
         />
       </div>
       <div>
@@ -655,12 +614,20 @@ const FormDefaultsCard: React.FC = () => {
 };
 
 export const AISettingsTab: React.FC = () => {
-  const onApiKeyChange = useApiKeyInferenceRefresh();
+  const refreshInferenceMode = useApiKeyInferenceRefresh();
+  const [storedKey, setStoredKey] = useState<StoredKey | null>(null);
+  const onApiKeyChange = useCallback(
+    (hasKey: boolean, provider: AIProviderSelection) => {
+      setStoredKey(hasKey ? { provider } : null);
+      refreshInferenceMode();
+    },
+    [refreshInferenceMode],
+  );
   return (
     <div className="space-y-8">
       <ApiKeySettings onKeyChange={onApiKeyChange} />
       <CostEstimateCard />
-      <AiConfigurationCard />
+      <AiConfigurationCard storedKey={storedKey} />
       <ResearchHubCard />
       <FormDefaultsCard />
     </div>

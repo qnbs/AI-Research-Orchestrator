@@ -14,11 +14,17 @@
 - Thinking models get a thinking effort (`low`, for the report `medium`) instead of a `temperature`; Settings disables the temperature control for them.
 - `modelCatalog.test.ts` fails if a retired name enters the defaults, suggestions or successors.
 
+## Lists from the providers
+
+- With a saved key, Settings loads the vendor's list ([Google](https://ai.google.dev/api/models), [Anthropic](https://platform.claude.com/docs/en/api/models/list), [OpenAI](https://developers.openai.com/api/reference/resources/models/methods/list), checked 2026-12-24) and offers its text models. The list stays in memory only.
+- Without a key, or while a custom endpoint is not approved, no request is sent. Offline or after an error, the fixed suggestions stay.
+- `modelLists.ts` sorts out models by name, because the OpenAI list does not say what a model can do. The OpenAI `-pro` models are left out: they answer only on the Responses API.
+- The catalog stays the source for defaults and successors, and `src/lib/providerPricing.ts` for prices.
+
 ## Verification cadence
 
 Re-check vendor retirement notices and model families when bumping provider SDKs or cutting a release. Update `MODEL_CATALOG_VERIFIED_AT` and the successor list with a short note in `CHANGELOG.md`.
 
 ## Out of scope
 
-- Runtime model-list discovery (optional future work; must not block Settings boot).
 - Automatic default bumps to newest flagship models without adapter/cost review.

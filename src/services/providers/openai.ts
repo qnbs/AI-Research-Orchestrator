@@ -10,6 +10,7 @@ import { isAbortLikeError } from '../../lib/abortUtils';
 import { AppError } from '../../lib/errors';
 import { getProviderApiKey } from '../apiKeyService';
 import { acceptsTemperature, CONNECTION_TEST_MODELS } from './modelCatalog';
+import { isTextModel, sortModelList } from './modelLists';
 import type { AIProvider } from './provider';
 import type {
   AIChatSessionRequest,
@@ -242,6 +243,21 @@ export function createOpenAIProvider(): AIProvider {
         { signal: AbortSignal.timeout(15_000) },
       );
       return true;
+    },
+
+    async listModels({ baseURL, signal }): Promise<string[]> {
+      const openai = await getClient(baseURL);
+      // A gateway names its models in its own way, so its list is shown as it is.
+      const isVendor = !baseURL || new URL(baseURL).hostname === 'api.openai.com';
+      const models: { id: string; created: number }[] = [];
+      for await (const model of openai.models.list({ signal })) {
+        if (!isVendor || isTextModel('openai', model.id)) models.push(model);
+      }
+      if (isVendor) models.sort((a, b) => b.created - a.created);
+      return sortModelList(
+        'openai',
+        models.map(({ id }) => id),
+      );
     },
 
     reset: resetClient,
