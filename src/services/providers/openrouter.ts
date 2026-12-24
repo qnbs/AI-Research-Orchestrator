@@ -9,9 +9,19 @@ import { isAbortLikeError } from '../../lib/abortUtils';
 import { AppError } from '../../lib/errors';
 import { openRouterSettings, type OpenRouterPrivacy } from '../../lib/openRouterPolicy';
 import { sleepAbortable } from '../../lib/resilience';
+import { limitSilence, type ClosableStream } from '../../lib/streamSilence';
 import { getProviderApiKey } from '../apiKeyService';
 import { acceptsTemperature, isFreeOpenRouterModel } from './modelCatalog';
-import { throwIfFailed, throwIfIncomplete, type Ending, type WithError } from './openrouterAnswer';
+import {
+  silentAnswer,
+  textOf,
+  throwIfEmpty,
+  throwIfFailed,
+  throwIfIncomplete,
+  throwIfUnfinished,
+  type Ending,
+  type WithError,
+} from './openrouterAnswer';
 import { knownOpenRouterModel } from './openrouterCatalog';
 import { isRateLimit, mapOpenRouterError } from './openrouterErrors';
 import { openRouterBreaker } from './openrouterPause';
@@ -31,7 +41,7 @@ export const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1';
 const MAX_RETRIES = 2;
 
 type Client = import('openai').OpenAI;
-type Stream = AsyncIterable<ChatCompletionChunk>;
+type Stream = ClosableStream<ChatCompletionChunk>;
 
 interface Answer {
   model?: string;
@@ -119,7 +129,7 @@ const paused = (): AppError =>
     context: 'openrouter',
   });
 
-/** The chat shows an error as it is thrown, so it must be translated here. */
+/** The chat gets an error as it is thrown, so it needs its code here. A cancellation stays one. */
 const readable = (error: unknown): unknown =>
   isAbortLikeError(error) ? error : mapOpenRouterError(error);
 
@@ -155,26 +165,24 @@ async function* readText(
 ): AsyncGenerator<string> {
   let isFirst = true;
   const endings: Ending[] = [];
+  let answer = '';
   try {
-    for await (const chunk of stream) {
-      throwIfFailed(chunk as WithError);
+    for await (const chunk of limitSilence(stream, silentAnswer)) {
+      const text = textOf(chunk);
       // The model is known at once, the cost only with the last part.
       if (isFirst || chunk.usage) onAnswer?.(readAnswer(chunk));
       isFirst = false;
-      const choice = chunk.choices[0];
-      throwIfFailed(choice as WithError | undefined);
-      if (choice?.delta?.content) yield choice.delta.content;
-      if (choice?.finish_reason || (choice?.delta as Ending['delta'])?.refusal)
-        endings.push(choice);
+      endings.push(...chunk.choices);
+      answer += text;
+      if (text) yield text;
     }
-    // Only now, because the cost arrives after the part that ends the answer.
-    for (const ending of endings) throwIfIncomplete(ending);
   } catch (error) {
-    const mapped = mapOpenRouterError(error);
-    if (mapped.status === 429) openRouterBreaker().recordFailure();
+    if (isRateLimit(error)) openRouterBreaker().recordFailure();
     throw readable(error);
   }
   openRouterBreaker().recordSuccess();
+  // Only now: OpenRouter answered, and the cost arrives after the part that ends the text.
+  throwIfUnfinished(endings, answer);
 }
 
 const systemMessage = (system?: string): ChatCompletionMessageParam[] =>
@@ -198,10 +206,13 @@ async function complete(options: BodyOptions, signal?: AbortSignal): Promise<AIC
   }, signal);
   openRouterBreaker().recordSuccess();
   options.onAnswer?.(readAnswer(completion));
-  throwIfIncomplete(completion.choices?.[0]);
+  const choice = completion.choices?.[0];
+  throwIfIncomplete(choice);
+  const text = choice?.message?.content ?? '';
+  throwIfEmpty(text);
   const { usage } = completion;
   return {
-    text: completion.choices?.[0]?.message?.content ?? '',
+    text,
     usage: usage && {
       promptTokens: usage.prompt_tokens,
       completionTokens: usage.completion_tokens,

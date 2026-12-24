@@ -1,0 +1,41 @@
+/** Ends a streamed answer when the connection stays open but nothing arrives any more. */
+
+/** The time until the first part: slow models may think before they write. */
+export const FIRST_PART_LIMIT_MS = 5 * 60_000;
+export const SILENCE_LIMIT_MS = 90_000;
+
+/** A stream of an AI SDK. Its controller closes the connection. */
+export type ClosableStream<T> = AsyncIterable<T> & { controller: AbortController };
+
+async function within<T>(pending: Promise<T>, limitMs: number, silent: () => Error): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(silent()), limitMs);
+  });
+  try {
+    return await Promise.race([pending, limit]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Passes the parts on. Throws the error from `silent` after too long a gap. */
+export async function* limitSilence<T>(
+  stream: ClosableStream<T>,
+  silent: () => Error,
+): AsyncGenerator<T> {
+  const parts = stream[Symbol.asyncIterator]();
+  let limitMs = FIRST_PART_LIMIT_MS;
+  try {
+    for (;;) {
+      const part = await within(parts.next(), limitMs, silent);
+      if (part.done) break;
+      yield part.value;
+      limitMs = SILENCE_LIMIT_MS;
+    }
+    // The SDK ends a cancelled stream like a finished one.
+    if (stream.controller.signal.aborted) throw new DOMException('Aborted', 'AbortError');
+  } finally {
+    stream.controller.abort();
+  }
+}
