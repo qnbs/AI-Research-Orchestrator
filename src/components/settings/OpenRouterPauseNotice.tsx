@@ -1,11 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from '../../hooks/useTranslation';
-import { openRouterPausedUntil, resumeOpenRouter } from '../../services/providers/openrouterPause';
+import {
+  onOpenRouterPauseChange,
+  openRouterPausedUntil,
+  resumeOpenRouter,
+} from '../../services/providers/openrouterPause';
 
 /** Shows the pause after repeated rate limits and lets the user end it. */
 export const OpenRouterPauseNotice: React.FC = () => {
   const { t, lang } = useTranslation();
   const [pausedUntil, setPausedUntil] = useState(openRouterPausedUntil);
+
+  // A run in the background can start a pause while Settings is open.
+  useEffect(() => onOpenRouterPauseChange(() => setPausedUntil(openRouterPausedUntil())), []);
 
   useEffect(() => {
     if (pausedUntil === null) return undefined;
@@ -29,10 +36,7 @@ export const OpenRouterPauseNotice: React.FC = () => {
       <span>{t('openrouter.paused', { time })}</span>
       <button
         type="button"
-        onClick={() => {
-          resumeOpenRouter();
-          setPausedUntil(null);
-        }}
+        onClick={resumeOpenRouter}
         className="min-h-11 rounded-md border border-border px-3 font-semibold text-brand-accent focus-ring-aa"
       >
         {t('openrouter.resume')}
