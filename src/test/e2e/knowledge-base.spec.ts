@@ -90,8 +90,10 @@ test.describe('Knowledge Base selection and export', () => {
     const download = await downloadPromise;
     const body = await readFile((await download.path())!, 'utf8');
     expect(body.match(/@article\{/g)?.length).toBe(1);
-    expect(body).toMatch(/@article\{PMID:/);
-    expect(body).toMatch(/pmid\s*=\s*\{/);
+    // The seeded library holds demo articles; they have no PMID and must not claim one.
+    expect(body).toMatch(/@article\{Demo:/);
+    expect(body).toContain('Demo ID: ');
+    expect(body).not.toMatch(/pmid\s*=/i);
     expect(body).toContain(selectedTitle.slice(0, 40));
   });
 
