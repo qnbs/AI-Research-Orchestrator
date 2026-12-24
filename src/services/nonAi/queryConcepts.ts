@@ -6,11 +6,13 @@
  * untagged so that PubMed applies its own term mapping.
  */
 import { formatMeshClause, getMeshEntry, type MeshEntry } from './meshDictionary';
+import { isPhrase } from './phrases';
 import { searchWords } from './searchWords';
 import { QUERY_STOPWORDS } from './stopwords';
 
 const MAX_PHRASE_WORDS = 4;
 const MAX_SYNONYMS = 5;
+const CONJUNCTIONS = new Set(['and', 'or', 'und', 'oder']);
 
 /** German words a topic often carries that PubMed cannot map by itself. */
 const GERMAN_SEARCH_TERMS: Record<string, string> = {
@@ -38,9 +40,18 @@ const GERMAN_SEARCH_TERMS: Record<string, string> = {
   sport: 'exercise',
 };
 
+export interface QueryConcept {
+  /** PubMed clause for the concept with its synonyms. */
+  clause: string;
+  /** The topic's own word or phrase. */
+  label: string;
+  /** Only "and" or "or" stands between this concept and the one before it. */
+  joinedToPrevious: boolean;
+}
+
 export interface QueryConcepts {
-  /** One PubMed clause per concept, to be joined with AND. */
-  clauses: string[];
+  /** The concepts in topic order; the strict query requires all of them. */
+  concepts: QueryConcept[];
   meshTerms: string[];
   expandedTerms: string[];
 }
@@ -72,6 +83,7 @@ function matchAt(
 function plainClause(word: string): string | undefined {
   if (QUERY_STOPWORDS.has(word)) return undefined;
   const term = GERMAN_SEARCH_TERMS[word] ?? word;
+  if (isPhrase(term)) return `"${term}"`;
   return term.includes(' ') ? `(${term})` : term;
 }
 
@@ -79,26 +91,51 @@ export function buildQueryConcepts(topic: string): QueryConcepts {
   const words = searchWords(topic);
   // Keyed by MeSH heading or plain clause: one concept is required once, and
   // every spelling the topic used stays an alternative inside it.
-  const concepts = new Map<string, { entry?: MeshEntry; spellings: Set<string> }>();
-  const add = (key: string, spelling: string, entry?: MeshEntry): void => {
-    const concept = concepts.get(key) ?? { entry, spellings: new Set<string>() };
+  const concepts = new Map<
+    string,
+    { entry?: MeshEntry; spellings: Set<string>; label: string; joinedToPrevious: boolean }
+  >();
+  // Position after the last concept word, to see what stands between two concepts.
+  let previousEnd = -1;
+  let previousKey = '';
+  const add = (
+    key: string,
+    spelling: string,
+    label: string,
+    at: number,
+    entry?: MeshEntry,
+  ): void => {
+    // A repeated concept keeps its first place, so the next one does not follow it.
+    const followsPrevious = [...concepts.keys()].at(-1) === previousKey;
+    const concept = concepts.get(key) ?? {
+      entry,
+      spellings: new Set<string>(),
+      label,
+      joinedToPrevious:
+        followsPrevious && at === previousEnd + 1 && CONJUNCTIONS.has(words[previousEnd] ?? ''),
+    };
     concept.spellings.add(spelling);
     concepts.set(key, concept);
+    previousKey = key;
   };
 
   for (let index = 0; index < words.length;) {
     const match = matchAt(words, index);
     const clause = match ? undefined : plainClause(words[index] as string);
-    if (match) add(match.entry.heading, match.phrase, match.entry);
-    else if (clause) add(clause, clause);
-    index += match?.length ?? 1;
+    const end = index + (match?.length ?? 1);
+    if (match) add(match.entry.heading, match.phrase, match.phrase, index, match.entry);
+    else if (clause) add(clause, clause, words[index] as string, index);
+    if (match || clause) previousEnd = end;
+    index = end;
   }
 
   const entries = [...concepts.values()].flatMap(({ entry }) => (entry ? [entry] : []));
   return {
-    clauses: [...concepts].map(([key, { entry, spellings }]) =>
-      entry ? meshClause(entry, [...spellings]) : key,
-    ),
+    concepts: [...concepts].map(([key, { entry, spellings, label, joinedToPrevious }]) => ({
+      clause: entry ? meshClause(entry, [...spellings]) : key,
+      label,
+      joinedToPrevious,
+    })),
     meshTerms: entries.map((entry) => entry.heading),
     expandedTerms: entries.flatMap((entry) => entry.synonyms),
   };

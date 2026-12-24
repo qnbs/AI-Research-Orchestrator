@@ -13,8 +13,7 @@ describe('extractTopicTerms', () => {
 
   it('keeps words that carry the question, such as treatment or risk', () => {
     expect(extractTopicTerms('risk factors and treatment of stroke')).toEqual([
-      'risk',
-      'factors',
+      'risk factors',
       'treatment',
       'stroke',
     ]);
