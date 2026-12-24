@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Current AI models (#572):** the defaults are Gemini Helium, Claude Sonnet 5.6 and GPT-6.2 Sol, because the previous OpenAI and Anthropic defaults were shut down. A saved model that its provider retires moves to the successor the provider names, with a notice; other own entries stay. Newer models get a thinking effort instead of a temperature and more room for the answer. An unavailable model is no longer reported as an invalid key. Every Gemini request asks Google not to store it, and the chat about a report sends the report with every message again, which the Gemini chat had lost.
 - **Searches in the report (#401):** a report lists every search that was sent, to PubMed and Europe PMC, with its number of results, and marks searches that failed or were not sent. A notice at the top of the report and of the PDF says when PubMed returned nothing and only preprints are left. Reports saved earlier show their queries without numbers.
 - **Page headings (#536):** every view starts with one visible heading in the same place and size. The hidden second heading is gone.
 - **Library and collections buttons (#508):** icon buttons are 44 px, have tooltips and a visible focus ring, and use the app's icons instead of emoji. The actions of a collection sit in their own row.
@@ -58,6 +59,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **Identifiers in exports (#403):** a DOI is no longer written as a PMID. BibTeX and RIS have DOI fields and name arXiv, PMC and demo identifiers by type. The PMID column of a CSV holds PMIDs only, new columns _DOI_ and _Identifier with type_ hold the rest, and a CSV with older column settings gets the typed identifier when an article has no PMID. Insight sources in CSV, PDF and offline chat answers show their type; the CSV column is now called _Supporting Sources_.
+- **References in the PDF (#403):** the PDF numbers its citations like the report on screen and lists the cited articles below the synthesis. Paragraphs that cite only a preprint are no longer missing from the PDF and JSON exports, and count in the check of the synthesis against its sources.
 - **PubMed search without AI (#401):** a topic with fewer than ten matches is now searched again with wider queries, one step at a time: first "A and B" counts as either one, then one concept after another may be missing, but never more than half. Articles from the narrow search come first, and the report shows every step. Fixed phrases such as "social media" and phrases of up to six words in quotation marks stay together, also in the preprint search.
 - **Wording of heuristic reports (#538):** counts and years form correct sentences ("1 article published in 2024"), key findings are a real list, and an empty summary says why it is empty.
 - **Save notice (#538):** a search that retrieved no literature no longer announces “Knowledge Base updated”. The notices for saving, deleting and renaming entries now appear in German too, and a rename that could not be stored is reported as failed.

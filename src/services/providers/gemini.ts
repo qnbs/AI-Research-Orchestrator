@@ -1,7 +1,8 @@
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, type ThinkingLevel } from '@google/genai';
 import { isAbortLikeError } from '../../lib/abortUtils';
 import { AppError } from '../../lib/errors';
 import { getProviderApiKey } from '../apiKeyService';
+import { acceptsTemperature, acceptsThinkingLevel, CONNECTION_TEST_MODELS } from './modelCatalog';
 import type { AIProvider } from './provider';
 import type {
   AIChatSessionRequest,
@@ -10,6 +11,7 @@ import type {
   AIJsonSchema,
   AIStreamChunk,
   ProviderChatSession,
+  ThinkingEffort,
 } from './types';
 import { providerCapabilities } from './types';
 
@@ -80,17 +82,34 @@ function toGeminiSchema(schema: AIJsonSchema): Record<string, unknown> {
   return converted;
 }
 
+/**
+ * Keeps requests out of the logs of the user's Google project. Goes before the project setting:
+ * https://ai.google.dev/gemini-api/docs/logs-datasets
+ */
+const NOT_STORED = { store: false };
+
+function generationParams(request: {
+  model: string;
+  temperature?: number;
+  effort?: ThinkingEffort;
+}): Record<string, unknown> {
+  const thinkingLevel = (request.effort ?? 'low').toUpperCase() as ThinkingLevel;
+  return {
+    ...NOT_STORED,
+    ...(request.temperature !== undefined && acceptsTemperature('gemini', request.model)
+      ? { temperature: request.temperature }
+      : {}),
+    ...(acceptsThinkingLevel(request.model) ? { thinkingConfig: { thinkingLevel } } : {}),
+  };
+}
+
 function buildConfig(request: AIContentRequest): Record<string, unknown> {
-  const config: Record<string, unknown> = {};
+  const config: Record<string, unknown> = generationParams(request);
   if (request.system !== undefined) config.systemInstruction = request.system;
-  if (request.temperature !== undefined) config.temperature = request.temperature;
   if (request.maxOutputTokens !== undefined) config.maxOutputTokens = request.maxOutputTokens;
   if (request.json) config.responseMimeType = 'application/json';
   if (request.jsonSchema) config.responseSchema = toGeminiSchema(request.jsonSchema);
   if (request.webGrounding) config.tools = [{ googleSearch: {} }];
-  if (request.thinkingBudget !== undefined) {
-    config.thinkingConfig = { thinkingBudget: request.thinkingBudget };
-  }
   return config;
 }
 
@@ -152,6 +171,10 @@ function getGeminiErrorMessage(error: unknown): string {
   return 'An unknown AI error occurred. Please check your network connection.';
 }
 
+/** Google answers an invalid key with status 400 and this text. */
+const isKeyRejected = (status: unknown, message: string): boolean =>
+  status === 401 || status === 403 || /api key (?:is invalid|not valid)/.test(message);
+
 function mapGeminiError(error: unknown): AppError {
   if (error instanceof AppError) return error;
 
@@ -170,6 +193,7 @@ function mapGeminiError(error: unknown): AppError {
     | 'PROVIDER_RATE_LIMIT'
     | 'PROVIDER_QUOTA'
     | 'PROVIDER_AUTH'
+    | 'PROVIDER_MODEL_UNAVAILABLE'
     | 'PROVIDER_UNAVAILABLE'
     | 'PROVIDER_PARSE_FAILURE' = 'PROVIDER_UNAVAILABLE';
   let retryable = true;
@@ -184,7 +208,10 @@ function mapGeminiError(error: unknown): AppError {
   if (status === 429 || msg.includes('rate limit')) {
     code = 'PROVIDER_RATE_LIMIT';
     retryable = true;
-  } else if (status === 401 || status === 403 || msg.includes('api key is invalid')) {
+  } else if (status === 404) {
+    code = 'PROVIDER_MODEL_UNAVAILABLE';
+    retryable = false;
+  } else if (isKeyRejected(status, msg)) {
     code = 'PROVIDER_AUTH';
     retryable = false;
   } else if (msg.includes('quota') || msg.includes('billing') || msg.includes('exhausted')) {
@@ -249,21 +276,17 @@ export function createGeminiProvider(): AIProvider {
         role: m.role === 'model' ? 'model' : 'user',
         parts: [{ text: m.text }],
       }));
-      const chat = ai.chats.create({
-        model: request.model,
-        config: {
-          systemInstruction: request.system,
-          temperature: request.temperature,
-        },
-        history,
-      });
+      // A config per message would replace this one, so everything belongs here.
+      const config = {
+        systemInstruction: request.system,
+        ...generationParams(request),
+        abortSignal: request.signal,
+      };
+      const chat = ai.chats.create({ model: request.model, config, history });
 
       return {
         async sendMessageStream({ message }) {
-          const stream = await chat.sendMessageStream({
-            message,
-            config: { abortSignal: request.signal },
-          });
+          const stream = await chat.sendMessageStream({ message });
           return (async function* () {
             for await (const chunk of stream) {
               yield { text: chunk.text };
@@ -278,9 +301,10 @@ export function createGeminiProvider(): AIProvider {
     async testConnection(): Promise<boolean> {
       const ai = await getClient();
       await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
+        model: CONNECTION_TEST_MODELS.gemini,
         contents: 'ping',
         config: {
+          ...NOT_STORED,
           maxOutputTokens: 1,
           abortSignal: AbortSignal.timeout(15_000),
         },

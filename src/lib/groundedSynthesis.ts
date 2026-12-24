@@ -7,13 +7,12 @@ import type { GroundedClaim, GroundedSynthesis } from '../types';
 import type { ExtractiveSynthesis, NarrativeSection } from '../services/nonAi/types';
 import { partitionCorpusCitations } from './citationGrounding';
 import { assessSynthesisTrust } from './claimValidation';
+import { buildCitationIndex, citedCorpusKeys } from './reportCitations';
 
 export interface GroundedClaimSanitizationMetrics {
   droppedClaims: number;
   invalidCitations: number;
 }
-
-const PMID_INLINE_PATTERN = /PMID[:\s#]*(\d+)/gi;
 
 /** Build structured claims from heuristic extractive synthesis output. */
 export function buildGroundedSynthesisFromExtractive(
@@ -83,32 +82,31 @@ export function buildAssessedGroundedSynthesis(
   };
 }
 
+/** A code block with its closing fence, also in a quote or list; without one, the rest of the text stays readable. */
+const CLOSED_FENCE =
+  /^((?:[ \t>]|[-*+][ \t]|\d{1,9}[.)][ \t])*)(`{3,}|~{3,})[^`\n]*\n(?:[\s\S]*?\n)??[ \t>]*\2[`~]*[ \t]*$/gm;
+
+/** The blocks between blank lines. Blank lines inside a code block do not split it. */
+const splitBlocks = (markdown: string): string[] =>
+  markdown
+    .replace(CLOSED_FENCE, (fence) => fence.replace(/\n(?=\n)/g, '\n\uE002'))
+    .split(/\n\n+/)
+    .map((block) => block.replace(/\uE002/g, '').trim())
+    .filter(Boolean);
+
 /** Extract corpus-bound claims from streamed/live markdown synthesis. */
 export function extractGroundedClaimsFromMarkdown(
   synthesis: string,
   corpusPmids: readonly string[],
 ): GroundedClaim[] {
-  const corpusIds = new Set(corpusPmids);
-  const blocks = synthesis
-    .split(/\n\n+/)
-    .map((b) => b.trim())
-    .filter(Boolean);
+  const index = buildCitationIndex(corpusPmids.map((pmid) => ({ pmid })));
+  const blocks = splitBlocks(synthesis);
 
   const claims: GroundedClaim[] = [];
 
   for (const block of blocks) {
     if (isHeadingOnlyBlock(block)) continue;
-    const pmids: string[] = [];
-    const seen = new Set<string>();
-    PMID_INLINE_PATTERN.lastIndex = 0;
-    let match: RegExpExecArray | null;
-    while ((match = PMID_INLINE_PATTERN.exec(block)) !== null) {
-      const id = match[1];
-      if (corpusIds.has(id) && !seen.has(id)) {
-        seen.add(id);
-        pmids.push(id);
-      }
-    }
+    const pmids = citedCorpusKeys(block, index);
     if (pmids.length > 0) {
       claims.push({ text: block, pmids });
     }
@@ -150,10 +148,7 @@ export function rebuildSynthesisFromClaims(
 }
 
 function extractHeadingOnlyBlocks(synthesis: string): string[] {
-  return synthesis
-    .split(/\n\n+/)
-    .map((b) => b.trim())
-    .filter((b) => b.length > 0 && isHeadingOnlyBlock(b));
+  return splitBlocks(synthesis).filter(isHeadingOnlyBlock);
 }
 
 const HEADING_ONLY_PATTERN = /^#{1,6}\s+\S/;
@@ -171,10 +166,7 @@ export function isHeadingOnlyBlock(block: string): boolean {
 
 /** Count non-empty synthesis blocks, excluding heading-only lines. */
 export function countSubstantiveBlocks(synthesis: string): number {
-  return synthesis
-    .split(/\n\n+/)
-    .map((b) => b.trim())
-    .filter((b) => b.length > 0 && !isHeadingOnlyBlock(b)).length;
+  return splitBlocks(synthesis).filter((block) => !isHeadingOnlyBlock(block)).length;
 }
 
 /**

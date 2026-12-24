@@ -15,6 +15,7 @@ import {
 import { safeLogError } from '../../lib/safeLog';
 import { countResearchPruneCandidates } from '../../lib/knowledgeBaseDedup';
 import { normalizeAiSettingsAfterImport } from '../../lib/settingsImport';
+import { successorOfRetiredModel } from '../../services/providers/modelCatalog';
 import { deriveSettingsErrors } from './deriveSettingsErrors';
 import { splitHeldSettings, withHeldSettings, type HeldSettings } from './settingsCommit';
 
@@ -296,11 +297,18 @@ export const useSettingsViewLogic = (
       // A blank model is not applied even where a provider switch supplies the default.
       const blankModel = importedSettings.ai?.model?.toString().trim() === '';
       const partly = blankModel || Object.keys(heldRef.current).length > 0;
+      const importedModel = importedSettings.ai?.model?.toString().trim() ?? '';
+      const isReplaced =
+        successorOfRetiredModel(importedModel) !== undefined &&
+        newSettings.ai.model === successorOfRetiredModel(importedModel);
+      const result = t(
+        partly ? 'settings.toast.settings_imported_partly' : 'settings.toast.settings_imported',
+      );
       setNotification({
         id: Date.now(),
-        message: t(
-          partly ? 'settings.toast.settings_imported_partly' : 'settings.toast.settings_imported',
-        ),
+        message: isReplaced
+          ? `${result} ${t('settings.ai.model_replaced', { old: importedModel, new: newSettings.ai.model })}`
+          : result,
         type: partly ? 'error' : 'success',
       });
     },

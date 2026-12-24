@@ -117,6 +117,9 @@ export function heuristicProviderCapabilities(): ProviderCapabilities {
 /** JSON Schema subset used for structured responses. */
 export type AIJsonSchema = Record<string, unknown>;
 
+/** Levels that every thinking model of every vendor supports. */
+export type ThinkingEffort = 'low' | 'medium' | 'high';
+
 export interface AIContentRequest {
   /** Provider-specific model identifier. */
   model: string;
@@ -134,8 +137,8 @@ export interface AIContentRequest {
   jsonSchema?: AIJsonSchema;
   /** Enable native web-grounding when the provider supports it. */
   webGrounding?: boolean;
-  /** Optional thinking/reasoning budget (Gemini-specific; ignored by others). */
-  thinkingBudget?: number;
+  /** How much a thinking model may think; `low` when unset. Ignored by models that do not think. */
+  effort?: ThinkingEffort;
   /** Optional custom base URL for OpenAI-compatible or Ollama backends. */
   baseURL?: string;
   /** Abort signal. */

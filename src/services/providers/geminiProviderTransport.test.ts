@@ -57,7 +57,7 @@ describe('Gemini provider through the installed SDK', () => {
     vi.unstubAllGlobals();
   });
 
-  it('sends schema, system text, limits and thinking budget to v1beta', async () => {
+  it('sends schema, system text, limits and thinking level to v1beta', async () => {
     fetchMock.mockResolvedValue(jsonResponse(answer('{"ok":true}')));
     const result = await provider.generateContent({
       model: MODEL,
@@ -67,7 +67,7 @@ describe('Gemini provider through the installed SDK', () => {
       maxOutputTokens: 256,
       json: true,
       jsonSchema: { type: 'object', properties: { ok: { type: 'boolean' } } },
-      thinkingBudget: 0,
+      effort: 'high',
     });
 
     expect(result.text).toBe('{"ok":true}');
@@ -82,7 +82,7 @@ describe('Gemini provider through the installed SDK', () => {
         maxOutputTokens: 256,
         responseMimeType: 'application/json',
         responseSchema: { type: 'OBJECT', properties: { ok: { type: 'BOOLEAN' } } },
-        thinkingConfig: { thinkingBudget: 0 },
+        thinkingConfig: { thinkingLevel: 'HIGH' },
       },
     });
   });
@@ -128,6 +128,36 @@ describe('Gemini provider through the installed SDK', () => {
       { role: 'model', parts: [{ text: 'earlier answer' }] },
       { role: 'user', parts: [{ text: 'next question' }] },
     ]);
+  });
+
+  it('asks Google with every request not to store it', async () => {
+    fetchMock.mockImplementation(async (input) =>
+      String(input).includes('stream') ? sseResponse('a') : jsonResponse(answer('a')),
+    );
+    await provider.generateContent({ model: MODEL, prompt: 'x' });
+    await collect(provider.generateContentStream({ model: MODEL, prompt: 'x' }));
+    const chat = await provider.createChatSession({ model: MODEL });
+    await collect(await chat.sendMessageStream({ message: 'x' }));
+    await provider.testConnection!();
+
+    const bodies = fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init?.body)));
+    expect(bodies.map((body) => body.store)).toEqual([false, false, false, false]);
+  });
+
+  it('sends the system text and the thinking level with every chat message', async () => {
+    fetchMock.mockImplementation(async () => sseResponse('reply'));
+    const chat = await provider.createChatSession({ model: MODEL, system: 'context' });
+    for (const message of ['first', 'second']) {
+      await collect(await chat.sendMessageStream({ message }));
+    }
+
+    for (const [, init] of fetchMock.mock.calls) {
+      expect(JSON.parse(String(init?.body))).toMatchObject({
+        systemInstruction: { parts: [{ text: 'context' }] },
+        generationConfig: { thinkingConfig: { thinkingLevel: 'LOW' } },
+      });
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it.each([

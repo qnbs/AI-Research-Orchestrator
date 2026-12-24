@@ -59,7 +59,7 @@ describe('createGeminiProvider', () => {
     generateContentMock.mockResolvedValueOnce({ text: '{"topic":"aspirin"}' });
 
     const response = await provider.generateContent({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-helium',
       prompt: 'rank these',
       json: true,
       jsonSchema: { type: 'object', properties: { topic: { type: 'string' } } },
@@ -70,16 +70,48 @@ describe('createGeminiProvider', () => {
     expect(response.text).toBe('{"topic":"aspirin"}');
     expect(generateContentMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        model: 'gemini-2.5-flash',
+        model: 'gemini-helium',
         contents: 'rank these',
         config: expect.objectContaining({
-          temperature: 0.2,
           maxOutputTokens: 128,
+          thinkingConfig: { thinkingLevel: 'LOW' },
           responseMimeType: 'application/json',
           responseSchema: expect.objectContaining({ type: 'OBJECT' }),
         }),
       }),
     );
+  });
+
+  it('sends a temperature only to models that use it', async () => {
+    generateContentMock.mockResolvedValue({ text: 'ok' });
+    await provider.generateContent({ model: 'gemini-helium', prompt: 'x', temperature: 0.2 });
+    await provider.generateContent({
+      model: 'gemini-3.5-flash-lite',
+      prompt: 'x',
+      temperature: 0.2,
+    });
+    await provider.generateContent({
+      model: 'gemini-2.5-flash-lite',
+      prompt: 'x',
+      temperature: 0.2,
+    });
+    const [helium, lite, older] = generateContentMock.mock.calls.map(([request]) => request.config);
+    expect(helium).not.toHaveProperty('temperature');
+    expect(lite).toMatchObject({ thinkingConfig: { thinkingLevel: 'LOW' } });
+    expect(lite).not.toHaveProperty('temperature');
+    expect(older).toMatchObject({ temperature: 0.2 });
+    expect(older).not.toHaveProperty('thinkingConfig');
+  });
+
+  it('tells a missing model from an invalid key', () => {
+    expect(provider.mapError({ status: 404, message: 'not found' })).toMatchObject({
+      code: 'PROVIDER_MODEL_UNAVAILABLE',
+      retryable: false,
+    });
+    const invalidKey = Object.assign(new Error('API key not valid. Please pass a valid API key.'), {
+      status: 400,
+    });
+    expect(provider.mapError(invalidKey).code).toBe('PROVIDER_AUTH');
   });
 
   it('streams content chunks', async () => {
@@ -92,7 +124,7 @@ describe('createGeminiProvider', () => {
 
     const chunks: string[] = [];
     for await (const chunk of provider.generateContentStream({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-helium',
       prompt: 'synthesize',
     })) {
       if (chunk.text) chunks.push(chunk.text);
@@ -109,7 +141,7 @@ describe('createGeminiProvider', () => {
     });
 
     const session = await provider.createChatSession({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-helium',
       system: 'You are helpful',
       history: [
         { role: 'user', text: 'hi' },
@@ -125,7 +157,7 @@ describe('createGeminiProvider', () => {
     expect(chunks).toEqual(['reply']);
     expect(chatCreateMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        model: 'gemini-2.5-flash',
+        model: 'gemini-helium',
         history: [
           { role: 'user', parts: [{ text: 'hi' }] },
           { role: 'model', parts: [{ text: 'hello' }] },
@@ -145,7 +177,7 @@ describe('createGeminiProvider', () => {
     getProviderApiKey.mockResolvedValueOnce(null);
 
     await expect(
-      provider.generateContent({ model: 'gemini-2.5-flash', prompt: 'ping' }),
+      provider.generateContent({ model: 'gemini-helium', prompt: 'ping' }),
     ).rejects.toMatchObject({ code: 'NO_API_KEY' });
   });
 
@@ -158,9 +190,10 @@ describe('createGeminiProvider', () => {
     expect(timeoutSpy).toHaveBeenCalledWith(15_000);
     expect(generateContentMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        model: 'gemini-2.5-flash',
+        model: 'gemini-3.5-flash-lite',
         contents: 'ping',
         config: {
+          store: false,
           maxOutputTokens: 1,
           abortSignal: timeoutSignal,
         },
@@ -179,12 +212,12 @@ describe('createGeminiProvider', () => {
     generateContentMock.mockResolvedValueOnce({ text: 'ok' });
     const controller = new AbortController();
     await provider.generateContent({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-helium',
       prompt: 'ping',
       system: 'Be brief',
       signal: controller.signal,
       webGrounding: true,
-      thinkingBudget: 0,
+      effort: 'medium',
     });
     expect(generateContentMock).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -192,7 +225,7 @@ describe('createGeminiProvider', () => {
           systemInstruction: 'Be brief',
           abortSignal: controller.signal,
           tools: [{ googleSearch: {} }],
-          thinkingConfig: { thinkingBudget: 0 },
+          thinkingConfig: { thinkingLevel: 'MEDIUM' },
         }),
       }),
     );
@@ -214,7 +247,7 @@ describe('createGeminiProvider', () => {
       ],
     });
     const response = await provider.generateContent({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-helium',
       prompt: 'grounded',
       webGrounding: true,
     });
@@ -227,7 +260,7 @@ describe('createGeminiProvider', () => {
   it('converts nested JSON schema types for Gemini', async () => {
     generateContentMock.mockResolvedValueOnce({ text: '[]' });
     await provider.generateContent({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-helium',
       prompt: 'schema',
       json: true,
       jsonSchema: {
@@ -298,10 +331,10 @@ describe('createGeminiProvider', () => {
   it('reset forces a new GoogleGenAI client on next call', async () => {
     const { GoogleGenAI } = await import('@google/genai');
     generateContentMock.mockResolvedValue({ text: 'ok' });
-    await provider.generateContent({ model: 'gemini-2.5-flash', prompt: 'a' });
+    await provider.generateContent({ model: 'gemini-helium', prompt: 'a' });
     const callsBefore = vi.mocked(GoogleGenAI).mock.calls.length;
     provider.reset?.();
-    await provider.generateContent({ model: 'gemini-2.5-flash', prompt: 'b' });
+    await provider.generateContent({ model: 'gemini-helium', prompt: 'b' });
     expect(vi.mocked(GoogleGenAI).mock.calls.length).toBeGreaterThan(callsBefore);
   });
 });
