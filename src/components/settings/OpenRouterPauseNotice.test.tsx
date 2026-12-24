@@ -36,7 +36,7 @@ describe('OpenRouterPauseNotice', () => {
   it('ends the pause by hand', () => {
     pause();
     render(<OpenRouterPauseNotice />);
-    fireEvent.click(screen.getByRole('button', { name: 'settings.openrouter.resume' }));
+    fireEvent.click(screen.getByRole('button', { name: 'openrouter.resume' }));
     expect(openRouterPausedUntil()).toBeNull();
     expect(screen.queryByRole('status')).toBeNull();
   });

@@ -12,6 +12,7 @@ import { authorTranslations } from './authorTranslations';
 import { collectionTranslations } from './collectionTranslations';
 import { kbChromeTranslations } from './kbChromeTranslations';
 import { dashboardTranslations } from './dashboardTranslations';
+import { openRouterTranslations } from './openRouterTranslations';
 import { orchestratorTranslations } from './orchestratorTranslations';
 import { onboardingTranslations } from './onboardingTranslations';
 import { journeyTranslations } from './journeyTranslations';
@@ -218,8 +219,6 @@ export const translations = {
     'settings.ai.provider_label.heuristic': 'Heuristic (local)',
     'settings.ai.model': 'AI Model',
     'settings.ai.model_desc': 'Enter any model identifier supported by {provider}.',
-    'settings.openrouter.paused': 'OpenRouter is paused until {time} after repeated limits.',
-    'settings.openrouter.resume': 'End pause',
     'settings.ai.models_loading': 'Loading the current models from {provider}…',
     'settings.ai.models_loaded':
       '{count} text models loaded from {provider}. Clear the field to see them all.',
@@ -272,6 +271,7 @@ export const translations = {
     ...kbChromeTranslations.en,
     ...dashboardTranslations.en,
     ...orchestratorTranslations.en,
+    ...openRouterTranslations.en,
     'errors.code.noApiKey': 'Please configure your API key in Settings.',
     'errors.code.quota': 'AI provider quota exhausted. Try again later or check your usage.',
     'errors.code.rateLimit': 'AI provider rate limit reached. Wait briefly and try again.',
@@ -536,8 +536,6 @@ export const translations = {
     'settings.ai.model': 'KI-Modell',
     'settings.ai.model_desc':
       'Geben Sie eine beliebige Modellkennung ein, die {provider} unterstützt.',
-    'settings.openrouter.paused': 'OpenRouter pausiert nach wiederholten Limits bis {time}.',
-    'settings.openrouter.resume': 'Pause beenden',
     'settings.ai.models_loading': 'Aktuelle Modelle von {provider} werden geladen …',
     'settings.ai.models_loaded':
       '{count} Textmodelle von {provider} geladen. Leeren Sie das Feld, um alle zu sehen.',
@@ -592,6 +590,7 @@ export const translations = {
     ...kbChromeTranslations.de,
     ...dashboardTranslations.de,
     ...orchestratorTranslations.de,
+    ...openRouterTranslations.de,
     'errors.code.noApiKey': 'Bitte konfigurieren Sie Ihren API-Schlüssel in den Einstellungen.',
     'errors.code.quota':
       'KI-Anbieter-Kontingent erschöpft. Versuchen Sie es später erneut oder überprüfen Sie Ihre Nutzung.',

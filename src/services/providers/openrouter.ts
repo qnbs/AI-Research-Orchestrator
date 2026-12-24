@@ -9,6 +9,7 @@ import { AppError } from '../../lib/errors';
 import { sleepAbortable } from '../../lib/resilience';
 import { getProviderApiKey } from '../apiKeyService';
 import { acceptsTemperature, isFreeOpenRouterModel } from './modelCatalog';
+import { knownOpenRouterModel } from './openrouterCatalog';
 import { isRateLimit, mapOpenRouterError, waitBeforeRetry } from './openrouterErrors';
 import { openRouterBreaker } from './openrouterPause';
 import type { AIProvider } from './provider';
@@ -78,11 +79,16 @@ interface BodyOptions {
   json?: boolean;
 }
 
+/** JSON requests go only to providers that know every parameter, so an unknown one would fail. */
+const takesTemperature = (model: string): boolean =>
+  knownOpenRouterModel(model)?.parameters.includes('temperature') ??
+  acceptsTemperature('openrouter', model);
+
 function requestBody({ model, messages, temperature, maxOutputTokens, json }: BodyOptions) {
   return {
     model,
     messages,
-    ...(acceptsTemperature('openrouter', model) ? { temperature: temperature ?? 0.7 } : {}),
+    ...(takesTemperature(model) ? { temperature: temperature ?? 0.7 } : {}),
     ...(maxOutputTokens === undefined ? {} : { max_tokens: maxOutputTokens }),
     ...(json ? { response_format: { type: 'json_object' as const } } : {}),
     // Not part of the OpenAI types; the SDK sends it as it is.

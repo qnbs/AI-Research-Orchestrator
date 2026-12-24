@@ -1,0 +1,112 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  knownOpenRouterModel,
+  loadOpenRouterCatalog,
+  reloadOpenRouterCatalogForTests,
+} from './openrouterCatalog';
+
+const { getProviderApiKey } = vi.hoisted(() => ({ getProviderApiKey: vi.fn() }));
+vi.mock('../apiKeyService', () => ({ getProviderApiKey }));
+
+const fetchMock = vi.fn<typeof fetch>();
+const list = (...names: string[]) =>
+  new Response(
+    JSON.stringify({
+      data: names.map((id) => ({
+        id,
+        name: id,
+        context_length: 1000,
+        pricing: { prompt: '0', completion: '0' },
+        supported_parameters: ['response_format'],
+      })),
+    }),
+    { headers: { 'Content-Type': 'application/json' } },
+  );
+const requests = () =>
+  fetchMock.mock.calls.map(([url, init]) => ({
+    url: String(url),
+    authorization: new Headers(init?.headers).get('Authorization'),
+  }));
+
+beforeEach(() => {
+  localStorage.clear();
+  reloadOpenRouterCatalogForTests();
+  fetchMock.mockReset();
+  vi.stubGlobal('fetch', fetchMock);
+  getProviderApiKey.mockReset();
+  getProviderApiKey.mockResolvedValue(null);
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe('loadOpenRouterCatalog', () => {
+  it('loads the public list without a key and stores it for a day', async () => {
+    fetchMock.mockResolvedValueOnce(list('a/b:free'));
+    expect((await loadOpenRouterCatalog()).allowed).toBeNull();
+    expect(requests()).toEqual([
+      { url: 'https://openrouter.ai/api/v1/models', authorization: null },
+    ]);
+
+    reloadOpenRouterCatalogForTests();
+    expect((await loadOpenRouterCatalog()).models[0].id).toBe('a/b:free');
+    expect(knownOpenRouterModel(' a/b:free ')?.contextLength).toBe(1000);
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it('asks with the key what the account allows, and stores neither key nor answer', async () => {
+    getProviderApiKey.mockResolvedValue('sk-or-first');
+    fetchMock.mockImplementation(async (url) =>
+      String(url).endsWith('/user') ? list('a/b:free') : list('a/b:free', 'c/d:free'),
+    );
+    const { models, allowed } = await loadOpenRouterCatalog();
+    expect(models).toHaveLength(2);
+    expect([...(allowed ?? [])]).toEqual(['a/b:free']);
+    expect(requests()[0].authorization).toBeNull();
+    expect(requests()[1].authorization).toBe('Bearer sk-or-first');
+    const stored = JSON.stringify({ ...localStorage });
+    expect(stored).not.toContain('sk-or-first');
+    expect(stored).not.toContain('allowed');
+  });
+
+  it('uses the answer for exactly that key', async () => {
+    getProviderApiKey.mockResolvedValue('sk-or-first');
+    fetchMock.mockImplementation(async () => list('a/b:free'));
+    await loadOpenRouterCatalog();
+    await loadOpenRouterCatalog();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    getProviderApiKey.mockResolvedValue('sk-or-second');
+    await loadOpenRouterCatalog();
+    expect(requests().at(-1)?.authorization).toBe('Bearer sk-or-second');
+
+    getProviderApiKey.mockResolvedValue(null);
+    expect((await loadOpenRouterCatalog()).allowed).toBeNull();
+  });
+
+  it('still shows the public list when the account cannot be asked', async () => {
+    getProviderApiKey.mockResolvedValue('sk-or-bad');
+    fetchMock.mockImplementation(async (url) =>
+      String(url).endsWith('/user') ? new Response('{}', { status: 401 }) : list('a/b:free'),
+    );
+    expect(await loadOpenRouterCatalog()).toMatchObject({ allowed: null, models: [{}] });
+  });
+
+  it('falls back to an old list, but fails without any', async () => {
+    fetchMock.mockImplementation(async () => new Response('{}', { status: 404 }));
+    await expect(loadOpenRouterCatalog()).rejects.toThrow('HTTP 404');
+
+    const loadedAt = Date.now() - 48 * 3_600_000;
+    localStorage.setItem(
+      'aro-openrouter-models',
+      JSON.stringify({ loadedAt, models: [{ id: 'old/one', parameters: [] }] }),
+    );
+    expect(await loadOpenRouterCatalog()).toMatchObject({ loadedAt, models: [{ id: 'old/one' }] });
+  });
+
+  it('ignores a damaged stored list', async () => {
+    localStorage.setItem('aro-openrouter-models', '{"loadedAt":1,"models":[null]}');
+    expect(knownOpenRouterModel('a/b')).toBeUndefined();
+  });
+});
