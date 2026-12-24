@@ -66,13 +66,18 @@ describe('modelCatalog', () => {
     expect(successorOfRetiredModel('constructor')).toBeUndefined();
     expect(successorOfRetiredModel('gpt-5', 'anthropic')).toBeUndefined();
     expect(successorOfRetiredModel('gpt-5', 'openai')).toBe('gpt-6.2-sol');
+    expect(successorOfRetiredModel('gpt-4o-2024-05-13')).toBe('gpt-5.6-sol');
+    expect(successorOfRetiredModel('gpt-4o-2024-08-06')).toBe('gpt-6-luna');
+    // Opus 5.6 would need 30-day data retention.
+    expect(successorOfRetiredModel('claude-opus-4-5-20251101')).toBe('claude-opus-5-5');
   });
 
   it.each([
     ['gemini', 'gemini-helium', false],
     ['gemini', 'gemini-4-neon', false],
     ['gemini', 'gemini-3.6-flash', false],
-    ['gemini', 'gemini-3.5-flash-lite', true],
+    ['gemini', 'gemini-3.5-flash-lite', false],
+    ['gemini', 'gemini-3.1-flash-lite', true],
     ['anthropic', 'claude-sonnet-5-6', false],
     ['anthropic', 'claude-opus-4-7', false],
     ['anthropic', 'claude-opus-4-6', true],

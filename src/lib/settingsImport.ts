@@ -10,10 +10,13 @@ export function isKnownAiProviderId(value: unknown): value is AIProviderSelectio
 }
 
 /** An older backup may name a model that no longer exists. */
-const withoutRetiredModel = (ai: Settings['ai']): Settings['ai'] => ({
-  ...ai,
-  model: successorForStoredModel(ai) ?? ai.model,
-});
+const withoutRetiredModel = (ai: Settings['ai'], before: Settings['ai']): Settings['ai'] => {
+  // An endpoint without approval is not applied, so the one from before may stay in use.
+  const mayKeepEndpoint = ai.provider === before.provider && ai.customBaseUrl?.trim();
+  const { customBaseUrl } = before;
+  if (mayKeepEndpoint && !successorForStoredModel({ ...ai, customBaseUrl })) return ai;
+  return { ...ai, model: successorForStoredModel(ai) ?? ai.model };
+};
 
 /**
  * Normalizes AI fields after `deepMerge(current, imported)` so partial imports
@@ -66,5 +69,5 @@ export function normalizeAiSettingsAfterImport(
   };
 
   const ai = { ...merged, ...endpoint, provider, model };
-  return modelExplicit ? withoutRetiredModel(ai) : ai;
+  return modelExplicit ? withoutRetiredModel(ai, beforeImport) : ai;
 }

@@ -97,7 +97,8 @@ describe('createGeminiProvider', () => {
     });
     const [helium, lite, older] = generateContentMock.mock.calls.map(([request]) => request.config);
     expect(helium).not.toHaveProperty('temperature');
-    expect(lite).toMatchObject({ temperature: 0.2, thinkingConfig: { thinkingLevel: 'LOW' } });
+    expect(lite).toMatchObject({ thinkingConfig: { thinkingLevel: 'LOW' } });
+    expect(lite).not.toHaveProperty('temperature');
     expect(older).toMatchObject({ temperature: 0.2 });
     expect(older).not.toHaveProperty('thinkingConfig');
   });

@@ -153,4 +153,31 @@ describe('normalizeAiSettingsAfterImport endpoint', () => {
 
     expect(result.approvedEndpointOrigin).toBe('https://openrouter.ai');
   });
+
+  it('keeps the model while the custom endpoint from before may stay in use', () => {
+    const approved = {
+      ...openAiBefore,
+      customBaseUrl: 'https://openrouter.ai/api/v1',
+      approvedEndpointOrigin: 'https://openrouter.ai',
+    };
+    const imported = { model: 'gpt-5', customBaseUrl: 'https://api.openai.com/v1' };
+    const result = normalizeAiSettingsAfterImport({ ...approved, ...imported }, imported, approved);
+
+    expect(result.model).toBe('gpt-5');
+  });
+
+  it('replaces a retired Gemini model although an unused address is stored', () => {
+    const imported = {
+      provider: 'gemini' as const,
+      model: 'gemini-2.0-flash',
+      customBaseUrl: 'https://openrouter.ai/api/v1',
+    };
+    const result = normalizeAiSettingsAfterImport(
+      { ...openAiBefore, ...imported },
+      imported,
+      openAiBefore,
+    );
+
+    expect(result.model).toBe('gemini-3.6-flash');
+  });
 });

@@ -26,8 +26,9 @@ export function isStoredModelValidForProvider(
  * still serve the old name, so its setting stays as it is.
  */
 export function successorForStoredModel(ai: Partial<Settings['ai']>): string | undefined {
-  const vendorUrl = getProviderMeta(ai.provider ?? 'gemini').defaultBaseUrl;
-  const baseUrl = ai.customBaseUrl?.trim().replace(/\/+$/, '');
+  const { defaultBaseUrl: vendorUrl, supportsBaseUrl } = getProviderMeta(ai.provider ?? 'gemini');
+  // A provider without its own endpoint ignores a stored address.
+  const baseUrl = supportsBaseUrl ? ai.customBaseUrl?.trim().replace(/\/+$/, '') : '';
   if (ai.provider === 'ollama' || (baseUrl && baseUrl !== vendorUrl)) return undefined;
   return successorOfRetiredModel(ai.model ?? '', ai.provider ?? 'gemini');
 }

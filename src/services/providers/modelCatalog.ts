@@ -29,13 +29,15 @@ const MODEL_SUCCESSORS: Readonly<Record<string, string>> = {
   'claude-3-7-sonnet': 'claude-sonnet-5-5',
   'claude-opus-4': 'claude-opus-4-8',
   'claude-opus-4-1': 'claude-opus-4-8',
-  'claude-opus-4-5': 'claude-opus-5-6',
+  // Anthropic also names Opus 5.6, but that one requires 30-day data retention.
+  'claude-opus-4-5': 'claude-opus-5-5',
   'claude-sonnet-4': 'claude-sonnet-5-5',
   'claude-sonnet-4-5': 'claude-sonnet-5-6',
   'gpt-3.5-turbo': 'gpt-5.6-terra',
   'gpt-4': 'gpt-5.6-sol',
   'gpt-4-turbo': 'gpt-5.6-sol',
   'gpt-4o': 'gpt-6-luna',
+  'gpt-4o-2024-05-13': 'gpt-5.6-sol',
   'gpt-4o-mini': 'gpt-6-luna',
   'gpt-4.1': 'gpt-6-luna',
   'gpt-4.1-mini': 'gpt-6-luna',
@@ -61,7 +63,10 @@ export function successorOfRetiredModel(
   model: string,
   provider: AIProviderId = vendorOfModel(model.trim()),
 ): string | undefined {
-  const name = model.trim().replace(/-(?:\d{8}|\d{4}-\d{2}-\d{2})$/, '');
+  const exact = model.trim();
+  const name = Object.hasOwn(MODEL_SUCCESSORS, exact)
+    ? exact
+    : exact.replace(/-(?:\d{8}|\d{4}-\d{2}-\d{2})$/, '');
   return Object.hasOwn(MODEL_SUCCESSORS, name) && vendorOfModel(name) === provider
     ? MODEL_SUCCESSORS[name]
     : undefined;
@@ -76,7 +81,7 @@ export function acceptsTemperature(provider: AIProviderId, model: string): boole
   const name = model.trim().toLowerCase().split('/').at(-1) ?? '';
   switch (provider) {
     case 'gemini':
-      return /^gemini-(?:[12]\b|3-|3\.[0-5])/.test(name);
+      return /^gemini-(?:[12]\b|3-|3\.[0-4]|3\.5(?!-flash-lite))/.test(name);
     case 'anthropic':
       return /^claude-(?:3|(?:opus|sonnet|haiku)-(?:3|4(?:-[0-6])?(?:-\d{8})?$))/.test(name);
     case 'openai':
