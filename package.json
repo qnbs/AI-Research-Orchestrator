@@ -29,7 +29,7 @@
     "test:e2e:pwa": "playwright test --config=playwright.pwa.config.ts",
     "test:e2e:report": "playwright show-report",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint . --max-warnings 0 --cache --cache-location node_modules/.cache/eslint/.eslintcache",
+    "lint": "eslint . --max-warnings 0 --cache --cache-strategy content --cache-location node_modules/.cache/eslint/.eslintcache",
     "check:fast": "pnpm run typecheck && pnpm run lint && pnpm run format:check && pnpm run check:conflict-markers",
     "check:conflict-markers": "node scripts/check-no-conflict-markers.mjs",
     "format": "prettier --write --cache --cache-location node_modules/.cache/prettier/.prettiercache \"src/**/*.{ts,tsx,css}\" \"*.{json,md}\" \".github/**/*.md\"",

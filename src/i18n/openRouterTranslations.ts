@@ -9,6 +9,8 @@ export const openRouterTranslations = {
     'openrouter.catalog.loaded': '{count} text models, {free} of them free. As of {date}.',
     'openrouter.catalog.failed':
       'The model list from OpenRouter could not be loaded. The built-in suggestions are shown.',
+    'openrouter.catalog.unchecked':
+      'OpenRouter did not say which models your account may use. Check your key; the list shows all models.',
     'openrouter.missing':
       '{model} is no longer in the model list of OpenRouter. Nothing was changed. Choose another model:',
     'openrouter.blocked':
@@ -94,6 +96,8 @@ export const openRouterTranslations = {
     'openrouter.catalog.loaded': '{count} Textmodelle, davon {free} kostenlos. Stand: {date}.',
     'openrouter.catalog.failed':
       'Die Modellliste von OpenRouter konnte nicht geladen werden. Angezeigt werden die festen Vorschläge.',
+    'openrouter.catalog.unchecked':
+      'OpenRouter hat nicht mitgeteilt, welche Modelle Ihr Konto nutzen darf. Prüfen Sie Ihren Schlüssel; die Liste zeigt alle Modelle.',
     'openrouter.missing':
       '{model} steht nicht mehr in der Modellliste von OpenRouter. Es wurde nichts geändert. Wählen Sie ein anderes Modell:',
     'openrouter.blocked':

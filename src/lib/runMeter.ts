@@ -28,30 +28,36 @@ export interface RunMeter {
 /** No answer of a run is longer, so a larger allowance needs no limit in the request. */
 const LONGEST_ANSWER_TOKENS = 32_000;
 
+const limitReached = (limitUsd: number): AppError =>
+  new AppError({
+    code: 'RUN_COST_LIMIT',
+    message: `The cost limit of $${limitUsd} for this run is reached.`,
+    retryable: false,
+    context: 'openrouter',
+  });
+
+/** Output tokens that the limit still pays for after the input; -1 when nothing is left. */
+function affordableOutput(limitUsd: number, spent: number, price: Price | null, input: number) {
+  // Without a fixed price only the money already spent can be compared.
+  if (!price) return spent > 0 && spent >= limitUsd ? -1 : Infinity;
+  const rest = (limitUsd - spent) * 1_000_000 - price.input * input;
+  if (rest < 0) return -1;
+  return price.output ? Math.floor(rest / price.output) : Infinity;
+}
+
 export function createRunMeter(limitUsd: number | null, price: Price | null): RunMeter {
-  const models: string[] = [];
+  const models = new Set<string>();
   let costUsd: number | undefined;
   return {
     record(answer) {
-      if (answer.model && !models.includes(answer.model)) models.push(answer.model);
+      if (answer.model) models.add(answer.model);
       if (answer.costUsd !== undefined) costUsd = (costUsd ?? 0) + answer.costUsd;
     },
     usage: () => ({ models: [...models], ...(costUsd === undefined ? {} : { costUsd }) }),
     allow({ input, output }) {
       if (limitUsd === null) return undefined;
-      const spent = costUsd ?? 0;
-      const rest = limitUsd - spent - ((price?.input ?? 0) * input) / 1_000_000;
-      const affordable = price?.output ? Math.floor((rest * 1_000_000) / price.output) : Infinity;
-      // Without a fixed price only the money already spent can be compared.
-      const isOver = price ? rest < 0 || affordable < output : spent > 0 && spent >= limitUsd;
-      if (isOver) {
-        throw new AppError({
-          code: 'RUN_COST_LIMIT',
-          message: `The cost limit of $${limitUsd} for this run is reached.`,
-          retryable: false,
-          context: 'openrouter',
-        });
-      }
+      const affordable = affordableOutput(limitUsd, costUsd ?? 0, price, input);
+      if (affordable < output) throw limitReached(limitUsd);
       return affordable < LONGEST_ANSWER_TOKENS ? affordable : undefined;
     },
   };

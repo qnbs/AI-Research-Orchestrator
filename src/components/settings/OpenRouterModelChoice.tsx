@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useTranslation } from '../../hooks/useTranslation';
 import type { TranslationKey } from '../../i18n/translations';
 import { freeAlternatives, isFreeModel, returnsJson } from '../../lib/openRouterModels';
@@ -30,11 +30,14 @@ export const OpenRouterModelChoice: React.FC<{ storedKey: StoredKey | null }> = 
   const { tempSettings, setTempSettings } = useSettingsView();
   const { t, lang } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
+  const chooseRef = useRef<HTMLButtonElement>(null);
   const state = useOpenRouterCatalog(storedKey);
   const selected = tempSettings.ai.model.trim();
   const select = (model: string) => {
     setTempSettings((settings) => ({ ...settings, ai: { ...settings.ai, model } }));
     setIsOpen(false);
+    // The button of an alternative goes away with the warning, and the focus with it.
+    chooseRef.current?.focus();
   };
 
   if (state.status !== 'loaded') {
@@ -68,7 +71,12 @@ export const OpenRouterModelChoice: React.FC<{ storedKey: StoredKey | null }> = 
       {selected === OPENROUTER_FREE_ROUTER && (
         <p className="text-sm text-text-secondary">{t('openrouter.randomModel')}</p>
       )}
-      <UiButton variant="secondary" onClick={() => setIsOpen(true)} aria-haspopup="dialog">
+      <UiButton
+        ref={chooseRef}
+        variant="secondary"
+        onClick={() => setIsOpen(true)}
+        aria-haspopup="dialog"
+      >
         {t('openrouter.choose')}
       </UiButton>
       <p className="text-xs text-text-secondary">
@@ -78,6 +86,11 @@ export const OpenRouterModelChoice: React.FC<{ storedKey: StoredKey | null }> = 
           date: new Date(catalog.loadedAt).toLocaleDateString(lang),
         })}
       </p>
+      {catalog.isUnchecked && (
+        <p role="status" className="text-sm text-text-secondary">
+          {t('openrouter.catalog.unchecked')}
+        </p>
+      )}
       {isOpen && (
         <OpenRouterModelPicker
           catalog={catalog}

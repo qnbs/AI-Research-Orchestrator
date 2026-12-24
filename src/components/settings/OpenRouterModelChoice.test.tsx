@@ -15,7 +15,10 @@ vi.mock('./SettingsViewContext', () => ({
   }),
 }));
 vi.mock('../../hooks/useTranslation', () => ({
-  useTranslation: () => ({ t: (key: string) => key, lang: 'en' }),
+  useTranslation: () => ({
+    t: (key: string, values: object = {}) => [key, ...Object.values(values)].join(' '),
+    lang: 'en',
+  }),
 }));
 
 const entry = (id: string, parameters = ['response_format']) => ({
@@ -54,6 +57,20 @@ describe('OpenRouterModelChoice', () => {
 
     fireEvent.click(within(alert).getByRole('button', { name: 'Name of b/two:free' }));
     expect(chosen()).toEqual({ model: 'b/two:free' });
+    // The clicked button goes away with the warning.
+    expect(screen.getByRole('button', { name: 'openrouter.choose' })).toHaveFocus();
+  });
+
+  it('forgets what the previous key allowed as soon as the key changes', async () => {
+    view.model = 'a/one:free';
+    const list = { loadedAt: 0, models };
+    loadOpenRouterCatalog.mockResolvedValueOnce({ ...list, allowed: new Set(['b/two:free']) });
+    const { rerender } = render(<OpenRouterModelChoice storedKey={null} />);
+    await screen.findByRole('alert');
+    loadOpenRouterCatalog.mockReturnValueOnce(new Promise(() => {}));
+    rerender(<OpenRouterModelChoice storedKey={{ provider: 'openrouter' }} />);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent('openrouter.catalog.loading');
   });
 
   it('does not warn about a model that only the account knows', async () => {
@@ -77,6 +94,30 @@ describe('OpenRouterModelChoice', () => {
     expect(chosen()).toEqual({ model: 'b/two:free' });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(open);
+  });
+
+  it('says when the account could not be checked, and still offers the list', async () => {
+    view.model = 'a/one:free';
+    const answer = { loadedAt: 0, models, allowed: null, isUnchecked: true };
+    loadOpenRouterCatalog.mockResolvedValue(answer);
+    render(<OpenRouterModelChoice storedKey={{ provider: 'openrouter' }} />);
+    expect(await screen.findByText('openrouter.catalog.unchecked')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'openrouter.choose' })).toBeEnabled();
+  });
+
+  it('shows a tiny price as a price, and the last day as OpenRouter names it', async () => {
+    const formatDate = vi.spyOn(Date.prototype, 'toLocaleDateString');
+    const pricing = { prompt: '0.000000001', completion: '0.0000025' };
+    const cheap = { ...entry('d/cheap'), pricing, expiration_date: '2027-01-01' };
+    const catalog = { loadedAt: 0, models: parseOpenRouterModels({ data: [cheap] }) };
+    loadOpenRouterCatalog.mockResolvedValue({ ...catalog, allowed: null, isUnchecked: false });
+    view.model = 'd/cheap';
+    render(<OpenRouterModelChoice storedKey={null} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'openrouter.choose' }));
+    expect(screen.getByText('openrouter.model.price 0.001 2.5')).toBeVisible();
+    // West of Greenwich, midnight UTC is still the day before.
+    expect(formatDate).toHaveBeenCalledWith('en', { timeZone: 'UTC' });
+    formatDate.mockRestore();
   });
 
   it('closes with Escape and changes nothing', async () => {
