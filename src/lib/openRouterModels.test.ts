@@ -32,6 +32,18 @@ describe('parseOpenRouterModels', () => {
     expect(model.parameters).toEqual(['response_format', 'temperature']);
   });
 
+  it.each([
+    [
+      ['max', 'high', 'low'],
+      ['low', 'high'],
+    ],
+    [null, ['low', 'medium', 'high']],
+    [undefined, undefined],
+  ])('reads the thinking levels %o', (supported_efforts, expected) => {
+    const model = entry('a/b', '0', '0', { reasoning: { supported_efforts } });
+    expect(parseOpenRouterModels({ data: [model] })[0].efforts).toEqual(expected);
+  });
+
   it('does not show the varying price of a router as a number', () => {
     expect(parseOpenRouterModels({ data: [entry('openrouter/auto', '-1', '-1')] })[0].price).toBe(
       null,
