@@ -104,20 +104,27 @@ const paused = (): AppError =>
     context: 'openrouter',
   });
 
+/** Counts a rate limit. Returns the wait before the next try, or undefined to give up. */
+function noteFailure(error: unknown, attempt: number): number | undefined {
+  const breaker = openRouterBreaker();
+  if (isRateLimit(error)) breaker.recordFailure();
+  return attempt < MAX_RETRIES && breaker.getState() !== 'open'
+    ? waitBeforeRetry(error)
+    : undefined;
+}
+
 /**
  * Sends a request unless OpenRouter is paused. Waits and tries again only when OpenRouter names a
  * short time. The caller reports success, because an answer can still break off.
  */
 async function send<T>(request: () => Promise<T>, signal?: AbortSignal): Promise<T> {
-  const breaker = openRouterBreaker();
   for (let attempt = 0; ; attempt += 1) {
-    if (breaker.getState() === 'open') throw paused();
+    if (openRouterBreaker().getState() === 'open') throw paused();
     try {
       return await request();
     } catch (error) {
-      if (isRateLimit(error)) breaker.recordFailure();
-      const wait = attempt < MAX_RETRIES ? waitBeforeRetry(error) : undefined;
-      if (wait === undefined || breaker.getState() === 'open') throw error;
+      const wait = noteFailure(error, attempt);
+      if (wait === undefined) throw error;
       await sleepAbortable(wait, signal);
     }
   }
