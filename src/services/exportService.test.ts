@@ -159,7 +159,7 @@ describe('export helpers', () => {
     });
     const blob = vi.mocked(URL.createObjectURL).mock.calls[0][0] as Blob;
     const csv = await blob.text();
-    expect(csv.startsWith('ReportTopic,Question,Answer,Supporting PMIDs\n')).toBe(true);
+    expect(csv.startsWith('ReportTopic,Question,Answer,Supporting Sources\n')).toBe(true);
     expect(csv.split('\n')[1]).toBe(csvPartialProvenanceRow(true, 4, ','));
   });
 
@@ -626,6 +626,51 @@ describe('export helpers', () => {
     for (const page of pageNumbers) {
       expect(pdfSetPageSpy).toHaveBeenCalledWith(page);
     }
+  });
+
+  it('exportToPdf names the type of every insight source', () => {
+    const report: ResearchReport = {
+      synthesis: '',
+      rankedArticles: ['1', 'doi:10.1101/x'].map((pmid) => ({
+        pmid,
+        title: 'Title',
+        authors: 'Author',
+        journal: 'J',
+        pubYear: '2020',
+        summary: '',
+        relevanceScore: 90,
+        relevanceExplanation: '',
+        keywords: [],
+        isOpenAccess: true,
+      })),
+      generatedQueries: [],
+      aiGeneratedInsights: [
+        { question: 'Q?', answer: 'A.', supportingArticles: ['1', 'doi:10.1101/x'] },
+      ],
+      overallKeywords: [],
+    };
+    const input: ResearchInput = {
+      researchTopic: 'Topic',
+      dateRange: 'any',
+      articleTypes: [],
+      synthesisFocus: 'outcomes',
+      maxArticlesToScan: 10,
+      topNToSynthesize: 3,
+    };
+    exportToPdf(report, input, {
+      includeCoverPage: false,
+      preparedFor: '',
+      includeSynthesis: false,
+      includeInsights: true,
+      includeQueries: false,
+      includeToc: false,
+      includeHeader: false,
+      includeFooter: false,
+    });
+    const texts = pdfTextSpy.mock.calls.map(([text]) => String(text));
+    expect(texts).toContain('Sources:');
+    expect(texts).toContain('PMID: 1; DOI: 10.1101/x');
+    expect(texts.some((text) => text.includes('(PMID)'))).toBe(false);
   });
 
   it('exportCitations bib escapes backslash and special chars in a single pass', () => {

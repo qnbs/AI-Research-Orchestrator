@@ -9,6 +9,8 @@
  */
 
 import type { OnlineFindings, ResearchAnalysis, ResearchReport } from '../../types';
+import { formatSourceList } from '../../lib/exportIdentifiers';
+import { formatLegacyArticleKeyLabel } from '../../lib/sourceIdentifier';
 import type { ReportChatSession } from './types';
 import { HEURISTIC_BADGE } from './types';
 import { extractKeywordsFromText } from './keywordExtractor';
@@ -66,7 +68,7 @@ export function answerFromReport(report: ResearchReport, question: string): stri
     if (!bestInsight || score > bestInsight.score) {
       bestInsight = {
         score,
-        text: `**${insight.question}**\n\n${insight.answer}\n\nSupporting PMIDs: ${(insight.supportingArticles ?? []).join(', ') || 'n/a'}`,
+        text: `**${insight.question}**\n\n${insight.answer}\n\nSupporting sources: ${formatSourceList(insight.supportingArticles) || 'n/a'}`,
       };
     }
   }
@@ -79,7 +81,7 @@ export function answerFromReport(report: ResearchReport, question: string): stri
     if (!bestArticle || score > bestArticle.score) {
       bestArticle = {
         score,
-        text: `**${a.title}** (PMID ${a.pmid}, ${formatRelativeRelevanceScore(a.relevanceScore)})\n\n${(a.aiSummary || a.summary || '').slice(0, 500)}`,
+        text: `**${a.title}** (${formatLegacyArticleKeyLabel(a.pmid)}, ${formatRelativeRelevanceScore(a.relevanceScore)})\n\n${(a.aiSummary || a.summary || '').slice(0, 500)}`,
       };
     }
   }
@@ -94,9 +96,9 @@ export function answerFromReport(report: ResearchReport, question: string): stri
       (a) => a.pmid.toLowerCase() === requestedPmid.toLowerCase(),
     );
     if (hit) {
-      return `${HEURISTIC_BADGE}\n\n**${hit.title}** (PMID ${hit.pmid}, ${formatRelativeRelevanceScore(hit.relevanceScore)})\n\n${(hit.aiSummary || hit.summary || '').slice(0, 700)}`;
+      return `${HEURISTIC_BADGE}\n\n**${hit.title}** (${formatLegacyArticleKeyLabel(hit.pmid)}, ${formatRelativeRelevanceScore(hit.relevanceScore)})\n\n${(hit.aiSummary || hit.summary || '').slice(0, 700)}`;
     }
-    return `${HEURISTIC_BADGE}: PMID ${requestedPmid} is not in this report's ranked articles. Ask for the top list or a PMID shown in the panel.`;
+    return `${HEURISTIC_BADGE}: ${formatLegacyArticleKeyLabel(requestedPmid)} is not in this report's ranked articles. Ask for the top list or a PMID shown in the panel.`;
   }
 
   const wantsList = /list|articles|papers|top\b/.test(lower) && !/pmid/i.test(lower);

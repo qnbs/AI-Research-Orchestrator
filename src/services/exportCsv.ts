@@ -1,6 +1,7 @@
 import { AggregatedArticle, ResearchReport, Settings, type CsvExportColumn } from '../types';
 import { csvPartialProvenanceRow } from '../lib/reportExportProvenance';
 import { articleExternalUrl } from '../lib/sourceIdentifier';
+import { exportIdentifiers, formatSourceList } from '../lib/exportIdentifiers';
 import { downloadUtf8File, sanitizeCsvFormulaInjection } from '../lib/exportSafety';
 
 /** Quote when a delimiter, quote, or line break would split or unmask a cell. */
@@ -9,6 +10,23 @@ function quoteCsvField(str: string, delimiter: string): string {
     return `"${str.replace(/"/g, '""')}"`;
   }
   return str;
+}
+
+/**
+ * Column choices saved before `doi` and `identifier` existed would drop the identifier
+ * of every article without a PMID, so the typed identifier is added next to the PMID.
+ */
+function withIdentifierColumn(
+  columns: readonly CsvExportColumn[],
+  articles: readonly AggregatedArticle[],
+): readonly CsvExportColumn[] {
+  const losesIdentifier =
+    columns.includes('pmid') &&
+    !columns.includes('identifier') &&
+    articles.some((article) => !exportIdentifiers(article).pmid);
+  return losesIdentifier
+    ? columns.flatMap((column) => (column === 'pmid' ? [column, 'identifier' as const] : [column]))
+    : columns;
 }
 
 export const exportToCsv = (
@@ -23,16 +41,17 @@ export const exportToCsv = (
     return quoteCsvField(str, settings.delimiter);
   };
 
-  const headers = settings.columns;
+  const headers = withIdentifierColumn(settings.columns, articlesToExport);
   const rows = articlesToExport.map((article) => {
     const articleUrl = articleExternalUrl(article);
-    const pmcidUrl = article.pmcId
-      ? `https://www.ncbi.nlm.nih.gov/pmc/articles/PMC${article.pmcId.replace(/^PMC/i, '')}/`
-      : '';
+    const ids = exportIdentifiers(article);
+    const pmcidUrl = ids.pmcid ? `https://www.ncbi.nlm.nih.gov/pmc/articles/${ids.pmcid}/` : '';
 
     const rowData: Record<CsvExportColumn, string | number | boolean> = {
-      pmid: article.pmid,
-      pmcId: article.pmcId ?? '',
+      pmid: ids.pmid,
+      doi: ids.doi,
+      identifier: ids.label,
+      pmcId: ids.pmcid,
       title: article.title,
       authors: article.authors,
       journal: article.journal,
@@ -78,9 +97,9 @@ export const exportInsightsToCsv = (
     return quoteCsvField(str, ',');
   };
 
-  const headers = ['ReportTopic', 'Question', 'Answer', 'Supporting PMIDs'];
+  const headers = ['ReportTopic', 'Question', 'Answer', 'Supporting Sources'];
   const rows = insights.map((insight) =>
-    [topic, insight.question, insight.answer, (insight.supportingArticles || []).join('; ')]
+    [topic, insight.question, insight.answer, formatSourceList(insight.supportingArticles)]
       .map(escapeCsvField)
       .join(','),
   );
