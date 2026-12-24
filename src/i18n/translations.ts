@@ -94,7 +94,7 @@ export const translations = {
       'Approximate vendor API usage for one literature-review run with your current provider, model, and defaults. Not a billing guarantee.',
     'settings.cost.estimate': 'Est. USD',
     'settings.cost.provider': 'Provider',
-    'settings.cost.tier': 'Pricing tier',
+    'settings.cost.tier': 'Price per 1M tokens (input / output)',
     'settings.cost.input_tokens': 'Est. input tokens',
     'settings.cost.output_tokens': 'Est. output tokens',
     'settings.cost.based_on': 'Based on',
@@ -102,13 +102,13 @@ export const translations = {
     'settings.cost.top_n': 'to synthesize',
     'settings.cost.unknown_pricing': 'Unknown',
     'settings.cost.unknown_pricing_hint':
-      'No public list-price heuristic for this provider/model pair. Token estimates are shown; USD total is not guessed.',
+      'The price of this model or endpoint is not known, so only the tokens are estimated.',
     'settings.cost.warn':
       'This configuration may exceed the soft pre-flight cost warning threshold (~$0.05).',
     'settings.cost.disclaimer':
-      'Estimates use public list-price heuristics, prompt-budget sizing, and typical output lengths. Actual usage varies.',
+      "Estimates use the providers' list prices and typical answer lengths. Providers also charge for the thinking of a model, which is not included here.",
     'orchestrator.cost_preflight':
-      'Estimated {provider} usage ~$ {usd} ({tier}). Approximate pre-flight estimate — not billing.',
+      'Estimated {provider} usage ~$ {usd} ({model}). Approximate pre-flight estimate — not billing.',
     'charts.citations': 'Citations',
     'charts.publications': 'Publications',
     'charts.no_citation_timeline': 'No citation timeline data available.',
@@ -396,7 +396,7 @@ export const translations = {
       'Ungefährer API-Verbrauch des gewählten Anbieters/Modells für einen Literaturrecherche-Lauf mit Ihren Defaults. Keine Abrechnungsgarantie.',
     'settings.cost.estimate': 'Geschätzte USD',
     'settings.cost.provider': 'Anbieter',
-    'settings.cost.tier': 'Preisstufe',
+    'settings.cost.tier': 'Preis je 1 Mio. Token (Input / Output)',
     'settings.cost.input_tokens': 'Geschätzte Input-Token',
     'settings.cost.output_tokens': 'Geschätzte Output-Token',
     'settings.cost.based_on': 'Basierend auf',
@@ -404,13 +404,13 @@ export const translations = {
     'settings.cost.top_n': 'zur Synthese',
     'settings.cost.unknown_pricing': 'Unbekannt',
     'settings.cost.unknown_pricing_hint':
-      'Keine öffentliche Listenpreis-Heuristik für dieses Anbieter/Modell-Paar. Token-Schätzungen werden gezeigt; USD-Gesamtbetrag wird nicht erfunden.',
+      'Der Preis für dieses Modell oder diesen Endpunkt ist nicht bekannt, deshalb werden nur die Token geschätzt.',
     'settings.cost.warn':
       'Diese Konfiguration kann die Soft-Warnschwelle für Pre-Flight-Kosten (~0,05 $) überschreiten.',
     'settings.cost.disclaimer':
-      'Schätzungen nutzen öffentliche Listenpreise, Prompt-Budget-Größen und typische Output-Längen. Der tatsächliche Verbrauch variiert.',
+      'Die Schätzung nutzt die Listenpreise der Anbieter und typische Antwortlängen. Anbieter berechnen auch das Nachdenken eines Modells, das hier nicht enthalten ist.',
     'orchestrator.cost_preflight':
-      'Geschätzter {provider}-Verbrauch ~$ {usd} ({tier}). Ungefähre Pre-Flight-Schätzung — keine Abrechnung.',
+      'Geschätzter {provider}-Verbrauch ~$ {usd} ({model}). Ungefähre Pre-Flight-Schätzung — keine Abrechnung.',
     'charts.citations': 'Zitationen',
     'charts.publications': 'Publikationen',
     'charts.no_citation_timeline': 'Keine Zitations-Zeitreihe verfügbar.',

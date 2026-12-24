@@ -53,6 +53,10 @@ const MODEL_SUCCESSORS: Readonly<Record<string, string>> = {
 
 export const RETIRED_MODEL_IDS: ReadonlySet<string> = new Set(Object.keys(MODEL_SUCCESSORS));
 
+/** The model name without the date of a fixed version, as in `-20250929` or `-2025-08-07`. */
+export const withoutModelDate = (model: string): string =>
+  model.trim().replace(/-(?:\d{8}|\d{4}-\d{2}-\d{2})$/, '');
+
 const vendorOfModel = (model: string): AIProviderId => {
   if (model.startsWith('gemini-')) return 'gemini';
   return model.startsWith('claude-') ? 'anthropic' : 'openai';
@@ -64,9 +68,7 @@ export function successorOfRetiredModel(
   provider: AIProviderId = vendorOfModel(model.trim()),
 ): string | undefined {
   const exact = model.trim();
-  const name = Object.hasOwn(MODEL_SUCCESSORS, exact)
-    ? exact
-    : exact.replace(/-(?:\d{8}|\d{4}-\d{2}-\d{2})$/, '');
+  const name = Object.hasOwn(MODEL_SUCCESSORS, exact) ? exact : withoutModelDate(exact);
   return Object.hasOwn(MODEL_SUCCESSORS, name) && vendorOfModel(name) === provider
     ? MODEL_SUCCESSORS[name]
     : undefined;
