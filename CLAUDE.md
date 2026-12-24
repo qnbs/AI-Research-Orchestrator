@@ -8,38 +8,26 @@ AI Research Orchestrator — a client-only React 19 PWA for agentic biomedical l
 
 **Canonical docs** — read before non-trivial changes: `AGENTS.md` (full agent guide with required-reading order), `docs/adr/0001`–`0021` (architecture decisions — see `docs/adr/README.md`), `docs/ci-branch-governance.md` + `docs/pr-merge-gate.md` + `docs/agent-execution-playbook.md` + `docs/project-facts.json` (CI/ruleset / dual merge gate / agent loop), `.cursor/rules/*.mdc` (numbered: `000` meta, `001` security, `010`/`011`/`012`/`013` content & PR-bot gates, `100`s APIs, `200`s architecture limits, `300`s UI, `800`s testing). Prefer `AGENTS.md` if anything conflicts with older notes. Merge policy: `docs/pr-merge-gate.md`.
 
+## Only this repository
+
+Each agent works only in its own repository. Read another qnbs repository only when the owner names it as a model, and never change or start anything there: no files, branches, pull requests, issues or workflows. Do not touch processes, folders or worktrees of other agents on this machine. If something concerns other repositories too, tell the owner in one sentence.
+
 ## Commands
 
 ```bash
 pnpm install --frozen-lockfile   # Node >=22.19.0, pnpm 12 — always frozen lockfile
-pnpm run dev                     # Vite dev server, port 3000
-pnpm run build                   # production build + CSP hash patch -> dist/
-pnpm run typecheck               # tsc --noEmit (strict)
-pnpm run lint                    # ESLint 9, zero-warning gate (--max-warnings 0)
-pnpm run format                  # Prettier write
-
-pnpm run test                    # Vitest, watch mode
-pnpm run test:run                # Vitest, run once
-pnpm run test:coverage           # Vitest + v8 coverage (gated, see below)
 pnpm exec vitest run src/services/pubmedUtils.test.ts   # single file
-pnpm exec vitest run -t "retries on 429"                # single test by name
 # Prefer scoped `pnpm exec vitest run <file>` locally; read the full test:coverage gate
 # result from CI's "Typecheck, Lint & Tests" job rather than re-running it
 # locally every time - see Testing notes below.
 
-pnpm exec playwright install chromium   # one-time browser install
 pnpm exec playwright test src/test/e2e/smoke.spec.ts -g "loads home"   # single e2e test
 pnpm exec playwright test src/test/e2e/agent-flow.spec.ts              # one spec file
 # Do NOT run `pnpm run test:e2e` (full suite, incl. the ten blocking specs) locally on constrained hardware —
 # see Testing notes. Read Chromium + cross-browser job logs from GitHub Actions instead.
-
-pnpm run bundle:budget   # gzip gate: chunk <=200kB, entry <=400kB, charts <=180kB
-pnpm run analyze         # bundle visualizer -> dist/stats.html
 ```
 
-Before touching orchestration/Knowledge-Base/provider code, run `typecheck` and `lint` locally (fast), and scope `pnpm exec vitest run` to the file(s) you touched — then push and read the full `test:coverage` gate result from CI's "Typecheck, Lint & Tests" job (`.github/workflows/deploy.yml`) rather than reproducing the whole suite locally every time; see Testing notes.
-
-The coverage gate (`vitest.config.ts`) is scoped to logic layers only — `src/store`, `src/services`, `src/hooks`, `src/lib` — at 80% lines/statements, 55% branches/functions. UI views are covered by Playwright E2E instead, not unit coverage.
+Before touching orchestration/Knowledge-Base/provider code, run `typecheck` and `lint` locally (fast), and scope `pnpm exec vitest run` to the file(s) you touched; for coverage, see Testing notes.
 
 ## Architecture
 
@@ -47,15 +35,15 @@ The coverage gate (`vitest.config.ts`) is scoped to logic layers only — `src/s
 
 The pipeline lives in `src/services/geminiService.ts` (`generateResearchReportStream`, an `AsyncGenerator`): query generation → PubMed/Europe PMC fetch → ranking → streaming synthesis. `App.tsx`'s `getAgentForPhase()` maps pipeline phases to conceptual agent roles (QueryGenerator, PubMedFetcher, PreprintFetcher, Ranker, Synthesizer) for the Agent Debugger UI — these are prompt/phase roles, not separate processes.
 
-Actual transport is abstracted behind `src/services/providers/` (`gemini.ts`, `openai.ts`, `anthropic.ts`, `ollama.ts`, `heuristic.ts`), loaded lazily via `getProviderForSettings()` so unused vendor SDKs don't inflate the initial bundle. `geminiService.ts` is the stable feature façade and never talks to a vendor SDK directly — route new AI calls through the provider factory (ADR 0008).
+Actual transport is abstracted behind `src/services/providers/`, loaded lazily via `getProviderForSettings()` so unused vendor SDKs don't inflate the initial bundle. `geminiService.ts` is the stable feature façade and never talks to a vendor SDK directly — route new AI calls through the provider factory (ADR 0008).
 
 ### Inference mode — never a dead end
 
-`InferenceMode` is `live | heuristic`, derived from API-key presence, `navigator.onLine`, and a Force-Heuristic toggle (`src/services/inferenceMode.ts`, `resolveActiveInferenceMode.ts`, hook `useInferenceMode`). Without a key or offline, the app must never throw `NO_API_KEY` into an empty UI: `src/services/nonAi/` (deterministic query formulation, lexical ranking, template synthesis, extractive TL;DR, author/journal tools, demo corpus) keeps every feature usable (ADR 0007, consolidated in ADR 0009). A new AI-backed feature needs a heuristic fallback path, not just a live-provider path.
+Without a key or offline, the app must never throw `NO_API_KEY` into an empty UI: `src/services/nonAi/` (deterministic query formulation, lexical ranking, template synthesis, extractive TL;DR, author/journal tools, demo corpus) keeps every feature usable (ADR 0007, consolidated in ADR 0009). A new AI-backed feature needs a heuristic fallback path, not just a live-provider path.
 
 ### State management
 
-Redux is the single source of truth (slices: `settings`, `ui`, `knowledgeBase`, `collections`, `theme`, `agentDebug`, plus RTK Query slices `apiSlice`/`geminiApiSlice`). React Context is hydration/composition-only: `SettingsProvider` hydrates IndexedDB → Redux once; `KnowledgeBaseContext`/`PresetContext` compose Dexie + Redux actions. Never duplicate the same flag in both Context and Redux (ADR 0001).
+Redux is the single source of truth. React Context is hydration/composition-only: `SettingsProvider` hydrates IndexedDB → Redux once; `KnowledgeBaseContext`/`PresetContext` compose Dexie + Redux actions. Never duplicate the same flag in both Context and Redux (ADR 0001).
 
 ### Resilience & security
 
@@ -85,7 +73,7 @@ This repo has both `codegraph` (`.codegraph/` — fast deterministic symbol/call
 
 ## Testing notes
 
-- Unit/integration specs are colocated `*.test.ts(x)` next to their source. `src/test/setup.ts` mocks IndexedDB and Web Crypto; `fake-indexeddb` is available for DB-heavy tests. Keep specs deterministic (mock network/AI/crypto calls) and isolated (no shared mutable state across files) — never comment out or delete a failing test to get CI green.
+- Keep specs deterministic (mock network/AI/crypto calls) and isolated (no shared mutable state across files) — never comment out or delete a failing test to get CI green.
 - E2E specs live in `src/test/e2e/` (ten blocking Chromium specs + separate `a11y.spec.ts`); the same ten run on Firefox/WebKit/mobile Chrome (`e2e-cross-browser.yml`, also blocking). Playwright auto-starts the Vite dev server and uses a fake Gemini key. Prefer `getByRole` selectors; justify any `sleep`.
 - **Full E2E suite runs belong in CI, not on the local dev machine.** This project runs on a resource-constrained (~3.7 GB RAM) local box; the full suite reliably exhausts it or gets killed outright. Locally, only run a single spec file or a scoped `-g "<pattern>"` subset. For a genuine full-suite result, read the blocking Playwright checks on the PR: Chromium (`e2e.yml`) and cross-browser (`e2e-cross-browser.yml`) via `gh run view <run-id> --log` — a cancelled WebKit job during `playwright install-deps` is incomplete validation, not a suite failure (see `docs/e2e-ci-backlog.md`).
 - **The same cloud-first principle applies to `pnpm run test:coverage`.** It's not RAM-fatal the way the full E2E suite is, but it routinely runs past this box's own 120s foreground timeout and gets auto-backgrounded — repeating it before every push is wasted local resource on a machine that's already tight on RAM. Locally, run `pnpm exec vitest run <changed-file>.test.ts` for fast, targeted feedback while editing. Treat the "Typecheck, Lint & Tests" GitHub Actions job (`.github/workflows/deploy.yml`, blocking/required, not `continue-on-error`) as the authoritative full-suite-plus-coverage-gate result — read it with `gh run view <run-id> --log` or the PR's check output after pushing, rather than running `pnpm run test:coverage` locally as a matter of routine. A local full run is still fine when you specifically want the coverage table in front of you before writing new tests, or when iterating on a coverage-threshold failure itself.
