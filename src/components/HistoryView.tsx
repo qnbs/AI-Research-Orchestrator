@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import type { KnowledgeBaseEntry } from '../types';
-import { HistoryIcon } from './icons/HistoryIcon';
 import { SearchIcon } from './icons/SearchIcon';
 import { useKnowledgeBase } from '../contexts/KnowledgeBaseContext';
 import { EmptyState } from './EmptyState';
@@ -52,7 +51,6 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onViewEntry }) => {
       >
         <PageHeader title={t('history.page.title')} />
         <EmptyState
-          icon={<HistoryIcon className="h-24 w-24" />}
           title={t('history.empty.title')}
           message={t('history.empty.message')}
           action={{

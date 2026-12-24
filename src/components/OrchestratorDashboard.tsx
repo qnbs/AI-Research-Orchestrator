@@ -1,7 +1,7 @@
 import React from 'react';
 import type { KnowledgeBaseEntry, ResearchEntry } from '../types';
+import { AppBrandMark } from './AppBrandMark';
 import { HistoryIcon } from './icons/HistoryIcon';
-import { DocumentPlusIcon } from './icons/DocumentPlusIcon';
 import { useKnowledgeBase } from '../contexts/KnowledgeBaseContext';
 import { useTranslation } from '../hooks/useTranslation';
 import type { TranslationKey } from '../i18n/translations';
@@ -71,7 +71,7 @@ const EmptyDashboard: React.FC = () => {
   const { t } = useTranslation();
   return (
     <div className="text-center text-text-secondary p-8 flex flex-col items-center justify-center h-full mt-10 animate-fadeIn">
-      <DocumentPlusIcon className="h-24 w-24 text-border mb-6" />
+      <AppBrandMark size="xl" className="mb-6" aria-hidden />
       <h2 className="text-2xl font-bold text-text-primary mb-3">
         {t('orchestrator.dashboard.empty.title')}
       </h2>

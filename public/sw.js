@@ -155,8 +155,9 @@ if (workbox) {
 
     // An unavailable optional icon must not prevent shell installation.
     self.addEventListener('install', (event) => {
-        const icons = ['icon-192.png', 'icon-512.png', 'maskable-512.png',
-            'apple-touch-icon.png', 'favicon.svg', 'app-icon.svg'];
+        // `?v=2` as in manifest.json: Chrome shows a new app icon only under a new address.
+        const icons = ['icon-192.png?v=2', 'icon-512.png?v=2', 'maskable-512.png?v=2',
+            'apple-touch-icon.png?v=2', 'app-icon.svg?v=2', 'favicon.svg'];
         event.waitUntil(
             caches.open(CACHE_NAMES.images).then((cache) =>
                 Promise.allSettled(icons.map((icon) =>

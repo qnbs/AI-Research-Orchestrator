@@ -48,7 +48,7 @@ export function resolveDeploymentConfig(options = {}) {
 
   const siteOrigin = stripTrailingSlash(env.VITE_SITE_ORIGIN ?? DEFAULT_SITE_ORIGIN);
   const siteUrl = buildSiteUrl(siteOrigin, basePath);
-  const ogImageUrl = buildAssetUrl(siteOrigin, basePath, 'icons/icon-512.png');
+  const ogImageUrl = buildAssetUrl(siteOrigin, basePath, 'icons/social-preview.png');
   const previewUrl = `http://127.0.0.1:4173${basePath}`;
 
   return { basePath, siteOrigin, siteUrl, ogImageUrl, previewUrl };
