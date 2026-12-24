@@ -30,16 +30,16 @@ const isFresh = (list: { loadedAt: number } | null): boolean => {
   return age >= 0 && age < FRESH_FOR_MS;
 };
 
+const isModel = (model: Partial<OpenRouterModel> | null): boolean =>
+  typeof model?.id === 'string' && Array.isArray(model.parameters);
+
+const isFilled = (models: unknown): boolean =>
+  Array.isArray(models) && models.length > 0 && models.every(isModel);
+
 function readStored(): PublicList | null {
   try {
     const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as PublicList | null;
-    const isValid =
-      typeof stored?.loadedAt === 'number' &&
-      Array.isArray(stored.models) &&
-      stored.models.every(
-        (model) => typeof model?.id === 'string' && Array.isArray(model.parameters),
-      );
-    return isValid ? stored : null;
+    return typeof stored?.loadedAt === 'number' && isFilled(stored.models) ? stored : null;
   } catch {
     return null;
   }
@@ -82,22 +82,27 @@ async function loadPublicList(signal?: AbortSignal): Promise<PublicList> {
   return publicList;
 }
 
-async function loadAllowed(signal?: AbortSignal): Promise<ReadonlySet<string> | null> {
-  const key = await getProviderApiKey('openrouter');
-  if (!key) {
-    accountList = null;
-    return null;
-  }
-  if (accountList?.key === key && isFresh(accountList)) return accountList.allowed;
-  accountList = null;
+/**
+ * What the privacy settings and guardrails of the account leave (checked 2026-12-24):
+ * https://openrouter.ai/docs/api/api-reference/models/list-models-filtered-by-user-provider-preferences-privacy-settings-and-guardrails
+ */
+async function requestAllowed(key: string, signal?: AbortSignal): Promise<typeof accountList> {
   try {
     const models = await requestModels(`${MODELS_URL}/user`, signal, key);
-    accountList = { key, loadedAt: Date.now(), allowed: new Set(models.map(({ id }) => id)) };
-    return accountList.allowed;
+    return { key, loadedAt: Date.now(), allowed: new Set(models.map(({ id }) => id)) };
   } catch (error) {
     if (signal?.aborted) throw error;
     return null;
   }
+}
+
+async function loadAllowed(signal?: AbortSignal): Promise<ReadonlySet<string> | null> {
+  const key = await getProviderApiKey('openrouter');
+  if (accountList?.key !== key || !isFresh(accountList)) {
+    accountList = null;
+    accountList = key ? await requestAllowed(key, signal) : null;
+  }
+  return accountList?.allowed ?? null;
 }
 
 export async function loadOpenRouterCatalog(signal?: AbortSignal): Promise<OpenRouterCatalog> {
