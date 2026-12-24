@@ -23,7 +23,6 @@ import type { KnowledgeBaseFilter } from '../types';
 import type { View } from '../contexts/UIContext';
 import { EmptyState } from './EmptyState';
 import { DocumentPlusIcon } from './icons/DocumentPlusIcon';
-import { DatabaseIcon } from './icons/DatabaseIcon';
 import { useKnowledgeBase } from '../contexts/KnowledgeBaseContext';
 import { useTranslation } from '../hooks/useTranslation';
 import {
@@ -159,7 +158,6 @@ const DashboardViewComponent: React.FC<DashboardViewProps> = ({ onFilterChange, 
       >
         <PageHeader title={t('dashboard.title')} />
         <EmptyState
-          icon={<DatabaseIcon className="h-24 w-24" />}
           title={t('dashboard.empty.title')}
           message={t('dashboard.empty.message')}
           action={{

@@ -60,6 +60,27 @@ describe('logo', () => {
     expect(shapes('public/icons/app-icon.svg')).toEqual(inApp);
   });
 
+  it('is the same drawing on the 404 page', () => {
+    const page = readFileSync('404.html', 'utf8');
+    const mark = page.slice(page.indexOf('<path'), page.indexOf('</svg>'));
+    const lines = (text: string) => text.split('\n').map((line) => line.trim());
+    const icon = lines(readFileSync('public/icons/app-icon.svg', 'utf8'));
+    for (const line of lines(mark).filter(Boolean)) expect(icon).toContain(line);
+    expect(mark).toContain('<circle');
+  });
+
+  it('has a versioned address, because Chrome keeps the old app icon under an old one', () => {
+    const { icons, shortcuts } = JSON.parse(readFileSync('public/manifest.json', 'utf8')) as {
+      icons: { src: string }[];
+      shortcuts: { icons: { src: string }[] }[];
+    };
+    const worker = readFileSync('public/sw.js', 'utf8');
+    for (const { src } of [...icons, ...shortcuts.flatMap((shortcut) => shortcut.icons)]) {
+      expect(src).toMatch(/\?v=\d+$/);
+      expect(worker).toContain(`'${src.replace('icons/', '')}'`);
+    }
+  });
+
   it('uses flat colors, because SVG skips box gradients on straight strokes', () => {
     for (const file of ['src/components/AppLogo.tsx', 'public/icons/app-icon.svg']) {
       expect(readFileSync(file, 'utf8')).not.toContain('Gradient');

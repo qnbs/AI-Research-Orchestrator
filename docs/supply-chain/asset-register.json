@@ -109,6 +109,16 @@
       "sha256": "7f0eb11c4ab4f663484a74ed9e835e4b841909aa7afdff4b859eed1a938289ce"
     },
     {
+      "path": "public/icons/social-preview.png",
+      "category": "pwa-icon-derivative",
+      "provenance": "first-party-derived",
+      "license": "Apache-2.0",
+      "copyright": "Copyright 2024-2026 qnbs",
+      "source": "Generated from public/icons/app-icon.svg via scripts/generate-pwa-icons.mjs",
+      "distributedInBuild": true,
+      "sha256": "0ca2094d8cde42dbce71fa221132b573cb4945a50045a0cebee47a33fafcaf68"
+    },
+    {
       "path": "public/manifest.json",
       "category": "pwa-static-shell",
       "provenance": "first-party-original",
@@ -116,7 +126,7 @@
       "copyright": "Copyright 2024-2026 qnbs",
       "source": "First-party PWA static asset",
       "distributedInBuild": true,
-      "sha256": "72503b7bfcd7be786e0373e632daa7efcdf69020e51420608a0959bf04c760a8"
+      "sha256": "25d2c4ca64a37f02a2aad248b6b718ae460ed072a486b341d80230f1a313c7a3"
     },
     {
       "path": "public/register-sw.js",
@@ -146,7 +156,7 @@
       "copyright": "Copyright 2024-2026 qnbs",
       "source": "First-party PWA static asset",
       "distributedInBuild": true,
-      "sha256": "e35503f1c4208ffda39922e1dd69597d415add9c2192e397c45935b0a6acb6ed"
+      "sha256": "928bfe78597fb6ccf0eada1aa160752c13150778be9ba1546ed68b8edbb72cd6"
     },
     {
       "path": "public/workbox-v7.4.1/workbox-cacheable-response.prod.js",

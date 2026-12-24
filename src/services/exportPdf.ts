@@ -25,6 +25,7 @@ import {
 import { pubmedFoundNothing, searchOutcome, searchSourceName } from '../lib/searchLog';
 import { formatReleaseLabel, formatReportReleaseLabel } from '../lib/appReleaseInfo';
 import { formatSourceList } from '../lib/exportIdentifiers';
+import { drawPdfBrandMark } from '../lib/pdfBrandMark';
 import { downloadBinaryFile } from '../lib/exportSafety';
 import { APP_NAME, cleanText } from './exportText';
 
@@ -48,6 +49,8 @@ const PDF_CONSTANTS = {
     LINE: '#cccccc',
   },
 };
+
+const COVER_MARK_SIZE = 28;
 
 const describeSearchResult = (search: GeneratedQuery): string => {
   const source = searchSourceName(search);
@@ -97,6 +100,12 @@ class PdfExporter {
     this.pageNumber++;
     this.currentY = PDF_CONSTANTS.MARGIN;
     if (this.settings.includeHeader) this.addHeader();
+  }
+
+  /** The app icon, centered above the title of a cover page. */
+  private addCoverMark(titleY: number) {
+    const left = (this.pageWidth - COVER_MARK_SIZE) / 2;
+    drawPdfBrandMark(this.doc, left, titleY - COVER_MARK_SIZE - 24, COVER_MARK_SIZE);
   }
 
   /** Checks if a new page is needed before adding content. */
@@ -298,6 +307,7 @@ class PdfExporter {
     onScreen: ResearchReport,
   ) {
     if (this.settings.includeCoverPage) {
+      this.addCoverMark(60);
       this.doc
         .setFontSize(PDF_CONSTANTS.FONT_SIZES.TITLE)
         .setFont('helvetica', 'bold')
@@ -414,6 +424,7 @@ class PdfExporter {
     ) => { question: string; answer: string; supportingArticles: string[] }[],
   ) {
     if (this.settings.includeCoverPage) {
+      this.addCoverMark(80);
       this.doc
         .setFontSize(PDF_CONSTANTS.FONT_SIZES.TITLE)
         .setFont('helvetica', 'bold')

@@ -38,27 +38,28 @@
         align-items: center;
         height: 100vh;
         margin: 0;
-        background-color: #03060d;
-        color: #e6edf3;
+        background-color: #070b12;
+        color: #e8eef7;
       }
       .container {
         text-align: center;
         padding: 20px;
       }
       .spinner {
-        width: 48px;
-        height: 48px;
+        width: 96px;
+        height: 96px;
         margin: 0 auto 16px;
-        font-size: 40px;
-        line-height: 48px;
         animation: pulse 1.6s ease-in-out infinite;
       }
       @keyframes pulse {
         0%, 100% { opacity: 0.55; transform: scale(0.96); }
         50% { opacity: 1; transform: scale(1); }
       }
+      @media (prefers-reduced-motion: reduce) {
+        .spinner { animation: none; }
+      }
       a {
-        color: #2f81f7;
+        color: #2dd4bf;
         text-decoration: none;
       }
       a:hover {
@@ -68,7 +69,19 @@
   </head>
   <body>
     <div class="container">
-      <div class="spinner" aria-hidden="true">🔬</div>
+      <svg class="spinner" viewBox="0 0 100 100" aria-hidden="true">
+        <path d="M20 88H80M32 88V80M26 70H56M52 31L64 41Q68 45 68 50V88" fill="none" stroke="#e8eef7" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <g fill="#2dd4bf">
+        <g transform="translate(30 9) rotate(-20)">
+        <rect x="-8.5" y="0" width="17" height="8" rx="2.5"/>
+        <rect x="-6.5" y="10" width="13" height="25" rx="2.5"/>
+        <path d="M-9 37H9L6 42H-6Z"/>
+        <rect x="-7.5" y="41" width="5.5" height="8" rx="1.5"/>
+        <rect x="2" y="41" width="5.5" height="6" rx="1.5"/>
+        </g>
+        <circle cx="68" cy="60" r="7.5"/>
+        </g>
+      </svg>
       <p>Redirecting to AI Research Orchestrator...</p>
       <p><small>If you are not redirected, <a href="/AI-Research-Orchestrator/">click here</a>.</small></p>
     </div>

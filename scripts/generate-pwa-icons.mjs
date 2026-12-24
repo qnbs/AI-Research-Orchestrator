@@ -47,4 +47,19 @@ for (const { name, size, padding = 0, source } of outputs) {
   await pipeline.png().toFile(join(outDir, name));
 }
 
-console.log(`Wrote ${outputs.map((o) => o.name).join(', ')}`);
+// Preview image for shared links. The text uses a font of this machine, so check the result.
+const mark = svg.toString().match(/<g transform="translate\(10 9\)[\s\S]*<\/g>/)?.[0];
+if (!mark) throw new Error('app-icon.svg: microscope group not found');
+const preview = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630">
+  <rect width="1200" height="630" fill="#070b12"/>
+  <g transform="translate(60 125) scale(3.8)">${mark}</g>
+  <g font-family="DejaVu Sans, Verdana, sans-serif" fill="#e8eef7">
+    <text x="478" y="262" font-size="72" font-weight="700">AI Research</text>
+    <text x="478" y="348" font-size="72" font-weight="700">Orchestrator</text>
+    <rect x="482" y="384" width="96" height="6" rx="3" fill="#2dd4bf"/>
+    <text x="478" y="446" font-size="31">Find, rank and cite biomedical studies.</text>
+  </g>
+</svg>`;
+await sharp(Buffer.from(preview)).png({ palette: true }).toFile(join(outDir, 'social-preview.png'));
+
+console.log(`Wrote ${outputs.map((o) => o.name).join(', ')}, social-preview.png`);
