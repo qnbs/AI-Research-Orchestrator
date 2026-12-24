@@ -16,7 +16,7 @@ alwaysApply: false
 `- **Why:** …`
 `- **What:** …`
 `- **Impact:** …`
-`- **Not done:** OpenRouter. Live topic PUT. v0.4.3.`
+`- **Not done:** Live topic PUT. v0.4.3.`
 </example>
 
 <example type="invalid">

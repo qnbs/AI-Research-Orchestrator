@@ -2,63 +2,60 @@
 
 ## Status
 
-Deferred — 2026-09-02
+Accepted — 2026-12-24
 
-> Dated deferral, not a reject. Heuristic (ADR 0009) and first-class Ollama (ADR 0019) remain the documented zero-cost paths. OpenRouter stays reachable as `openai` + `customBaseUrl` (ADR 0008 §3). Revisit when free-model UX is an explicit product goal. Do not implement a first-class OpenRouter adapter in a hygiene PR.
->
-> Original proposal date: 2026-07-21. Ratify to `Accepted — <date>` only during implementation.
+> Proposed 2026-07-21, deferred 2026-09-02, accepted by the owner with epic #571. Implementation: #575 to #581. Supersedes ADR 0008 §3 for OpenRouter only.
 
 ## Context
 
-OpenRouter is currently a **second-class path**: it is not an `AIProviderId`. A user reaches it only by selecting the `openai` provider and manually setting `customBaseUrl = https://openrouter.ai/api/v1` (ADR-0008 §3, "openai — OpenAI SDK with configurable baseURL (supports OpenRouter)"). The generic base-URL help text advertises this. Consequences:
+OpenRouter was a second-class path: users had to select the `openai` provider and type `https://openrouter.ai/api/v1` as a custom base URL. Its free models, its rate limits, its privacy routing and the model that really answered stayed invisible.
 
-- OpenRouter's most compelling feature — **free models** (`:free` suffix, e.g. free reasoning models) that give a genuine zero-cost cloud research path — is invisible and unreachable without insider knowledge.
-- Cost display, model suggestions, error taxonomy, circuit-breaker tuning, and the inference badge all treat the endpoint as generic OpenAI, so free-tier rate limits and `$0` pricing are not surfaced.
-- The endpoint string is a manual, error-prone configuration step.
+A complete literature run at zero cost, with one key and without a local model, is now an explicit product goal. The CSP already permits `https://openrouter.ai`.
 
-The CSP in `index.html` already permits `https://openrouter.ai`. The product is pre-1.0 with **no existing users**. If this ADR is later Accepted, there is no legacy `openai`+OpenRouter configuration to migrate — the second-class hack framing would be removed rather than converted. Until then, ADR 0008 §3 remains the live contract.
+### Vendor facts (checked 2026-12-24)
 
-`qnbs/WorldScript-Studio` demonstrates a first-class OpenRouter provider with free-model primacy; its UX and resilience values are used as a benchmark, adapted to this repo's stricter provider-agnostic architecture and verified against current OpenRouter reality.
+| Fact                                                                                                                                         | Source                                                                                     |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Free models (`:free`) allow 20 requests per minute and 50 per day, or 1000 per day after 10 purchased credits                                | [Limits](https://openrouter.ai/docs/api-reference/limits)                                  |
+| `GET /api/v1/key` returns spend, key limit and `free_model_daily_requests`                                                                   | [Limits](https://openrouter.ai/docs/api-reference/limits)                                  |
+| A negative account balance can cause `402` for free models too                                                                               | [Limits](https://openrouter.ai/docs/api-reference/limits)                                  |
+| `402` credit, `403` permission, guardrail or budget, `429` rate limit, `502` provider down, `503` no provider meets the routing requirements | [Errors](https://openrouter.ai/docs/api-reference/errors)                                  |
+| Errors can arrive inside a `200` response, also in the middle of a stream                                                                    | [Errors](https://openrouter.ai/docs/api-reference/errors)                                  |
+| A free-model `429` has no `Retry-After`, but `X-RateLimit-Reset` in milliseconds since the epoch                                             | [Errors](https://openrouter.ai/docs/api-reference/errors)                                  |
+| `provider.data_collection` defaults to `allow`; `zdr`, `require_parameters` and `max_price` restrict routing per request                     | [Provider routing](https://openrouter.ai/docs/guides/routing/provider-selection)           |
+| `zdr: true` still admits "Safety Retention" endpoints unless the account is set to "ZDR only"                                                | [Zero data retention](https://openrouter.ai/docs/guides/features/zdr)                      |
+| `openrouter/free` picks a free model at random                                                                                               | [Free Models Router](https://openrouter.ai/docs/guides/routing/routers/free-models-router) |
+| Every response reports `usage.cost`                                                                                                          | [Usage accounting](https://openrouter.ai/docs/guides/guides/usage-accounting)              |
+| Sign-in uses OAuth with PKCE (`S256`) and returns `state`                                                                                    | [OAuth PKCE](https://openrouter.ai/docs/guides/overview/auth/oauth)                        |
+| An `HTTP-Referer` header creates a public app entry unless visibility is `hidden`                                                            | [App attribution](https://openrouter.ai/docs/app-attribution)                              |
 
 ## Decision
 
-This section is the **intended design upon Accept**, not current behavior. While status is Deferred, ADR 0008 §3 remains authoritative: OpenRouter is reached only as `openai` + `customBaseUrl`.
-
-1. **Add `'openrouter'` to `AIProviderId`.** The `openai` provider is left untouched and continues to serve real OpenAI and genuine OpenAI-compatible proxies via `customBaseUrl`.
-2. **Dedicated adapter** `src/services/providers/openrouter.ts`, reusing the OpenAI SDK internally with a **hard-coded** `baseURL = 'https://openrouter.ai/api/v1'`, its own `openrouter` encrypted key slot, OpenRouter attribution headers (`HTTP-Referer`, `X-Title`), and a client cache keyed by API key + headers. Registered in `factory.ts` like the other backends. `ProviderMeta`: `label: 'OpenRouter'`, `supportsBaseUrl: false`, `requiresApiKey: true`, capability flags mirroring OpenAI (streaming, JSON mode, chat), key hint linking to `https://openrouter.ai/keys`.
-3. **Free-model primacy.**
-   - `isFreeModel(model): boolean` (recognises the `:free` suffix plus an explicit catalogue flag).
-   - `defaultModel` is a **verified-live** free reasoning model (confirmed against OpenRouter at implementation time — model ids are deprecated over time, so the default is validated, not assumed).
-   - Model suggestions are ordered **free-first**; the picker shows a visible "Free" indicator.
-   - `CostEstimateCard` detects free models and displays `$0 · Free tier`.
-4. **Resilience.** Reuse `lib/circuitBreaker.ts` with a free-tier-tuned configuration (benchmark: open after ~4 consecutive 429s, half-open after ~5 minutes; free tier ≈ 20 req/min, ≈ 50 req/day — current limits verified at implementation). OpenRouter error bodies are mapped into the existing `lib/errors.ts` taxonomy (`PROVIDER_RATE_LIMIT` / `PROVIDER_QUOTA` / `PROVIDER_AUTH`). Streaming and `AbortSignal` behave identically to the OpenAI adapter.
-5. **Settings UX.** The provider dropdown gains "OpenRouter". When selected, the base-URL field is hidden/locked (the user never types the endpoint), the model field pre-fills the default free model with the Free indicator and lists free models first, the key input uses the OpenRouter format hint + link, and the help text states the free-tier limits. The OpenRouter framing is removed from the generic `customBaseUrl` help, which remains only for real OpenAI-compatible proxies. The inference-mode badge/resolver labels OpenRouter correctly.
-6. **No migration.** Legacy `openai`+OpenRouter-baseURL configurations would **not** be detected or converted (no users); the hack framing would be deleted from the generic `customBaseUrl` help at implementation time.
-7. **Zero-cost onboarding.** Empty-state / onboarding copy actively recommends the zero-cost paths, ranked: **1) Heuristic / programmatic engine (offline, ADR-0009) · 2) Ollama (local) · 3) OpenRouter free models (cloud, $0) · 4) Gemini / OpenAI / Anthropic (paid)**.
+1. **Own provider id.** `'openrouter'` joins `AIProviderId`, with its own encrypted key slot and the fixed address `https://openrouter.ai/api/v1`. The `openai` provider stays unchanged.
+2. **Own adapter** `src/services/providers/openrouter.ts`, loaded on demand by `factory.ts`, with streaming, abort, JSON output, chat and a connection test. It sends no attribution headers, so using the app creates no public entry at OpenRouter.
+3. **Never a silent switch.** The app never changes to a paid model, another model or another provider by itself.
+   - A request for a free model carries `max_price` 0 for prompt and completion, so OpenRouter refuses it rather than charging for it.
+   - The app sends no fallback `models` list.
+   - `openrouter/free` is offered but never preselected, because it picks the model at random.
+   - If a chosen model disappears, the app says so and shows alternatives.
+4. **Default model:** one fixed free model that is listed live and supports JSON output. On 2026-12-24 this is `z-ai/glm-5.3:free`: 1,048,576 tokens of context, `response_format` and `structured_outputs`, and the only general free text model in the public [ZDR endpoint list](https://openrouter.ai/api/v1/endpoints/zdr). Free line-ups change, so `docs/model-catalog-policy.md` applies.
+5. **Privacy by default.** Every request sends `data_collection: "deny"`. A switch adds `zdr: true`. JSON requests add `require_parameters: true`. Only the user can loosen this. If no provider is left, the app says so and offers the choice; it never retries with weaker settings.
+6. **Live catalog.** The model list is loaded from `/api/v1/models`, free models first. Only the list loaded without a key may be stored; a list loaded with a key stays in memory and belongs to that key.
+7. **Errors stay distinguishable:** key, credit or budget, rate limit, model gone, provider disturbed, and no provider left after the privacy filter.
+8. **Limits.** `Retry-After` is respected. After repeated `429` answers `lib/circuitBreaker.ts` pauses OpenRouter for five minutes. The pause survives a restart and can be lifted by hand.
+9. **Costs.** Estimate before the start, actual `usage.cost` afterwards, an optional limit per run, and the key's limits from `/api/v1/key`.
+10. **Provenance.** Reports and all exports record the provider, the model named in the response and the privacy setting. If a limit ends a run, finished parts are kept and marked as incomplete (ADR 0021). Gaps are never filled with invented content.
+11. **No automatic migration.** Users of `openai` with the OpenRouter address see a hint. Nothing changes by itself.
 
 ## Consequences
 
-These consequences apply only after implementation (status Accepted). Until then ADR 0008 §3 remains the live OpenRouter path.
+- A free OpenRouter key is enough for a complete run: queries, ranking, report and chat.
+- OpenRouter becomes a data recipient only for users who select it. Prompts go to OpenRouter and on to the provider it selects.
+- `data_collection: "deny"` removes some free models. This is intended and shown to the user.
+- OpenRouter advises against keeping keys in browser storage. This app has no backend, so ADR 0003 applies: the key is encrypted with a non-extractable key. This does not protect against script running in the app's own origin. A key with a credit limit reduces the possible damage.
+- The other providers are unaffected.
+- Real calls need the owner's key. Until then they count as not tested.
 
-- **Would supersede ADR-0008 §3** for OpenRouter: it would become a first-class provider, no longer an `openai` + base-URL configuration.
-- Free models become the easiest and most attractive path in the app; a free OpenRouter key powers a complete research run at zero monetary cost.
-- The `openrouter` key slot inherits the hardened, non-extractable key storage; no key leaves the browser except in the direct HTTPS request to OpenRouter.
-- The curated model catalogue is **static** (no live fetch), which is more reliable but requires occasional manual refresh as OpenRouter's free line-up changes.
-- No CSP change is required (`https://openrouter.ai` already permitted).
-- Existing Gemini / OpenAI / Anthropic / Ollama / heuristic paths are unaffected.
+## Deferred work
 
-## Deferred work (unchanged)
-
-- Dynamic fetch of the live OpenRouter model catalogue.
-- Credit-balance / spend tracking beyond `CostEstimateCard`.
-- Multi-key rotation and in-request multi-provider fallback chains.
-
-## Why deferred (2026-09-02)
-
-Zero-cost research already ships without a first-class OpenRouter adapter:
-
-1. **Heuristic / programmatic engine** (ADR 0009) — offline, no API key.
-2. **Ollama** (ADR 0019) — local models, loopback CSP.
-3. **OpenAI-compatible base URL** (ADR 0008 §3) — users who already have an OpenRouter key can set `customBaseUrl` to `https://openrouter.ai/api/v1`.
-
-A first-class `'openrouter'` provider remains a product-goal decision (Settings picker, `:free` catalogue, `$0` cost card, free-tier circuit breaker). Leaving this ADR **Proposed** indefinitely was the debt; this dated deferral closes that process gap without pretending the adapter exists.
+- Rotation of several keys and fallback chains over several models or providers.

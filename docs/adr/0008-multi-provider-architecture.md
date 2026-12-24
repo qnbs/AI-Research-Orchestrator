@@ -4,6 +4,8 @@
 
 Accepted — 2026-07-19
 
+> §3 is superseded for OpenRouter by [ADR 0010](0010-openrouter-free-model-primacy.md) (2026-12-24): OpenRouter is its own provider. The `openai` provider keeps its configurable `baseURL`.
+
 ## Context
 
 Since inception the application coupled every AI feature to Google Gemini via `@google/genai`. Gemini provides unique capabilities (Google Search grounding, native JSON schema, thinking budget), but users increasingly ask for provider choice: OpenAI / GPT models, Anthropic Claude, local Ollama endpoints, and OpenRouter-compatible proxies. A hard dependency on one vendor conflicts with the project's local-first, privacy-preserving philosophy and limits users who cannot obtain a Gemini key.
