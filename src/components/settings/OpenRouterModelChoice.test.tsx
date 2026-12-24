@@ -54,6 +54,20 @@ describe('OpenRouterModelChoice', () => {
 
     fireEvent.click(within(alert).getByRole('button', { name: 'Name of b/two:free' }));
     expect(chosen()).toEqual({ model: 'b/two:free' });
+    // The clicked button goes away with the warning.
+    expect(screen.getByRole('button', { name: 'openrouter.choose' })).toHaveFocus();
+  });
+
+  it('forgets what the previous key allowed as soon as the key changes', async () => {
+    view.model = 'a/one:free';
+    const list = { loadedAt: 0, models };
+    loadOpenRouterCatalog.mockResolvedValueOnce({ ...list, allowed: new Set(['b/two:free']) });
+    const { rerender } = render(<OpenRouterModelChoice storedKey={null} />);
+    await screen.findByRole('alert');
+    loadOpenRouterCatalog.mockReturnValueOnce(new Promise(() => {}));
+    rerender(<OpenRouterModelChoice storedKey={{ provider: 'openrouter' }} />);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent('openrouter.catalog.loading');
   });
 
   it('does not warn about a model that only the account knows', async () => {
