@@ -84,7 +84,7 @@ export function buildAssessedGroundedSynthesis(
 
 /** A code block with its closing fence, also in a quote or list; without one, the rest of the text stays readable. */
 const CLOSED_FENCE =
-  /^((?:[ \t>]*(?:[-*+]|\d{1,9}[.)])[ \t]+)*[ \t>]*)(`{3,}|~{3,})[^`\n]*\n(?:[\s\S]*?\n)??[ \t>]*\2[`~]*[ \t]*$/gm;
+  /^((?:[ \t>]|[-*+][ \t]|\d{1,9}[.)][ \t])*)(`{3,}|~{3,})[^`\n]*\n(?:[\s\S]*?\n)??[ \t>]*\2[`~]*[ \t]*$/gm;
 
 /** The blocks between blank lines. Blank lines inside a code block do not split it. */
 const splitBlocks = (markdown: string): string[] =>

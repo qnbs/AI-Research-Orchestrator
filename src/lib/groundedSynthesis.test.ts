@@ -58,6 +58,13 @@ describe('code blocks with blank lines', () => {
     ]);
   });
 
+  it('reads a long line of list markers without delay', () => {
+    const line = '*\t\t'.repeat(5_000);
+    const start = performance.now();
+    expect(extractGroundedClaimsFromMarkdown(`${line}x`, ['111'])).toEqual([]);
+    expect(performance.now() - start).toBeLessThan(1_000);
+  });
+
   it('keeps the claims after a fence that is never closed', () => {
     const text = '~~~text\nexample\n\nResult [PMID: 111].';
     expect(extractGroundedClaimsFromMarkdown(text, ['111'])).toEqual([
