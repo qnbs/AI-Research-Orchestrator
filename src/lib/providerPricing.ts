@@ -1,6 +1,8 @@
 /** List prices of the vendors, for the cost estimate before a run. Not billing data. */
 
-import { isFreeOpenRouterModel, withoutModelDate } from '../services/providers/modelCatalog';
+import { withoutModelDate } from '../services/providers/modelCatalog';
+import { openRouterListDate } from '../services/providers/openrouterCatalog';
+import { currentOpenRouterPrice } from '../services/providers/openrouterPrices';
 import type { AIProviderSelection } from '../services/providers/types';
 
 export type PricingConfidence = 'known' | 'unknown';
@@ -90,13 +92,14 @@ export function resolveProviderRateQuote(
     };
   }
   if (provider === 'openrouter') {
-    // Paid models have no fixed price here, so their cost stays unknown.
-    if (!isFreeOpenRouterModel(model)) return null;
+    // Free models are sent with a price limit of zero. All others need the list of the day.
+    const price = currentOpenRouterPrice(model);
+    if (!price) return null;
     return {
-      inputPer1M: 0,
-      outputPer1M: 0,
+      inputPer1M: price.input,
+      outputPer1M: price.output,
       source: 'https://openrouter.ai/api/v1/models',
-      asOf: PRICES_VERIFIED_AT,
+      asOf: openRouterListDate() ?? PRICES_VERIFIED_AT,
     };
   }
   const name = withoutModelDate(model);

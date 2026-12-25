@@ -1,5 +1,6 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { GEMINI_DEFAULT_MODEL } from '../../services/providers/modelCatalog';
+import { openRouterSettings } from '../../lib/openRouterPolicy';
 import type { Settings, CyberTheme } from '../../types';
 import { CSV_EXPORT_COLUMNS } from '../../types';
 
@@ -41,6 +42,7 @@ export const defaultSettings: Settings = {
     forceHeuristicMode: false,
     customBaseUrl: '',
     approvedEndpointOrigin: '',
+    openRouter: openRouterSettings(undefined),
   },
   defaults: {
     maxArticlesToScan: 50,

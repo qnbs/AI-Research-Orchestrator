@@ -90,7 +90,8 @@ async function requestPublicList(signal?: AbortSignal): Promise<PublicList> {
   return { loadedAt: Date.now(), models };
 }
 
-async function loadPublicList(signal?: AbortSignal): Promise<PublicList> {
+/** Fails only without any list; an old one is returned with its date. */
+export async function loadPublicList(signal?: AbortSignal): Promise<PublicList> {
   publicList ??= readStored();
   if (publicList && isFresh(publicList)) return publicList;
   try {
@@ -139,6 +140,13 @@ export function knownOpenRouterModel(id: string): OpenRouterModel | undefined {
   publicList ??= readStored();
   return publicList?.models.find((model) => model.id === id.trim());
 }
+
+/** Prices change, so they only count from a list of today. */
+export const isOpenRouterListFresh = (): boolean => isFresh(publicList);
+
+/** ISO date of the list that `knownOpenRouterModel` reads. */
+export const openRouterListDate = (): string | undefined =>
+  publicList ? new Date(publicList.loadedAt).toISOString().slice(0, 10) : undefined;
 
 /** Calls back when a new public list has arrived. */
 export function subscribeToOpenRouterModels(listener: () => void): () => void {

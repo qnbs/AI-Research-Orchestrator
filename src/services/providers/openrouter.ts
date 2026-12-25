@@ -1,16 +1,17 @@
 /**
  * OpenRouter adapter (ADR 0010): a fixed address, its own key and strict routing.
  *
- * Every request asks for providers that do not collect prompts. A free model also carries a price
- * limit of zero, so a request is refused rather than charged. There is no list of fallback models.
+ * Every request asks for providers that do not collect prompts. A model chosen as free, or a cost
+ * limit of zero, also carries a price limit of zero: a request is refused rather than charged. There is no list of fallback models.
  */
 import type { ChatCompletionChunk, ChatCompletionMessageParam } from 'openai/resources';
 import { isAbortLikeError } from '../../lib/abortUtils';
 import { AppError } from '../../lib/errors';
+import { openRouterSettings, type OpenRouterSettings } from '../../lib/openRouterPolicy';
 import { sleepAbortable } from '../../lib/resilience';
 import { limitSilence, type ClosableStream } from '../../lib/streamSilence';
 import { getProviderApiKey } from '../apiKeyService';
-import { isFreeOpenRouterModel, openRouterEffort } from './modelCatalog';
+import { openRouterEffort } from './modelCatalog';
 import {
   silentAnswer,
   textOf,
@@ -24,9 +25,11 @@ import {
 import { knownOpenRouterModel, openRouterAcceptsTemperature } from './openrouterCatalog';
 import { isRateLimit, mapOpenRouterError } from './openrouterErrors';
 import { openRouterBreaker } from './openrouterPause';
+import { isChosenAsFree } from './openrouterPrices';
 import { waitBeforeRetry } from './openrouterRetry';
 import type { AIProvider } from './provider';
 import type {
+  AIAnswerInfo,
   AIChatSessionRequest,
   AIContentRequest,
   AIContentResponse,
@@ -41,6 +44,16 @@ const MAX_RETRIES = 2;
 
 type Client = import('openai').OpenAI;
 type Stream = ClosableStream<ChatCompletionChunk>;
+
+interface Answer {
+  model?: string;
+  usage?: object | null;
+}
+
+function readAnswer({ model, usage }: Answer): AIAnswerInfo {
+  const { cost } = (usage ?? {}) as { cost?: unknown };
+  return { model, ...(typeof cost === 'number' ? { costUsd: cost } : {}) };
+}
 
 let client: Client | null = null;
 let clientKey: string | null = null;
@@ -74,14 +87,28 @@ function resetClient(): void {
   clientKey = null;
 }
 
-const routing = (model: string, json: boolean) => ({
-  data_collection: 'deny',
-  ...(isFreeOpenRouterModel(model) ? { max_price: { prompt: 0, completion: 0 } } : {}),
-  // Otherwise a provider may ignore the request for JSON.
-  ...(json ? { require_parameters: true } : {}),
-});
+/** USD per 1M tokens: https://openrouter.ai/docs/guides/routing/provider-selection#max-price */
+function priceLimit({ model, rules, maxPrice }: BodyOptions) {
+  if (rules.maxRunUsd === 0 || isChosenAsFree(model)) return { prompt: 0, completion: 0 };
+  return maxPrice && { prompt: maxPrice.input, completion: maxPrice.output };
+}
+
+function routing(options: BodyOptions) {
+  const { dataCollection, zdr } = options.rules;
+  const price = priceLimit(options);
+  return {
+    data_collection: dataCollection,
+    ...(zdr ? { zdr } : {}),
+    ...(price ? { max_price: price } : {}),
+    // Otherwise a provider may ignore the request for JSON.
+    ...(options.json ? { require_parameters: true } : {}),
+  };
+}
 
 interface BodyOptions {
+  rules: OpenRouterSettings;
+  maxPrice?: AIContentRequest['maxPrice'];
+  onAnswer?: AIContentRequest['onAnswer'];
   model: string;
   messages: ChatCompletionMessageParam[];
   temperature?: number;
@@ -101,7 +128,7 @@ function requestBody(options: BodyOptions) {
     ...(json ? { response_format: { type: 'json_object' as const } } : {}),
     // Not part of the OpenAI types; the SDK sends both as they are.
     ...(effort ? { reasoning: { effort } } : {}),
-    provider: routing(model, json ?? false),
+    provider: routing(options),
   };
 }
 
@@ -143,12 +170,19 @@ async function send<T>(request: () => Promise<T>, signal?: AbortSignal): Promise
   }
 }
 
-async function* readText(stream: Stream): AsyncGenerator<string> {
+async function* readText(
+  stream: Stream,
+  onAnswer?: AIContentRequest['onAnswer'],
+): AsyncGenerator<string> {
+  let isFirst = true;
   const endings: Ending[] = [];
   let answer = '';
   try {
     for await (const chunk of limitSilence(stream, silentAnswer)) {
       const text = textOf(chunk);
+      // The model is known at once, the cost only with the last part.
+      if (isFirst || chunk.usage) onAnswer?.(readAnswer(chunk));
+      isFirst = false;
       endings.push(...chunk.choices);
       answer += text;
       if (text) yield text;
@@ -182,6 +216,7 @@ async function complete(options: BodyOptions, signal?: AbortSignal): Promise<AIC
     return response;
   }, signal);
   openRouterBreaker().recordSuccess();
+  options.onAnswer?.(readAnswer(completion));
   const choice = completion.choices?.[0];
   throwIfIncomplete(choice);
   const text = choice?.message?.content ?? '';
@@ -197,12 +232,16 @@ async function complete(options: BodyOptions, signal?: AbortSignal): Promise<AIC
   };
 }
 
-const contentOptions = (request: AIContentRequest): BodyOptions => ({
+const contentOptions = (request: AIContentRequest, rules: OpenRouterSettings): BodyOptions => ({
   ...request,
+  rules,
   messages: [...systemMessage(request.system), { role: 'user', content: request.prompt }],
 });
 
-async function createChatSession(request: AIChatSessionRequest): Promise<ProviderChatSession> {
+async function createChatSession(
+  request: AIChatSessionRequest,
+  rules: OpenRouterSettings,
+): Promise<ProviderChatSession> {
   // Fails now and not at the first question when there is no key.
   await getClient();
   const messages: ChatCompletionMessageParam[] = [
@@ -216,12 +255,12 @@ async function createChatSession(request: AIChatSessionRequest): Promise<Provide
     async sendMessageStream({ message }) {
       const question = { role: 'user' as const, content: message };
       const stream = await openStream(
-        { ...request, messages: [...messages, question] },
+        { ...request, rules, messages: [...messages, question] },
         request.signal,
       );
       return (async function* () {
         let answer = '';
-        for await (const text of readText(stream)) {
+        for await (const text of readText(stream, request.onAnswer)) {
           answer += text;
           yield { text };
         }
@@ -232,17 +271,22 @@ async function createChatSession(request: AIChatSessionRequest): Promise<Provide
   };
 }
 
-export function createOpenRouterProvider(): AIProvider {
+/** Without settings the strict rules apply. */
+export function createOpenRouterProvider(
+  rules: OpenRouterSettings = openRouterSettings(undefined),
+): AIProvider {
   return {
     id: 'openrouter',
     capabilities: openRouterCapabilities(),
-    generateContent: (request) => complete(contentOptions(request), request.signal),
+    generateContent: (request) => complete(contentOptions(request, rules), request.signal),
     async *generateContentStream(request): AsyncGenerator<AIStreamChunk> {
-      const stream = await openStream(contentOptions(request), request.signal);
-      for await (const text of readText(stream)) yield { text };
+      const stream = await openStream(contentOptions(request, rules), request.signal);
+      for await (const text of readText(stream, request.onAnswer)) yield { text };
       yield { done: true };
     },
-    createChatSession,
+    createChatSession: (request) => createChatSession(request, rules),
+    forSettings: (aiSettings) =>
+      createOpenRouterProvider(openRouterSettings(aiSettings.openRouter)),
     mapError: mapOpenRouterError,
     async testConnection(): Promise<boolean> {
       // Checks the key without using up one of the few free requests of the day.

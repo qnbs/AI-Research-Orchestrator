@@ -3,6 +3,7 @@ import { defaultSettings } from '../store/slices/settingsSlice';
 import type { AIProviderSelection } from '../services/providers/types';
 import { getProviderMeta } from '../services/providers/provider';
 import { isStoredModelValidForProvider, successorForStoredModel } from './settingsModelValidation';
+import { openRouterSettings } from './openRouterPolicy';
 import { clampScanDefaults } from './scanLimits';
 import { isPlainObject } from './settingsMerge';
 
@@ -53,6 +54,7 @@ function mergeAiSettings(storedAiCandidate: unknown, baselineAi: Settings['ai'])
     provider: effectiveProvider,
     model,
     ncbiApiKey: '',
+    openRouter: openRouterSettings(storedAi?.openRouter),
     researchAssistant: mergeSection(baselineAi.researchAssistant, storedAi?.researchAssistant),
   };
 }

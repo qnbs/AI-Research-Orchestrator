@@ -11,6 +11,7 @@ import type {
 import type { AIProviderSelection } from '../services/providers/types';
 import type { Settings } from '../types';
 import { getAppReleaseInfo } from './appReleaseInfo';
+import { openRouterSettings, type OpenRouterPrivacy } from './openRouterPolicy';
 import { PROMPT_CATALOG_VERSION } from './promptRegistry';
 
 /** Mid-run mode/provider change (append-only). Prefer clean restart over silent switch. */
@@ -31,6 +32,7 @@ export interface ResearchExecutionContext {
   model: string;
   /** Origin of custom/Ollama base URL when configured. */
   endpointOrigin?: string;
+  openRouterPrivacy?: OpenRouterPrivacy;
   appVersion: string;
   buildCommitSha: string;
   dexieSchemaVersion: number;
@@ -67,6 +69,11 @@ export function resolveEndpointOrigin(aiSettings: Settings['ai']): string | unde
   }
 }
 
+const privacyOf = (aiSettings: Settings['ai']): OpenRouterPrivacy => {
+  const { dataCollection, zdr } = openRouterSettings(aiSettings.openRouter);
+  return { dataCollection, zdr };
+};
+
 export interface BuildExecutionContextOptions {
   snapshot: InferenceModeSnapshot;
   aiSettings: Settings['ai'];
@@ -95,6 +102,7 @@ export function buildResearchExecutionContext(
     providerId: executedProviderId,
     model: aiSettings.model,
     ...(endpointOrigin ? { endpointOrigin } : {}),
+    ...(executedProviderId === 'openrouter' ? { openRouterPrivacy: privacyOf(aiSettings) } : {}),
     appVersion: release.appVersion,
     buildCommitSha: release.buildCommitSha,
     dexieSchemaVersion: release.dexieSchemaVersion,

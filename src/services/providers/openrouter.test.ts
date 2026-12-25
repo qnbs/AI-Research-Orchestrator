@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createOpenRouterProvider } from './openrouter';
+import { reloadOpenRouterCatalogForTests } from './openrouterCatalog';
 import {
   OPENROUTER_PAUSE_MS,
   openRouterPausedUntil,
@@ -106,6 +107,49 @@ describe('OpenRouter requests', () => {
     expect(sentBody()).not.toHaveProperty('temperature');
   });
 
+  it('passes the highest price of the run on, in USD per million tokens', async () => {
+    fetchMock.mockResolvedValueOnce(answer('ok'));
+    await ask({ model: 'a/paid', maxPrice: { input: 0.15, output: 0.6 } });
+    expect(sentBody().provider.max_price).toEqual({ prompt: 0.15, completion: 0.6 });
+  });
+
+  it('allows no price when the list called the model free or the limit is zero', async () => {
+    fetchMock.mockImplementation(async () => answer('ok'));
+    const model = { id: 'a/promo', parameters: [], price: { input: 0, output: 0 } };
+    // An old list counts here: the user chose the model because it cost nothing.
+    localStorage.setItem('aro-openrouter-models', JSON.stringify({ loadedAt: 1, models: [model] }));
+    reloadOpenRouterCatalogForTests();
+    await ask({ model: 'a/promo' });
+    await ask({ model: 'a/promo:nitro' });
+    const strict = provider.forSettings?.({
+      openRouter: { dataCollection: 'deny', zdr: false, maxRunUsd: 0 },
+    });
+    await strict?.generateContent({ model: 'a/paid', prompt: 'x' });
+    localStorage.clear();
+    reloadOpenRouterCatalogForTests();
+
+    for (const call of [0, 1, 2]) {
+      expect(sentBody(call).provider.max_price).toEqual({ prompt: 0, completion: 0 });
+    }
+  });
+
+  it('sends the rules of the user, but only after they were loosened', async () => {
+    fetchMock.mockImplementation(async () => answer('ok'));
+    const openRouter = { dataCollection: 'allow', zdr: true, maxRunUsd: null } as const;
+    const loosened = provider.forSettings?.({ openRouter });
+    await loosened?.generateContent({ model: 'openai/gpt-6.2-sol', prompt: 'x' });
+    expect(sentBody().provider).toEqual({ data_collection: 'allow', zdr: true });
+    await provider.forSettings?.({}).generateContent({ model: 'openai/gpt-6.2-sol', prompt: 'x' });
+    expect(sentBody(1).provider).toEqual({ data_collection: 'deny' });
+  });
+
+  it('reports the model that answered and the cost', async () => {
+    const onAnswer = vi.fn();
+    fetchMock.mockResolvedValueOnce(answer('ok'));
+    await ask({ model: 'openrouter/free', onAnswer });
+    expect(onAnswer).toHaveBeenCalledWith({ model: FREE, costUsd: 0 });
+  });
+
   it('sends nothing without a key', async () => {
     getProviderApiKey.mockResolvedValue(null);
     expect((await codeOf(ask())).code).toBe('NO_API_KEY');
@@ -138,6 +182,14 @@ describe('OpenRouter streaming and chat', () => {
     fetchMock.mockResolvedValueOnce(events(delta('a'), delta('b'), END));
     const stream = provider.generateContentStream({ model: FREE, prompt: 'x' });
     expect(await collect(stream)).toEqual(['a', 'b']);
+  });
+
+  it('reports the model with the first part and the cost with the last', async () => {
+    const onAnswer = vi.fn();
+    const last = { model: FREE, choices: [], usage: { cost: 0.01 } };
+    fetchMock.mockResolvedValueOnce(events({ model: FREE, ...delta('a') }, delta('b'), END, last));
+    await collect(provider.generateContentStream({ model: FREE, prompt: 'x', onAnswer }));
+    expect(onAnswer.mock.calls).toEqual([[{ model: FREE }], [{ model: FREE, costUsd: 0.01 }]]);
   });
 
   it('keeps the text before an error in the middle of the stream and reports the error', async () => {
@@ -266,6 +318,19 @@ describe('OpenRouter errors', () => {
     // The chat shows the error itself, so it must arrive translated.
     await expect(chat()).rejects.toMatchObject({ name: 'AppError', code });
     expect(parts).toEqual(['part']);
+  });
+
+  it('still reports the cost of an answer that was cut off', async () => {
+    fetchMock.mockResolvedValueOnce(
+      events(
+        { choices: [{ index: 0, delta: { content: 'part' }, finish_reason: 'length' }] },
+        { model: FREE, choices: [], usage: { cost: 0.02 } },
+      ),
+    );
+    const onAnswer = vi.fn();
+    const run = collect(provider.generateContentStream({ model: FREE, prompt: 'x', onAnswer }));
+    expect((await codeOf(run)).code).toBe('PROVIDER_CUT_OFF');
+    expect(onAnswer).toHaveBeenLastCalledWith({ model: FREE, costUsd: 0.02 });
   });
 
   it('leaves the text for a missing key to the translations', async () => {

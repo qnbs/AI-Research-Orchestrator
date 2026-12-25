@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **OpenRouter (#576):** a provider of its own with its own encrypted key and a fixed address. It starts with a free model, asks only for providers that do not collect prompts, and never switches to a paid model, another model or another provider. Key, credit, daily limit, missing model and missing provider have their own messages. After repeated limits OpenRouter pauses for five minutes; the pause can be ended in Settings.
 - **Models of OpenRouter (#577):** a searchable list with price, context length and JSON output, on phones as a large sheet. It is loaded while OpenRouter is selected, also without a key. If a model has disappeared or cannot return JSON, Settings says so and offers free alternatives; nothing is changed by itself.
+- **Privacy and costs with OpenRouter (#578):** requests go only to providers that do not collect prompts, unless you allow it after a clear question. Optional: only providers without storage, and a cost limit per run. Settings shows the limits of the key, and a new report names the models that answered, the privacy rule and the reported cost. An imported settings file can make these rules stricter, never looser.
 
 ### Changed
 

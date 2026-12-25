@@ -67,6 +67,23 @@ const baseResearchEntry = (): ResearchEntry => ({
 });
 
 describe('sanitizeKnowledgeBaseEntryForImport', () => {
+  it('keeps a report whose origin details are damaged, without those details', () => {
+    const entry = baseResearchEntry();
+    entry.report.generationProvenance = {
+      appVersion: '1.0.0',
+      providerId: 'openrouter',
+      answeredBy: 'a/one',
+      costUsd: null,
+    } as never;
+    const { entry: imported } = sanitizeKnowledgeBaseEntryForImport(entry);
+    if (imported.sourceType !== 'research') throw new Error('unexpected entry');
+    expect(imported.report.synthesis).toContain('Aspirin');
+    expect(imported.report.generationProvenance).toEqual({
+      appVersion: '1.0.0',
+      providerId: 'openrouter',
+    });
+  });
+
   it('downgrades forged corpus-supported trust to narrative-draft', () => {
     const { entry, stats } = sanitizeKnowledgeBaseEntryForImport(baseResearchEntry());
     expect(entry.sourceType).toBe('research');

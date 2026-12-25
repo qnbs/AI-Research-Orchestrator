@@ -7,6 +7,7 @@ import type { InferenceMode, InferenceModeReason } from '../services/inferenceMo
 import type { AIProviderSelection } from '../services/providers/types';
 import type { ResearchReport, ReportGenerationProvenance } from '../types';
 import { DEXIE_SCHEMA_VERSION, SW_CACHE_VERSION } from './appVersionConstants';
+import type { RunUsage } from './runMeter';
 import type { InferenceTransition, ResearchExecutionContext } from './researchExecutionContext';
 
 export interface AppReleaseInfo {
@@ -62,6 +63,21 @@ export interface StampReportProvenanceOptions {
   endpointOrigin?: string;
   promptRegistryVersion?: string;
   transitions?: InferenceTransition[];
+  /** Who answered during the run and what it cost. */
+  runUsage?: RunUsage;
+}
+
+/** Who answered, what it cost and which privacy rules applied, as far as it is known. */
+function answerDetails({
+  executionContext,
+  runUsage,
+}: StampReportProvenanceOptions): Partial<ReportGenerationProvenance> {
+  const details = {
+    answeredBy: runUsage?.models.length ? runUsage.models : undefined,
+    costUsd: runUsage?.costUsd,
+    openRouterPrivacy: executionContext?.openRouterPrivacy,
+  };
+  return Object.fromEntries(Object.entries(details).filter(([, value]) => value !== undefined));
 }
 
 export const buildReportGenerationProvenance = (
@@ -102,6 +118,7 @@ export const buildReportGenerationProvenance = (
     ...(endpointOrigin ? { endpointOrigin } : {}),
     ...(promptRegistryVersion ? { promptRegistryVersion } : {}),
     ...(transitions ? { transitions } : {}),
+    ...answerDetails(options),
   };
 };
 
