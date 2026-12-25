@@ -5,7 +5,9 @@ import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import settingsReducer, { defaultSettings } from '../store/slices/settingsSlice';
 import uiReducer from '../store/slices/uiSlice';
-import { SettingsHydrator, useSettings } from './useSettings';
+import { SettingsHydrator, loadLatestPersistedSettings, useSettings } from './useSettings';
+import { store as appStore } from '../store/store';
+import { updateSettings as updateSettingsSlice } from '../store/slices/settingsSlice';
 import { getProviderMeta } from '../services/providers/provider';
 import {
   getSettings as getSettingsFromDb,
@@ -283,5 +285,21 @@ describe('useSettings', () => {
     } finally {
       globalThis.BroadcastChannel = originalBc;
     }
+  });
+
+  it('loadLatestPersistedSettings ignores a stale read when a local edit starts mid-read', async () => {
+    let resolveRead!: (value: typeof defaultSettings) => void;
+    vi.mocked(getSettingsFromDb).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveRead = resolve;
+        }),
+    );
+
+    const pending = loadLatestPersistedSettings();
+    appStore.dispatch(updateSettingsSlice({ appLanguage: 'de' }));
+    resolveRead({ ...defaultSettings, appLanguage: 'en' });
+
+    await expect(pending).resolves.toBeNull();
   });
 });

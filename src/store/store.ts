@@ -111,22 +111,45 @@ const NON_PERSISTED_SETTINGS_ACTIONS = new Set(['settings/setLoading', 'settings
 let inFlightSettingsSaves = 0;
 let pendingSettingsSave: Promise<void> = Promise.resolve();
 let lastSettingsSaveFailed = false;
+let localSettingsRevision = 0;
+let lastSyncedSettings: Settings | null = null;
 
 export const hasPendingSettingsSave = (): boolean => inFlightSettingsSaves > 0;
 export const isLastSettingsSaveFailed = (): boolean => lastSettingsSaveFailed;
-export const flushPendingSettingsSave = (): Promise<void> => pendingSettingsSave;
+export const getLocalSettingsRevision = (): number => localSettingsRevision;
+export const getLastSyncedSettings = (): Settings | null => lastSyncedSettings;
+export const setLastSyncedSettings = (snapshot: Settings | null): void => {
+  lastSyncedSettings = snapshot;
+};
+
+/** Waits until all local settings writes — including ones queued during the wait — settle. */
+export async function flushPendingSettingsSave(): Promise<void> {
+  while (inFlightSettingsSaves > 0) {
+    await pendingSettingsSave;
+  }
+}
 
 const persistenceMiddleware: Middleware<object, PersistedSettingsState> =
   (store) => (next) => (action) => {
-    const result = next(action);
-    // Exclude setLoading (pre-hydration defaults) and receiveSettings (already loaded
-    // from IndexedDB or another tab, so writing back would loop across tabs).
-    if (
+    const isPersistedWrite =
       isSettingsAction(action) &&
       action.type.startsWith('settings/') &&
-      !NON_PERSISTED_SETTINGS_ACTIONS.has(action.type)
-    ) {
-      const state = store.getState();
+      !NON_PERSISTED_SETTINGS_ACTIONS.has(action.type);
+    if (isPersistedWrite && !lastSettingsSaveFailed && lastSyncedSettings === null) {
+      lastSyncedSettings = store.getState().settings.data;
+    }
+    const result = next(action);
+    if (isSettingsAction(action) && action.type === 'settings/receiveSettings') {
+      if (!lastSettingsSaveFailed) {
+        lastSyncedSettings = store.getState().settings.data;
+      }
+      return result;
+    }
+    // Exclude setLoading (pre-hydration defaults) and receiveSettings (already loaded
+    // from IndexedDB or another tab, so writing back would loop across tabs).
+    if (isPersistedWrite) {
+      localSettingsRevision += 1;
+      const snapshot = store.getState().settings.data;
       const report = (failed: boolean) => {
         lastSettingsSaveFailed = failed;
         if (store.getState().ui.settingsSaveFailed !== failed) {
@@ -134,9 +157,10 @@ const persistenceMiddleware: Middleware<object, PersistedSettingsState> =
         }
       };
       inFlightSettingsSaves += 1;
-      const writePromise = saveSettings(state.settings.data)
+      const writePromise = saveSettings(snapshot)
         .then(
           () => {
+            lastSyncedSettings = snapshot;
             report(false);
             notifySettingsUpdated();
           },

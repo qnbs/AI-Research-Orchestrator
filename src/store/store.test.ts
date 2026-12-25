@@ -70,15 +70,16 @@ describe('persistenceMiddleware', () => {
 
       const fromTabOne = {
         ...defaultSettings,
-        theme: 'dark' as const,
+        theme: 'light' as const,
         appLanguage: 'de' as const,
         ai: { ...defaultSettings.ai, provider: 'openrouter' as const, temperature: 0.9 },
       };
+      expect(store.getState().theme.current).toBe('dark');
       store.dispatch(receiveSettings(fromTabOne));
 
       expect(saveSettings).not.toHaveBeenCalled();
       expect(posted).toHaveLength(0);
-      expect(store.getState().theme.current).toBe('dark');
+      expect(store.getState().theme.current).toBe('light');
       expect(store.getState().settings.data.ai.temperature).toBe(0.9);
 
       store.dispatch(cycleTheme());
@@ -86,7 +87,7 @@ describe('persistenceMiddleware', () => {
       await vi.waitFor(() => expect(posted).toHaveLength(1));
       expect(saveSettings).toHaveBeenCalledWith(
         expect.objectContaining({
-          theme: 'light',
+          theme: 'matrix',
           appLanguage: 'de',
           ai: expect.objectContaining({ provider: 'openrouter', temperature: 0.9 }),
         }),
@@ -94,6 +95,45 @@ describe('persistenceMiddleware', () => {
     } finally {
       globalThis.BroadcastChannel = originalBc;
     }
+  });
+
+  it('flushPendingSettingsSave waits for writes queued while an earlier write is in flight', async () => {
+    const { saveSettings } = await import('../services/databaseService');
+    const { store, flushPendingSettingsSave } = await import('./store');
+    const { updateSettings } = await import('./slices/settingsSlice');
+
+    let finishFirst!: () => void;
+    let finishSecond!: () => void;
+    vi.mocked(saveSettings)
+      .mockImplementationOnce(
+        () =>
+          new Promise<string>((resolve) => {
+            finishFirst = () => resolve('appSettings');
+          }),
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise<string>((resolve) => {
+            finishSecond = () => resolve('appSettings');
+          }),
+      );
+
+    store.dispatch(updateSettings({ appLanguage: 'de' }));
+    let flushed = false;
+    const flushPromise = flushPendingSettingsSave().then(() => {
+      flushed = true;
+    });
+
+    // Queue a second write before the first completes.
+    store.dispatch(updateSettings({ developerMode: true }));
+    finishFirst();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(flushed).toBe(false);
+
+    finishSecond();
+    await flushPromise;
+    expect(flushed).toBe(true);
   });
 });
 

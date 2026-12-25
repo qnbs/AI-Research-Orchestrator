@@ -4,8 +4,11 @@ import type { Settings } from '../types';
 import { useAppSelector, useAppDispatch } from '../store/hooks';
 import {
   flushPendingSettingsSave,
+  getLastSyncedSettings,
+  getLocalSettingsRevision,
   hasPendingSettingsSave,
   isLastSettingsSaveFailed,
+  setLastSyncedSettings,
   type RootState,
 } from '../store/store';
 import {
@@ -28,7 +31,11 @@ import {
   isStoredModelValidForProvider,
   successorForStoredModel,
 } from '../lib/settingsModelValidation';
-import { notifySettingsUpdated, subscribeToSettingsUpdates } from '../lib/settingsSync';
+import {
+  notifySettingsUpdated,
+  reconcilePeerWithLocalEdits,
+  subscribeToSettingsUpdates,
+} from '../lib/settingsSync';
 import { translateSync } from '../i18n/translate';
 import { safeLogError } from '../lib/safeLog';
 import { clampScanDefaults } from '../lib/scanLimits';
@@ -106,18 +113,33 @@ export function normalizeStoredSettings(
 
 /**
  * Reads the latest persisted settings from IndexedDB after any local in-flight save settles.
- * Returns null when no row is stored yet, a local write failed, or storage cannot be read.
+ * Returns null if no row is stored yet, storage cannot be read, or a local edit began while
+ * the read was in flight (so callers never overwrite newer local edits with a stale read).
+ * When a prior local save failed, reconciles peer values with retained unsaved local edits.
  */
-export async function loadLatestPersistedSettings(): Promise<Settings | null> {
+export async function loadLatestPersistedSettings(
+  localSettings?: Settings,
+): Promise<Settings | null> {
   if (hasPendingSettingsSave()) {
     await flushPendingSettingsSave();
   }
-  if (isLastSettingsSaveFailed() || typeof getSettingsFromDb !== 'function') {
+  if (typeof getSettingsFromDb !== 'function') {
     return null;
   }
+  const revisionBeforeRead = getLocalSettingsRevision();
   try {
     const stored = await getSettingsFromDb();
-    return stored ? normalizeStoredSettings(stored, defaultSettings).settings : null;
+    if (getLocalSettingsRevision() !== revisionBeforeRead || !stored) {
+      return null;
+    }
+    const peer = normalizeStoredSettings(stored, defaultSettings).settings;
+    if (isLastSettingsSaveFailed() && localSettings) {
+      const base = getLastSyncedSettings();
+      setLastSyncedSettings(peer);
+      return base ? reconcilePeerWithLocalEdits(base, peer, localSettings) : localSettings;
+    }
+    setLastSyncedSettings(peer);
+    return peer;
   } catch (error) {
     safeLogError('Failed to refresh settings from IndexedDB', error);
     return null;
@@ -160,6 +182,7 @@ async function applyHydratedSettings(
 /** Loads persisted settings into Redux on mount and adopts updates saved in other tabs. */
 export function SettingsHydrator(): null {
   const dispatch = useAppDispatch();
+  const providerStore = useStore<RootState>();
 
   useEffect(() => {
     let cancelled = false;
@@ -168,11 +191,16 @@ export function SettingsHydrator(): null {
 
     const hydrateInitial = async () => {
       const syncId = ++latestSyncId;
+      const revBefore = getLocalSettingsRevision();
       dispatch(setLoading(true));
       try {
         const storedSettings = await getSettingsFromDb();
-        if (!storedSettings || isStale(syncId)) return;
-        await applyHydratedSettings(storedSettings, dispatch, () => isStale(syncId));
+        if (!storedSettings || isStale(syncId) || getLocalSettingsRevision() !== revBefore) return;
+        await applyHydratedSettings(
+          storedSettings,
+          dispatch,
+          () => isStale(syncId) || getLocalSettingsRevision() !== revBefore,
+        );
       } catch (error) {
         safeLogError('Failed to load settings from IndexedDB', error);
       } finally {
@@ -182,8 +210,10 @@ export function SettingsHydrator(): null {
 
     const syncFromOtherTab = async () => {
       const syncId = ++latestSyncId;
-      const latest = await loadLatestPersistedSettings();
-      if (!latest || isStale(syncId)) return;
+      const revBefore = getLocalSettingsRevision();
+      const localSettings = providerStore.getState().settings?.data;
+      const latest = await loadLatestPersistedSettings(localSettings);
+      if (!latest || isStale(syncId) || getLocalSettingsRevision() !== revBefore) return;
       dispatch(receiveSettings(latest));
     };
 
@@ -196,7 +226,7 @@ export function SettingsHydrator(): null {
       cancelled = true;
       unsubscribe();
     };
-  }, [dispatch]);
+  }, [dispatch, providerStore]);
 
   return null;
 }

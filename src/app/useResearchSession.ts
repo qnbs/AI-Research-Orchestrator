@@ -6,7 +6,9 @@ import {
   type Dispatch,
   type SetStateAction,
 } from 'react';
+import { useStore } from 'react-redux';
 import { useAppDispatch } from '../store/hooks';
+import { getLocalSettingsRevision, type RootState } from '../store/store';
 import {
   startNewTrace,
   addTraceEvent,
@@ -70,10 +72,7 @@ export interface UseResearchSessionArgs {
   onCheckpointsChanged: () => void;
 }
 
-/**
- * Loads the latest persisted settings before a run starts so rules changed in
- * another tab apply even if a cross-tab broadcast has not arrived yet.
- */
+/** Surfaces a preflight cost notice when the estimated run cost meets the threshold. */
 function notifyPreflightCost(
   aiSettings: Settings['ai'],
   data: ResearchInput,
@@ -100,19 +99,32 @@ function notifyPreflightCost(
   });
 }
 
+/**
+ * Loads the latest persisted settings before a run starts so rules changed in
+ * another tab apply even if a cross-tab broadcast has not arrived yet.
+ * If a local edit begins while the read is pending, keeps the newer Redux state.
+ */
 async function resolveLatestRunSettings(
   fallbackAi: Settings['ai'],
   fallbackAutoSave: boolean,
   dispatch: ReturnType<typeof useAppDispatch>,
+  getCurrentSettings: () => Settings | undefined,
   isSuperseded: () => boolean,
   signal: AbortSignal,
   onAborted: () => void,
 ): Promise<{ aiSettings: Settings['ai']; autoSaveReports: boolean } | null> {
-  const latest = await loadLatestPersistedSettings();
+  const revBefore = getLocalSettingsRevision();
+  const latest = await loadLatestPersistedSettings(getCurrentSettings());
   if (isSuperseded()) return null;
   if (signal.aborted) {
     onAborted();
     return null;
+  }
+  if (getLocalSettingsRevision() !== revBefore) {
+    const current = getCurrentSettings();
+    return current
+      ? { aiSettings: current.ai, autoSaveReports: current.defaults.autoSaveReports }
+      : { aiSettings: fallbackAi, autoSaveReports: fallbackAutoSave };
   }
   if (!latest) return { aiSettings: fallbackAi, autoSaveReports: fallbackAutoSave };
   dispatch(receiveSettings(latest));
@@ -135,6 +147,7 @@ export function useResearchSession({
   onCheckpointsChanged,
 }: UseResearchSessionArgs) {
   const dispatch = useAppDispatch();
+  const providerStore = useStore<Partial<RootState>>();
 
   const [localResearchInput, setLocalResearchInput] = useState<ResearchInput | null>(null);
   const [report, setReport] = useState<ResearchReport | null>(null);
@@ -286,6 +299,7 @@ export function useResearchSession({
         aiSettings,
         autoSaveReports,
         dispatch,
+        () => providerStore.getState().settings?.data,
         () => generationIdRef.current !== currentGenId,
         streamSignal,
         () => setReportStatus('idle'),
@@ -478,6 +492,7 @@ export function useResearchSession({
     },
     [
       dispatch,
+      providerStore,
       aiSettings,
       autoSaveReports,
       setCurrentView,
