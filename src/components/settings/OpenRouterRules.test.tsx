@@ -6,7 +6,12 @@ import { OpenRouterAccountPanel } from './OpenRouterAccountPanel';
 import { OpenRouterRules } from './OpenRouterRules';
 
 const { view, loadOpenRouterAccount } = vi.hoisted(() => ({
-  view: { openRouter: undefined as unknown, setTempSettings: vi.fn() },
+  view: {
+    openRouter: undefined as unknown,
+    setTempSettings: vi.fn(),
+    heldRunLimit: undefined as string | undefined,
+    holdRunLimit: vi.fn(),
+  },
   loadOpenRouterAccount: vi.fn(),
 }));
 vi.mock('../../services/providers/openrouterAccount', () => ({ loadOpenRouterAccount }));
@@ -14,6 +19,8 @@ vi.mock('./SettingsViewContext', () => ({
   useSettingsView: () => ({
     tempSettings: { ai: { openRouter: view.openRouter } },
     setTempSettings: view.setTempSettings,
+    heldRunLimit: view.heldRunLimit,
+    holdRunLimit: view.holdRunLimit,
   }),
 }));
 vi.mock('../../hooks/useTranslation', () => ({
@@ -29,6 +36,8 @@ const changed = (): OpenRouterSettings | undefined =>
 beforeEach(() => {
   view.openRouter = undefined;
   view.setTempSettings.mockReset();
+  view.heldRunLimit = undefined;
+  view.holdRunLimit.mockReset();
   loadOpenRouterAccount.mockReset();
 });
 
@@ -54,17 +63,37 @@ describe('OpenRouterRules', () => {
     expect(changed()?.dataCollection).toBe('deny');
   });
 
-  it('applies a limit with a comma, but no unfinished text', () => {
-    render(<OpenRouterRules />);
+  it('applies a limit with a comma and holds back what is not a number', () => {
+    const { rerender } = render(<OpenRouterRules />);
     const input = screen.getByLabelText('openrouter.limit');
     fireEvent.change(input, { target: { value: '0,5' } });
     expect(changed()?.maxRunUsd).toBe(0.5);
+    expect(view.holdRunLimit).toHaveBeenLastCalledWith(undefined);
+
     view.setTempSettings.mockClear();
-    fireEvent.change(input, { target: { value: 'abc' } });
+    fireEvent.change(input, { target: { value: '$0.50' } });
     expect(view.setTempSettings).not.toHaveBeenCalled();
+    expect(view.holdRunLimit).toHaveBeenLastCalledWith('$0.50');
+    view.heldRunLimit = '$0.50';
+    rerender(<OpenRouterRules />);
+    expect(input).toHaveValue('$0.50');
     expect(input).toBeInvalid();
+
     fireEvent.change(input, { target: { value: '' } });
     expect(changed()?.maxRunUsd).toBeNull();
+  });
+
+  it('keeps an unfinished number on screen and follows a change from outside', () => {
+    view.openRouter = { dataCollection: 'deny', zdr: false, maxRunUsd: 0 };
+    const { rerender } = render(<OpenRouterRules />);
+    const input = screen.getByLabelText('openrouter.limit');
+    fireEvent.change(input, { target: { value: '0.' } });
+    expect(input).toHaveValue('0.');
+    expect(changed()?.maxRunUsd).toBe(0);
+
+    view.openRouter = { dataCollection: 'deny', zdr: false, maxRunUsd: 2 };
+    rerender(<OpenRouterRules />);
+    expect(input).toHaveValue('2');
   });
 });
 

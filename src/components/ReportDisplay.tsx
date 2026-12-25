@@ -9,6 +9,7 @@ import { ReportOrigin } from './ReportOrigin';
 import { ReportSection } from './ReportSection';
 import { ReportSectionNav } from './ReportSectionNav';
 import { ReportSynthesis } from './ReportSynthesis';
+import { ReportTopic } from './ReportTopic';
 import { BookmarkSquareIcon } from './icons/BookmarkSquareIcon';
 import { CheckCircleIcon } from './icons/CheckCircleIcon';
 import { ClipboardIcon } from './icons/ClipboardIcon';
@@ -236,25 +237,11 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
           <div className="flex justify-between items-start flex-wrap gap-4">
             <div>
               <h2 className="text-2xl font-bold text-text-primary">{t('report.title')}</h2>
-              <div className="mt-1 text-text-secondary max-w-xl flex items-center gap-2">
-                <span>{t('report.topicLabel')}</span>
-                {isSaved ? (
-                  <span className="font-semibold text-text-primary">{input.researchTopic}</span>
-                ) : (
-                  <>
-                    <input
-                      type="text"
-                      value={input.researchTopic}
-                      onChange={(e) => onUpdateInput({ ...input, researchTopic: e.target.value })}
-                      className="w-full print:hidden bg-input-bg border border-border rounded-md py-1 px-2 text-base font-semibold text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-accent"
-                      aria-label={t('report.topic.editAria')}
-                    />
-                    <span className="hidden font-semibold text-text-primary print:inline">
-                      {input.researchTopic}
-                    </span>
-                  </>
-                )}
-              </div>
+              <ReportTopic
+                topic={input.researchTopic}
+                isReadOnly={isSaved}
+                onChange={(researchTopic) => onUpdateInput({ ...input, researchTopic })}
+              />
               <ReportOrigin provenance={report.generationProvenance} />
             </div>
             <div className="flex items-center gap-2 flex-wrap print:hidden">

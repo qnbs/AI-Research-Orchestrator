@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createOpenRouterProvider } from './openrouter';
+import { reloadOpenRouterCatalogForTests } from './openrouterCatalog';
 import {
   OPENROUTER_PAUSE_MS,
   openRouterPausedUntil,
@@ -104,6 +105,32 @@ describe('OpenRouter requests', () => {
     await ask({ model: 'openai/gpt-6.2-sol', temperature: 0.2 });
     expect(sentBody().provider).toEqual({ data_collection: 'deny' });
     expect(sentBody()).not.toHaveProperty('temperature');
+  });
+
+  it('passes the highest price of the run on, in USD per million tokens', async () => {
+    fetchMock.mockResolvedValueOnce(answer('ok'));
+    await ask({ model: 'a/paid', maxPrice: { input: 0.15, output: 0.6 } });
+    expect(sentBody().provider.max_price).toEqual({ prompt: 0.15, completion: 0.6 });
+  });
+
+  it('allows no price when the list called the model free or the limit is zero', async () => {
+    fetchMock.mockImplementation(async () => answer('ok'));
+    const model = { id: 'a/promo', parameters: [], price: { input: 0, output: 0 } };
+    // An old list counts here: the user chose the model because it cost nothing.
+    localStorage.setItem('aro-openrouter-models', JSON.stringify({ loadedAt: 1, models: [model] }));
+    reloadOpenRouterCatalogForTests();
+    await ask({ model: 'a/promo' });
+    await ask({ model: 'a/promo:nitro' });
+    const strict = provider.forSettings?.({
+      openRouter: { dataCollection: 'deny', zdr: false, maxRunUsd: 0 },
+    });
+    await strict?.generateContent({ model: 'a/paid', prompt: 'x' });
+    localStorage.clear();
+    reloadOpenRouterCatalogForTests();
+
+    for (const call of [0, 1, 2]) {
+      expect(sentBody(call).provider.max_price).toEqual({ prompt: 0, completion: 0 });
+    }
   });
 
   it('sends the rules of the user, but only after they were loosened', async () => {

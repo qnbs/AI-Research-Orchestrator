@@ -9,6 +9,8 @@ export interface HeldSettings {
   defaults?: Partial<Pick<Settings['defaults'], 'maxArticlesToScan' | 'topNToSynthesize'>>;
   endpoint?: Pick<Settings['ai'], 'customBaseUrl' | 'approvedEndpointOrigin'>;
   model?: Pick<Settings['ai'], 'model'>;
+  /** Text of the OpenRouter cost limit that is not an amount. */
+  runLimit?: string;
 }
 
 /** What the form shows: applied settings with the held input on top. */

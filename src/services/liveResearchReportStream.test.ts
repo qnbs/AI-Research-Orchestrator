@@ -6,7 +6,8 @@ import { generateLiveResearchReportStream } from './liveResearchReportStream';
 import type { AIContentRequest } from './providers/types';
 import { providerCapabilities } from './providers/types';
 
-const { generateContent, generateContentStream } = vi.hoisted(() => ({
+const { generateContent, generateContentStream, loadOpenRouterPrice } = vi.hoisted(() => ({
+  loadOpenRouterPrice: vi.fn(),
   generateContent: vi.fn(),
   generateContentStream: vi.fn(),
 }));
@@ -19,9 +20,9 @@ vi.mock('./providers/factory', () => ({
   }),
 }));
 vi.mock('./apiKeyService', () => ({ getNcbiApiKey: async () => null }));
-vi.mock('./providers/openrouterCatalog', () => ({
-  knownOpenRouterModel: () => ({ price: { input: 1, output: 10 } }),
-  openRouterListDate: () => '2026-12-24',
+vi.mock('./providers/openrouterPrices', async (original) => ({
+  ...(await original<typeof import('./providers/openrouterPrices')>()),
+  loadOpenRouterPrice,
 }));
 vi.mock('./pubmedUtils', () => ({
   searchPubMed: async () => ({ ids: ['1'], total: 1 }),
@@ -52,11 +53,12 @@ const ranking = {
 };
 
 /** Runs until the end or the first error and keeps every event. */
-async function run(ai: Settings['ai']) {
+async function run(ai: Settings['ai'], signal?: AbortSignal) {
   const events: ResearchStreamEvent[] = [];
   let error: unknown;
   try {
-    for await (const event of generateLiveResearchReportStream(INPUT, ai)) events.push(event);
+    for await (const event of generateLiveResearchReportStream(INPUT, ai, signal))
+      events.push(event);
   } catch (reason) {
     error = reason;
   }
@@ -64,6 +66,7 @@ async function run(ai: Settings['ai']) {
 }
 
 beforeEach(() => {
+  loadOpenRouterPrice.mockReset().mockResolvedValue({ input: 1, output: 10 });
   generateContent.mockReset();
   generateContentStream.mockReset();
   const answers = [{ generatedQueries: [{ query: 'statins', explanation: '' }] }, ranking];
@@ -101,5 +104,53 @@ describe('generateLiveResearchReportStream', () => {
     const { report, runUsage } = events.filter((event) => event.report).at(-1) ?? {};
     expect(report?.rankedArticles).toHaveLength(1);
     expect(runUsage?.costUsd).toBeCloseTo(0.08);
+  });
+
+  it('sends the price it calculates with as the highest price of every request', async () => {
+    await run(settings(1));
+    const requests = [...generateContent.mock.calls, ...generateContentStream.mock.calls];
+    expect(requests).toHaveLength(3);
+    for (const [request] of requests) expect(request.maxPrice).toEqual({ input: 1, output: 10 });
+  });
+
+  it('starts nothing with a limit of zero when the price is unknown', async () => {
+    loadOpenRouterPrice.mockResolvedValue(null);
+    const { error } = await run(settings(0));
+    expect(error).toMatchObject({ code: 'RUN_PRICE_UNKNOWN' });
+    expect(generateContent).not.toHaveBeenCalled();
+  });
+
+  it('says before the first request that a varying price cannot be calculated', async () => {
+    loadOpenRouterPrice.mockResolvedValue(null);
+    const { events } = await run(settings(0.5));
+    expect(events[0]).toMatchObject({ phaseId: 'query-generation', isPriceUnknown: true });
+    loadOpenRouterPrice.mockResolvedValue({ input: 1, output: 10 });
+    expect((await run(settings(0.5))).events[0].isPriceUnknown).toBeUndefined();
+  });
+
+  it('reports the cost of an answer that turned out to be unusable', async () => {
+    generateContent.mockReset().mockImplementation(async (request: AIContentRequest) => {
+      request.onAnswer?.({ model: 'a/paid', costUsd: 0.03 });
+      throw new Error('cut off');
+    });
+    const { events, error } = await run(settings(null));
+    expect(error).toMatchObject({ message: 'cut off' });
+    expect(events.at(-1)).toMatchObject({
+      phaseId: 'execution-provenance',
+      runUsage: { models: ['a/paid'], costUsd: 0.03 },
+    });
+  });
+
+  it('reports the cost so far when the user cancels during the synthesis', async () => {
+    const controller = new AbortController();
+    generateContentStream.mockImplementation(async function* (request: AIContentRequest) {
+      request.onAnswer?.({ model: 'b/other' });
+      yield { text: 'Text' };
+      controller.abort();
+      yield { text: 'late' };
+    });
+    const { events, error } = await run(settings(null), controller.signal);
+    expect(error).toMatchObject({ code: 'STREAM_ABORTED' });
+    expect(events.at(-1)?.runUsage).toEqual({ models: ['a/paid', 'b/other'], costUsd: 0.08 });
   });
 });

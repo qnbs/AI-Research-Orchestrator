@@ -137,6 +137,8 @@ export interface AIAnswerInfo {
 export interface AIContentRequest {
   /** Told who answered and what it cost. Only OpenRouter reports this. */
   onAnswer?: (answer: AIAnswerInfo) => void;
+  /** Highest price in USD per 1M tokens. Only OpenRouter can keep it. */
+  maxPrice?: { input: number; output: number };
   /** Provider-specific model identifier. */
   model: string;
   /** User / assistant prompt text. */

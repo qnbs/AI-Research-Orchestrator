@@ -226,9 +226,18 @@ const sanitizeSettingsForStorage = (settings: Settings): Settings => ({
 
 /** Load persisted app settings (NCBI key is never stored here — vault only). */
 export const getSettings = (): Promise<Settings | undefined> => db.settings.get(SETTINGS_ID);
-/** Persist settings with NCBI key stripped for the Dexie row. */
-export const saveSettings = (settings: Settings): Promise<string> =>
-  db.settings.put({ ...sanitizeSettingsForStorage(settings), id: SETTINGS_ID });
+/**
+ * Persist settings with the NCBI key stripped. `resolve` gets the stored row and returns
+ * what to store; both happen in one transaction, so no other tab can write in between.
+ */
+export const saveSettings = (
+  resolve: (stored: Settings | undefined) => Settings,
+): Promise<Settings> =>
+  db.transaction('rw', db.settings, async () => {
+    const settings = sanitizeSettingsForStorage(resolve(await db.settings.get(SETTINGS_ID)));
+    await db.settings.put({ ...settings, id: SETTINGS_ID });
+    return settings;
+  });
 
 // --- Preset Operations ---
 /** List all research presets. */

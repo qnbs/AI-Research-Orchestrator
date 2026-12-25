@@ -10,12 +10,12 @@ import type {
   GeneratedQuery,
 } from '../types';
 import { openRouterSettings } from '../lib/openRouterPolicy';
-import { resolveProviderRateQuote } from '../lib/providerPricing';
-import { createRunMeter, type RunMeter } from '../lib/runMeter';
+import { createRunMeter } from '../lib/runMeter';
 import { estimateTokensFromText } from '../lib/resilience';
 import { getNcbiApiKey } from './apiKeyService';
 import { getProviderForSettings } from './providers/factory';
 import type { AIJsonSchema } from './providers/types';
+import { loadOpenRouterPrice } from './providers/openrouterPrices';
 import { probeOllamaHealth } from './providers/ollamaHealth';
 import { probeOllamaModelMetadata } from '../lib/ollamaModelMetadata';
 import { searchPubMed, fetchArticleDetails } from './pubmedUtils';
@@ -59,12 +59,18 @@ function noSearchResults(preprintsUnavailable = false): AppError {
 /** Shortest useful answers; a run stops when the cost limit does not pay for them. */
 const MIN_OUTPUT_TOKENS = { queries: 300, ranking: 1_500, synthesis: 1_000 };
 
-/** Only OpenRouter reports costs, so only there a limit can be kept. */
-function meterFor({ provider, model, openRouter }: Settings['ai']): RunMeter {
-  if (provider !== 'openrouter') return createRunMeter(null, null);
-  const quote = resolveProviderRateQuote(provider, model);
-  const price = quote && { input: quote.inputPer1M, output: quote.outputPer1M };
-  return createRunMeter(openRouterSettings(openRouter).maxRunUsd, price);
+/**
+ * Only OpenRouter reports costs, so only there a limit can be kept. The price is loaded before
+ * the run: without it the limit would let the first requests through unchecked.
+ */
+async function meterFor(ai: Settings['ai'], signal?: AbortSignal) {
+  if (ai.provider !== 'openrouter') return { meter: createRunMeter(null, null) };
+  const { maxRunUsd } = openRouterSettings(ai.openRouter);
+  const price = await loadOpenRouterPrice(ai.model, signal);
+  return {
+    meter: createRunMeter(maxRunUsd, price),
+    ...(maxRunUsd !== null && !price ? { isPriceUnknown: true } : {}),
+  };
 }
 
 export async function* generateLiveResearchReportStream(
@@ -76,7 +82,8 @@ export async function* generateLiveResearchReportStream(
   throwIfAborted(signal);
   const ncbiApiKey = (await getNcbiApiKey()) ?? undefined;
   throwIfAborted(signal);
-  const meter = meterFor(aiSettings);
+  const { meter, ...priceNotice } = await meterFor(aiSettings, signal);
+  throwIfAborted(signal);
   const topicSafe = sanitizePromptFragment(input.researchTopic);
   const focusSafe = sanitizePromptFragment(input.synthesisFocus);
   try {
@@ -120,7 +127,7 @@ Research Topic: ${wrapUntrustedTextBlock('research_topic', topicSafe)}
     };
 
     // STEP 1: Generate Search Queries
-    yield makePipelineEvent('query-generation');
+    yield makePipelineEvent('query-generation', priceNotice);
     throwIfAborted(signal);
     const queryPrompt = buildQueryGenPrompt(input);
     const { generatedQueries } = await generateJson<{ generatedQueries: GeneratedQuery[] }>(
@@ -132,6 +139,7 @@ Research Topic: ${wrapUntrustedTextBlock('research_topic', topicSafe)}
         jsonSchema: queryGenSchema,
         prompt: queryPrompt,
         onAnswer: meter.record,
+        maxPrice: meter.maxPrice,
         maxOutputTokens: meter.allow({
           input: estimateTokensFromText(systemInstruction + queryPrompt),
           output: MIN_OUTPUT_TOKENS.queries,
@@ -331,6 +339,7 @@ Research Topic: ${wrapUntrustedTextBlock('research_topic', topicSafe)}
         jsonSchema: rankingSchema,
         effort: 'medium',
         onAnswer: meter.record,
+        maxPrice: meter.maxPrice,
         maxOutputTokens: meter.allow({
           input: rankingSelection.accounting.estimatedPromptTokens + RANKING_PROMPT_OVERHEAD_TOKENS,
           output: MIN_OUTPUT_TOKENS.ranking,
@@ -407,6 +416,7 @@ Research Topic: ${wrapUntrustedTextBlock('research_topic', topicSafe)}
       temperature: aiSettings.temperature,
       effort: 'medium',
       onAnswer: meter.record,
+      maxPrice: meter.maxPrice,
       maxOutputTokens: meter.allow({
         input:
           synthesisSelection.accounting.estimatedPromptTokens + SYNTHESIS_PROMPT_OVERHEAD_TOKENS,
@@ -426,6 +436,8 @@ Research Topic: ${wrapUntrustedTextBlock('research_topic', topicSafe)}
     }
     yield makePipelineEvent('finalizing', { runUsage: meter.usage() });
   } catch (error) {
+    // The last answer may have cost something although it was of no use.
+    yield makePipelineEvent('execution-provenance', { runUsage: meter.usage() });
     // mapError turns AbortError into PROVIDER_UNAVAILABLE. Cancelled runs must
     // stay STREAM_ABORTED so the session stamps `'partial'` (ADR 0021), not an
     // "AI unavailable" error. Honor the caller signal even after that remap.

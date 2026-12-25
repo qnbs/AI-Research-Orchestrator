@@ -1,6 +1,7 @@
 import React from 'react';
 import { PROVIDER_LABEL_KEYS } from '../i18n/providerLabelKeys';
 import { useTranslation } from '../hooks/useTranslation';
+import { cleanProvenance } from '../lib/reportProvenance';
 import type { ReportGenerationProvenance } from '../types';
 
 const Privacy: React.FC<{
@@ -25,15 +26,20 @@ const modelsOf = ({ answeredBy, model }: ReportGenerationProvenance) =>
 
 /** Says who wrote the report: provider, the models that answered, privacy rules and cost. */
 export const ReportOrigin: React.FC<{ provenance?: ReportGenerationProvenance }> = ({
-  provenance,
+  provenance: stored,
 }) => {
   const { t } = useTranslation();
+  const provenance = cleanProvenance(stored);
   if (!provenance?.providerId || provenance.providerId === 'heuristic') return null;
   const { providerId, openRouterPrivacy, costUsd } = provenance;
   const { text, model } = modelsOf(provenance);
+  // A report from a later version can name a provider this one does not know.
+  const providerName = Object.hasOwn(PROVIDER_LABEL_KEYS, providerId)
+    ? t(PROVIDER_LABEL_KEYS[providerId])
+    : providerId;
   return (
     <p className="mt-2 break-words text-sm text-text-secondary">
-      {t(text, { provider: t(PROVIDER_LABEL_KEYS[providerId]), model })}
+      {t(text, { provider: providerName, model })}
       {openRouterPrivacy && <Privacy rules={openRouterPrivacy} />}
       {costUsd !== undefined && (
         <> {t('report.origin.cost', { amount: costUsd === 0 ? '0' : costUsd.toFixed(4) })}</>

@@ -27,6 +27,7 @@ export type AppErrorCode =
   | 'PROVIDER_REFUSED'
   | 'PROVIDER_PAUSED'
   | 'RUN_COST_LIMIT'
+  | 'RUN_PRICE_UNKNOWN'
   | 'PROVIDER_CUT_OFF'
   | 'PROVIDER_INTERRUPTED'
   | 'PROVIDER_SILENT'
@@ -93,6 +94,7 @@ const ERROR_CODE_KEYS: Partial<Record<AppErrorCode, TranslationKey>> = {
   PROVIDER_REFUSED: 'errors.code.providerRefused',
   PROVIDER_PAUSED: 'errors.code.providerPaused',
   RUN_COST_LIMIT: 'errors.code.runCostLimit',
+  RUN_PRICE_UNKNOWN: 'errors.code.runPriceUnknown',
   PROVIDER_CUT_OFF: 'errors.code.answerCutOff',
   PROVIDER_INTERRUPTED: 'errors.code.answerInterrupted',
   PROVIDER_SILENT: 'errors.code.answerSilent',

@@ -58,4 +58,16 @@ describe('ReportOrigin', () => {
       expect(show(provenance)).toBeEmptyDOMElement();
     },
   );
+
+  it('survives damaged details and names an unknown provider by its id', () => {
+    show({
+      providerId: 'future-ai',
+      model: 'x/y',
+      answeredBy: 'x/y',
+      costUsd: null,
+    } as unknown as Partial<ReportGenerationProvenance>);
+    const line = screen.getByText(/report\.origin\.requested/);
+    expect(line).toHaveTextContent('future-ai');
+    expect(line).not.toHaveTextContent('cost');
+  });
 });

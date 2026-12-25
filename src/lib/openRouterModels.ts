@@ -34,11 +34,15 @@ export const isFreeModel = ({ id, price }: OpenRouterModel): boolean =>
 export const returnsJson = ({ parameters }: OpenRouterModel): boolean =>
   parameters.includes('response_format');
 
+/** Whole micro-dollars: 0.00000015 USD per token are 0.15 USD per million, not 0.149999. */
+const perMillion = (perToken: string): number =>
+  Math.round(Number(perToken) * 1_000_000 * 1_000_000) / 1_000_000;
+
 /** Shows a price only when it is one: routers report -1 because their price varies. */
 function readPrice(pricing: unknown): OpenRouterModel['price'] {
   const { prompt, completion } = (pricing ?? {}) as { prompt?: unknown; completion?: unknown };
   if (typeof prompt !== 'string' || typeof completion !== 'string') return null;
-  const [input, output] = [Number(prompt) * 1_000_000, Number(completion) * 1_000_000];
+  const [input, output] = [perMillion(prompt), perMillion(completion)];
   return input >= 0 && output >= 0 ? { input, output } : null;
 }
 

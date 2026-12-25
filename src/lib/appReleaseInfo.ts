@@ -67,6 +67,19 @@ export interface StampReportProvenanceOptions {
   runUsage?: RunUsage;
 }
 
+/** Who answered, what it cost and which privacy rules applied, as far as it is known. */
+function answerDetails({
+  executionContext,
+  runUsage,
+}: StampReportProvenanceOptions): Partial<ReportGenerationProvenance> {
+  const details = {
+    answeredBy: runUsage?.models.length ? runUsage.models : undefined,
+    costUsd: runUsage?.costUsd,
+    openRouterPrivacy: executionContext?.openRouterPrivacy,
+  };
+  return Object.fromEntries(Object.entries(details).filter(([, value]) => value !== undefined));
+}
+
 export const buildReportGenerationProvenance = (
   options: StampReportProvenanceOptions = {},
 ): ReportGenerationProvenance => {
@@ -105,9 +118,7 @@ export const buildReportGenerationProvenance = (
     ...(endpointOrigin ? { endpointOrigin } : {}),
     ...(promptRegistryVersion ? { promptRegistryVersion } : {}),
     ...(transitions ? { transitions } : {}),
-    ...(options.runUsage?.models.length ? { answeredBy: options.runUsage.models } : {}),
-    ...(options.runUsage?.costUsd === undefined ? {} : { costUsd: options.runUsage.costUsd }),
-    ...(ctx?.openRouterPrivacy ? { openRouterPrivacy: ctx.openRouterPrivacy } : {}),
+    ...answerDetails(options),
   };
 };
 

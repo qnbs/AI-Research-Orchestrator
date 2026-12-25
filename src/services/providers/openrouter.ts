@@ -1,17 +1,17 @@
 /**
  * OpenRouter adapter (ADR 0010): a fixed address, its own key and strict routing.
  *
- * Every request asks for providers that do not collect prompts. A free model also carries a price
- * limit of zero, so a request is refused rather than charged. There is no list of fallback models.
+ * Every request asks for providers that do not collect prompts. A model chosen as free, or a cost
+ * limit of zero, also carries a price limit of zero: a request is refused rather than charged. There is no list of fallback models.
  */
 import type { ChatCompletionChunk, ChatCompletionMessageParam } from 'openai/resources';
 import { isAbortLikeError } from '../../lib/abortUtils';
 import { AppError } from '../../lib/errors';
-import { openRouterSettings, type OpenRouterPrivacy } from '../../lib/openRouterPolicy';
+import { openRouterSettings, type OpenRouterSettings } from '../../lib/openRouterPolicy';
 import { sleepAbortable } from '../../lib/resilience';
 import { limitSilence, type ClosableStream } from '../../lib/streamSilence';
 import { getProviderApiKey } from '../apiKeyService';
-import { isFreeOpenRouterModel, openRouterEffort } from './modelCatalog';
+import { openRouterEffort } from './modelCatalog';
 import {
   silentAnswer,
   textOf,
@@ -25,6 +25,7 @@ import {
 import { knownOpenRouterModel, openRouterAcceptsTemperature } from './openrouterCatalog';
 import { isRateLimit, mapOpenRouterError } from './openrouterErrors';
 import { openRouterBreaker } from './openrouterPause';
+import { isChosenAsFree } from './openrouterPrices';
 import { waitBeforeRetry } from './openrouterRetry';
 import type { AIProvider } from './provider';
 import type {
@@ -86,16 +87,27 @@ function resetClient(): void {
   clientKey = null;
 }
 
-const routing = (model: string, json: boolean, { dataCollection, zdr }: OpenRouterPrivacy) => ({
-  data_collection: dataCollection,
-  ...(zdr ? { zdr } : {}),
-  ...(isFreeOpenRouterModel(model) ? { max_price: { prompt: 0, completion: 0 } } : {}),
-  // Otherwise a provider may ignore the request for JSON.
-  ...(json ? { require_parameters: true } : {}),
-});
+/** USD per 1M tokens: https://openrouter.ai/docs/guides/routing/provider-selection#max-price */
+function priceLimit({ model, rules, maxPrice }: BodyOptions) {
+  if (rules.maxRunUsd === 0 || isChosenAsFree(model)) return { prompt: 0, completion: 0 };
+  return maxPrice && { prompt: maxPrice.input, completion: maxPrice.output };
+}
+
+function routing(options: BodyOptions) {
+  const { dataCollection, zdr } = options.rules;
+  const price = priceLimit(options);
+  return {
+    data_collection: dataCollection,
+    ...(zdr ? { zdr } : {}),
+    ...(price ? { max_price: price } : {}),
+    // Otherwise a provider may ignore the request for JSON.
+    ...(options.json ? { require_parameters: true } : {}),
+  };
+}
 
 interface BodyOptions {
-  privacy: OpenRouterPrivacy;
+  rules: OpenRouterSettings;
+  maxPrice?: AIContentRequest['maxPrice'];
   onAnswer?: AIContentRequest['onAnswer'];
   model: string;
   messages: ChatCompletionMessageParam[];
@@ -106,7 +118,7 @@ interface BodyOptions {
 }
 
 function requestBody(options: BodyOptions) {
-  const { model, messages, temperature, maxOutputTokens, json, privacy } = options;
+  const { model, messages, temperature, maxOutputTokens, json } = options;
   const effort = openRouterEffort(model, options.effort, knownOpenRouterModel(model));
   return {
     model,
@@ -116,7 +128,7 @@ function requestBody(options: BodyOptions) {
     ...(json ? { response_format: { type: 'json_object' as const } } : {}),
     // Not part of the OpenAI types; the SDK sends both as they are.
     ...(effort ? { reasoning: { effort } } : {}),
-    provider: routing(model, json ?? false, privacy),
+    provider: routing(options),
   };
 }
 
@@ -220,15 +232,15 @@ async function complete(options: BodyOptions, signal?: AbortSignal): Promise<AIC
   };
 }
 
-const contentOptions = (request: AIContentRequest, privacy: OpenRouterPrivacy): BodyOptions => ({
+const contentOptions = (request: AIContentRequest, rules: OpenRouterSettings): BodyOptions => ({
   ...request,
-  privacy,
+  rules,
   messages: [...systemMessage(request.system), { role: 'user', content: request.prompt }],
 });
 
 async function createChatSession(
   request: AIChatSessionRequest,
-  privacy: OpenRouterPrivacy,
+  rules: OpenRouterSettings,
 ): Promise<ProviderChatSession> {
   // Fails now and not at the first question when there is no key.
   await getClient();
@@ -243,7 +255,7 @@ async function createChatSession(
     async sendMessageStream({ message }) {
       const question = { role: 'user' as const, content: message };
       const stream = await openStream(
-        { ...request, privacy, messages: [...messages, question] },
+        { ...request, rules, messages: [...messages, question] },
         request.signal,
       );
       return (async function* () {
@@ -261,18 +273,18 @@ async function createChatSession(
 
 /** Without settings the strict rules apply. */
 export function createOpenRouterProvider(
-  privacy: OpenRouterPrivacy = openRouterSettings(undefined),
+  rules: OpenRouterSettings = openRouterSettings(undefined),
 ): AIProvider {
   return {
     id: 'openrouter',
     capabilities: openRouterCapabilities(),
-    generateContent: (request) => complete(contentOptions(request, privacy), request.signal),
+    generateContent: (request) => complete(contentOptions(request, rules), request.signal),
     async *generateContentStream(request): AsyncGenerator<AIStreamChunk> {
-      const stream = await openStream(contentOptions(request, privacy), request.signal);
+      const stream = await openStream(contentOptions(request, rules), request.signal);
       for await (const text of readText(stream, request.onAnswer)) yield { text };
       yield { done: true };
     },
-    createChatSession: (request) => createChatSession(request, privacy),
+    createChatSession: (request) => createChatSession(request, rules),
     forSettings: (aiSettings) =>
       createOpenRouterProvider(openRouterSettings(aiSettings.openRouter)),
     mapError: mapOpenRouterError,

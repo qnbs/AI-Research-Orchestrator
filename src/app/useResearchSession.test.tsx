@@ -33,6 +33,7 @@ vi.mock('../services/geminiService', () => ({
 vi.mock('../services/databaseService', () => ({
   deleteResearchCheckpoint: vi.fn().mockResolvedValue(undefined),
   saveResearchCheckpoint: vi.fn().mockResolvedValue(undefined),
+  getSettings: vi.fn().mockResolvedValue(undefined),
 }));
 
 const input: ResearchInput = {

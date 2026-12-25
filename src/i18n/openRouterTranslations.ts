@@ -58,6 +58,8 @@ export const openRouterTranslations = {
     'openrouter.limit.none': 'No limit',
     'openrouter.limit.hint':
       'Checked before each step with estimated tokens. If the next step would cost too much, the run stops. For models with a varying price, only the money already spent counts.',
+    'openrouter.limit.priceUnknown':
+      'The price of this model is unknown right now. Your cost limit can only compare what has already been spent, so a single step may exceed it.',
     'openrouter.limit.invalid': 'Enter an amount such as 0.50 or leave the field empty.',
     'openrouter.account.check': 'Test connection and show limits',
     'openrouter.account.ok': 'The key works.',
@@ -131,6 +133,8 @@ export const openRouterTranslations = {
     'openrouter.limit.none': 'Kein Limit',
     'openrouter.limit.hint':
       'Wird vor jedem Schritt mit geschätzten Token geprüft. Wäre der nächste Schritt zu teuer, endet der Lauf. Bei Modellen mit wechselndem Preis zählt nur, was schon ausgegeben wurde.',
+    'openrouter.limit.priceUnknown':
+      'Der Preis dieses Modells ist gerade nicht bekannt. Ihr Kostenlimit kann nur vergleichen, was schon ausgegeben wurde; ein einzelner Schritt kann es also überschreiten.',
     'openrouter.limit.invalid':
       'Geben Sie einen Betrag wie 0,50 ein oder lassen Sie das Feld leer.',
     'openrouter.account.check': 'Verbindung testen und Limits anzeigen',

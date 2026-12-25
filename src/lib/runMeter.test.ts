@@ -42,4 +42,16 @@ describe('createRunMeter', () => {
     meter.record({ costUsd: 0.1 });
     expect(() => meter.allow({ input: 1, output: 1 })).toThrow('cost limit');
   });
+
+  it('refuses to start with a limit of zero when the price is unknown', () => {
+    expect(() => createRunMeter(0, null).allow({ input: 1, output: 1 })).toThrow('price');
+  });
+
+  it('asks for no higher price than the one it calculates with', () => {
+    expect(createRunMeter(0.1, PRICE).maxPrice).toEqual(PRICE);
+    expect(createRunMeter(0, PRICE).maxPrice).toEqual({ input: 0, output: 0 });
+    expect(createRunMeter(0, null).maxPrice).toEqual({ input: 0, output: 0 });
+    expect(createRunMeter(0.1, null).maxPrice).toBeUndefined();
+    expect(createRunMeter(null, PRICE).maxPrice).toBeUndefined();
+  });
 });

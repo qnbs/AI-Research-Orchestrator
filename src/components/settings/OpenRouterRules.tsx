@@ -6,15 +6,29 @@ import { Toggle } from '../Toggle';
 import { settingsInputClass } from './settingsInputClass';
 import { useSettingsView } from './SettingsViewContext';
 
+const parseLimit = (text: string): number | null =>
+  text.trim() === '' ? null : Number(text.trim().replace(',', '.'));
+
+const isAmount = (limit: number | null): boolean =>
+  limit === null || (limit >= 0 && Number.isFinite(limit));
+
 const RunLimit: React.FC<{ value: number | null; onChange: (value: number | null) => void }> = ({
   value,
   onChange,
 }) => {
+  const { heldRunLimit, holdRunLimit } = useSettingsView();
   const { t } = useTranslation();
-  // Keeps an unfinished input like "0." on screen; only a valid number is applied.
-  const [text, setText] = useState(value === null ? '' : String(value));
-  const parse = (input: string) => Number(input.trim().replace(',', '.'));
-  const isInvalid = text.trim() !== '' && !(parse(text) >= 0 && Number.isFinite(parse(text)));
+  // Keeps the spelling of the user, such as "0." or "0,50", while it means the applied value.
+  const [typed, setTyped] = useState('');
+  const applied = parseLimit(typed) === value ? typed : String(value ?? '');
+  const isInvalid = heldRunLimit !== undefined;
+  const change = (text: string) => {
+    setTyped(text);
+    const limit = parseLimit(text);
+    if (!isAmount(limit)) return holdRunLimit(text);
+    holdRunLimit(undefined);
+    onChange(limit);
+  };
   return (
     <div>
       <label htmlFor="openrouter-limit" className="font-medium text-text-primary">
@@ -24,17 +38,11 @@ const RunLimit: React.FC<{ value: number | null; onChange: (value: number | null
         id="openrouter-limit"
         type="text"
         inputMode="decimal"
-        value={text}
+        value={heldRunLimit ?? applied}
         placeholder={t('openrouter.limit.none')}
         aria-invalid={isInvalid}
         aria-describedby="openrouter-limit-hint"
-        onChange={(event) => {
-          const input = event.target.value;
-          setText(input);
-          const limit = parse(input);
-          if (input.trim() === '') onChange(null);
-          else if (limit >= 0 && Number.isFinite(limit)) onChange(limit);
-        }}
+        onChange={(event) => change(event.target.value)}
         className={`mt-1 ${settingsInputClass(isInvalid)}`}
       />
       <p id="openrouter-limit-hint" className="mt-1 text-xs text-text-secondary">
