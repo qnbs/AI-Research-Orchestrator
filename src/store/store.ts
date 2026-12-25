@@ -1,5 +1,5 @@
 import { configureStore, createListenerMiddleware, isAnyOf } from '@reduxjs/toolkit';
-import type { Middleware, UnknownAction } from '@reduxjs/toolkit';
+import type { Dispatch, Middleware, MiddlewareAPI, UnknownAction } from '@reduxjs/toolkit';
 import type { CyberTheme, KnowledgeBaseEntry, Settings } from '../types';
 import settingsReducer, {
   receiveSettings,
@@ -49,7 +49,7 @@ listenerMiddleware.startListening({
 
 listenerMiddleware.startListening({
   actionCreator: deleteKbEntries.fulfilled,
-  effect: (action, listenerApi) => {
+  effect: (_action, listenerApi) => {
     listenerApi.dispatch(
       setNotification({
         id: Date.now(),
@@ -69,14 +69,20 @@ function applyThemeClass(theme: CyberTheme): void {
 }
 
 // ── Theme sync: DB / cross-tab load → themeSlice ──────────────────────────────
-// Keep themeSlice and document class in sync without triggering a write-back
-// loop through setTheme → updateSettings → persistenceMiddleware.
+// Read the post-reducer settings state so a rejected stale receiveSettings
+// snapshot can never revert themeSlice or the document class.
 listenerMiddleware.startListening({
   matcher: isAnyOf(setSettings, receiveSettings),
-  effect: (action, listenerApi) => {
-    if (!setSettings.match(action) && !receiveSettings.match(action)) return;
-    listenerApi.dispatch(syncTheme(action.payload.theme));
-    applyThemeClass(action.payload.theme);
+  effect: (_action, listenerApi) => {
+    const state = listenerApi.getState() as {
+      settings: { data: Settings };
+      theme: { current: CyberTheme };
+    };
+    const effectiveTheme = state.settings.data.theme;
+    if (state.theme.current !== effectiveTheme) {
+      listenerApi.dispatch(syncTheme(effectiveTheme));
+    }
+    applyThemeClass(effectiveTheme);
   },
 });
 
@@ -85,20 +91,20 @@ listenerMiddleware.startListening({
 // the change into settingsSlice so the persistenceMiddleware saves it to DB.
 listenerMiddleware.startListening({
   matcher: isAnyOf(setTheme, cycleTheme),
-  effect: (action, listenerApi) => {
+  effect: (_action, listenerApi) => {
     const state = listenerApi.getState() as { theme: { current: CyberTheme } };
     listenerApi.dispatch(updateSettings({ theme: state.theme.current }));
-    // Apply theme class to document immediately (no React re-render needed)
     applyThemeClass(state.theme.current);
   },
 });
 
 // --- Persistence Middleware ---
-// Manually handling settings persistence to IndexedDB on change
 interface PersistedSettingsState {
-  settings: { data: Settings };
+  settings: { data: Settings; version?: number };
   ui: { settingsSaveFailed: boolean };
 }
+
+type SettingsStoreApi = MiddlewareAPI<Dispatch<UnknownAction>, PersistedSettingsState>;
 
 const isSettingsAction = (action: unknown): action is UnknownAction =>
   typeof action === 'object' &&
@@ -110,17 +116,8 @@ const NON_PERSISTED_SETTINGS_ACTIONS = new Set(['settings/setLoading', 'settings
 
 let inFlightSettingsSaves = 0;
 let pendingSettingsSave: Promise<void> = Promise.resolve();
-let lastSettingsSaveFailed = false;
-let localSettingsRevision = 0;
-let lastSyncedSettings: Settings | null = null;
 
 export const hasPendingSettingsSave = (): boolean => inFlightSettingsSaves > 0;
-export const isLastSettingsSaveFailed = (): boolean => lastSettingsSaveFailed;
-export const getLocalSettingsRevision = (): number => localSettingsRevision;
-export const getLastSyncedSettings = (): Settings | null => lastSyncedSettings;
-export const setLastSyncedSettings = (snapshot: Settings | null): void => {
-  lastSyncedSettings = snapshot;
-};
 
 /** Waits until all local settings writes — including ones queued during the wait — settle. */
 export async function flushPendingSettingsSave(): Promise<void> {
@@ -129,50 +126,67 @@ export async function flushPendingSettingsSave(): Promise<void> {
   }
 }
 
+function syncSaveFailedFlag(storeApi: SettingsStoreApi, failed: boolean): void {
+  if (storeApi.getState().ui.settingsSaveFailed !== failed) {
+    storeApi.dispatch(setSettingsSaveFailed(failed));
+  }
+}
+
+function handleAdoptedReceivedSettings(storeApi: SettingsStoreApi, prevVersion: number): void {
+  if ((storeApi.getState().settings.version ?? 0) !== prevVersion) {
+    syncSaveFailedFlag(storeApi, false);
+  }
+}
+
+function settleSettingsWriteSuccess(storeApi: SettingsStoreApi, writeVersion: number): void {
+  if ((storeApi.getState().settings.version ?? 0) === writeVersion) {
+    syncSaveFailedFlag(storeApi, false);
+  }
+  notifySettingsUpdated(writeVersion);
+}
+
+function settleSettingsWriteFailure(
+  storeApi: SettingsStoreApi,
+  writeVersion: number,
+  err: unknown,
+): void {
+  safeLogError('Failed to persist settings:', err);
+  if ((storeApi.getState().settings.version ?? 0) === writeVersion) {
+    syncSaveFailedFlag(storeApi, true);
+  }
+}
+
+function enqueueSettingsWrite(
+  storeApi: SettingsStoreApi,
+  snapshot: Settings,
+  writeVersion: number,
+): void {
+  inFlightSettingsSaves += 1;
+  const writePromise = saveSettings(snapshot, writeVersion)
+    .then(
+      () => settleSettingsWriteSuccess(storeApi, writeVersion),
+      (err: unknown) => settleSettingsWriteFailure(storeApi, writeVersion, err),
+    )
+    .finally(() => {
+      inFlightSettingsSaves = Math.max(0, inFlightSettingsSaves - 1);
+    });
+  pendingSettingsSave = pendingSettingsSave.then(() => writePromise);
+}
+
 const persistenceMiddleware: Middleware<object, PersistedSettingsState> =
-  (store) => (next) => (action) => {
-    const isPersistedWrite =
-      isSettingsAction(action) &&
-      action.type.startsWith('settings/') &&
-      !NON_PERSISTED_SETTINGS_ACTIONS.has(action.type);
-    if (isPersistedWrite && !lastSettingsSaveFailed && lastSyncedSettings === null) {
-      lastSyncedSettings = store.getState().settings.data;
-    }
+  (storeApi) => (next) => (action) => {
+    const prevVersion = storeApi.getState().settings.version ?? 0;
     const result = next(action);
-    if (isSettingsAction(action) && action.type === 'settings/receiveSettings') {
-      if (!lastSettingsSaveFailed) {
-        lastSyncedSettings = store.getState().settings.data;
-      }
+    if (!isSettingsAction(action) || !action.type.startsWith('settings/')) {
       return result;
     }
-    // Exclude setLoading (pre-hydration defaults) and receiveSettings (already loaded
-    // from IndexedDB or another tab, so writing back would loop across tabs).
-    if (isPersistedWrite) {
-      localSettingsRevision += 1;
-      const snapshot = store.getState().settings.data;
-      const report = (failed: boolean) => {
-        lastSettingsSaveFailed = failed;
-        if (store.getState().ui.settingsSaveFailed !== failed) {
-          store.dispatch(setSettingsSaveFailed(failed));
-        }
-      };
-      inFlightSettingsSaves += 1;
-      const writePromise = saveSettings(snapshot)
-        .then(
-          () => {
-            lastSyncedSettings = snapshot;
-            report(false);
-            notifySettingsUpdated();
-          },
-          (err: unknown) => {
-            safeLogError('Failed to persist settings:', err);
-            report(true);
-          },
-        )
-        .finally(() => {
-          inFlightSettingsSaves = Math.max(0, inFlightSettingsSaves - 1);
-        });
-      pendingSettingsSave = pendingSettingsSave.then(() => writePromise);
+    if (action.type === 'settings/receiveSettings') {
+      handleAdoptedReceivedSettings(storeApi, prevVersion);
+      return result;
+    }
+    if (!NON_PERSISTED_SETTINGS_ACTIONS.has(action.type)) {
+      const { data, version = 0 } = storeApi.getState().settings;
+      enqueueSettingsWrite(storeApi, data, version);
     }
     return result;
   };
@@ -196,6 +210,5 @@ export const store = configureStore({
       .concat(geminiApi.middleware),
 });
 
-// Infer the `RootState` and `AppDispatch` types from the store itself
 export type RootState = ReturnType<typeof store.getState>;
 export type AppDispatch = typeof store.dispatch;

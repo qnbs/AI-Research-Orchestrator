@@ -67,6 +67,15 @@ describe('databaseService settings IO', () => {
     expect(loaded?.appLanguage).toBe('de');
   });
 
+  it('saveSettings never overwrites a newer settingsVersion with an older out-of-order write', async () => {
+    const newer = { ...defaultSettings, appLanguage: 'de' as const };
+    const stale = { ...defaultSettings, appLanguage: 'en' as const };
+    await (saveSettings as (s: typeof defaultSettings, v?: number) => Promise<string>)(newer, 20);
+    await (saveSettings as (s: typeof defaultSettings, v?: number) => Promise<string>)(stale, 10);
+    const loaded = await getSettings();
+    expect(loaded?.appLanguage).toBe('de');
+  });
+
   it('strips ncbiApiKey from persisted settings (vault-only)', async () => {
     const next = {
       ...defaultSettings,

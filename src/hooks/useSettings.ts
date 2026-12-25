@@ -1,23 +1,17 @@
 import { useEffect, useCallback, useMemo } from 'react';
 import { useStore } from 'react-redux';
-import type { Settings } from '../types';
+import type { AppLanguage, CyberTheme, Settings } from '../types';
 import { useAppSelector, useAppDispatch } from '../store/hooks';
-import {
-  flushPendingSettingsSave,
-  getLastSyncedSettings,
-  getLocalSettingsRevision,
-  hasPendingSettingsSave,
-  isLastSettingsSaveFailed,
-  setLastSyncedSettings,
-  type RootState,
-} from '../store/store';
+import { flushPendingSettingsSave, hasPendingSettingsSave, type RootState } from '../store/store';
 import {
   defaultSettings,
   receiveSettings,
   setSettings,
+  shouldAdoptReceivedSettings,
   updateSettings as updateSettingsAction,
   resetSettings as resetSettingsAction,
   setLoading,
+  type VersionedSettings,
 } from '../store/slices/settingsSlice';
 import { setNotification } from '../store/slices/uiSlice';
 import {
@@ -32,8 +26,9 @@ import {
   successorForStoredModel,
 } from '../lib/settingsModelValidation';
 import {
+  nextSettingsVersion,
   notifySettingsUpdated,
-  reconcilePeerWithLocalEdits,
+  parseSettingsVersion,
   subscribeToSettingsUpdates,
 } from '../lib/settingsSync';
 import { translateSync } from '../i18n/translate';
@@ -49,8 +44,27 @@ const VALID_PROVIDERS: AIProviderSelection[] = [
   'heuristic',
 ];
 
+const VALID_THEMES: CyberTheme[] = ['dark', 'light', 'matrix'];
+const VALID_LANGUAGES: AppLanguage[] = ['en', 'de'];
+
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
 function isValidProvider(value: unknown): value is AIProviderSelection {
   return typeof value === 'string' && VALID_PROVIDERS.includes(value as AIProviderSelection);
+}
+
+function isValidTheme(value: unknown): value is CyberTheme {
+  return typeof value === 'string' && VALID_THEMES.includes(value as CyberTheme);
+}
+
+function isValidAppLanguage(value: unknown): value is AppLanguage {
+  return typeof value === 'string' && VALID_LANGUAGES.includes(value as AppLanguage);
+}
+
+function mergeSection<T extends object>(baselineSection: T, candidate: unknown): T {
+  if (!isPlainObject(candidate)) return baselineSection;
+  return { ...baselineSection, ...(candidate as Partial<T>) };
 }
 
 export interface UseSettingsValue {
@@ -60,37 +74,74 @@ export interface UseSettingsValue {
   isSettingsLoading: boolean;
 }
 
-function mergeSettingsWithDefaults(
-  storedSettings: Partial<Settings>,
-  baseline: Settings,
-): Settings {
-  const storedAi = storedSettings.ai as Partial<Settings['ai']> | undefined;
-  // Resolve effective provider first; fall back to gemini for invalid values
+function mergeAiSettings(storedAiCandidate: unknown, baselineAi: Settings['ai']): Settings['ai'] {
+  const storedAi = isPlainObject(storedAiCandidate)
+    ? (storedAiCandidate as Partial<Settings['ai']>)
+    : undefined;
   const effectiveProvider = isValidProvider(storedAi?.provider)
     ? storedAi.provider
-    : (baseline.ai.provider ?? 'gemini');
+    : (baselineAi.provider ?? 'gemini');
   const providerMeta = getProviderMeta(effectiveProvider);
+  const storedModel = typeof storedAi?.model === 'string' ? storedAi.model : undefined;
+  const isModelValid = isStoredModelValidForProvider(effectiveProvider, storedModel);
+  const model = isModelValid ? storedModel!.trim() : providerMeta.defaultModel;
 
-  // Validate model against resolved provider; use provider's default if incompatible
-  const storedModel = storedAi?.model;
-  const isModelValidForProvider = isStoredModelValidForProvider(effectiveProvider, storedModel);
-  const model = isModelValidForProvider ? storedModel!.trim() : providerMeta.defaultModel;
-
-  const mergedAi: Settings['ai'] = {
-    ...baseline.ai,
+  return {
+    ...baselineAi,
     ...(storedAi ?? {}),
     provider: effectiveProvider,
     model,
     ncbiApiKey: '',
-    researchAssistant: {
-      ...baseline.ai.researchAssistant,
-      ...(storedAi?.researchAssistant ?? {}),
-    },
+    researchAssistant: mergeSection(baselineAi.researchAssistant, storedAi?.researchAssistant),
   };
+}
+
+function mergeExportSettings(
+  storedExportCandidate: unknown,
+  baselineExport: Settings['export'],
+): Settings['export'] {
+  const storedExport = isPlainObject(storedExportCandidate) ? storedExportCandidate : {};
   return {
-    ...baseline,
-    ...storedSettings,
-    ai: mergedAi,
+    pdf: mergeSection(baselineExport.pdf, storedExport.pdf),
+    csv: mergeSection(baselineExport.csv, storedExport.csv),
+    citation: mergeSection(baselineExport.citation, storedExport.citation),
+  };
+}
+
+function mergeAppearanceSettings(
+  storedAppearanceCandidate: unknown,
+  baselineAppearance: Settings['appearance'],
+): Settings['appearance'] {
+  const storedAppearance = isPlainObject(storedAppearanceCandidate)
+    ? storedAppearanceCandidate
+    : {};
+  return {
+    ...mergeSection(baselineAppearance, storedAppearance),
+    customColors: mergeSection(baselineAppearance.customColors, storedAppearance.customColors),
+  };
+}
+
+function mergeSettingsWithDefaults(
+  storedSettings: Partial<Settings>,
+  baseline: Settings,
+): Settings {
+  const record = isPlainObject(storedSettings) ? storedSettings : {};
+  return {
+    theme: isValidTheme(record.theme) ? record.theme : baseline.theme,
+    appLanguage: isValidAppLanguage(record.appLanguage) ? record.appLanguage : baseline.appLanguage,
+    appearance: mergeAppearanceSettings(record.appearance, baseline.appearance),
+    performance: mergeSection(baseline.performance, record.performance),
+    notifications: mergeSection(baseline.notifications, record.notifications),
+    ai: mergeAiSettings(record.ai, baseline.ai),
+    defaults: mergeSection(baseline.defaults, record.defaults),
+    export: mergeExportSettings(record.export, baseline.export),
+    knowledgeBase: mergeSection(baseline.knowledgeBase, record.knowledgeBase),
+    hasCompletedOnboarding:
+      typeof record.hasCompletedOnboarding === 'boolean'
+        ? record.hasCompletedOnboarding
+        : baseline.hasCompletedOnboarding,
+    developerMode:
+      typeof record.developerMode === 'boolean' ? record.developerMode : baseline.developerMode,
   };
 }
 
@@ -112,34 +163,25 @@ export function normalizeStoredSettings(
 }
 
 /**
- * Reads the latest persisted settings from IndexedDB after any local in-flight save settles.
- * Returns null if no row is stored yet, storage cannot be read, or a local edit began while
- * the read was in flight (so callers never overwrite newer local edits with a stale read).
- * When a prior local save failed, reconciles peer values with retained unsaved local edits.
+ * Reads the latest persisted settings and their version from IndexedDB after all
+ * queued local saves settle. Callers pass the result to `receiveSettings`, which
+ * adopts it only when its version is newer than the current Redux state.
  */
-export async function loadLatestPersistedSettings(
-  localSettings?: Settings,
-): Promise<Settings | null> {
+export async function loadLatestPersistedSettings(): Promise<VersionedSettings | null> {
   if (hasPendingSettingsSave()) {
     await flushPendingSettingsSave();
   }
   if (typeof getSettingsFromDb !== 'function') {
     return null;
   }
-  const revisionBeforeRead = getLocalSettingsRevision();
   try {
     const stored = await getSettingsFromDb();
-    if (getLocalSettingsRevision() !== revisionBeforeRead || !stored) {
+    if (!isPlainObject(stored)) {
       return null;
     }
-    const peer = normalizeStoredSettings(stored, defaultSettings).settings;
-    if (isLastSettingsSaveFailed() && localSettings) {
-      const base = getLastSyncedSettings();
-      setLastSyncedSettings(peer);
-      return base ? reconcilePeerWithLocalEdits(base, peer, localSettings) : localSettings;
-    }
-    setLastSyncedSettings(peer);
-    return peer;
+    const version = parseSettingsVersion(stored.settingsVersion);
+    const { settings } = normalizeStoredSettings(stored as Partial<Settings>, defaultSettings);
+    return { settings, version };
   } catch (error) {
     safeLogError('Failed to refresh settings from IndexedDB', error);
     return null;
@@ -147,20 +189,29 @@ export async function loadLatestPersistedSettings(
 }
 
 async function applyHydratedSettings(
-  storedSettings: Partial<Settings>,
+  storedRecord: Record<string, unknown>,
   dispatch: ReturnType<typeof useAppDispatch>,
+  getCurrentVersion: () => number,
   isStale: () => boolean,
 ): Promise<void> {
-  const legacyNcbiApiKey = storedSettings.ai?.ncbiApiKey?.trim();
+  const storedVersion = parseSettingsVersion(storedRecord.settingsVersion);
+  const rawAi = isPlainObject(storedRecord.ai) ? storedRecord.ai : undefined;
+  const legacyNcbiApiKey = typeof rawAi?.ncbiApiKey === 'string' ? rawAi.ncbiApiKey.trim() : '';
   if (legacyNcbiApiKey) {
     await saveNcbiApiKey(legacyNcbiApiKey);
   }
   const { settings: mergedSettings, retiredModel } = normalizeStoredSettings(
-    storedSettings,
+    storedRecord as Partial<Settings>,
     defaultSettings,
   );
-  if (isStale()) return;
-  dispatch(receiveSettings(mergedSettings));
+  if (isStale() || !shouldAdoptReceivedSettings(getCurrentVersion(), storedVersion)) {
+    return;
+  }
+  const needsRewrite = Boolean(legacyNcbiApiKey || retiredModel);
+  const appliedVersion = needsRewrite
+    ? nextSettingsVersion(Math.max(storedVersion, getCurrentVersion()))
+    : storedVersion;
+  dispatch(receiveSettings({ settings: mergedSettings, version: appliedVersion }));
   if (retiredModel) {
     dispatch(
       setNotification({
@@ -173,13 +224,13 @@ async function applyHydratedSettings(
       }),
     );
   }
-  if (legacyNcbiApiKey || retiredModel) {
-    await saveSettingsToDb(mergedSettings);
-    notifySettingsUpdated();
+  if (needsRewrite) {
+    await saveSettingsToDb(mergedSettings, appliedVersion);
+    notifySettingsUpdated(appliedVersion);
   }
 }
 
-/** Loads persisted settings into Redux on mount and adopts updates saved in other tabs. */
+/** Loads persisted settings into Redux on mount and adopts newer updates saved in other tabs. */
 export function SettingsHydrator(): null {
   const dispatch = useAppDispatch();
   const providerStore = useStore<RootState>();
@@ -191,15 +242,15 @@ export function SettingsHydrator(): null {
 
     const hydrateInitial = async () => {
       const syncId = ++latestSyncId;
-      const revBefore = getLocalSettingsRevision();
       dispatch(setLoading(true));
       try {
         const storedSettings = await getSettingsFromDb();
-        if (!storedSettings || isStale(syncId) || getLocalSettingsRevision() !== revBefore) return;
+        if (!isPlainObject(storedSettings) || isStale(syncId)) return;
         await applyHydratedSettings(
           storedSettings,
           dispatch,
-          () => isStale(syncId) || getLocalSettingsRevision() !== revBefore,
+          () => providerStore.getState().settings.version ?? 0,
+          () => isStale(syncId),
         );
       } catch (error) {
         safeLogError('Failed to load settings from IndexedDB', error);
@@ -210,10 +261,8 @@ export function SettingsHydrator(): null {
 
     const syncFromOtherTab = async () => {
       const syncId = ++latestSyncId;
-      const revBefore = getLocalSettingsRevision();
-      const localSettings = providerStore.getState().settings?.data;
-      const latest = await loadLatestPersistedSettings(localSettings);
-      if (!latest || isStale(syncId) || getLocalSettingsRevision() !== revBefore) return;
+      const latest = await loadLatestPersistedSettings();
+      if (!latest || isStale(syncId)) return;
       dispatch(receiveSettings(latest));
     };
 

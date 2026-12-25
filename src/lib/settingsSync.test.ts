@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   SETTINGS_SYNC_CHANNEL,
+  nextSettingsVersion,
   notifySettingsUpdated,
-  reconcilePeerWithLocalEdits,
+  parseSettingsVersion,
   subscribeToSettingsUpdates,
 } from './settingsSync';
 
@@ -46,6 +47,7 @@ describe('settingsSync', () => {
   afterEach(() => {
     FakeBroadcastChannel.channels.clear();
     globalThis.BroadcastChannel = originalBc;
+    vi.useRealTimers();
   });
 
   it('notifies subscribers when another tab posts a settings update and ignores own senderId', () => {
@@ -53,22 +55,20 @@ describe('settingsSync', () => {
     const onUpdate = vi.fn();
     const unsubscribe = subscribeToSettingsUpdates(onUpdate);
 
-    // Same-module notification shares SENDER_ID, so this tab does not echo back to itself.
-    notifySettingsUpdated();
+    notifySettingsUpdated(42);
     expect(onUpdate).not.toHaveBeenCalled();
 
-    // Another tab uses a different senderId and triggers the listener.
     const otherTab = new FakeBroadcastChannel(SETTINGS_SYNC_CHANNEL);
-    otherTab.postMessage({ type: 'settings-updated', senderId: 'another-tab' });
+    otherTab.postMessage({ type: 'settings-updated', senderId: 'another-tab', version: 99 });
     expect(onUpdate).toHaveBeenCalledTimes(1);
+    expect(onUpdate).toHaveBeenLastCalledWith(99);
 
-    // Unrelated or malformed payloads are ignored.
     otherTab.postMessage({ type: 'other', senderId: 'another-tab' });
     otherTab.postMessage(null);
     expect(onUpdate).toHaveBeenCalledTimes(1);
 
     unsubscribe();
-    otherTab.postMessage({ type: 'settings-updated', senderId: 'another-tab' });
+    otherTab.postMessage({ type: 'settings-updated', senderId: 'another-tab', version: 100 });
     expect(onUpdate).toHaveBeenCalledTimes(1);
     otherTab.close();
   });
@@ -78,20 +78,26 @@ describe('settingsSync', () => {
     globalThis.BroadcastChannel = undefined;
     const onUpdate = vi.fn();
     const unsubscribe = subscribeToSettingsUpdates(onUpdate);
-    expect(() => notifySettingsUpdated()).not.toThrow();
+    expect(() => notifySettingsUpdated(10)).not.toThrow();
     expect(() => unsubscribe()).not.toThrow();
     expect(onUpdate).not.toHaveBeenCalled();
   });
 
-  it('reconciles a peer snapshot with unsaved local edits without dropping either', () => {
-    const base = { appLanguage: 'en', theme: 'dark', ai: { temperature: 0.2, model: 'a' } };
-    const peer = { appLanguage: 'en', theme: 'light', ai: { temperature: 0.9, model: 'a' } };
-    const local = { appLanguage: 'de', theme: 'dark', ai: { temperature: 0.2, model: 'a' } };
+  it('issues strictly increasing versions even under frozen timers and sanitizes invalid versions', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-25T12:00:00Z'));
 
-    expect(reconcilePeerWithLocalEdits(base, peer, local)).toEqual({
-      appLanguage: 'de',
-      theme: 'light',
-      ai: { temperature: 0.9, model: 'a' },
-    });
+    const v1 = nextSettingsVersion(0);
+    const v2 = nextSettingsVersion(v1);
+    const v3 = nextSettingsVersion(0);
+    expect(v1).toBeGreaterThan(0);
+    expect(v2).toBeGreaterThan(v1);
+    expect(v3).toBeGreaterThan(v2);
+
+    expect(parseSettingsVersion(undefined)).toBe(0);
+    expect(parseSettingsVersion('bad')).toBe(0);
+    expect(parseSettingsVersion(-5)).toBe(0);
+    expect(parseSettingsVersion(Number.NaN)).toBe(0);
+    expect(parseSettingsVersion(12.9)).toBe(12);
   });
 });

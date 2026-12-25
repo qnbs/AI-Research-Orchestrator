@@ -91,7 +91,20 @@ describe('persistenceMiddleware', () => {
           appLanguage: 'de',
           ai: expect.objectContaining({ provider: 'openrouter', temperature: 0.9 }),
         }),
+        expect.any(Number),
       );
+
+      // A stale older receiveSettings snapshot must not revert themeSlice or document class.
+      const currentVersion = store.getState().settings.version ?? 0;
+      store.dispatch(
+        receiveSettings({
+          settings: { ...defaultSettings, theme: 'dark', appLanguage: 'en' },
+          version: Math.max(0, currentVersion - 1),
+        }),
+      );
+      expect(store.getState().theme.current).toBe('matrix');
+      expect(store.getState().settings.data.theme).toBe('matrix');
+      expect(document.documentElement.classList.contains('matrix')).toBe(true);
     } finally {
       globalThis.BroadcastChannel = originalBc;
     }
@@ -134,6 +147,131 @@ describe('persistenceMiddleware', () => {
     finishSecond();
     await flushPromise;
     expect(flushed).toBe(true);
+  });
+
+  it('does not mark settingsSaveFailed when an older superseded write rejects after a newer write succeeds', async () => {
+    const { saveSettings } = await import('../services/databaseService');
+    const { store } = await import('./store');
+    const { updateSettings } = await import('./slices/settingsSlice');
+
+    let rejectFirst!: (reason?: unknown) => void;
+    let resolveSecond!: (id: string) => void;
+    vi.mocked(saveSettings)
+      .mockImplementationOnce(
+        () =>
+          new Promise<string>((_resolve, reject) => {
+            rejectFirst = reject;
+          }),
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise<string>((resolve) => {
+            resolveSecond = resolve;
+          }),
+      );
+
+    store.dispatch(updateSettings({ appLanguage: 'de' }));
+    store.dispatch(updateSettings({ appLanguage: 'en' }));
+
+    resolveSecond('appSettings');
+    await Promise.resolve();
+    rejectFirst(new Error('quota exceeded on older write'));
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(store.getState().settings.data.appLanguage).toBe('en');
+    expect(store.getState().ui.settingsSaveFailed).toBe(false);
+  });
+
+  it('adopts a newer peer-tab snapshot after a failed local save without keeping stale failed values', async () => {
+    const React = await import('react');
+    const { Provider } = await import('react-redux');
+    const { renderHook, act, waitFor } = await import('@testing-library/react');
+    const databaseService = await import('../services/databaseService');
+
+    const channels = new Map<string, Set<PeerBroadcastChannel>>();
+    class PeerBroadcastChannel {
+      readonly name: string;
+      private listeners = new Set<(event: MessageEvent) => void>();
+      constructor(name: string) {
+        this.name = name;
+        const group = channels.get(name) ?? new Set();
+        group.add(this);
+        channels.set(name, group);
+      }
+      addEventListener(_type: string, listener: (event: MessageEvent) => void) {
+        this.listeners.add(listener);
+      }
+      removeEventListener(_type: string, listener: (event: MessageEvent) => void) {
+        this.listeners.delete(listener);
+      }
+      postMessage(data: unknown) {
+        for (const peer of channels.get(this.name) ?? []) {
+          if (peer === this) continue;
+          const event = { data } as MessageEvent;
+          for (const listener of peer.listeners) listener(event);
+        }
+      }
+      close() {
+        channels.get(this.name)?.delete(this);
+        this.listeners.clear();
+      }
+    }
+
+    const originalBc = globalThis.BroadcastChannel;
+    globalThis.BroadcastChannel = PeerBroadcastChannel as unknown as typeof BroadcastChannel;
+    try {
+      const { defaultSettings, updateSettings } = await import('./slices/settingsSlice');
+      let storedRow: Record<string, unknown> = { ...defaultSettings, settingsVersion: 1 };
+      (databaseService as unknown as { getSettings: () => Promise<unknown> }).getSettings = vi.fn(
+        async () => storedRow,
+      );
+
+      const { store } = await import('./store');
+      const { SettingsHydrator } = await import('../hooks/useSettings');
+      const Wrapper = ({ children }: { children: React.ReactNode }) =>
+        React.createElement(
+          Provider as unknown as React.ComponentType<{ store: typeof store }>,
+          { store },
+          children,
+        );
+
+      const { unmount } = renderHook(() => SettingsHydrator(), { wrapper: Wrapper });
+      await waitFor(() => expect(store.getState().settings.isLoading).toBe(false));
+
+      // Tab A tries to save theme='matrix' and appLanguage='de', but IndexedDB is full.
+      vi.mocked(databaseService.saveSettings).mockRejectedValueOnce(
+        new DOMException('Quota exceeded', 'QuotaExceededError'),
+      );
+      act(() => {
+        store.dispatch(updateSettings({ theme: 'matrix', appLanguage: 'de' }));
+      });
+      await waitFor(() => expect(store.getState().ui.settingsSaveFailed).toBe(true));
+
+      // Later, Tab B saves a newer snapshot changing theme='light', appLanguage='en', temperature=0.9.
+      storedRow = {
+        ...defaultSettings,
+        theme: 'light',
+        appLanguage: 'en',
+        ai: { ...defaultSettings.ai, temperature: 0.9 },
+        settingsVersion: (store.getState().settings.version ?? 0) + 1000,
+      };
+      const otherTab = new PeerBroadcastChannel('aro-settings-sync');
+      act(() => {
+        otherTab.postMessage({ type: 'settings-updated', senderId: 'tab-b' });
+      });
+
+      await waitFor(() => expect(store.getState().settings.data.ai.temperature).toBe(0.9));
+      expect(store.getState().settings.data.theme).toBe('light');
+      expect(store.getState().theme.current).toBe('light');
+      expect(store.getState().settings.data.appLanguage).toBe('en');
+      expect(store.getState().ui.settingsSaveFailed).toBe(false);
+
+      otherTab.close();
+      unmount();
+    } finally {
+      globalThis.BroadcastChannel = originalBc;
+    }
   });
 });
 

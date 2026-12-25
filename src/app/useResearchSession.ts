@@ -8,7 +8,7 @@ import {
 } from 'react';
 import { useStore } from 'react-redux';
 import { useAppDispatch } from '../store/hooks';
-import { getLocalSettingsRevision, type RootState } from '../store/store';
+import type { RootState } from '../store/store';
 import {
   startNewTrace,
   addTraceEvent,
@@ -102,7 +102,8 @@ function notifyPreflightCost(
 /**
  * Loads the latest persisted settings before a run starts so rules changed in
  * another tab apply even if a cross-tab broadcast has not arrived yet.
- * If a local edit begins while the read is pending, keeps the newer Redux state.
+ * `receiveSettings` adopts the loaded snapshot only when its version is newer
+ * than the current Redux state, so local edits made before or during the read stay intact.
  */
 async function resolveLatestRunSettings(
   fallbackAi: Settings['ai'],
@@ -113,22 +114,26 @@ async function resolveLatestRunSettings(
   signal: AbortSignal,
   onAborted: () => void,
 ): Promise<{ aiSettings: Settings['ai']; autoSaveReports: boolean } | null> {
-  const revBefore = getLocalSettingsRevision();
-  const latest = await loadLatestPersistedSettings(getCurrentSettings());
+  const latest = await loadLatestPersistedSettings();
   if (isSuperseded()) return null;
   if (signal.aborted) {
     onAborted();
     return null;
   }
-  if (getLocalSettingsRevision() !== revBefore) {
-    const current = getCurrentSettings();
-    return current
-      ? { aiSettings: current.ai, autoSaveReports: current.defaults.autoSaveReports }
-      : { aiSettings: fallbackAi, autoSaveReports: fallbackAutoSave };
+  if (latest) {
+    dispatch(receiveSettings(latest));
   }
-  if (!latest) return { aiSettings: fallbackAi, autoSaveReports: fallbackAutoSave };
-  dispatch(receiveSettings(latest));
-  return { aiSettings: latest.ai, autoSaveReports: latest.defaults.autoSaveReports };
+  const current = getCurrentSettings();
+  if (current) {
+    return { aiSettings: current.ai, autoSaveReports: current.defaults.autoSaveReports };
+  }
+  if (latest) {
+    return {
+      aiSettings: latest.settings.ai,
+      autoSaveReports: latest.settings.defaults.autoSaveReports,
+    };
+  }
+  return { aiSettings: fallbackAi, autoSaveReports: fallbackAutoSave };
 }
 
 /**

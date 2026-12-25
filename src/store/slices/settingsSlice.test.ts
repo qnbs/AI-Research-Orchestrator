@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import settingsReducer, {
+  receiveSettings,
   setSettings,
   updateSettings,
   resetSettings,
@@ -40,5 +41,36 @@ describe('settingsSlice', () => {
     expect(isDeveloperToolsEnabled(null)).toBe(false);
     expect(isDeveloperToolsEnabled(defaultSettings)).toBe(false);
     expect(isDeveloperToolsEnabled({ ...defaultSettings, developerMode: true })).toBe(true);
+  });
+
+  it('receiveSettings adopts strictly newer versions and ignores equal or older versions', () => {
+    const s1 = settingsReducer(undefined, updateSettings({ appLanguage: 'de' }));
+    const v1 = s1.version ?? 0;
+    expect(v1).toBeGreaterThan(0);
+
+    const stale = settingsReducer(
+      s1,
+      receiveSettings({ settings: { ...defaultSettings, appLanguage: 'en' }, version: v1 }),
+    );
+    expect(stale.data.appLanguage).toBe('de');
+    expect(stale.version).toBe(v1);
+
+    const unversioned = settingsReducer(
+      s1,
+      receiveSettings({ settings: { ...defaultSettings, appLanguage: 'en' }, version: 0 }),
+    );
+    expect(unversioned.data.appLanguage).toBe('de');
+
+    const newerVersion = v1 + 100;
+    const newer = settingsReducer(
+      s1,
+      receiveSettings({
+        settings: { ...defaultSettings, appLanguage: 'en', theme: 'light' },
+        version: newerVersion,
+      }),
+    );
+    expect(newer.data.appLanguage).toBe('en');
+    expect(newer.data.theme).toBe('light');
+    expect(newer.version).toBe(newerVersion);
   });
 });

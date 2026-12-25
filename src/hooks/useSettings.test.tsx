@@ -152,6 +152,7 @@ describe('useSettings', () => {
       expect.objectContaining({
         ai: expect.objectContaining({ ncbiApiKey: '' }),
       }),
+      expect.any(Number),
     );
   });
 
@@ -204,6 +205,7 @@ describe('useSettings', () => {
     expect(store.getState().ui.notification?.message).toContain('claude-sonnet-4-5');
     expect(saveSettingsToDb).toHaveBeenCalledWith(
       expect.objectContaining({ ai: expect.objectContaining({ model: 'claude-sonnet-5-6' }) }),
+      expect.any(Number),
     );
   });
 
@@ -300,6 +302,112 @@ describe('useSettings', () => {
     appStore.dispatch(updateSettingsSlice({ appLanguage: 'de' }));
     resolveRead({ ...defaultSettings, appLanguage: 'en' });
 
-    await expect(pending).resolves.toBeNull();
+    const loaded = await pending;
+    if (loaded) {
+      appStore.dispatch({
+        type: 'settings/receiveSettings',
+        payload: loaded,
+      });
+    }
+    expect(appStore.getState().settings.data.appLanguage).toBe('de');
+  });
+
+  it('SettingsHydrator preserves a local edit made while a cross-tab read is in flight', async () => {
+    const channels = new Map<string, Set<MockBroadcastChannel>>();
+    class MockBroadcastChannel {
+      readonly name: string;
+      private listeners = new Set<(event: MessageEvent) => void>();
+      constructor(name: string) {
+        this.name = name;
+        const group = channels.get(name) ?? new Set();
+        group.add(this);
+        channels.set(name, group);
+      }
+      addEventListener(_type: string, listener: (event: MessageEvent) => void) {
+        this.listeners.add(listener);
+      }
+      removeEventListener(_type: string, listener: (event: MessageEvent) => void) {
+        this.listeners.delete(listener);
+      }
+      postMessage(data: unknown) {
+        for (const peer of channels.get(this.name) ?? []) {
+          if (peer === this) continue;
+          const event = { data } as MessageEvent;
+          for (const listener of peer.listeners) listener(event);
+        }
+      }
+      close() {
+        channels.get(this.name)?.delete(this);
+        this.listeners.clear();
+      }
+    }
+
+    const originalBc = globalThis.BroadcastChannel;
+    globalThis.BroadcastChannel = MockBroadcastChannel as unknown as typeof BroadcastChannel;
+    try {
+      vi.mocked(getSettingsFromDb).mockResolvedValueOnce(defaultSettings);
+      const { store, Wrapper } = makeWrapper();
+      const { result, unmount } = renderHook(
+        () => {
+          SettingsHydrator();
+          return useSettings();
+        },
+        { wrapper: Wrapper },
+      );
+      await waitFor(() => expect(store.getState().settings.isLoading).toBe(false));
+
+      let resolvePeerRead!: (value: typeof defaultSettings) => void;
+      vi.mocked(getSettingsFromDb).mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolvePeerRead = resolve;
+          }),
+      );
+
+      const otherTab = new MockBroadcastChannel('aro-settings-sync');
+      act(() => {
+        otherTab.postMessage({ type: 'settings-updated', senderId: 'other-tab' });
+      });
+
+      // Local edit happens while the peer read from IndexedDB is still in flight.
+      act(() => {
+        result.current.updateSettings({ appLanguage: 'de' });
+      });
+      expect(store.getState().settings.data.appLanguage).toBe('de');
+
+      await act(async () => {
+        resolvePeerRead({ ...defaultSettings, appLanguage: 'en', theme: 'light' });
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+      expect(store.getState().settings.data.appLanguage).toBe('de');
+      otherTab.close();
+      unmount();
+    } finally {
+      globalThis.BroadcastChannel = originalBc;
+    }
+  });
+
+  it('SettingsHydrator sanitizes corrupt or Dexie-keyed rows without leaking metadata', async () => {
+    vi.mocked(getSettingsFromDb).mockResolvedValueOnce({
+      ...defaultSettings,
+      id: 'appSettings',
+      theme: 'broken-theme',
+      appLanguage: 'xx',
+      ai: 'corrupt-ai-string',
+    } as unknown as typeof defaultSettings);
+
+    const { store, Wrapper } = makeWrapper();
+    renderHook(() => SettingsHydrator(), { wrapper: Wrapper });
+
+    await waitFor(() => expect(store.getState().settings.isLoading).toBe(false));
+    const data = store.getState().settings.data as unknown as Record<string, unknown>;
+    expect('id' in data).toBe(false);
+    expect('settingsVersion' in data).toBe(false);
+    expect(store.getState().settings.data.theme).toBe('dark');
+    expect(store.getState().settings.data.appLanguage).toBe('en');
+    expect(typeof store.getState().settings.data.ai).toBe('object');
+    expect('0' in (store.getState().settings.data.ai as Record<string, unknown>)).toBe(false);
   });
 });

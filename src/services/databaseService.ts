@@ -13,11 +13,22 @@ import {
 } from '../lib/demoCorpusMigration';
 import { ensureArticleIdentifiers, ensureGroundedClaim } from '../lib/sourceIdentifier';
 import { safeLogError } from '../lib/safeLog';
+import { parseSettingsVersion } from '../lib/settingsSync';
 import { migrateReportTrustTerminologyV7 } from '../lib/synthesisTrustMigrationV7';
+
+export type StoredSettings = Settings & {
+  id?: string;
+  settingsVersion?: number;
+};
+
+export type PersistedSettingsRecord = Settings & {
+  id: string;
+  settingsVersion?: number;
+};
 
 export const db = new Dexie('AIResearchAppDatabase') as Dexie & {
   knowledgeBaseEntries: Table<KnowledgeBaseEntry, string>;
-  settings: Table<Settings & { id: string }, string>;
+  settings: Table<PersistedSettingsRecord, string>;
   presets: Table<Preset, string>;
   collections: Table<ResearchCollection, string>;
   researchCheckpoints: Table<ResearchCheckpoint, string>;
@@ -216,19 +227,43 @@ export const clearAllEntries = () => db.knowledgeBaseEntries.clear();
 
 // --- Settings Operations ---
 const SETTINGS_ID = 'appSettings';
-const sanitizeSettingsForStorage = (settings: Settings): Settings => ({
-  ...settings,
-  ai: {
-    ...settings.ai,
-    ncbiApiKey: '',
-  },
-});
+const sanitizeSettingsForStorage = (settings: Settings): Settings => {
+  const clean = { ...(settings as Settings & { id?: unknown; settingsVersion?: unknown }) };
+  delete clean.id;
+  delete clean.settingsVersion;
+  return {
+    ...clean,
+    ai: {
+      ...clean.ai,
+      ncbiApiKey: '',
+    },
+  };
+};
 
 /** Load persisted app settings (NCBI key is never stored here — vault only). */
-export const getSettings = (): Promise<Settings | undefined> => db.settings.get(SETTINGS_ID);
-/** Persist settings with NCBI key stripped for the Dexie row. */
-export const saveSettings = (settings: Settings): Promise<string> =>
-  db.settings.put({ ...sanitizeSettingsForStorage(settings), id: SETTINGS_ID });
+export const getSettings = (): Promise<StoredSettings | undefined> => db.settings.get(SETTINGS_ID);
+
+/**
+ * Persist settings with NCBI key stripped for the Dexie row.
+ * When a positive `settingsVersion` is supplied, refuses to overwrite a row
+ * that already carries a strictly higher version (out-of-order write guard).
+ */
+export const saveSettings = (settings: Settings, settingsVersion?: number): Promise<string> =>
+  db.transaction('rw', db.settings, async () => {
+    const normalizedVersion = parseSettingsVersion(settingsVersion);
+    if (normalizedVersion > 0) {
+      const existing = await db.settings.get(SETTINGS_ID);
+      const existingVersion = parseSettingsVersion(existing?.settingsVersion);
+      if (existingVersion > normalizedVersion) {
+        return SETTINGS_ID;
+      }
+    }
+    return db.settings.put({
+      ...sanitizeSettingsForStorage(settings),
+      ...(normalizedVersion > 0 ? { settingsVersion: normalizedVersion } : {}),
+      id: SETTINGS_ID,
+    });
+  });
 
 // --- Preset Operations ---
 /** List all research presets. */
