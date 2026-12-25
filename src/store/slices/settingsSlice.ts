@@ -107,6 +107,11 @@ export const settingsSlice = createSlice({
       state.data = action.payload;
       state.isLoading = false;
     },
+    /** Applies settings loaded from IndexedDB or another tab without writing them back. */
+    receiveSettings: (state, action: PayloadAction<Settings>) => {
+      state.data = action.payload;
+      state.isLoading = false;
+    },
     updateSettings: (state, action: PayloadAction<Partial<Settings>>) => {
       // Deep merge could be handled here, but for simple partial updates, we rely on the payload being correct or use a deep merge utility if needed.
       // For Redux, usually granular actions are better, but we'll support the existing pattern.
@@ -137,5 +142,6 @@ export const settingsSlice = createSlice({
   },
 });
 
-export const { setSettings, updateSettings, resetSettings, setLoading } = settingsSlice.actions;
+export const { setSettings, receiveSettings, updateSettings, resetSettings, setLoading } =
+  settingsSlice.actions;
 export default settingsSlice.reducer;

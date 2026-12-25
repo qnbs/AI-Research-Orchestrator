@@ -16,7 +16,7 @@ const mockDeletePreset = vi.fn();
 const mockDispatch = vi.fn();
 const mockT = (k: string) => k;
 
-const mockSettings = {
+let currentMockSettings = {
   ai: {
     provider: 'gemini',
     model: 'gemini-2.5-flash',
@@ -41,13 +41,14 @@ const mockSettings = {
   notifications: { position: 'bottom-right', duration: 4000 },
   pdfExport: { includeCover: true, includeToc: true },
 };
+const mockSettings = currentMockSettings;
 const mockKnowledgeBase: KnowledgeBaseEntry[] = [];
 const mockUniqueArticles: never[] = [];
 const mockPresets: never[] = [];
 
 vi.mock('../../contexts/SettingsContext', () => ({
   useSettings: () => ({
-    settings: mockSettings,
+    settings: currentMockSettings,
     updateSettings: mockUpdateSettings,
     resetSettings: mockResetSettings,
   }),
@@ -238,9 +239,10 @@ describe('useSettingsViewLogic KB import confirmation guards', () => {
 
 describe('useSettingsViewLogic instant settings', () => {
   beforeEach(() => {
+    currentMockSettings = mockSettings;
     mockUpdateSettings.mockReset();
     mockUpdateSettings.mockImplementation((update: (applied: typeof mockSettings) => unknown) =>
-      update(mockSettings),
+      update(currentMockSettings),
     );
   });
 
@@ -341,5 +343,31 @@ describe('useSettingsViewLogic instant settings', () => {
     expect(mockUpdateSettings.mock.results[0]?.value).toMatchObject({
       ai: { model: 'claude-sonnet-5-6' },
     });
+  });
+
+  it('preserves unfinished held input when settings update from another tab', () => {
+    const { result, rerender } = renderSettingsLogic();
+
+    act(() =>
+      result.current.setTempSettings((s) => ({
+        ...s,
+        defaults: { ...s.defaults, maxArticlesToScan: 5 },
+      })),
+    );
+    expect(result.current.tempSettings.defaults.maxArticlesToScan).toBe(5);
+    expect(result.current.isDirty).toBe(true);
+
+    // Simulate another tab updating appLanguage and temperature in Redux.
+    currentMockSettings = {
+      ...mockSettings,
+      appLanguage: 'de',
+      ai: { ...mockSettings.ai, temperature: 0.9 },
+    };
+    rerender();
+
+    expect(result.current.tempSettings.appLanguage).toBe('de');
+    expect(result.current.tempSettings.ai.temperature).toBe(0.9);
+    expect(result.current.tempSettings.defaults.maxArticlesToScan).toBe(5);
+    expect(result.current.isDirty).toBe(true);
   });
 });

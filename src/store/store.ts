@@ -1,7 +1,11 @@
 import { configureStore, createListenerMiddleware, isAnyOf } from '@reduxjs/toolkit';
 import type { Middleware, UnknownAction } from '@reduxjs/toolkit';
-import type { KnowledgeBaseEntry, Settings } from '../types';
-import settingsReducer, { setSettings, updateSettings } from './slices/settingsSlice';
+import type { CyberTheme, KnowledgeBaseEntry, Settings } from '../types';
+import settingsReducer, {
+  receiveSettings,
+  setSettings,
+  updateSettings,
+} from './slices/settingsSlice';
 import uiReducer, { setNotification, setSettingsSaveFailed } from './slices/uiSlice';
 import knowledgeBaseReducer, {
   addKbEntry,
@@ -10,11 +14,12 @@ import knowledgeBaseReducer, {
 } from './slices/knowledgeBaseSlice';
 import agentDebugReducer from './slices/agentDebugSlice';
 import collectionsReducer from './slices/collectionsSlice';
-import themeReducer, { setTheme, cycleTheme } from './slices/themeSlice';
+import themeReducer, { setTheme, syncTheme, cycleTheme } from './slices/themeSlice';
 import { researchApi } from './slices/apiSlice';
 import { geminiApi } from './slices/geminiApiSlice';
 import { saveSettings } from '../services/databaseService';
 import { safeLogError } from '../lib/safeLog';
+import { notifySettingsUpdated } from '../lib/settingsSync';
 import { translateSync } from '../i18n/translate';
 
 // --- Listener Middleware ---
@@ -55,13 +60,23 @@ listenerMiddleware.startListening({
   },
 });
 
-// ── Theme sync: DB load → themeSlice ──────────────────────────────────────────
-// When settings are restored from IndexedDB, prime themeSlice so Redux
-// is the single source of truth for the current theme.
+function applyThemeClass(theme: CyberTheme): void {
+  if (typeof document !== 'undefined') {
+    const cls = document.documentElement.classList;
+    cls.remove('dark', 'light', 'matrix');
+    cls.add(theme);
+  }
+}
+
+// ── Theme sync: DB / cross-tab load → themeSlice ──────────────────────────────
+// Keep themeSlice and document class in sync without triggering a write-back
+// loop through setTheme → updateSettings → persistenceMiddleware.
 listenerMiddleware.startListening({
-  actionCreator: setSettings,
+  matcher: isAnyOf(setSettings, receiveSettings),
   effect: (action, listenerApi) => {
-    listenerApi.dispatch(setTheme(action.payload.theme));
+    if (!setSettings.match(action) && !receiveSettings.match(action)) return;
+    listenerApi.dispatch(syncTheme(action.payload.theme));
+    applyThemeClass(action.payload.theme);
   },
 });
 
@@ -71,14 +86,10 @@ listenerMiddleware.startListening({
 listenerMiddleware.startListening({
   matcher: isAnyOf(setTheme, cycleTheme),
   effect: (action, listenerApi) => {
-    const state = listenerApi.getState() as { theme: { current: import('../types').CyberTheme } };
+    const state = listenerApi.getState() as { theme: { current: CyberTheme } };
     listenerApi.dispatch(updateSettings({ theme: state.theme.current }));
     // Apply theme class to document immediately (no React re-render needed)
-    if (typeof document !== 'undefined') {
-      const cls = document.documentElement.classList;
-      cls.remove('dark', 'light', 'matrix');
-      cls.add(state.theme.current);
-    }
+    applyThemeClass(state.theme.current);
   },
 });
 
@@ -95,31 +106,49 @@ const isSettingsAction = (action: unknown): action is UnknownAction =>
   'type' in action &&
   typeof (action as UnknownAction).type === 'string';
 
+const NON_PERSISTED_SETTINGS_ACTIONS = new Set(['settings/setLoading', 'settings/receiveSettings']);
+
+let inFlightSettingsSaves = 0;
+let pendingSettingsSave: Promise<void> = Promise.resolve();
+let lastSettingsSaveFailed = false;
+
+export const hasPendingSettingsSave = (): boolean => inFlightSettingsSaves > 0;
+export const isLastSettingsSaveFailed = (): boolean => lastSettingsSaveFailed;
+export const flushPendingSettingsSave = (): Promise<void> => pendingSettingsSave;
+
 const persistenceMiddleware: Middleware<object, PersistedSettingsState> =
   (store) => (next) => (action) => {
     const result = next(action);
-    // Exclude setLoading: it's dispatched before IndexedDB hydration completes (still
-    // holding default state), so persisting on it clobbers the real saved row with
-    // defaults right before the hydration read reads it back — silently resetting
-    // every persisted setting (including hasCompletedOnboarding) on every app boot.
+    // Exclude setLoading (pre-hydration defaults) and receiveSettings (already loaded
+    // from IndexedDB or another tab, so writing back would loop across tabs).
     if (
       isSettingsAction(action) &&
       action.type.startsWith('settings/') &&
-      action.type !== 'settings/setLoading'
+      !NON_PERSISTED_SETTINGS_ACTIONS.has(action.type)
     ) {
       const state = store.getState();
       const report = (failed: boolean) => {
+        lastSettingsSaveFailed = failed;
         if (store.getState().ui.settingsSaveFailed !== failed) {
           store.dispatch(setSettingsSaveFailed(failed));
         }
       };
-      saveSettings(state.settings.data).then(
-        () => report(false),
-        (err: unknown) => {
-          safeLogError('Failed to persist settings:', err);
-          report(true);
-        },
-      );
+      inFlightSettingsSaves += 1;
+      const writePromise = saveSettings(state.settings.data)
+        .then(
+          () => {
+            report(false);
+            notifySettingsUpdated();
+          },
+          (err: unknown) => {
+            safeLogError('Failed to persist settings:', err);
+            report(true);
+          },
+        )
+        .finally(() => {
+          inFlightSettingsSaves = Math.max(0, inFlightSettingsSaves - 1);
+        });
+      pendingSettingsSave = pendingSettingsSave.then(() => writePromise);
     }
     return result;
   };

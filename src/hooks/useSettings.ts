@@ -2,10 +2,15 @@ import { useEffect, useCallback, useMemo } from 'react';
 import { useStore } from 'react-redux';
 import type { Settings } from '../types';
 import { useAppSelector, useAppDispatch } from '../store/hooks';
-import { store } from '../store/store';
-import type { RootState } from '../store/store';
+import {
+  flushPendingSettingsSave,
+  hasPendingSettingsSave,
+  isLastSettingsSaveFailed,
+  type RootState,
+} from '../store/store';
 import {
   defaultSettings,
+  receiveSettings,
   setSettings,
   updateSettings as updateSettingsAction,
   resetSettings as resetSettingsAction,
@@ -23,6 +28,7 @@ import {
   isStoredModelValidForProvider,
   successorForStoredModel,
 } from '../lib/settingsModelValidation';
+import { notifySettingsUpdated, subscribeToSettingsUpdates } from '../lib/settingsSync';
 import { translateSync } from '../i18n/translate';
 import { safeLogError } from '../lib/safeLog';
 import { clampScanDefaults } from '../lib/scanLimits';
@@ -81,54 +87,114 @@ function mergeSettingsWithDefaults(
   };
 }
 
-/** Loads persisted settings into Redux once on mount (single source of truth: `settingsSlice`). */
+export function normalizeStoredSettings(
+  storedSettings: Partial<Settings>,
+  baseline: Settings = defaultSettings,
+): { settings: Settings; retiredModel?: { old: string; next: string } } {
+  const merged = mergeSettingsWithDefaults(storedSettings, baseline);
+  const successor = successorForStoredModel(merged.ai);
+  const settings: Settings = {
+    ...merged,
+    ai: successor ? { ...merged.ai, model: successor } : merged.ai,
+    // A value stored before the limits were enforced would stay "not applied" for good.
+    defaults: clampScanDefaults(merged.defaults),
+  };
+  return successor
+    ? { settings, retiredModel: { old: merged.ai.model, next: successor } }
+    : { settings };
+}
+
+/**
+ * Reads the latest persisted settings from IndexedDB after any local in-flight save settles.
+ * Returns null when no row is stored yet, a local write failed, or storage cannot be read.
+ */
+export async function loadLatestPersistedSettings(): Promise<Settings | null> {
+  if (hasPendingSettingsSave()) {
+    await flushPendingSettingsSave();
+  }
+  if (isLastSettingsSaveFailed() || typeof getSettingsFromDb !== 'function') {
+    return null;
+  }
+  try {
+    const stored = await getSettingsFromDb();
+    return stored ? normalizeStoredSettings(stored, defaultSettings).settings : null;
+  } catch (error) {
+    safeLogError('Failed to refresh settings from IndexedDB', error);
+    return null;
+  }
+}
+
+async function applyHydratedSettings(
+  storedSettings: Partial<Settings>,
+  dispatch: ReturnType<typeof useAppDispatch>,
+  isStale: () => boolean,
+): Promise<void> {
+  const legacyNcbiApiKey = storedSettings.ai?.ncbiApiKey?.trim();
+  if (legacyNcbiApiKey) {
+    await saveNcbiApiKey(legacyNcbiApiKey);
+  }
+  const { settings: mergedSettings, retiredModel } = normalizeStoredSettings(
+    storedSettings,
+    defaultSettings,
+  );
+  if (isStale()) return;
+  dispatch(receiveSettings(mergedSettings));
+  if (retiredModel) {
+    dispatch(
+      setNotification({
+        id: Date.now(),
+        message: translateSync('settings.ai.model_replaced', {
+          old: retiredModel.old,
+          new: retiredModel.next,
+        }),
+        type: 'success',
+      }),
+    );
+  }
+  if (legacyNcbiApiKey || retiredModel) {
+    await saveSettingsToDb(mergedSettings);
+    notifySettingsUpdated();
+  }
+}
+
+/** Loads persisted settings into Redux on mount and adopts updates saved in other tabs. */
 export function SettingsHydrator(): null {
   const dispatch = useAppDispatch();
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
+    let latestSyncId = 0;
+    const isStale = (syncId: number) => cancelled || syncId !== latestSyncId;
+
+    const hydrateInitial = async () => {
+      const syncId = ++latestSyncId;
       dispatch(setLoading(true));
       try {
         const storedSettings = await getSettingsFromDb();
-        if (cancelled || !storedSettings) return;
-        const legacyNcbiApiKey = storedSettings.ai?.ncbiApiKey?.trim();
-        if (legacyNcbiApiKey) {
-          await saveNcbiApiKey(legacyNcbiApiKey);
-        }
-        const baseline = store.getState().settings.data ?? defaultSettings;
-        const merged = mergeSettingsWithDefaults(storedSettings, baseline);
-        const successor = successorForStoredModel(merged.ai);
-        const mergedSettings = {
-          ...merged,
-          ai: successor ? { ...merged.ai, model: successor } : merged.ai,
-          // A value stored before the limits were enforced would stay "not applied" for good.
-          defaults: clampScanDefaults(merged.defaults),
-        };
-        dispatch(setSettings(mergedSettings));
-        if (successor) {
-          dispatch(
-            setNotification({
-              id: Date.now(),
-              message: translateSync('settings.ai.model_replaced', {
-                old: merged.ai.model,
-                new: successor,
-              }),
-              type: 'success',
-            }),
-          );
-        }
-        if (legacyNcbiApiKey || successor) {
-          await saveSettingsToDb(mergedSettings);
-        }
+        if (!storedSettings || isStale(syncId)) return;
+        await applyHydratedSettings(storedSettings, dispatch, () => isStale(syncId));
       } catch (error) {
         safeLogError('Failed to load settings from IndexedDB', error);
       } finally {
         if (!cancelled) dispatch(setLoading(false));
       }
-    })();
+    };
+
+    const syncFromOtherTab = async () => {
+      const syncId = ++latestSyncId;
+      const latest = await loadLatestPersistedSettings();
+      if (!latest || isStale(syncId)) return;
+      dispatch(receiveSettings(latest));
+    };
+
+    void hydrateInitial();
+    const unsubscribe = subscribeToSettingsUpdates(() => {
+      void syncFromOtherTab();
+    });
+
     return () => {
       cancelled = true;
+      unsubscribe();
     };
   }, [dispatch]);
 

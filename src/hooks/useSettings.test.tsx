@@ -222,4 +222,66 @@ describe('useSettings', () => {
     await waitFor(() => expect(store.getState().settings.isLoading).toBe(false));
     expect(store.getState().settings.data.ai.model).toBe('gpt-5');
   });
+
+  it('SettingsHydrator adopts settings saved in another tab without writing them back', async () => {
+    const channels = new Map<string, Set<MockBroadcastChannel>>();
+    class MockBroadcastChannel {
+      readonly name: string;
+      private listeners = new Set<(event: MessageEvent) => void>();
+      constructor(name: string) {
+        this.name = name;
+        const group = channels.get(name) ?? new Set();
+        group.add(this);
+        channels.set(name, group);
+      }
+      addEventListener(_type: string, listener: (event: MessageEvent) => void) {
+        this.listeners.add(listener);
+      }
+      removeEventListener(_type: string, listener: (event: MessageEvent) => void) {
+        this.listeners.delete(listener);
+      }
+      postMessage(data: unknown) {
+        for (const peer of channels.get(this.name) ?? []) {
+          if (peer === this) continue;
+          const event = { data } as MessageEvent;
+          for (const listener of peer.listeners) listener(event);
+        }
+      }
+      close() {
+        channels.get(this.name)?.delete(this);
+        this.listeners.clear();
+      }
+    }
+
+    const originalBc = globalThis.BroadcastChannel;
+    globalThis.BroadcastChannel = MockBroadcastChannel as unknown as typeof BroadcastChannel;
+    try {
+      vi.mocked(getSettingsFromDb).mockResolvedValueOnce(defaultSettings);
+      const { store, Wrapper } = makeWrapper();
+      const { unmount } = renderHook(() => SettingsHydrator(), { wrapper: Wrapper });
+      await waitFor(() => expect(store.getState().settings.isLoading).toBe(false));
+
+      vi.mocked(getSettingsFromDb).mockResolvedValueOnce({
+        ...defaultSettings,
+        theme: 'light',
+        appLanguage: 'de',
+        ai: { ...defaultSettings.ai, temperature: 0.9 },
+      });
+
+      const otherTab = new MockBroadcastChannel('aro-settings-sync');
+      act(() => {
+        otherTab.postMessage({ type: 'settings-updated', senderId: 'other-tab' });
+      });
+
+      await waitFor(() => expect(store.getState().settings.data.appLanguage).toBe('de'));
+      expect(store.getState().settings.data.theme).toBe('light');
+      expect(store.getState().settings.data.ai.temperature).toBe(0.9);
+      expect(saveSettingsToDb).not.toHaveBeenCalled();
+
+      otherTab.close();
+      unmount();
+    } finally {
+      globalThis.BroadcastChannel = originalBc;
+    }
+  });
 });

@@ -37,6 +37,8 @@ import type { TranslationKey } from '../i18n/translations';
 import type { HapticPreset } from '../hooks/useHaptic';
 import { getAgentForPhaseId } from './getAgentForPhase';
 import { stampReportWithProvenance } from '../lib/appReleaseInfo';
+import { loadLatestPersistedSettings } from '../hooks/useSettings';
+import { receiveSettings } from '../store/slices/settingsSlice';
 import {
   EXECUTION_PROVENANCE_PHASE,
   type ResearchExecutionContext,
@@ -66,6 +68,55 @@ export interface UseResearchSessionArgs {
   haptic: (kind?: HapticPreset) => void;
   updateTags: (pmid: string, newTags: string[]) => Promise<void>;
   onCheckpointsChanged: () => void;
+}
+
+/**
+ * Loads the latest persisted settings before a run starts so rules changed in
+ * another tab apply even if a cross-tab broadcast has not arrived yet.
+ */
+function notifyPreflightCost(
+  aiSettings: Settings['ai'],
+  data: ResearchInput,
+  t: UseResearchSessionArgs['t'],
+  setNotification: UseResearchSessionArgs['setNotification'],
+): void {
+  const costEstimate = estimateResearchRunCost({
+    provider: aiSettings.provider ?? 'gemini',
+    model: aiSettings.model,
+    customBaseUrl: aiSettings.customBaseUrl,
+    topic: data.researchTopic,
+    maxArticlesToScan: data.maxArticlesToScan,
+    topNToSynthesize: data.topNToSynthesize,
+  });
+  if (!shouldWarnAboutResearchCost(costEstimate)) return;
+  setNotification({
+    id: Date.now(),
+    type: 'success',
+    message: t('orchestrator.cost_preflight', {
+      usd: costEstimate.estimatedUsd?.toFixed(3) ?? '0',
+      provider: costEstimate.providerLabel,
+      model: costEstimate.model,
+    }),
+  });
+}
+
+async function resolveLatestRunSettings(
+  fallbackAi: Settings['ai'],
+  fallbackAutoSave: boolean,
+  dispatch: ReturnType<typeof useAppDispatch>,
+  isSuperseded: () => boolean,
+  signal: AbortSignal,
+  onAborted: () => void,
+): Promise<{ aiSettings: Settings['ai']; autoSaveReports: boolean } | null> {
+  const latest = await loadLatestPersistedSettings();
+  if (isSuperseded()) return null;
+  if (signal.aborted) {
+    onAborted();
+    return null;
+  }
+  if (!latest) return { aiSettings: fallbackAi, autoSaveReports: fallbackAutoSave };
+  dispatch(receiveSettings(latest));
+  return { aiSettings: latest.ai, autoSaveReports: latest.defaults.autoSaveReports };
 }
 
 /**
@@ -227,35 +278,28 @@ export function useResearchSession({
       setCurrentPhaseId(null);
       setTimelineIndex(0);
 
-      const costEstimate = estimateResearchRunCost({
-        provider: aiSettings.provider ?? 'gemini',
-        model: aiSettings.model,
-        customBaseUrl: aiSettings.customBaseUrl,
-        topic: data.researchTopic,
-        maxArticlesToScan: data.maxArticlesToScan,
-        topNToSynthesize: data.topNToSynthesize,
-      });
-      if (shouldWarnAboutResearchCost(costEstimate)) {
-        const msg = t('orchestrator.cost_preflight', {
-          usd: costEstimate.estimatedUsd?.toFixed(3) ?? '0',
-          provider: costEstimate.providerLabel,
-          model: costEstimate.model,
-        });
-        setNotification({
-          id: Date.now(),
-          type: 'success',
-          message: msg,
-        });
-      }
+      streamAbortRef.current?.abort();
+      streamAbortRef.current = new AbortController();
+      const streamSignal = streamAbortRef.current.signal;
+
+      const resolved = await resolveLatestRunSettings(
+        aiSettings,
+        autoSaveReports,
+        dispatch,
+        () => generationIdRef.current !== currentGenId,
+        streamSignal,
+        () => setReportStatus('idle'),
+      );
+      if (!resolved) return;
+      const effectiveAiSettings = resolved.aiSettings;
+      const effectiveAutoSaveReports = resolved.autoSaveReports;
+
+      notifyPreflightCost(effectiveAiSettings, data, t, setNotification);
 
       const sessionId = `sess_${currentGenId}_${Date.now()}`;
       dispatch(startNewTrace({ sessionId, topic: data.researchTopic }));
       dispatch(setDebuggerVisible(true));
       let prevAgent: AgentName | null = null;
-
-      streamAbortRef.current?.abort();
-      streamAbortRef.current = new AbortController();
-      const streamSignal = streamAbortRef.current.signal;
 
       let finalSynthesis = '';
       let finalReport: ResearchReport | null = null;
@@ -263,7 +307,7 @@ export function useResearchSession({
       let frozenExecutionContext: ResearchExecutionContext | undefined;
 
       try {
-        const stream = generateResearchReportStream(data, aiSettings, streamSignal);
+        const stream = generateResearchReportStream(data, effectiveAiSettings, streamSignal);
         let isFirstChunk = true;
 
         for await (const {
@@ -385,7 +429,7 @@ export function useResearchSession({
                 // Defensive fallback only if the stream omitted the freeze event.
                 inferenceMode: 'heuristic',
                 providerId: 'heuristic',
-                model: aiSettings.model,
+                model: effectiveAiSettings.model,
               },
         );
         const corpusPmids = completeReport.rankedArticles.map((a) => a.pmid);
@@ -406,7 +450,7 @@ export function useResearchSession({
         reportRef.current = completeReport;
         setReportStatus('done');
 
-        if (autoSaveReports) {
+        if (effectiveAutoSaveReports) {
           await persistAutoSavedReport(data, completeReport, currentGenId);
         }
       } catch (err) {

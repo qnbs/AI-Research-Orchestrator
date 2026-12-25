@@ -49,6 +49,52 @@ describe('persistenceMiddleware', () => {
     store.dispatch(updateSettings({ appLanguage: 'en' }));
     await vi.waitFor(() => expect(store.getState().ui.settingsSaveFailed).toBe(false));
   });
+
+  it('does not persist or broadcast on receiveSettings and preserves synced values on theme cycle', async () => {
+    const posted: unknown[] = [];
+    class SpyBroadcastChannel {
+      postMessage(data: unknown) {
+        posted.push(data);
+      }
+      close() {
+        // noop
+      }
+    }
+    const originalBc = globalThis.BroadcastChannel;
+    globalThis.BroadcastChannel = SpyBroadcastChannel as unknown as typeof BroadcastChannel;
+    try {
+      const { saveSettings } = await import('../services/databaseService');
+      const { store } = await import('./store');
+      const { receiveSettings, defaultSettings } = await import('./slices/settingsSlice');
+      const { cycleTheme } = await import('./slices/themeSlice');
+
+      const fromTabOne = {
+        ...defaultSettings,
+        theme: 'dark' as const,
+        appLanguage: 'de' as const,
+        ai: { ...defaultSettings.ai, provider: 'openrouter' as const, temperature: 0.9 },
+      };
+      store.dispatch(receiveSettings(fromTabOne));
+
+      expect(saveSettings).not.toHaveBeenCalled();
+      expect(posted).toHaveLength(0);
+      expect(store.getState().theme.current).toBe('dark');
+      expect(store.getState().settings.data.ai.temperature).toBe(0.9);
+
+      store.dispatch(cycleTheme());
+
+      await vi.waitFor(() => expect(posted).toHaveLength(1));
+      expect(saveSettings).toHaveBeenCalledWith(
+        expect.objectContaining({
+          theme: 'light',
+          appLanguage: 'de',
+          ai: expect.objectContaining({ provider: 'openrouter', temperature: 0.9 }),
+        }),
+      );
+    } finally {
+      globalThis.BroadcastChannel = originalBc;
+    }
+  });
 });
 
 describe('knowledge base notices', () => {

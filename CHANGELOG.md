@@ -38,6 +38,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   of a custom endpoint; you are asked to approve it. Scan limits stored outside the allowed range are
   brought into range when settings load.
 
+### Fixed
+
+- **Cross-tab settings sync:** open tabs now adopt settings saved in another tab via `BroadcastChannel` without overwriting newer values (for example when switching the theme) or discarding unfinished input in the Settings form. Research runs read the latest persisted settings before starting.
+
 ### CI
 
 - **Claude review:** restored as an advisory job that runs when a non-draft pull request from this repository opens (not for Dependabot, and not when it changes this workflow). It fails when Claude reports success without posting its summary; a skipped or unfinished run shows a warning and a job summary. It is not a required check and runs with the job's limited token.
