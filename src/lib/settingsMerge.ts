@@ -1,9 +1,8 @@
 import type { Settings } from '../types';
+import { clampScanDefaults } from './scanLimits';
 
 export const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
-
-type Fields = Record<string, unknown>;
 
 const isContainer = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
@@ -18,39 +17,49 @@ export function valuesEqual(a: unknown, b: unknown): boolean {
   return [...keysOf(a, b)].every((key) => valuesEqual(a[key], b[key]));
 }
 
-function mergeValue(base: unknown, stored: unknown, local: unknown): unknown {
-  const versions = [base, stored, local];
-  if (!versions.every(isPlainObject)) return valuesEqual(local, base) ? stored : local;
-  return mergeFields(...(versions as [Fields, Fields, Fields]));
+const pathOf = (parent: string, key: string): string => (parent ? `${parent}.${key}` : key);
+
+/** Paths such as `ai.temperature` whose value differs. A list counts as one value. */
+export function changedPaths(before: unknown, after: unknown, path = ''): string[] {
+  if (isPlainObject(before) && isPlainObject(after)) {
+    return [...keysOf(before, after)].flatMap((key) =>
+      changedPaths(before[key], after[key], pathOf(path, key)),
+    );
+  }
+  return valuesEqual(before, after) ? [] : [path];
 }
 
-function mergeFields(base: Fields, stored: Fields, local: Fields): Fields {
+function mergeValue(
+  stored: unknown,
+  local: unknown,
+  edited: ReadonlySet<string>,
+  path = '',
+): unknown {
+  if (edited.has(path)) return local;
+  if (!isPlainObject(stored) || !isPlainObject(local)) return stored;
   const merged = [...keysOf(stored, local)]
-    .map((key) => [key, mergeValue(base[key], stored[key], local[key])] as const)
+    .map((key) => [key, mergeValue(stored[key], local[key], edited, pathOf(path, key))] as const)
     .filter(([, value]) => value !== undefined);
   return Object.fromEntries(merged);
 }
 
 /** These fields only make sense together: a model belongs to its provider and address. */
-const CONNECTION_FIELDS = [
-  'provider',
-  'model',
-  'customBaseUrl',
-  'approvedEndpointOrigin',
-] as const satisfies readonly (keyof Settings['ai'])[];
-
-const connectionOf = (ai: Settings['ai']): Partial<Settings['ai']> =>
-  Object.fromEntries(CONNECTION_FIELDS.map((field) => [field, ai[field]]));
+const CONNECTION = ['provider', 'model', 'customBaseUrl', 'approvedEndpointOrigin'].map(
+  (field) => `ai.${field}`,
+);
 
 /**
- * Three-way merge: what this tab changed since `base` wins, everything else comes
- * from `stored`. The AI connection is taken as a whole from one side.
+ * What the user edited in this tab wins, everything else comes from `stored`. The AI connection
+ * is taken as a whole from one side, and scan limits that no longer fit together are brought
+ * into range.
  */
-export function mergeSettings(base: Settings, stored: Settings, local: Settings): Settings {
-  const merged = mergeValue(base, stored, local) as Settings;
-  const localConnection = connectionOf(local.ai);
-  const source = valuesEqual(localConnection, connectionOf(base.ai))
-    ? connectionOf(stored.ai)
-    : localConnection;
-  return { ...merged, ai: { ...merged.ai, ...source } };
+export function mergeSettings(
+  stored: Settings,
+  local: Settings,
+  edited: ReadonlySet<string>,
+): Settings {
+  const isConnectionEdited = CONNECTION.some((path) => edited.has(path));
+  const paths = isConnectionEdited ? new Set([...edited, ...CONNECTION]) : edited;
+  const merged = mergeValue(stored, local, paths) as Settings;
+  return { ...merged, defaults: clampScanDefaults(merged.defaults) };
 }

@@ -2,11 +2,10 @@ import type { Dispatch, Middleware, MiddlewareAPI, UnknownAction } from '@reduxj
 import type { Settings } from '../types';
 import { getSettings, saveSettings } from '../services/databaseService';
 import { safeLogError } from '../lib/safeLog';
-import { isPlainObject, mergeSettings, valuesEqual } from '../lib/settingsMerge';
+import { changedPaths, isPlainObject, mergeSettings, valuesEqual } from '../lib/settingsMerge';
 import { normalizeStoredSettings } from '../lib/settingsNormalization';
 import { notifySettingsUpdated } from '../lib/settingsSync';
 import {
-  defaultSettings,
   receiveSettings,
   resetSettings,
   setSettings,
@@ -30,8 +29,8 @@ type StoreApi = MiddlewareAPI<Dispatch<UnknownAction>, PersistedSettingsState>;
 
 let storeApi: StoreApi | null = null;
 let queue: Promise<void> = Promise.resolve();
-/** The stored settings this tab knows; local edits are the difference to them. */
-let base: Settings = defaultSettings;
+/** Fields the user edited here that are not stored yet, also when set back to the old value. */
+let edited = new Set<string>();
 let writeQueued = false;
 let replaceStored = false;
 
@@ -40,11 +39,10 @@ function enqueue(task: () => Promise<void>): Promise<void> {
   return queue;
 }
 
-/** Takes over `stored`, but keeps what changed here since `since`. */
-function adopt(api: StoreApi, since: Settings, stored: Settings): void {
-  base = stored;
+/** Takes over `stored`, but keeps edits that are not stored yet. After a reset nothing is taken. */
+function adopt(api: StoreApi, stored: Settings): void {
   const current = api.getState().settings.data;
-  const next = mergeSettings(since, stored, current);
+  const next = replaceStored ? current : mergeSettings(stored, current, edited);
   if (!valuesEqual(next, current)) api.dispatch(receiveSettings(next));
 }
 
@@ -54,21 +52,23 @@ function reportSaveFailed(api: StoreApi, failed: boolean): void {
 
 async function writeSettings(api: StoreApi): Promise<void> {
   const local = api.getState().settings.data;
-  const replace = replaceStored;
+  const [replace, mine] = [replaceStored, edited];
   writeQueued = false;
   replaceStored = false;
+  edited = new Set();
   try {
     const saved = await saveSettings((stored) =>
       replace || !isPlainObject(stored)
         ? local
-        : mergeSettings(base, normalizeStoredSettings(stored).settings, local),
+        : mergeSettings(normalizeStoredSettings(stored).settings, local, mine),
     );
-    adopt(api, local, saved);
+    adopt(api, saved);
     reportSaveFailed(api, false);
     notifySettingsUpdated();
   } catch (error) {
-    // `base` stays as it was, so the next write still contains these edits.
+    // The next write contains these edits again.
     replaceStored = replaceStored || replace;
+    edited = new Set([...mine, ...edited]);
     safeLogError('Failed to persist settings:', error);
     reportSaveFailed(api, true);
   }
@@ -101,7 +101,7 @@ export async function refreshSettings(
       const stored = await getSettings();
       if (!isPlainObject(stored) || !storeApi) return;
       await beforeAdopt?.(stored);
-      adopt(storeApi, base, normalizeStoredSettings(stored).settings);
+      adopt(storeApi, normalizeStoredSettings(stored).settings);
       result = stored;
     } catch (error) {
       safeLogError('Failed to load settings from IndexedDB', error);
@@ -116,13 +116,16 @@ const isLocalEdit = (action: unknown): boolean =>
 export const persistenceMiddleware: Middleware<object, PersistedSettingsState> = (api) => {
   storeApi = api;
   queue = Promise.resolve();
-  base = defaultSettings;
+  edited = new Set();
   writeQueued = false;
   replaceStored = false;
   return (next) => (action) => {
+    const before = api.getState().settings.data;
     const result = next(action);
+    if (!isLocalEdit(action)) return result;
     if (resetSettings.match(action)) replaceStored = true;
-    if (isLocalEdit(action)) queueWrite(api);
+    changedPaths(before, api.getState().settings.data).forEach((path) => edited.add(path));
+    queueWrite(api);
     return result;
   };
 };

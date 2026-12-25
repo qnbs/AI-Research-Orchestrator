@@ -100,18 +100,22 @@ describe('persistenceMiddleware', () => {
     const { refreshSettings } = await import('./settingsPersistence');
     const { updateSettings } = await import('./slices/settingsSlice');
 
-    let finishFirst!: () => void;
-    vi.mocked(saveSettings).mockImplementationOnce(
-      (resolve) =>
-        new Promise((done) => {
-          finishFirst = () => done(resolve(undefined));
-        }),
-    );
+    const finish: (() => void)[] = [];
+    const heldWrite: typeof saveSettings = (resolve) =>
+      new Promise((done) => finish.push(() => done(resolve(undefined))));
+    vi.mocked(saveSettings).mockImplementationOnce(heldWrite).mockImplementationOnce(heldWrite);
+
     store.dispatch(updateSettings({ appLanguage: 'de' }));
-    await vi.waitFor(() => expect(saveSettings).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(finish).toHaveLength(1));
     store.dispatch(updateSettings({ developerMode: true }));
-    const refreshed = refreshSettings();
-    finishFirst();
+    let isRefreshed = false;
+    const refreshed = refreshSettings().then(() => (isRefreshed = true));
+
+    finish[0]();
+    await vi.waitFor(() => expect(finish).toHaveLength(2));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(isRefreshed).toBe(false);
+    finish[1]();
     await refreshed;
 
     expect(saveSettings).toHaveBeenCalledTimes(2);

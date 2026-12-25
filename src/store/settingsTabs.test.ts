@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * Two module graphs share one IndexedDB, like two open tabs. BroadcastChannel is
@@ -26,6 +26,18 @@ const failNextWrite = (tab: Tab) =>
     throw new DOMException('quota', 'QuotaExceededError');
   });
 
+/** Holds the next read of the stored row until `release` is called. */
+function holdNextRead(tab: Tab) {
+  let release!: () => void;
+  const released = new Promise<void>((resolve) => (release = resolve));
+  const table = tab.database.db.settings;
+  const read = vi.spyOn(table, 'get').mockImplementationOnce((() => {
+    const row = table.get('appSettings');
+    return released.then(() => row);
+  }) as never);
+  return { started: () => vi.waitFor(() => expect(read).toHaveBeenCalled()), release };
+}
+
 async function openTwoTabs(): Promise<[Tab, Tab]> {
   const first = await openTab();
   const second = await openTab();
@@ -34,6 +46,9 @@ async function openTwoTabs(): Promise<[Tab, Tab]> {
 }
 
 describe('two tabs that have not heard from each other', () => {
+  // The first import compiles the whole store, which takes long on a busy computer.
+  beforeAll(openTab, 60_000);
+
   beforeEach(() => {
     vi.stubGlobal('BroadcastChannel', undefined);
   });
@@ -82,8 +97,11 @@ describe('two tabs that have not heard from each other', () => {
     second.store.dispatch(second.updateSettings({ theme: 'light' }));
     await vi.waitFor(async () => expect(await storedRow(first)).toMatchObject({ theme: 'light' }));
 
+    const read = holdNextRead(first);
     const reading = first.refreshSettings();
+    await read.started();
     first.store.dispatch(first.updateSettings({ appLanguage: 'de' }));
+    read.release();
     await reading;
     first.store.dispatch(first.updateSettings({ developerMode: true }));
     await first.refreshSettings();
@@ -91,6 +109,25 @@ describe('two tabs that have not heard from each other', () => {
     const expected = { theme: 'light', appLanguage: 'de', developerMode: true };
     expect(settingsOf(first)).toMatchObject(expected);
     expect(await storedRow(first)).toMatchObject(expected);
+  });
+
+  it('keeps a value that was changed and set back while settings are being read', async () => {
+    const [first, second] = await openTwoTabs();
+    second.store.dispatch(second.updateSettings({ appLanguage: 'de', theme: 'light' }));
+    await vi.waitFor(async () => expect(await storedRow(first)).toBeDefined());
+
+    const read = holdNextRead(first);
+    const reading = first.refreshSettings();
+    await read.started();
+    first.store.dispatch(first.updateSettings({ appLanguage: 'de' }));
+    first.store.dispatch(first.updateSettings({ appLanguage: 'en' }));
+    read.release();
+    await reading;
+    await first.refreshSettings();
+
+    // The last choice of the user counts, although it equals the value from before.
+    expect(settingsOf(first)).toMatchObject({ appLanguage: 'en', theme: 'light' });
+    expect(await storedRow(first)).toMatchObject({ appLanguage: 'en', theme: 'light' });
   });
 
   it('replaces everything on reset, also after the first attempt failed', async () => {
@@ -106,6 +143,23 @@ describe('two tabs that have not heard from each other', () => {
 
     expect(await storedRow(first)).toMatchObject({ appLanguage: 'en', developerMode: false });
     expect(settingsOf(first)).toEqual(first.defaultSettings);
+  });
+
+  it('replaces everything when the reset happens while settings are being read', async () => {
+    const [first, second] = await openTwoTabs();
+    second.store.dispatch(second.updateSettings({ appLanguage: 'de' }));
+    await vi.waitFor(async () => expect(await storedRow(first)).toBeDefined());
+
+    const read = holdNextRead(first);
+    const reading = first.refreshSettings();
+    await read.started();
+    first.store.dispatch(first.resetSettings());
+    read.release();
+    await reading;
+    await first.refreshSettings();
+
+    expect(settingsOf(first).appLanguage).toBe('en');
+    expect(await storedRow(first)).toMatchObject({ appLanguage: 'en' });
   });
 
   it('replaces damaged stored values and keeps the readable ones', async () => {
