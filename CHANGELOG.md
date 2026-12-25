@@ -38,6 +38,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   of a custom endpoint; you are asked to approve it. Scan limits stored outside the allowed range are
   brought into range when settings load.
 
+### Fixed
+
+- **Settings in several tabs (#606):** a tab no longer writes back settings that another tab has changed. Each save merges only what was changed here into the stored settings, in one database step; provider and model always stay together. Open tabs adopt changes at once and keep unfinished input. An edit that could not be stored is kept and written with the next save. A research run starts with the settings stored last.
+
 ### CI
 
 - **Claude review:** restored as an advisory job that runs when a non-draft pull request from this repository opens (not for Dependabot, and not when it changes this workflow). It fails when Claude reports success without posting its summary; a skipped or unfinished run shows a warning and a job summary. It is not a required check and runs with the job's limited token.

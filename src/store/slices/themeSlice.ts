@@ -24,13 +24,17 @@ export const themeSlice = createSlice({
     setTheme: (state, action: PayloadAction<CyberTheme>) => {
       state.current = action.payload;
     },
+    /** Mirrors a theme loaded from IndexedDB or another tab without writing settings back. */
+    syncTheme: (state, action: PayloadAction<CyberTheme>) => {
+      state.current = action.payload;
+    },
     cycleTheme: (state) => {
       state.current = CYCLE[state.current] ?? 'dark';
     },
   },
 });
 
-export const { setTheme, cycleTheme } = themeSlice.actions;
+export const { setTheme, syncTheme, cycleTheme } = themeSlice.actions;
 
 // ─── Selectors ────────────────────────────────────────────────────────────────
 export const selectCurrentTheme = (state: RootState): CyberTheme => state.theme.current;

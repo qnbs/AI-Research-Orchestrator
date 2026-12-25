@@ -6,7 +6,10 @@ import {
   type Dispatch,
   type SetStateAction,
 } from 'react';
+import { useStore } from 'react-redux';
 import { useAppDispatch } from '../store/hooks';
+import type { RootState } from '../store/store';
+import { refreshSettings } from '../store/settingsPersistence';
 import {
   startNewTrace,
   addTraceEvent,
@@ -68,6 +71,56 @@ export interface UseResearchSessionArgs {
   onCheckpointsChanged: () => void;
 }
 
+/** Surfaces a preflight cost notice when the estimated run cost meets the threshold. */
+function notifyPreflightCost(
+  aiSettings: Settings['ai'],
+  data: ResearchInput,
+  t: UseResearchSessionArgs['t'],
+  setNotification: UseResearchSessionArgs['setNotification'],
+): void {
+  const costEstimate = estimateResearchRunCost({
+    provider: aiSettings.provider ?? 'gemini',
+    model: aiSettings.model,
+    customBaseUrl: aiSettings.customBaseUrl,
+    topic: data.researchTopic,
+    maxArticlesToScan: data.maxArticlesToScan,
+    topNToSynthesize: data.topNToSynthesize,
+  });
+  if (!shouldWarnAboutResearchCost(costEstimate)) return;
+  setNotification({
+    id: Date.now(),
+    type: 'success',
+    message: t('orchestrator.cost_preflight', {
+      usd: costEstimate.estimatedUsd?.toFixed(3) ?? '0',
+      provider: costEstimate.providerLabel,
+      model: costEstimate.model,
+    }),
+  });
+}
+
+/** The settings a run uses: the current ones, or what the caller passed without a settings store. */
+function runSettings(
+  { settings }: Partial<RootState>,
+  passed: Pick<UseResearchSessionArgs, 'aiSettings' | 'autoSaveReports'>,
+) {
+  return {
+    effectiveAiSettings: settings?.data.ai ?? passed.aiSettings,
+    effectiveAutoSaveReports: settings?.data.defaults.autoSaveReports ?? passed.autoSaveReports,
+  };
+}
+
+/**
+ * Keeps the text of the producer when it carries run-specific detail (ranking counts,
+ * offline or partial status). Only the default label is translated.
+ */
+function phaseLabel(phase: string, phaseId: PipelinePhaseId, t: UseResearchSessionArgs['t']) {
+  const key = `orchestrator.pipeline.${phaseId}`;
+  const localized = t(key);
+  const defaultLabel = PIPELINE_PHASE_LABEL[phaseId];
+  const usesDefaultLabel = phase === defaultLabel || phase.endsWith(` · ${defaultLabel}`);
+  return usesDefaultLabel && localized !== key ? localized : phase;
+}
+
 /**
  * Orchestrator research session: streaming generation, report state, and checkpoints.
  */
@@ -84,6 +137,7 @@ export function useResearchSession({
   onCheckpointsChanged,
 }: UseResearchSessionArgs) {
   const dispatch = useAppDispatch();
+  const providerStore = useStore<Partial<RootState>>();
 
   const [localResearchInput, setLocalResearchInput] = useState<ResearchInput | null>(null);
   const [report, setReport] = useState<ResearchReport | null>(null);
@@ -227,35 +281,28 @@ export function useResearchSession({
       setCurrentPhaseId(null);
       setTimelineIndex(0);
 
-      const costEstimate = estimateResearchRunCost({
-        provider: aiSettings.provider ?? 'gemini',
-        model: aiSettings.model,
-        customBaseUrl: aiSettings.customBaseUrl,
-        topic: data.researchTopic,
-        maxArticlesToScan: data.maxArticlesToScan,
-        topNToSynthesize: data.topNToSynthesize,
-      });
-      if (shouldWarnAboutResearchCost(costEstimate)) {
-        const msg = t('orchestrator.cost_preflight', {
-          usd: costEstimate.estimatedUsd?.toFixed(3) ?? '0',
-          provider: costEstimate.providerLabel,
-          model: costEstimate.model,
-        });
-        setNotification({
-          id: Date.now(),
-          type: 'success',
-          message: msg,
-        });
+      streamAbortRef.current?.abort();
+      streamAbortRef.current = new AbortController();
+      const streamSignal = streamAbortRef.current.signal;
+
+      // Rules changed in another tab apply even if its message has not arrived yet.
+      await refreshSettings();
+      if (generationIdRef.current !== currentGenId) return;
+      if (streamSignal.aborted) {
+        setReportStatus('idle');
+        return;
       }
+      const { effectiveAiSettings, effectiveAutoSaveReports } = runSettings(
+        providerStore.getState(),
+        { aiSettings, autoSaveReports },
+      );
+
+      notifyPreflightCost(effectiveAiSettings, data, t, setNotification);
 
       const sessionId = `sess_${currentGenId}_${Date.now()}`;
       dispatch(startNewTrace({ sessionId, topic: data.researchTopic }));
       dispatch(setDebuggerVisible(true));
       let prevAgent: AgentName | null = null;
-
-      streamAbortRef.current?.abort();
-      streamAbortRef.current = new AbortController();
-      const streamSignal = streamAbortRef.current.signal;
 
       let finalSynthesis = '';
       let finalReport: ResearchReport | null = null;
@@ -263,7 +310,7 @@ export function useResearchSession({
       let frozenExecutionContext: ResearchExecutionContext | undefined;
 
       try {
-        const stream = generateResearchReportStream(data, aiSettings, streamSignal);
+        const stream = generateResearchReportStream(data, effectiveAiSettings, streamSignal);
         let isFirstChunk = true;
 
         for await (const {
@@ -289,13 +336,7 @@ export function useResearchSession({
 
           lastPhase = phase;
           setCurrentPhaseId(phaseId);
-          // Keep producer phase text when it carries run-specific detail (ranking
-          // counts, offline/partial status). Localize only the default label.
-          const i18nKey = `orchestrator.pipeline.${phaseId}`;
-          const localized = t(i18nKey);
-          const defaultLabel = PIPELINE_PHASE_LABEL[phaseId];
-          const usesDefaultLabel = phase === defaultLabel || phase.endsWith(` · ${defaultLabel}`);
-          setCurrentPhase(usesDefaultLabel && localized !== i18nKey ? localized : phase);
+          setCurrentPhase(phaseLabel(phase, phaseId, t));
           const nextTimeline = PIPELINE_TIMELINE_INDEX[phaseId];
           if (nextTimeline >= 0) {
             // Monotonic — status notices must not rewind past retrieval/curation.
@@ -385,7 +426,7 @@ export function useResearchSession({
                 // Defensive fallback only if the stream omitted the freeze event.
                 inferenceMode: 'heuristic',
                 providerId: 'heuristic',
-                model: aiSettings.model,
+                model: effectiveAiSettings.model,
               },
         );
         const corpusPmids = completeReport.rankedArticles.map((a) => a.pmid);
@@ -406,7 +447,7 @@ export function useResearchSession({
         reportRef.current = completeReport;
         setReportStatus('done');
 
-        if (autoSaveReports) {
+        if (effectiveAutoSaveReports) {
           await persistAutoSavedReport(data, completeReport, currentGenId);
         }
       } catch (err) {
@@ -434,6 +475,7 @@ export function useResearchSession({
     },
     [
       dispatch,
+      providerStore,
       aiSettings,
       autoSaveReports,
       setCurrentView,
