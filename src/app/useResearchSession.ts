@@ -8,7 +8,8 @@ import {
 } from 'react';
 import { useStore } from 'react-redux';
 import { useAppDispatch } from '../store/hooks';
-import { getLocalSettingsRevision, type RootState } from '../store/store';
+import type { RootState } from '../store/store';
+import { refreshSettings } from '../store/settingsPersistence';
 import {
   startNewTrace,
   addTraceEvent,
@@ -39,8 +40,6 @@ import type { TranslationKey } from '../i18n/translations';
 import type { HapticPreset } from '../hooks/useHaptic';
 import { getAgentForPhaseId } from './getAgentForPhase';
 import { stampReportWithProvenance } from '../lib/appReleaseInfo';
-import { loadLatestPersistedSettings } from '../hooks/useSettings';
-import { receiveSettings } from '../store/slices/settingsSlice';
 import {
   EXECUTION_PROVENANCE_PHASE,
   type ResearchExecutionContext,
@@ -99,36 +98,27 @@ function notifyPreflightCost(
   });
 }
 
+/** The settings a run uses: the current ones, or what the caller passed without a settings store. */
+function runSettings(
+  { settings }: Partial<RootState>,
+  passed: Pick<UseResearchSessionArgs, 'aiSettings' | 'autoSaveReports'>,
+) {
+  return {
+    effectiveAiSettings: settings?.data.ai ?? passed.aiSettings,
+    effectiveAutoSaveReports: settings?.data.defaults.autoSaveReports ?? passed.autoSaveReports,
+  };
+}
+
 /**
- * Loads the latest persisted settings before a run starts so rules changed in
- * another tab apply even if a cross-tab broadcast has not arrived yet.
- * If a local edit begins while the read is pending, keeps the newer Redux state.
+ * Keeps the text of the producer when it carries run-specific detail (ranking counts,
+ * offline or partial status). Only the default label is translated.
  */
-async function resolveLatestRunSettings(
-  fallbackAi: Settings['ai'],
-  fallbackAutoSave: boolean,
-  dispatch: ReturnType<typeof useAppDispatch>,
-  getCurrentSettings: () => Settings | undefined,
-  isSuperseded: () => boolean,
-  signal: AbortSignal,
-  onAborted: () => void,
-): Promise<{ aiSettings: Settings['ai']; autoSaveReports: boolean } | null> {
-  const revBefore = getLocalSettingsRevision();
-  const latest = await loadLatestPersistedSettings(getCurrentSettings());
-  if (isSuperseded()) return null;
-  if (signal.aborted) {
-    onAborted();
-    return null;
-  }
-  if (getLocalSettingsRevision() !== revBefore) {
-    const current = getCurrentSettings();
-    return current
-      ? { aiSettings: current.ai, autoSaveReports: current.defaults.autoSaveReports }
-      : { aiSettings: fallbackAi, autoSaveReports: fallbackAutoSave };
-  }
-  if (!latest) return { aiSettings: fallbackAi, autoSaveReports: fallbackAutoSave };
-  dispatch(receiveSettings(latest));
-  return { aiSettings: latest.ai, autoSaveReports: latest.defaults.autoSaveReports };
+function phaseLabel(phase: string, phaseId: PipelinePhaseId, t: UseResearchSessionArgs['t']) {
+  const key = `orchestrator.pipeline.${phaseId}`;
+  const localized = t(key);
+  const defaultLabel = PIPELINE_PHASE_LABEL[phaseId];
+  const usesDefaultLabel = phase === defaultLabel || phase.endsWith(` · ${defaultLabel}`);
+  return usesDefaultLabel && localized !== key ? localized : phase;
 }
 
 /**
@@ -295,18 +285,17 @@ export function useResearchSession({
       streamAbortRef.current = new AbortController();
       const streamSignal = streamAbortRef.current.signal;
 
-      const resolved = await resolveLatestRunSettings(
-        aiSettings,
-        autoSaveReports,
-        dispatch,
-        () => providerStore.getState().settings?.data,
-        () => generationIdRef.current !== currentGenId,
-        streamSignal,
-        () => setReportStatus('idle'),
+      // Rules changed in another tab apply even if its message has not arrived yet.
+      await refreshSettings();
+      if (generationIdRef.current !== currentGenId) return;
+      if (streamSignal.aborted) {
+        setReportStatus('idle');
+        return;
+      }
+      const { effectiveAiSettings, effectiveAutoSaveReports } = runSettings(
+        providerStore.getState(),
+        { aiSettings, autoSaveReports },
       );
-      if (!resolved) return;
-      const effectiveAiSettings = resolved.aiSettings;
-      const effectiveAutoSaveReports = resolved.autoSaveReports;
 
       notifyPreflightCost(effectiveAiSettings, data, t, setNotification);
 
@@ -347,13 +336,7 @@ export function useResearchSession({
 
           lastPhase = phase;
           setCurrentPhaseId(phaseId);
-          // Keep producer phase text when it carries run-specific detail (ranking
-          // counts, offline/partial status). Localize only the default label.
-          const i18nKey = `orchestrator.pipeline.${phaseId}`;
-          const localized = t(i18nKey);
-          const defaultLabel = PIPELINE_PHASE_LABEL[phaseId];
-          const usesDefaultLabel = phase === defaultLabel || phase.endsWith(` · ${defaultLabel}`);
-          setCurrentPhase(usesDefaultLabel && localized !== i18nKey ? localized : phase);
+          setCurrentPhase(phaseLabel(phase, phaseId, t));
           const nextTimeline = PIPELINE_TIMELINE_INDEX[phaseId];
           if (nextTimeline >= 0) {
             // Monotonic — status notices must not rewind past retrieval/curation.

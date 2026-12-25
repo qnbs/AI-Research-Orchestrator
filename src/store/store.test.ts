@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('../services/databaseService', () => ({
-  saveSettings: vi.fn().mockResolvedValue('appSettings'),
+  getSettings: vi.fn().mockResolvedValue(undefined),
+  saveSettings: vi.fn(async (resolve: (stored: undefined) => unknown) => resolve(undefined)),
 }));
 
 describe('persistenceMiddleware', () => {
@@ -27,14 +28,10 @@ describe('persistenceMiddleware', () => {
     const { updateSettings, setSettings, defaultSettings } = await import('./slices/settingsSlice');
 
     store.dispatch(updateSettings({ theme: 'matrix' }));
-    expect(saveSettings).toHaveBeenCalled();
+    await vi.waitFor(() => expect(saveSettings).toHaveBeenCalledTimes(1));
 
-    // setSettings cascades through the theme-sync listener middleware
-    // (setSettings -> setTheme -> updateSettings), so it triggers persistence
-    // more than once — assert it fires again, not an exact fragile count.
-    const callsAfterUpdate = vi.mocked(saveSettings).mock.calls.length;
     store.dispatch(setSettings(defaultSettings));
-    expect(vi.mocked(saveSettings).mock.calls.length).toBeGreaterThan(callsAfterUpdate);
+    await vi.waitFor(() => expect(saveSettings).toHaveBeenCalledTimes(2));
   });
 
   it('flags a failed write and clears the flag after the next success', async () => {
@@ -85,7 +82,7 @@ describe('persistenceMiddleware', () => {
       store.dispatch(cycleTheme());
 
       await vi.waitFor(() => expect(posted).toHaveLength(1));
-      expect(saveSettings).toHaveBeenCalledWith(
+      await expect(vi.mocked(saveSettings).mock.results[0]!.value).resolves.toEqual(
         expect.objectContaining({
           theme: 'matrix',
           appLanguage: 'de',
@@ -97,43 +94,31 @@ describe('persistenceMiddleware', () => {
     }
   });
 
-  it('flushPendingSettingsSave waits for writes queued while an earlier write is in flight', async () => {
+  it('waits for writes queued while an earlier write is in flight', async () => {
     const { saveSettings } = await import('../services/databaseService');
-    const { store, flushPendingSettingsSave } = await import('./store');
+    const { store } = await import('./store');
+    const { refreshSettings } = await import('./settingsPersistence');
     const { updateSettings } = await import('./slices/settingsSlice');
 
     let finishFirst!: () => void;
-    let finishSecond!: () => void;
-    vi.mocked(saveSettings)
-      .mockImplementationOnce(
-        () =>
-          new Promise<string>((resolve) => {
-            finishFirst = () => resolve('appSettings');
-          }),
-      )
-      .mockImplementationOnce(
-        () =>
-          new Promise<string>((resolve) => {
-            finishSecond = () => resolve('appSettings');
-          }),
-      );
-
+    vi.mocked(saveSettings).mockImplementationOnce(
+      (resolve) =>
+        new Promise((done) => {
+          finishFirst = () => done(resolve(undefined));
+        }),
+    );
     store.dispatch(updateSettings({ appLanguage: 'de' }));
-    let flushed = false;
-    const flushPromise = flushPendingSettingsSave().then(() => {
-      flushed = true;
-    });
-
-    // Queue a second write before the first completes.
+    await vi.waitFor(() => expect(saveSettings).toHaveBeenCalledTimes(1));
     store.dispatch(updateSettings({ developerMode: true }));
+    const refreshed = refreshSettings();
     finishFirst();
-    await Promise.resolve();
-    await Promise.resolve();
-    expect(flushed).toBe(false);
+    await refreshed;
 
-    finishSecond();
-    await flushPromise;
-    expect(flushed).toBe(true);
+    expect(saveSettings).toHaveBeenCalledTimes(2);
+    expect(store.getState().settings.data).toMatchObject({
+      appLanguage: 'de',
+      developerMode: true,
+    });
   });
 });
 

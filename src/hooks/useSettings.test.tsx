@@ -5,9 +5,8 @@ import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import settingsReducer, { defaultSettings } from '../store/slices/settingsSlice';
 import uiReducer from '../store/slices/uiSlice';
-import { SettingsHydrator, loadLatestPersistedSettings, useSettings } from './useSettings';
-import { store as appStore } from '../store/store';
-import { updateSettings as updateSettingsSlice } from '../store/slices/settingsSlice';
+import { SettingsHydrator, useSettings } from './useSettings';
+import { persistenceMiddleware } from '../store/settingsPersistence';
 import { getProviderMeta } from '../services/providers/provider';
 import {
   getSettings as getSettingsFromDb,
@@ -17,16 +16,19 @@ import { saveNcbiApiKey } from '../services/apiKeyService';
 
 vi.mock('../services/databaseService', () => ({
   getSettings: vi.fn().mockResolvedValue(undefined),
-  saveSettings: vi.fn().mockResolvedValue('appSettings'),
+  saveSettings: vi.fn(async (resolve: (stored: undefined) => unknown) => resolve(undefined)),
 }));
 
 vi.mock('../services/apiKeyService', () => ({
   saveNcbiApiKey: vi.fn().mockResolvedValue(undefined),
 }));
 
+const lastSaved = () => vi.mocked(saveSettingsToDb).mock.results.at(-1)?.value;
+
 function makeWrapper() {
   const store = configureStore({
     reducer: { settings: settingsReducer, ui: uiReducer },
+    middleware: (getDefault) => getDefault().concat(persistenceMiddleware),
   });
   const Wrapper = ({ children }: { children: ReactNode }) => (
     <Provider store={store}>{children}</Provider>
@@ -148,11 +150,8 @@ describe('useSettings', () => {
     await waitFor(() => expect(saveNcbiApiKey).toHaveBeenCalledWith('legacy-ncbi-key'));
     await waitFor(() => expect(store.getState().settings.isLoading).toBe(false));
     expect(store.getState().settings.data.ai.ncbiApiKey).toBe('');
-    expect(saveSettingsToDb).toHaveBeenCalledWith(
-      expect.objectContaining({
-        ai: expect.objectContaining({ ncbiApiKey: '' }),
-      }),
-    );
+    await waitFor(() => expect(saveSettingsToDb).toHaveBeenCalledTimes(1));
+    expect(await lastSaved()).toMatchObject({ ai: { ncbiApiKey: '' } });
   });
 
   it('SettingsHydrator uses the provider default model when the stored model is foreign', async () => {
@@ -202,9 +201,8 @@ describe('useSettings', () => {
     await waitFor(() => expect(store.getState().settings.isLoading).toBe(false));
     expect(store.getState().settings.data.ai.model).toBe('claude-sonnet-5-6');
     expect(store.getState().ui.notification?.message).toContain('claude-sonnet-4-5');
-    expect(saveSettingsToDb).toHaveBeenCalledWith(
-      expect.objectContaining({ ai: expect.objectContaining({ model: 'claude-sonnet-5-6' }) }),
-    );
+    await waitFor(() => expect(saveSettingsToDb).toHaveBeenCalledTimes(1));
+    expect(await lastSaved()).toMatchObject({ ai: { model: 'claude-sonnet-5-6' } });
   });
 
   it('SettingsHydrator keeps a retired name on a custom endpoint', async () => {
@@ -285,21 +283,5 @@ describe('useSettings', () => {
     } finally {
       globalThis.BroadcastChannel = originalBc;
     }
-  });
-
-  it('loadLatestPersistedSettings ignores a stale read when a local edit starts mid-read', async () => {
-    let resolveRead!: (value: typeof defaultSettings) => void;
-    vi.mocked(getSettingsFromDb).mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          resolveRead = resolve;
-        }),
-    );
-
-    const pending = loadLatestPersistedSettings();
-    appStore.dispatch(updateSettingsSlice({ appLanguage: 'de' }));
-    resolveRead({ ...defaultSettings, appLanguage: 'en' });
-
-    await expect(pending).resolves.toBeNull();
   });
 });

@@ -2,7 +2,6 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   SETTINGS_SYNC_CHANNEL,
   notifySettingsUpdated,
-  reconcilePeerWithLocalEdits,
   subscribeToSettingsUpdates,
 } from './settingsSync';
 
@@ -83,15 +82,14 @@ describe('settingsSync', () => {
     expect(onUpdate).not.toHaveBeenCalled();
   });
 
-  it('reconciles a peer snapshot with unsaved local edits without dropping either', () => {
-    const base = { appLanguage: 'en', theme: 'dark', ai: { temperature: 0.2, model: 'a' } };
-    const peer = { appLanguage: 'en', theme: 'light', ai: { temperature: 0.9, model: 'a' } };
-    const local = { appLanguage: 'de', theme: 'dark', ai: { temperature: 0.2, model: 'a' } };
-
-    expect(reconcilePeerWithLocalEdits(base, peer, local)).toEqual({
-      appLanguage: 'de',
-      theme: 'light',
-      ai: { temperature: 0.9, model: 'a' },
-    });
+  it('keeps working when the browser refuses to open a channel', () => {
+    globalThis.BroadcastChannel = class {
+      constructor() {
+        throw new Error('SecurityError');
+      }
+    } as unknown as typeof BroadcastChannel;
+    const unsubscribe = subscribeToSettingsUpdates(vi.fn());
+    expect(() => notifySettingsUpdated()).not.toThrow();
+    expect(() => unsubscribe()).not.toThrow();
   });
 });

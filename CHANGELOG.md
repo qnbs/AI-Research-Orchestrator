@@ -40,7 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **Cross-tab settings sync:** open tabs now adopt settings saved in another tab via `BroadcastChannel` without overwriting newer values (for example when switching the theme) or discarding unfinished input in the Settings form. Research runs read the latest persisted settings before starting.
+- **Settings in several tabs (#606):** a tab no longer writes back settings that another tab has changed. Each save merges only what was changed here into the stored settings, in one database step; provider and model always stay together. Open tabs adopt changes at once and keep unfinished input. An edit that could not be stored is kept and written with the next save. A research run starts with the settings stored last.
 
 ### CI
 

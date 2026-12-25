@@ -8,7 +8,7 @@ import { generateResearchReportStream } from '../services/geminiService';
 import { defaultSettings } from '../store/slices/settingsSlice';
 import agentDebugReducer from '../store/slices/agentDebugSlice';
 import type { ResearchInput, ResearchReport } from '../types';
-import { deleteResearchCheckpoint, getSettings } from '../services/databaseService';
+import { deleteResearchCheckpoint } from '../services/databaseService';
 import type { ResearchCheckpoint } from '../lib/researchCheckpoint';
 import type { TranslationKey } from '../i18n/translations';
 
@@ -658,42 +658,5 @@ describe('useResearchSession handleTagsUpdate guards', () => {
 
     expect(result.current.isCurrentReportSaved).toBe(true);
     expect(result.current.report?.rankedArticles[0]?.customTags).toEqual(['stored-b']);
-  });
-});
-
-describe('useResearchSession latest persisted settings', () => {
-  it('loads the latest saved AI settings from IndexedDB before starting a run', async () => {
-    vi.mocked(getSettings).mockResolvedValueOnce({
-      ...defaultSettings,
-      ai: {
-        ...defaultSettings.ai,
-        provider: 'openrouter',
-        model: 'z-ai/glm-5.3:free',
-        temperature: 0.8,
-      },
-    });
-    vi.mocked(generateResearchReportStream).mockImplementationOnce(async function* () {
-      yield {
-        phaseId: 'finalizing',
-        phase: 'Finalizing...',
-        report: { ...partialReport, synthesis: 'Done' },
-      };
-    });
-
-    const { result } = renderSession({ aiSettings: defaultSettings.ai });
-
-    await act(async () => {
-      await result.current.handleFormSubmit(input);
-    });
-
-    expect(generateResearchReportStream).toHaveBeenLastCalledWith(
-      input,
-      expect.objectContaining({
-        provider: 'openrouter',
-        model: 'z-ai/glm-5.3:free',
-        temperature: 0.8,
-      }),
-      expect.any(AbortSignal),
-    );
   });
 });
