@@ -143,7 +143,6 @@ export function knownOpenRouterModel(id: string): OpenRouterModel | undefined {
 /** ISO date of the list that `knownOpenRouterModel` reads. */
 export const openRouterListDate = (): string | undefined =>
   publicList ? new Date(publicList.loadedAt).toISOString().slice(0, 10) : undefined;
-
 /** Calls back when a new public list has arrived. */
 export function subscribeToOpenRouterModels(listener: () => void): () => void {
   listeners.add(listener);
