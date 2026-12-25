@@ -54,6 +54,30 @@ describe('handleResearchStreamFailure', () => {
     vi.restoreAllMocks();
   });
 
+  it.each([
+    ['an abort', new DOMException('Aborted', 'AbortError')],
+    ['the cost limit', new Error('limit')],
+  ])('keeps who answered and what it cost after %s', async (_reason, error) => {
+    const handlers = createHandlers();
+    const generationProvenance = { providerId: 'openrouter', answeredBy: ['a/one'], costUsd: 0.1 };
+    await handleResearchStreamFailure({
+      error,
+      currentGenerationId: 1,
+      input,
+      phase: 'Phase 4',
+      finalReport: report,
+      finalSynthesis: 'partial synthesis',
+      // The parameter does not exist yet; remove the cast together with the repair.
+      ...({
+        stampReport: (kept: ResearchReport) => ({ ...kept, generationProvenance }),
+      } as object),
+      ...handlers,
+    });
+    const expected = { synthesis: 'partial synthesis', generationProvenance };
+    expect(handlers.setReport).toHaveBeenLastCalledWith(expect.objectContaining(expected));
+    expect(handlers.persistCheckpoint.mock.calls[0][0].report).toMatchObject(expected);
+  });
+
   it('does nothing when the failed stream was superseded', async () => {
     const handlers = createHandlers({ activeGenerationId: 2, previousAgent: 'Ranker' });
 

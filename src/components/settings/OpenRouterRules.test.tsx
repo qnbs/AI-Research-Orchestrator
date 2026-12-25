@@ -78,9 +78,17 @@ describe('OpenRouterRules', () => {
     rerender(<OpenRouterRules />);
     expect(input).toHaveValue('$0.50');
     expect(input).toBeInvalid();
+    expect(screen.getByText('openrouter.limit.invalid')).toHaveClass('text-danger');
 
     fireEvent.change(input, { target: { value: '' } });
     expect(changed()?.maxRunUsd).toBeNull();
+  });
+
+  it.each(['0x10', '1e3', '-1', '.', '1.2.3', 'Infinity'])('holds back %s', (value) => {
+    render(<OpenRouterRules />);
+    fireEvent.change(screen.getByLabelText('openrouter.limit'), { target: { value } });
+    expect(view.setTempSettings).not.toHaveBeenCalled();
+    expect(view.holdRunLimit).toHaveBeenLastCalledWith(value);
   });
 
   it('keeps an unfinished number on screen and follows a change from outside', () => {

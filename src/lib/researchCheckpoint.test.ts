@@ -105,6 +105,19 @@ describe('researchCheckpoint', () => {
     expect(report?.generatedQueries).toHaveLength(1);
   });
 
+  it('reportFromCheckpoint keeps who answered', () => {
+    const generationProvenance = { providerId: 'openrouter', answeredBy: ['a/one'] };
+    const report = { generationProvenance, rankedArticles: [], generatedQueries: [] };
+    const ckpt = createResearchCheckpoint({
+      input,
+      phase: 'Phase 6',
+      reason: 'error',
+      synthesisSoFar: 'Text',
+      report: report as never,
+    });
+    expect(reportFromCheckpoint(ckpt)?.generationProvenance).toEqual(generationProvenance);
+  });
+
   it('reportFromCheckpoint always stamps the reconstructed report as partial, never as a completed report', () => {
     const ckpt = createResearchCheckpoint({
       input,
