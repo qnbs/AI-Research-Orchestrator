@@ -437,7 +437,9 @@ Research Topic: ${wrapUntrustedTextBlock('research_topic', topicSafe)}
     yield makePipelineEvent('finalizing', { runUsage: meter.usage() });
   } catch (error) {
     // The last answer may have cost something although it was of no use.
-    yield makePipelineEvent('execution-provenance', { runUsage: meter.usage() });
+    if (meter.hasAnswers()) {
+      yield makePipelineEvent('execution-provenance', { runUsage: meter.usage() });
+    }
     // mapError turns AbortError into PROVIDER_UNAVAILABLE. Cancelled runs must
     // stay STREAM_ABORTED so the session stamps `'partial'` (ADR 0021), not an
     // "AI unavailable" error. Honor the caller signal even after that remap.

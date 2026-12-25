@@ -18,6 +18,8 @@ export interface Price {
 export interface RunMeter {
   record: (answer: AIAnswerInfo) => void;
   usage: () => RunUsage;
+  /** Whether any model has answered, and so may have cost something. */
+  hasAnswers: () => boolean;
   /**
    * Call before each request. Throws when it would exceed the limit; otherwise returns the
    * number of output tokens that the rest of the limit pays for, if that is a real restriction.
@@ -86,6 +88,7 @@ export function createRunMeter(limitUsd: number | null, price: Price | null): Ru
       if (answer.model) models.add(answer.model);
       if (answer.costUsd !== undefined) costUsd = (costUsd ?? 0) + answer.costUsd;
     },
+    hasAnswers: () => models.size > 0 || costUsd !== undefined,
     usage: () => ({ models: [...models], ...(costUsd === undefined ? {} : { costUsd }) }),
     allow: (tokens) =>
       limitUsd === null ? undefined : answerWithin(limitUsd, costUsd ?? 0, price, tokens),
