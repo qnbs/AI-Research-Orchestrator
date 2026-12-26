@@ -75,6 +75,8 @@ export const openRouterTranslations = {
     'report.origin.collection': 'Privacy: providers were allowed to collect prompts.',
     'report.origin.zdr': 'Only providers without storage.',
     'report.origin.cost': 'Cost reported by the provider: ${amount}.',
+    'openrouter.spentWithoutReport':
+      'The run stopped before a report was ready. Cost reported so far: ${amount} ({models}).',
   },
   de: {
     'openrouter.paused': 'OpenRouter pausiert nach wiederholten Limits bis {time}.',
@@ -153,5 +155,7 @@ export const openRouterTranslations = {
     'report.origin.collection': 'Datenschutz: Anbieter durften Eingaben sammeln.',
     'report.origin.zdr': 'Nur Anbieter ohne Speicherung.',
     'report.origin.cost': 'Vom Anbieter gemeldete Kosten: ${amount}.',
+    'openrouter.spentWithoutReport':
+      'Der Lauf wurde beendet, bevor ein Bericht vorlag. Bisher gemeldete Kosten: ${amount} ({models}).',
   },
 } as const;

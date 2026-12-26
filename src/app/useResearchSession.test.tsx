@@ -233,6 +233,27 @@ describe('useResearchSession failed run keeps who answered and what it cost', ()
     ).toMatchObject(expected);
   });
 
+  it('says what a run cost when it stopped before there was a report to carry it', async () => {
+    vi.mocked(generateResearchReportStream).mockImplementationOnce(async function* () {
+      yield { phaseId: 'execution-provenance', phase: 'execution-provenance', executionContext };
+      yield {
+        phaseId: 'query-generation',
+        phase: 'Phase 1: Generating queries...',
+        runUsage: { models: ['a/one'], costUsd: 0.03 },
+      };
+      throw new AppError({ code: 'RUN_COST_LIMIT', message: 'limit', retryable: false });
+    });
+    const setNotification = vi.fn();
+    const { result } = renderSession({ setNotification });
+    await act(async () => {
+      await result.current.handleFormSubmit(input);
+    });
+    expect(result.current.report).toBeNull();
+    expect(setNotification).toHaveBeenLastCalledWith(
+      expect.objectContaining({ type: 'error', message: 'openrouter.spentWithoutReport' }),
+    );
+  });
+
   it('does not stamp a failure that happened before any model was chosen', async () => {
     vi.mocked(generateResearchReportStream).mockImplementationOnce(async function* () {
       yield { phaseId: 'ranking', phase: 'Phase 4: Ranking articles...', report: partialReport };

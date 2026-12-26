@@ -99,6 +99,23 @@ function notifyPreflightCost(
   });
 }
 
+/** A run that stopped before it had a report still cost what its answers cost. */
+function notifySpentWithoutReport(
+  t: UseResearchSessionArgs['t'],
+  setNotification: UseResearchSessionArgs['setNotification'],
+  usage: RunUsage | undefined,
+): void {
+  if (usage?.costUsd === undefined) return;
+  setNotification({
+    id: Date.now(),
+    type: 'error',
+    message: t('openrouter.spentWithoutReport', {
+      amount: usage.costUsd === 0 ? '0' : usage.costUsd.toFixed(4),
+      models: usage.models.join(', '),
+    }),
+  });
+}
+
 /** The settings a run uses: the current ones, or what the caller passed without a settings store. */
 function runSettings(
   { settings }: Partial<RootState>,
@@ -501,6 +518,10 @@ export function useResearchSession({
           setError,
           setNotification,
         });
+        // No report to carry the usage: say what the stopped run has cost so far, so it is not lost.
+        if (!finalReport && generationIdRef.current === currentGenId) {
+          notifySpentWithoutReport(t, setNotification, lastRunUsage);
+        }
         onCheckpointsChanged();
       }
     },
