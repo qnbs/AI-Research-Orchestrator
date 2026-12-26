@@ -11,7 +11,6 @@ import type {
 } from '../types';
 import { openRouterSettings } from '../lib/openRouterPolicy';
 import { createRunMeter } from '../lib/runMeter';
-import { estimateTokensFromText } from '../lib/resilience';
 import { getNcbiApiKey } from './apiKeyService';
 import { getProviderForSettings } from './providers/factory';
 import type { AIJsonSchema } from './providers/types';
@@ -42,7 +41,7 @@ import { makePipelineEvent, type ResearchStreamEvent } from '../types/pipelineEv
 import { AppError, isAbortError, throwIfAborted } from '../lib/errors';
 import { PromptId } from '../lib/promptRegistry';
 import { safeLogError } from '../lib/safeLog';
-import { generateJson, getPreamble } from './aiJson';
+import { estimateJsonRequestTokens, generateJson, getPreamble } from './aiJson';
 
 /** Neither source has anything to rank. An unreachable preprint source is worth a retry. */
 function noSearchResults(preprintsUnavailable = false): AppError {
@@ -141,7 +140,11 @@ Research Topic: ${wrapUntrustedTextBlock('research_topic', topicSafe)}
         onAnswer: meter.record,
         maxPrice: meter.maxPrice,
         maxOutputTokens: meter.allow({
-          input: estimateTokensFromText(systemInstruction + queryPrompt),
+          input: estimateJsonRequestTokens({
+            system: systemInstruction,
+            prompt: queryPrompt,
+            jsonSchema: queryGenSchema,
+          }),
           output: MIN_OUTPUT_TOKENS.queries,
         }),
       },

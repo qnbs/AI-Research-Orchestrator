@@ -485,6 +485,15 @@ export function useResearchSession({
           phase: lastPhase,
           finalReport,
           finalSynthesis,
+          // Only once a run has started can a model have answered. The usage is the
+          // meter total at the last event of this run, so it counts once.
+          stampReport: frozenExecutionContext
+            ? (kept) =>
+                stampReportWithProvenance(kept, {
+                  executionContext: frozenExecutionContext,
+                  runUsage: lastRunUsage,
+                })
+            : undefined,
           previousAgent: prevAgent,
           dispatch,
           setReport: setReportOnFailure,

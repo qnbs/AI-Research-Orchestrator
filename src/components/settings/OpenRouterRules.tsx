@@ -6,8 +6,14 @@ import { Toggle } from '../Toggle';
 import { settingsInputClass } from './settingsInputClass';
 import { useSettingsView } from './SettingsViewContext';
 
-const parseLimit = (text: string): number | null =>
-  text.trim() === '' ? null : Number(text.trim().replace(',', '.'));
+/** Plain decimal amounts only: `Number` would also accept "0x10", "1e3" or "Infinity". */
+const AMOUNT = /^(\d+[.,]?\d*|[.,]\d+)$/;
+
+const parseLimit = (text: string): number | null => {
+  const amount = text.trim();
+  if (amount === '') return null;
+  return AMOUNT.test(amount) ? Number(amount.replace(',', '.')) : Number.NaN;
+};
 
 const isAmount = (limit: number | null): boolean =>
   limit === null || (limit >= 0 && Number.isFinite(limit));
@@ -45,7 +51,10 @@ const RunLimit: React.FC<{ value: number | null; onChange: (value: number | null
         onChange={(event) => change(event.target.value)}
         className={`mt-1 ${settingsInputClass(isInvalid)}`}
       />
-      <p id="openrouter-limit-hint" className="mt-1 text-xs text-text-secondary">
+      <p
+        id="openrouter-limit-hint"
+        className={`mt-1 text-xs ${isInvalid ? 'text-danger' : 'text-text-secondary'}`}
+      >
         {t(isInvalid ? 'openrouter.limit.invalid' : 'openrouter.limit.hint')}
       </p>
     </div>

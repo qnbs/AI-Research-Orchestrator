@@ -8,7 +8,9 @@ import { generateResearchReportStream } from '../services/geminiService';
 import { defaultSettings } from '../store/slices/settingsSlice';
 import agentDebugReducer from '../store/slices/agentDebugSlice';
 import type { ResearchInput, ResearchReport } from '../types';
-import { deleteResearchCheckpoint } from '../services/databaseService';
+import { deleteResearchCheckpoint, saveResearchCheckpoint } from '../services/databaseService';
+import { AppError } from '../lib/errors';
+import type { ResearchExecutionContext } from '../lib/researchExecutionContext';
 import type { ResearchCheckpoint } from '../lib/researchCheckpoint';
 import type { TranslationKey } from '../i18n/translations';
 
@@ -163,6 +165,84 @@ describe('useResearchSession handleCancelResearch', () => {
     expect(result.current.reportStatus).not.toBe('done');
     expect(result.current.report?.completionStatus).toBe('partial');
     expect(result.current.report?.cancelledAtPhase).toBe('Phase 4: Ranking articles...');
+  });
+});
+
+describe('useResearchSession failed run keeps who answered and what it cost', () => {
+  const executionContext = {
+    executionId: 'exec-1',
+    startedAt: 1,
+    inferenceMode: 'live',
+    inferenceReason: 'live-key',
+    providerId: 'openrouter',
+    model: 'a/one',
+    openRouterPrivacy: { dataCollection: 'deny', zdr: false },
+    appVersion: '0.0.0',
+    buildCommitSha: 'test',
+    dexieSchemaVersion: 1,
+    swCacheVersion: 'test',
+    promptRegistryVersion: 'test',
+    transitions: [],
+  } as unknown as ResearchExecutionContext;
+
+  it.each([
+    [
+      'the cost limit',
+      new AppError({ code: 'RUN_COST_LIMIT', message: 'limit', retryable: false }),
+    ],
+    ['a cancellation', new DOMException('Aborted', 'AbortError')],
+  ])('after %s the report and the checkpoint carry the usage so far', async (_reason, failure) => {
+    vi.mocked(saveResearchCheckpoint).mockClear();
+    vi.mocked(generateResearchReportStream).mockImplementationOnce(async function* () {
+      yield {
+        phaseId: 'execution-provenance',
+        phase: 'execution-provenance',
+        executionContext,
+        runUsage: { models: [] },
+      };
+      yield { phaseId: 'ranking', phase: 'Phase 4: Ranking articles...', report: partialReport };
+      // Meter totals so far, not a delta: the last one counts once.
+      yield {
+        phaseId: 'ranking',
+        phase: 'Phase 4: Ranking articles...',
+        runUsage: { models: ['a/one'], costUsd: 0.02 },
+      };
+      yield {
+        phaseId: 'execution-provenance',
+        phase: 'execution-provenance',
+        runUsage: { models: ['a/one', 'b/two'], costUsd: 0.1 },
+      };
+      throw failure;
+    });
+    const { result } = renderSession();
+
+    await act(async () => {
+      await result.current.handleFormSubmit(input);
+    });
+
+    const expected = {
+      providerId: 'openrouter',
+      answeredBy: ['a/one', 'b/two'],
+      costUsd: 0.1,
+      openRouterPrivacy: { dataCollection: 'deny', zdr: false },
+    };
+    expect(result.current.report?.generationProvenance).toMatchObject(expected);
+    expect(result.current.report?.completionStatus ?? 'failed').not.toBe('done');
+    expect(
+      vi.mocked(saveResearchCheckpoint).mock.calls[0][0].report?.generationProvenance,
+    ).toMatchObject(expected);
+  });
+
+  it('does not stamp a failure that happened before any model was chosen', async () => {
+    vi.mocked(generateResearchReportStream).mockImplementationOnce(async function* () {
+      yield { phaseId: 'ranking', phase: 'Phase 4: Ranking articles...', report: partialReport };
+      throw new Error('boom');
+    });
+    const { result } = renderSession();
+    await act(async () => {
+      await result.current.handleFormSubmit(input);
+    });
+    expect(result.current.report?.generationProvenance).toBeUndefined();
   });
 });
 

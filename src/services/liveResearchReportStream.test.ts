@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultSettings } from '../store/slices/settingsSlice';
 import type { ResearchInput, Settings } from '../types';
 import type { ResearchStreamEvent } from '../types/pipelineEvents';
+import { estimateTokensFromText } from '../lib/resilience';
 import { generateLiveResearchReportStream } from './liveResearchReportStream';
 import type { AIContentRequest } from './providers/types';
 import { providerCapabilities } from './providers/types';
@@ -111,6 +112,14 @@ describe('generateLiveResearchReportStream', () => {
     const requests = [...generateContent.mock.calls, ...generateContentStream.mock.calls];
     expect(requests).toHaveLength(3);
     for (const [request] of requests) expect(request.maxPrice).toEqual({ input: 1, output: 10 });
+  });
+
+  it('counts everything that is sent, also the JSON schema and the safety rule', async () => {
+    await run(settings(0.1));
+    const { system, prompt, maxOutputTokens } = generateContent.mock.calls[0][0];
+    const costOfRequest =
+      estimateTokensFromText(system + prompt) * 1 + (maxOutputTokens ?? Infinity) * 10;
+    expect(costOfRequest).toBeLessThanOrEqual(0.1 * 1_000_000);
   });
 
   it('starts nothing with a limit of zero when the price is unknown', async () => {

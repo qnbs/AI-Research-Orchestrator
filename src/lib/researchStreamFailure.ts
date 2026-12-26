@@ -21,6 +21,11 @@ export interface HandleResearchStreamFailureParams {
   phase: string;
   finalReport: ResearchReport | null;
   finalSynthesis: string;
+  /**
+   * Adds who answered and what it cost so far. A failed or cancelled run has used
+   * the model all the same, so its report and checkpoint must say so.
+   */
+  stampReport?: (report: ResearchReport) => ResearchReport;
   previousAgent: AgentName | null;
   dispatch: AppDispatch;
   setReport: Dispatch<SetStateAction<ResearchReport | null>>;
@@ -36,8 +41,9 @@ export async function handleResearchStreamFailure({
   getActiveGenerationId,
   input,
   phase,
-  finalReport,
+  finalReport: unstampedReport,
   finalSynthesis,
+  stampReport,
   previousAgent,
   dispatch,
   setReport,
@@ -50,6 +56,8 @@ export async function handleResearchStreamFailure({
     return;
   }
 
+  const finalReport =
+    unstampedReport && stampReport ? stampReport(unstampedReport) : unstampedReport;
   const aborted = isAbortError(error);
   const appErr = toAppError(error, phase);
   const mergedSynthesis = finalSynthesis || (finalReport?.synthesis ?? '');
