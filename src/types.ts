@@ -90,6 +90,8 @@ export interface RankedArticle {
    */
   relevanceScale?: 'relative' | 'none';
   relevanceExplanation: string;
+  /** Who gave the rating, when it was taken over from a copy of the article in another report. */
+  ratedBy?: string;
   keywords: string[];
   isOpenAccess: boolean;
   articleType?: string; // Type of article, e.g., 'Systematic Review'

@@ -119,7 +119,10 @@ export const exportInsightsToCsv = (
     'Supporting Sources',
     ...(generatedBy ? ['generatedBy'] : []),
   ];
-  const rows = insights.map((insight) =>
+  // Without insights the origin still needs a row of its own.
+  const noInsight = { question: '', answer: '', supportingArticles: [] };
+  const listed = insights.length === 0 && generatedBy ? [noInsight] : insights;
+  const rows = listed.map((insight) =>
     [
       topic,
       insight.question,

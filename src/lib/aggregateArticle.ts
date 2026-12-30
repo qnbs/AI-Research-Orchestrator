@@ -6,15 +6,33 @@ import type {
 } from '../types';
 import { describeReportOrigin } from './reportOrigin';
 
+const entryOrigin = (entry: KnowledgeBaseEntry): string | undefined =>
+  entry.sourceType === 'research'
+    ? describeReportOrigin(entry.report?.generationProvenance)
+    : undefined;
+
+/** Taken over earlier, or absent. Imported files can hold anything in this place. */
+const takenRating = ({ ratedBy }: RankedArticle): string | undefined =>
+  typeof ratedBy === 'string' && ratedBy ? ratedBy : undefined;
+
+/** The origin of a report, and of the rating if that came from another one. */
+function withTakenRating(origin: string | undefined, article: RankedArticle): string | undefined {
+  const ratedBy = takenRating(article);
+  if (!ratedBy) return origin;
+  const taken = `rating taken from another report (${ratedBy})`;
+  return origin ? `${origin}; ${taken}` : taken;
+}
+
+/** Who gave the rating of an article in the library. */
+export const ratingOrigin = (article: RankedArticle, entry: KnowledgeBaseEntry): string =>
+  takenRating(article) ?? entryOrigin(entry) ?? 'origin not recorded';
+
 /** An article together with the library entry it comes from. */
 export function aggregateArticle(
   article: RankedArticle,
   entry: KnowledgeBaseEntry,
 ): AggregatedArticle {
-  const generatedBy =
-    entry.sourceType === 'research'
-      ? describeReportOrigin(entry.report?.generationProvenance)
-      : undefined;
+  const generatedBy = withTakenRating(entryOrigin(entry), article);
   return {
     ...article,
     sourceId: entry.id,
@@ -39,6 +57,6 @@ export function articlesForExport(report: ResearchReport, topic: string): Aggreg
     ...article,
     sourceTitle: topic,
     sourceId: `current-report-${article.pmid}`,
-    generatedBy,
+    generatedBy: withTakenRating(generatedBy, article),
   }));
 }

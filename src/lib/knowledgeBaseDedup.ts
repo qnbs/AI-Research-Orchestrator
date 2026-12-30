@@ -4,6 +4,7 @@
  */
 
 import type { KnowledgeBaseEntry, RankedArticle } from '../types';
+import { ratingOrigin } from './aggregateArticle';
 import { comparableScore, isRated } from './relevanceScore';
 import { canonicalArticleKey, resolveArticleId } from './sourceIdentifier';
 
@@ -24,6 +25,29 @@ const tagsEqual = (a: string[] | undefined, b: string[] | undefined): boolean =>
 
 const isSameRating = (a: RankedArticle, b: RankedArticle): boolean =>
   a.relevanceScore === b.relevanceScore && a.relevanceScale === b.relevanceScale;
+
+/** A rating moves together with its meaning, its reason and the name of who gave it. */
+const ratingToTakeOver = (
+  canonical: RankedArticle,
+  source: KnowledgeBaseEntry,
+  targetId: string,
+): Partial<RankedArticle> => ({
+  relevanceScore: canonical.relevanceScore,
+  relevanceScale: canonical.relevanceScale,
+  relevanceExplanation: canonical.relevanceExplanation,
+  ratedBy: source.id === targetId ? canonical.ratedBy : ratingOrigin(canonical, source),
+});
+
+const patchCopies = (
+  articles: RankedArticle[],
+  key: string,
+  changes: Partial<RankedArticle> & { customTags: string[] },
+): RankedArticle[] =>
+  articles.map((article) =>
+    articleKey(article) === key
+      ? { ...article, ...changes, customTags: [...changes.customTags] }
+      : article,
+  );
 
 /** Pick the highest-relevance copy as canonical metadata for a duplicate group. */
 export const pickCanonicalArticle = (articles: RankedArticle[]): RankedArticle =>
@@ -75,6 +99,7 @@ export const buildHarmonizeDuplicateUpdates = (
     if (copies.length <= 1) continue;
     const canonical = pickCanonicalArticle(copies.map((c) => c.article));
     const canonicalTags = canonical.customTags ?? [];
+    const source = entryById.get(copies.find((c) => c.article === canonical)!.entryId)!;
 
     for (const { entryId, article } of copies) {
       const tagsMatch = tagsEqual(article.customTags, canonicalTags);
@@ -85,15 +110,11 @@ export const buildHarmonizeDuplicateUpdates = (
       const entry = entryChanges.get(entryId) ?? entryById.get(entryId)!;
       const currentArticles = entryChanges.get(entryId)?.articles ?? [...entry.articles];
 
-      const updatedArticles = currentArticles.map((a) => {
-        if (articleKey(a) !== articleKey(article)) return a;
-        return {
-          ...a,
-          customTags: [...canonicalTags],
-          relevanceScore: canonical.relevanceScore,
-          relevanceScale: canonical.relevanceScale,
-        };
-      });
+      const changes = {
+        customTags: canonicalTags,
+        ...(!scoreMatch && ratingToTakeOver(canonical, source, entryId)),
+      };
+      const updatedArticles = patchCopies(currentArticles, articleKey(article), changes);
 
       const patched: KnowledgeBaseEntry = {
         ...entry,

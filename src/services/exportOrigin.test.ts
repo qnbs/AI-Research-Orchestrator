@@ -82,6 +82,11 @@ describe('origin in exports', () => {
     expect(saved()).toContain(ORIGIN);
   });
 
+  it('names the origin in the insights CSV even when there are no insights', () => {
+    exportInsightsToCsv([], 'Sleep', { generatedBy: ORIGIN });
+    expect(saved().split('\n')[1]).toBe(`Sleep,,,,${ORIGIN}`);
+  });
+
   it.each(['bib', 'ris'] as const)('adds a note to the %s file', (type) => {
     exportCitations([article], defaultSettings.export.citation, type);
     expect(saved()).toContain(`Found with: ${ORIGIN}`);

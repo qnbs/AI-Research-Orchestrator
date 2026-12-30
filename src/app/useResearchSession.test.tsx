@@ -233,6 +233,53 @@ describe('useResearchSession failed run keeps who answered and what it cost', ()
     ).toMatchObject(expected);
   });
 
+  it.each([
+    [
+      'a limit',
+      new AppError({ code: 'GEMINI_RATE_LIMIT', message: 'limit', retryable: true }),
+      true,
+    ],
+    ['a cancellation', new DOMException('Aborted', 'AbortError'), false],
+  ])(
+    'after %s before the ranking it shows what was found, or nothing if the user stopped it',
+    async (_reason, failure, kept) => {
+      vi.mocked(saveResearchCheckpoint).mockClear();
+      const collected = {
+        ...partialReport,
+        synthesis: '',
+        generatedQueries: [{ query: 'sleep', explanation: '' }],
+        rankedArticles: [{ pmid: '7', title: 'Found', relevanceScale: 'none' }],
+      } as unknown as ResearchReport;
+      vi.mocked(generateResearchReportStream).mockImplementationOnce(async function* () {
+        yield { phaseId: 'execution-provenance', phase: 'execution-provenance', executionContext };
+        yield { phaseId: 'ranking', phase: 'Phase 4: Ranking articles...', collected };
+        yield {
+          phaseId: 'ranking',
+          phase: 'Phase 4: Ranking articles...',
+          runUsage: { models: ['a/one'], costUsd: 0.02 },
+        };
+        throw failure;
+      });
+      const { result } = renderSession();
+      await act(async () => {
+        await result.current.handleFormSubmit(input);
+      });
+      if (!kept) {
+        expect(result.current.report).toBeNull();
+        expect(result.current.reportStatus).toBe('idle');
+        return;
+      }
+      const expected = {
+        generatedQueries: collected.generatedQueries,
+        rankedArticles: collected.rankedArticles,
+        completionStatus: 'partial',
+        generationProvenance: { answeredBy: ['a/one'], costUsd: 0.02 },
+      };
+      expect(result.current.report).toMatchObject(expected);
+      expect(vi.mocked(saveResearchCheckpoint).mock.calls[0][0].report).toMatchObject(expected);
+    },
+  );
+
   it('says what a run cost when it stopped before there was a report to carry it', async () => {
     vi.mocked(generateResearchReportStream).mockImplementationOnce(async function* () {
       yield { phaseId: 'execution-provenance', phase: 'execution-provenance', executionContext };

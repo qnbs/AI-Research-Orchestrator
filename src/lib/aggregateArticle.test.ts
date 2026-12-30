@@ -21,6 +21,17 @@ describe('exports of an open report', () => {
     expect(exportFacts({}).partial).toBe(false);
   });
 
+  it('name who gave a rating that was taken over, and ignore a damaged name', () => {
+    const [good] = articlesForExport(
+      { ...report, rankedArticles: [{ ...report.rankedArticles[0], ratedBy: 'OpenAI' }] },
+      'Sleep',
+    );
+    expect(good.generatedBy).toMatch(/some-model.*rating taken from another report \(OpenAI\)/);
+    const damaged = { ...report.rankedArticles[0], ratedBy: { a: 1 } as unknown as string };
+    const [bad] = articlesForExport({ ...report, rankedArticles: [damaged] }, 'Sleep');
+    expect(bad.generatedBy).toBe(exportFacts(report).generatedBy);
+  });
+
   it('name topic and origin with every article', () => {
     expect(articlesForExport(report, 'Sleep')).toEqual([
       {
