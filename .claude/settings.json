@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Bash(git *push *--force*)",
+      "Bash(git *push -f*)",
+      "Bash(git *push * -f*)",
+      "Bash(git *push +*)",
+      "Bash(git *push * +*)",
+      "Bash(git *--no-verify*)",
+      "Bash(git *commit -n*)",
+      "Bash(git *commit * -n)",
+      "Bash(git *commit * -n *)",
+      "Bash(git *push -uf*)",
+      "Bash(git *push * -uf*)",
+      "Bash(git *push -vf*)",
+      "Bash(git *push * -vf*)",
+      "Bash(git *push -qf*)",
+      "Bash(git *push * -qf*)",
+      "Bash(git *commit -an*)",
+      "Bash(git *commit * -an*)",
+      "Bash(git *commit -sn*)",
+      "Bash(git *commit * -sn*)",
+      "Bash(git *commit -qn*)",
+      "Bash(git *commit * -qn*)",
+      "Bash(git *commit -vn*)",
+      "Bash(git *commit * -vn*)"
+    ],
+    "ask": [
+      "Bash(gh *release create *)",
+      "Bash(gh *release new *)",
+      "Bash(gh *release edit *)",
+      "Bash(gh *release delete *)"
+    ]
+  }
+}
