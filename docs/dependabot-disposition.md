@@ -441,3 +441,17 @@ Findings below high are not part of this signal.
 
 Vite 8.4 warns that `vite.config.ts` uses `__dirname` and an import without a file extension, which
 its planned native config loader does not support. It has no effect today.
+
+## 2026-12-30 — #596, #597, #598, #599, #608 consolidated; #600 landed
+
+| PR   | Package                     | Change                    | Disposition                                                                                                                                  |
+| ---- | --------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| #596 | `@testing-library/jest-dom` | `7.0.1` → `8.0.0` (major) | **Adopted.** The only breaking change drops Vitest below 5; the project uses 5.0.3                                                           |
+| #597 | `vite`                      | `8.4.4` → `8.4.6`         | **Adopted.** #597 changed only `package.json`; the override in `pnpm-workspace.yaml` kept 8.4.4 installed. The override moves too            |
+| #598 | `react-redux`               | `9.3.1` → `9.3.3`         | **Adopted** with its row in the notices file. The package no longer needs `use-sync-external-store`; Recharts still does                     |
+| #599 | `lint-staged`               | `17.6.0` → `17.7.1`       | **Adopted.** Development only                                                                                                                |
+| #608 | `codecov/codecov-action`    | `7.1.1` → `7.2.0`         | **Adopted**, pinned to the commit of the tag                                                                                                 |
+| #600 | `dompurify`                 | `3.5.1` → `3.5.2`         | **Merged** as `f3d68bcb92359f85f182c8913270f6ce65181dab` with its row in the notices file; the license test reads the installed versions now |
+
+`minimatch` 11 is pinned to 11.0.25 for GHSA-p9q2-3w37-w9wr (medium, development only, via
+typescript-eslint).
