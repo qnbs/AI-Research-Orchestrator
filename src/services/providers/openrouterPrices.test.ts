@@ -69,5 +69,7 @@ describe('longestOpenRouterAnswer', () => {
     // The input is only an estimate, so a quarter more is kept free for it.
     expect(longestOpenRouterAnswer('a/short', 30_000)).toBe(2_500);
     expect(longestOpenRouterAnswer('a/open', 1_000)).toBe(32_000);
+    // No room can only be a wrong estimate, and must not send a limit of zero or less.
+    expect(longestOpenRouterAnswer('a/open', 40_000)).toBe(1_500);
   });
 });

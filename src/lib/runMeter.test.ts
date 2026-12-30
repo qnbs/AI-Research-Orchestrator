@@ -35,8 +35,6 @@ describe('createRunMeter', () => {
     expect(createRunMeter(0.05, PRICE, () => 8_192).allow({ input: 0, output: 1_000 })).toBe(5_000);
     // A model with short answers gets a short cap, or no provider would take the request.
     expect(createRunMeter(100, PRICE, () => 600).allow({ input: 0, output: 1_000 })).toBe(600);
-    // No room at all can only be a wrong estimate or list: OpenRouter decides.
-    expect(createRunMeter(100, PRICE, () => -5).allow({ input: 0, output: 1_000 })).toBe(1_000);
   });
 
   it('stops before a step that costs too much, also after earlier steps', () => {

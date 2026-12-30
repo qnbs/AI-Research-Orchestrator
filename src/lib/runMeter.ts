@@ -87,9 +87,7 @@ function answerWithin(
   if (affordable === Infinity) return undefined;
   // Always a cap: a price per token does not bound how many of them a model writes. It must
   // not be longer than the model can answer either, or no provider would take the request.
-  // No room at all can only be a wrong estimate or list, so OpenRouter decides then.
-  const longest = longestAnswer(input);
-  return Math.min(affordable, longest > 0 ? longest : output);
+  return Math.min(affordable, longestAnswer(input));
 }
 
 export function createRunMeter(
