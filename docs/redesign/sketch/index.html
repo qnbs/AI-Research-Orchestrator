@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Under the lens: sketch</title>
+<link rel="stylesheet" href="sketch.css" />
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* Real records from PubMed, read on 2026-12-30. Passages are quoted word for word from the abstracts.
+   Which passage supports or contradicts a statement was judged by hand for this sketch. */
+const ART = {
+  masse: { y: 2026, k: 'meta', j: 'BMJ', id: '42161415', a: 'Massé O, Mercurio CM, Dupuis S', n: 9, oa: 1,
+    t: 'Calcium, vitamin D, or combined supplementation to prevent fractures and falls: systematic review and meta-analysis.',
+    before: 'Findings were synthesised using random effects meta-analyses and appraised using Grading of Recommendations Assessment, Development and Evaluation.',
+    p: 'For the primary outcome of any fracture, little to no effect was found from use of […] vitamin D supplements (36 trials, 92 045 participants; 1.00, 0.95 to 1.06; high certainty).',
+    after: 'The findings remained robust after an extensive exploration of heterogeneity across multiple subgroup analyses.',
+    p2: 'Calcium, vitamin D, or combined supplementation appeared to have little to no effect on other fracture and fall outcomes, based largely on moderate to high certainty of evidence.' },
+  leboff: { y: 2022, k: 'rct', j: 'N Engl J Med', id: '35939577', a: 'LeBoff MS, Chou SH, Ratliff KA', n: 13, oa: 1,
+    t: 'Supplemental Vitamin D and Incident Fractures in Midlife and Older Adults.',
+    before: 'Among 25,871 participants […], we confirmed 1991 incident fractures in 1551 participants over a median follow-up of 5.3 years.',
+    p: 'Supplemental vitamin D3, as compared with placebo, did not have a significant effect on total fractures ([…] hazard ratio, 0.98; 95% confidence interval [CI], 0.89 to 1.08; P = 0.70).',
+    after: 'There was no modification of the treatment effect according to baseline characteristics, including age, sex, race or ethnic group, body-mass index, or serum 25-hydroxyvitamin D levels.' },
+  bolland: { y: 2018, k: 'meta', j: 'Lancet Diabetes Endocrinol', id: '30293909', a: 'Bolland MJ, Grey A, Avenell A', n: 3,
+    t: 'Effects of vitamin D supplementation on musculoskeletal health: a systematic review, meta-analysis, and trial sequential analysis.',
+    before: 'We identified 81 randomised controlled trials (n=53 537 participants) that reported fracture (n=42), falls (n=37), or bone mineral density (n=41).',
+    p: 'In pooled analyses, vitamin D had no effect on total fracture (36 trials; n=44 790, relative risk 1·00, 95% CI 0·93-1·07), hip fracture (20 trials; n=36 655, 1·11, 0·97-1·26), or falls (37 trials; n=34 144, 0·97, 0·93-1·02).',
+    after: 'Results were similar in randomised controlled trials of high-dose versus low-dose vitamin D and in subgroup analyses of randomised controlled trials using doses greater than 800 IU per day.' },
+  zhao: { y: 2017, k: 'meta', j: 'JAMA', id: '29279934', a: 'Zhao JG, Zeng XT, Wang J', a4: 'Liu L', n: 4, oa: 1,
+    t: 'Association Between Calcium or Vitamin D Supplementation and Fracture Incidence in Community-Dwelling Older Adults: A Systematic Review and Meta-analysis.',
+    before: 'A total of 33 randomized trials involving 51 145 participants fulfilled the inclusion criteria.',
+    p: 'There was no significant association of combined calcium and vitamin D with hip fracture compared with placebo or no treatment (RR, 1.09 [95% CI, 0.85 to 1.39]; ARD, 0.00 [95% CI, -0.00 to 0.00]).',
+    after: 'No significant associations were found between calcium, vitamin D, or combined calcium and vitamin D supplements and the incidence of nonvertebral, vertebral, or total fractures.' },
+  weaver: { y: 2016, k: 'meta', j: 'Osteoporos Int', id: '26510847', a: 'Weaver CM, Alexander DD, Boushey CJ', n: 10, oa: 1,
+    t: 'Calcium plus vitamin D supplementation and risk of fractures: an updated meta-analysis from the National Osteoporosis Foundation.',
+    before: 'Of the citations retrieved, eight studies including 30,970 participants met criteria for inclusion in the primary analysis, reporting 195 hip fractures and 2231 total fractures.',
+    p: 'Meta-analysis of all studies showed that calcium plus vitamin D supplementation produced a statistically significant 15 % reduced risk of total fractures (SRRE, 0.85; 95 % confidence interval [CI], 0.73-0.98) and a 30 % reduced risk of hip fractures (SRRE, 0.70; 95 % CI, 0.56-0.87).',
+    after: 'Numerous sensitivity and subgroup analyses produced similar summary associations.' },
+  sanders: { y: 2010, k: 'rct', j: 'JAMA', id: '20460620', a: 'Sanders KM, Stuart AL, Williamson EJ', n: 7,
+    t: 'Annual high-dose oral vitamin D and falls and fractures in older women: a randomized controlled trial.',
+    before: 'A double-blind, placebo-controlled trial of 2256 community-dwelling women, aged 70 years or older, considered to be at high risk of fracture […].',
+    p: 'Among older community-dwelling women, annual oral administration of high-dose cholecalciferol resulted in an increased risk of falls and fractures.',
+    after: 'The incidence RR for fracture in the vitamin D group was 1.26 (95% CI, 1.00-1.59; P = .047) vs the placebo group.' },
+  jackson: { y: 2006, k: 'rct', j: 'N Engl J Med', id: '16481635', a: 'Jackson RD, LaCroix AZ, Gass M', n: 48,
+    t: 'Calcium plus vitamin D supplementation and the risk of fractures.',
+    before: 'Hip bone density was 1.06 percent higher in the calcium plus vitamin D group than in the placebo group (P<0.01).',
+    p: 'Intention-to-treat analysis indicated that participants receiving calcium plus vitamin D supplementation had a hazard ratio of 0.88 for hip fracture (95 percent confidence interval, 0.72 to 1.08) […].',
+    after: 'Censoring data from women when they ceased to adhere to the study medication reduced the hazard ratio for hip fracture to 0.71 (95 percent confidence interval, 0.52 to 0.97).' },
+  chapuy: { y: 1992, k: 'ct', j: 'N Engl J Med', id: '1331788', a: 'Chapuy MC, Arlot ME, Duboeuf F', n: 8,
+    t: 'Vitamin D3 and calcium to prevent hip fractures in elderly women.',
+    before: 'We studied the effects of supplementation […] in 3270 healthy ambulatory women (mean [± SD] age, 84 ± 6 years).',
+    p: 'Among the women who completed the 18-month study, the number of hip fractures was 43 percent lower (P = 0.043) and the total number of nonvertebral fractures was 32 percent lower (P = 0.015) among the women treated with vitamin D3 and calcium than among those who received placebo.',
+    after: 'The results of analyses according to active treatment and according to intention to treat were similar.' },
+  sato: { y: 2005, k: 'rct', j: 'Cerebrovasc Dis', id: '16088114', a: 'Sato Y, Iwamoto J, Kanoko T', a4: 'Satoh K', n: 4, retracted: 2017,
+    t: 'Low-dose vitamin D prevents muscular atrophy and reduces falls and hip fractures in women after stroke: a randomized controlled trial.' },
+  dyer: { y: 2025, k: 'meta', j: 'Cochrane Database Syst Rev', id: '40832852', a: 'Dyer SM', n: 13, oa: 1, t: 'Interventions for preventing falls in older people in care facilities.' },
+  mout: { y: 2025, k: 'rct', j: 'BMC Geriatr', id: '40684074', a: 'Moutzouri E', n: 14, oa: 1, t: 'Inappropriate vitamin D supplementation among multimorbid older patients: a multicountry analysis.' },
+  casson: { y: 2025, k: 'pre', j: 'medRxiv', id: '41282877', a: 'Casson B, Jolliffe DA, Ariunbuyan S', n: 8, oa: 1, t: 'Incidence and determinants of fracture risk in 8,348 Mongolian schoolchildren: secondary analysis of data from a randomised controlled trial.' },
+  pillay: { y: 2024, k: 'sr', j: 'Syst Rev', id: '39593159', a: 'Pillay J', n: 7, oa: 1, t: 'Falls prevention interventions for community-dwelling older adults: systematic review and meta-analysis of benefits, harms, and patient values and preferences.' },
+  yao: { y: 2019, k: 'meta', j: 'JAMA Netw Open', id: '31860103', a: 'Yao P', n: 7, oa: 1, t: 'Vitamin D and Calcium for the Prevention of Fracture: A Systematic Review and Meta-analysis.' },
+  gill: { y: 2012, k: 'sr', j: 'Cochrane Database Syst Rev', id: '22972103', a: 'Gillespie LD', n: 7, oa: 1, t: 'Interventions for preventing falls in older people living in the community.' },
+  zhang: { y: 2026, k: 'rev', j: 'Rev Cardiovasc Med', id: '42859523', a: 'Zhang M, Pan X, Yang L', n: 12,
+    t: 'Single-Stage Computed Tomography Angiography, Percutaneous Coronary Intervention, and Transcatheter Aortic Valve Replacement in an Octogenarian With Femoral Neck Fracture, Non-ST-Elevation Myocardial Infarction, and Severe Aortic Stenosis: A Case Report and Literature Review of Multidisciplinary Approaches.' },
+  letter: { y: 2024, k: 'let', j: 'Clin J Am Soc Nephrol', id: '38265769', a: 'Hsu S, Zelnick LR, Buring JE', n: 13, noabs: 1, t: 'Effects of Vitamin D3 Supplementation on Incident Fractures by eGFR in VITAL.' },
+};
+
+const Q = { en: 'Does vitamin D prevent fractures and falls in older adults?', de: 'Schützt Vitamin D ältere Menschen vor Brüchen und Stürzen?' };
+
+/* s: statement, e: evidence by article [key, stance, passage field] */
+const REPORT = [
+  { h: { en: 'Fractures', de: 'Brüche' }, p: [
+    [{ id: 's1', en: 'Vitamin D on its own does not lower the risk of fractures in older adults who were not selected for a deficiency.', de: 'Vitamin D allein senkt das Bruchrisiko älterer Menschen nicht, wenn sie nicht wegen eines Mangels ausgewählt wurden.', e: [['masse', '=', 'p'], ['leboff', '=', 'p'], ['bolland', '=', 'p']] },
+     { id: 's2', en: 'The result was similar for doses above 800 IU a day.', de: 'Bei Dosen über 800 IE am Tag war das Ergebnis ähnlich.', e: [['bolland', '=', 'after']] }],
+    [{ id: 's3', en: 'Vitamin D together with calcium lowers the risk of hip fractures.', de: 'Vitamin D zusammen mit Calcium senkt das Risiko für Hüftbrüche.', e: [['weaver', '=', 'p'], ['chapuy', '=', 'p'], ['zhao', '≠', 'p'], ['masse', '≠', 'p2'], ['jackson', '?', 'p']] },
+     { id: 's4', en: 'The best-known trial in favor studied 3,270 women with a mean age of 84 years.', de: 'Die bekannteste Studie dafür untersuchte 3.270 Frauen mit einem Durchschnittsalter von 84 Jahren.', e: [['chapuy', '=', 'before']] }] ] },
+  { h: { en: 'Falls', de: 'Stürze' }, p: [
+    [{ id: 's5', en: 'Pooled over 37 trials, vitamin D had no effect on falls.', de: 'Über 37 Studien zusammengefasst hatte Vitamin D keine Wirkung auf Stürze.', e: [['bolland', '=', 'p']] },
+     { id: 's6', en: 'A single dose of 500,000 IU once a year led to more falls and more fractures.', de: 'Eine einzelne Dosis von 500.000 IE im Jahr führte zu mehr Stürzen und mehr Brüchen.', e: [['sanders', '=', 'p']] },
+     { id: 's7', en: 'Vitamin D is best taken together with a meal.', de: 'Vitamin D wird am besten zu einer Mahlzeit eingenommen.', e: [] }] ] },
+];
+
+/* Direction B: ratios with 95 % interval as printed in the abstracts. Chapuy prints "43 percent lower" and no interval; 0.57 is that figure as a ratio. */
+const LINE = [
+  { h: { en: 'Any fracture, vitamin D alone', de: 'Alle Brüche, Vitamin D allein' }, s: 's1', rows: [['masse', 1.00, 0.95, 1.06, 'p'], ['leboff', 0.98, 0.89, 1.08, 'p'], ['bolland', 1.00, 0.93, 1.07, 'p']],
+    r: { en: 'No effect. All three lie on the line.', de: 'Keine Wirkung. Alle drei liegen auf der Linie.' } },
+  { h: { en: 'Hip fracture, vitamin D with calcium', de: 'Hüftbruch, Vitamin D mit Calcium' }, s: 's3', rows: [['weaver', 0.70, 0.56, 0.87, 'p'], ['chapuy', 0.57, null, null, 'p'], ['jackson', 0.88, 0.72, 1.08, 'p'], ['zhao', 1.09, 0.85, 1.39, 'p']],
+    r: { en: 'The studies disagree.', de: 'Die Studien widersprechen sich.' } },
+  { h: { en: 'Falls', de: 'Stürze' }, s: 's5', rows: [['bolland', 0.97, 0.93, 1.02, 'p'], ['sanders', 1.15, 1.02, 1.30, 'p']],
+    r: { en: 'No effect in general. More falls after one very large dose a year.', de: 'Im Allgemeinen keine Wirkung. Mehr Stürze nach einer sehr hohen Dosis im Jahr.' } },
+];
+
+const T = {
+  en: { nsrc: (n) => (n === 1 ? '1 source' : n + ' sources'), depth: 'Reading depth', d: ['Overview', 'Abstract', 'Passage'], kinds: { meta: 'Meta-analysis', rct: 'Randomized trial', ct: 'Controlled trial', sr: 'Systematic review', pre: 'Preprint', rev: 'Review', let: 'Letter' },
+    noyear: 'No year', more: (n) => `and ${n} more`, retr: (y) => `Retracted ${y}`, retrNote: 'The journal withdrew this article. It is not used in the report.', preNote: 'Not yet reviewed by experts.', nopass: 'No passage available: PubMed has no abstract for this article.', open: 'Open in PubMed', oa: 'Free full text',
+    st: { '=': ['supports', 'support'], '≠': ['contradicts', 'contradict'], '?': ['unclear', 'unclear'] }, stH: { '=': 'Supports', '≠': 'Contradicts', '?': 'Unclear' }, none: 'no passage', noneLong: 'No article in this review contains a passage for this sentence. Do not rely on it.',
+    nav: ['Literature review', 'Quick research', 'Library', 'More'], navS: ['Review', 'Quick', 'Library', 'More'], find: 'Search commands', set: 'Settings', help: 'Help',
+    resH: 'Results', resD: '467 articles found in PubMed, 40 read, 8 used.', report: 'Read the report', filt: ['Year', 'Kind of study', 'Journal', 'Source'], sort: 'Best match first', rank: (n) => `Place ${n}`,
+    repBy: 'Written by an AI model from 8 abstracts on 30 December 2026.', short: 'In short', brief: { s1: 'Vitamin D alone does not prevent fractures.', s3: 'Together with calcium it lowers the risk of hip fractures. The studies disagree.', s5: 'It has no effect on falls.', s6: 'One very large dose a year does harm.' }, shortT: 'Vitamin D alone does not prevent fractures. Together with calcium the studies disagree. One very large dose a year did harm.', actions: ['Export', 'Save', 'New review'], method: 'How this was searched',
+    m: [['Source', 'PubMed, 30 December 2026'], ['Search words', '(vitamin d[tiab] OR cholecalciferol[tiab]) AND (fractures[tiab] OR falls[tiab])'], ['Found', '467 articles'], ['Read', 'the 40 best matches, abstracts only'], ['Used', '8 articles'], ['Left out', '32 articles, 1 of them retracted']], close: 'Close', evid: 'Evidence', src: 'Sources', balance: 'Where the studies agree',
+    newH: 'New literature review', ql: 'Your question', sent: ['Search ', ' for ', ' from ', '. Read up to ', ' articles and sum up the best ', '. Focus: ', '.'], opt: [['PubMed', 'PubMed and preprints'], ['all kinds of study', 'randomized trials', 'meta-analyses', 'systematic reviews', 'observational studies'], ['the last 10 years', 'the last 5 years', 'the last year', 'any year'], ['40', '100', '200'], ['10', '20', '5'], ['contradictions and gaps', 'a broad overview', 'clinical use', 'future research']],
+    engine: 'Rules on this device put the report together. For a written text, ', engineA: 'connect an AI model', priv: 'Your question goes to PubMed. Everything you save stays in this browser.', start: 'Start review', ex: 'Or try one of these', exs: ['GLP-1 receptor agonists and cardiovascular outcomes', 'Sleep restriction and insulin resistance'], presets: ['Use a saved search', 'Save this search'], last: 'Your last reviews', lastRows: [['Does vitamin D prevent fractures and falls in older adults?', 'today, 8 articles'], ['SGLT2 inhibitors and heart failure in type 2 diabetes', 'yesterday, 5 articles']],
+    libH: 'Library', libD: '15 articles from 4 reviews', add: 'Add article', libFind: 'Search title, author or tag', sel: '2 selected', selA: ['Add to collection', 'Export', 'Delete'], clear: 'Clear selection', cols: 'Collections', colL: [['All articles', 15], ['Guideline update', 8], ['Falls', 5], ['To read', 2]], title: 'Title',
+    bH: 'The line of no effect', bL: 'fewer with vitamin D', bR: 'more with vitamin D', bN: 'no effect', bNote: 'Ratios as printed in the abstracts. They measure different things and are not combined into one result.', bNo: 'no interval in the abstract', bPass: 'Passage',
+    fontH: 'Three faces for reading', hardH: 'The label in hard cases' },
+  de: { nsrc: (n) => (n === 1 ? '1 Quelle' : n + ' Quellen'), depth: 'Lesetiefe', d: ['Übersicht', 'Abstract', 'Textstelle'], kinds: { meta: 'Meta-Analyse', rct: 'Randomisierte Studie', ct: 'Kontrollierte Studie', sr: 'Systematische Übersicht', pre: 'Preprint', rev: 'Übersichtsarbeit', let: 'Leserbrief' },
+    noyear: 'Ohne Jahr', more: (n) => `und ${n} weitere`, retr: (y) => `Zurückgezogen ${y}`, retrNote: 'Die Zeitschrift hat diesen Artikel zurückgezogen. Der Bericht verwendet ihn nicht.', preNote: 'Noch nicht von Fachleuten geprüft.', nopass: 'Keine Textstelle: PubMed hat zu diesem Artikel kein Abstract.', open: 'In PubMed öffnen', oa: 'Volltext frei',
+    st: { '=': ['stützt', 'stützen'], '≠': ['widerspricht', 'widersprechen'], '?': ['unklar', 'unklar'] }, stH: { '=': 'Stützt', '≠': 'Widerspricht', '?': 'Unklar' }, none: 'keine Textstelle', noneLong: 'Kein Artikel dieser Recherche enthält eine Textstelle zu diesem Satz. Verlassen Sie sich nicht darauf.',
+    nav: ['Literaturrecherche', 'Schnellrecherche', 'Bibliothek', 'Mehr'], navS: ['Recherche', 'Schnell', 'Bibliothek', 'Mehr'], find: 'Befehle suchen', set: 'Einstellungen', help: 'Hilfe',
+    resH: 'Ergebnisse', resD: '467 Artikel in PubMed gefunden, 40 gelesen, 8 verwendet.', report: 'Bericht lesen', filt: ['Jahr', 'Studienart', 'Zeitschrift', 'Quelle'], sort: 'Beste Treffer zuerst', rank: (n) => `Platz ${n}`,
+    repBy: 'Geschrieben von einem KI-Modell aus 8 Abstracts am 30. Dezember 2026.', short: 'Kurz gesagt', brief: { s1: 'Vitamin D allein verhindert keine Brüche.', s3: 'Mit Calcium senkt es das Risiko für Hüftbrüche. Die Studien sind sich nicht einig.', s5: 'Auf Stürze hat es keine Wirkung.', s6: 'Eine sehr hohe Dosis im Jahr schadet.' }, shortT: 'Vitamin D allein verhindert keine Brüche. Zusammen mit Calcium widersprechen sich die Studien. Eine sehr hohe Dosis im Jahr hat geschadet.', actions: ['Exportieren', 'Speichern', 'Neue Recherche'], method: 'So wurde gesucht',
+    m: [['Quelle', 'PubMed, 30. Dezember 2026'], ['Suchwörter', '(vitamin d[tiab] OR cholecalciferol[tiab]) AND (fractures[tiab] OR falls[tiab])'], ['Gefunden', '467 Artikel'], ['Gelesen', 'die 40 besten Treffer, nur Abstracts'], ['Verwendet', '8 Artikel'], ['Weggelassen', '32 Artikel, 1 davon zurückgezogen']], close: 'Schließen', evid: 'Belege', src: 'Quellen', balance: 'Wo sich die Studien einig sind',
+    newH: 'Neue Literaturrecherche', ql: 'Ihre Frage', sent: ['Durchsuche ', ' nach ', ' aus ', '. Lies bis zu ', ' Artikel und fasse die besten ', ' zusammen. Schwerpunkt: ', '.'], opt: [['PubMed', 'PubMed und Preprints'], ['allen Studienarten', 'randomisierten Studien', 'Meta-Analysen', 'systematischen Übersichten', 'Beobachtungsstudien'], ['den letzten 10 Jahren', 'den letzten 5 Jahren', 'dem letzten Jahr', 'allen Jahren'], ['40', '100', '200'], ['10', '20', '5'], ['Widersprüche und Lücken', 'breiter Überblick', 'klinische Anwendung', 'künftige Forschung']],
+    engine: 'Regeln auf diesem Gerät stellen den Bericht zusammen. Für einen ausformulierten Text ', engineA: 'ein KI-Modell verbinden', priv: 'Ihre Frage geht an PubMed. Was Sie speichern, bleibt in diesem Browser.', start: 'Recherche starten', ex: 'Oder ein Beispiel ausprobieren', exs: ['GLP-1-Rezeptoragonisten und kardiovaskuläre Endpunkte', 'Schlafmangel und Insulinresistenz'], presets: ['Gespeicherte Suche verwenden', 'Diese Suche speichern'], last: 'Ihre letzten Recherchen', lastRows: [['Schützt Vitamin D ältere Menschen vor Brüchen und Stürzen?', 'heute, 8 Artikel'], ['SGLT2-Hemmer und Herzinsuffizienz bei Typ-2-Diabetes', 'gestern, 5 Artikel']],
+    libH: 'Bibliothek', libD: '15 Artikel aus 4 Recherchen', add: 'Artikel hinzufügen', libFind: 'Titel, Autor oder Schlagwort suchen', sel: '2 ausgewählt', selA: ['Zu Sammlung', 'Exportieren', 'Löschen'], clear: 'Auswahl aufheben', cols: 'Sammlungen', colL: [['Alle Artikel', 15], ['Leitlinie überarbeiten', 8], ['Stürze', 5], ['Noch zu lesen', 2]], title: 'Titel',
+    bH: 'Die Nulllinie', bL: 'weniger mit Vitamin D', bR: 'mehr mit Vitamin D', bN: 'keine Wirkung', bNote: 'Verhältniszahlen wie im Abstract gedruckt. Sie messen Verschiedenes und werden nicht zu einem Ergebnis verrechnet.', bNo: 'kein Intervall im Abstract', bPass: 'Textstelle',
+    fontH: 'Drei Leseschriften', hardH: 'Das Etikett in schwierigen Fällen' },
+};
+window.FACES = [
+  { fam: 'Read Source', name: 'Source Serif 4', facts: { en: '65 KB, free (OFL), all signs but ⁻', de: '65 KB, frei (OFL), alle Zeichen außer ⁻' } },
+  { fam: 'Read Literata', name: 'Literata', facts: { en: '56 KB, free (OFL), all signs but ⁻', de: '56 KB, frei (OFL), alle Zeichen außer ⁻' } },
+  { fam: 'Read STIX', name: 'STIX Two Text', facts: { en: '53 KB, free (OFL), ≥ ≤ ≈ ≠ are missing', de: '53 KB, frei (OFL), ≥ ≤ ≈ ≠ fehlen' } },
+];
+</script>
+<script>
+/* Sketch only. No app code. Address: ?v=results&lang=de&theme=dark&depth=0&open=s3&font=src&bare */
+const P = new URLSearchParams(location.search);
+const S = { v: P.get('v') || 'report', lang: P.get('lang') || 'en', theme: P.get('theme') || 'light', depth: +(P.get('depth') ?? 0), open: P.get('open'), font: P.get('font') || 'src', one: P.get('one') };
+let t = T[S.lang];
+const NO = {}; // article key -> number, in order of first use
+REPORT.forEach((sec) => sec.p.flat().forEach((s) => s.e.forEach(([k]) => (NO[k] ??= Object.keys(NO).length + 1))));
+const CLS = { '=': 'is-sup', '≠': 'is-con', '?': 'is-unc' };
+const EYE = ['<path stroke-width="1.6" d="M8 7.5h12M6 11h16M5.5 14h17M6 17h16M8 20.500h12"/>', '<path stroke-width="2.4" d="M7.500 9h13M4.500 14h19M7.500 19h13"/>', '<path stroke-width="6" d="M3 14h22"/>'];
+const eye = (i) => `<svg class="eye" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12.500"/>${EYE[i]}</svg>`;
+const mark = () => `<svg width="34" height="34" viewBox="0 0 100 100" fill="none" role="img" aria-label="AI Research Orchestrator"><path stroke="var(--text)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" d="M20 88H80M32 88V80M26 70H56M52 31L64 41Q68 45 68 50V88"/><g fill="var(--act)"><g transform="translate(30 9) rotate(-20)"><rect x="-8.500" width="17" height="8" rx="2.500"/><rect x="-6.500" y="10" width="13" height="25" rx="2.500"/><path d="M-9 37H9L6 42H-6Z"/><rect x="-7.500" y="41" width="5.500" height="8" rx="1.500"/><rect x="2" y="41" width="5.500" height="6" rx="1.500"/></g><circle cx="68" cy="60" r="7.500"/></g></svg>`;
+const SIGN = { '=': '<circle cx="8" cy="8" r="8"/><path d="M4.5 6.200h7M4.500 9.800h7"/>', '≠': '<circle cx="8" cy="8" r="8"/><path d="M4.500 6.200h7M4.500 9.800h7M10.600 3.200 5.400 12.800"/>', '?': '<circle cx="8" cy="8" r="7"/><path d="M5.900 6.300a2.100 2.100 0 1 1 3 1.900c-.7.3-.9.700-.9 1.300M8 11.600v.200"/>' };
+const sign = (x) => `<svg class="sign" viewBox="0 0 16 16" aria-hidden="true">${SIGN[x]}</svg>`;
+const verb = (x, n) => t.st[x][n === 1 ? 0 : 1];
+const stance = (x, n, count) => `<span class="stance ${CLS[x]}">${sign(x)}${count ? t.nsrc(n.length) : n.join(', ')} ${verb(x, n.length)}</span>`;
+const none = () => `<span class="stance is-unc">${sign('?')}${t.none}</span>`;
+const depth = (id, cur) => `<div class="depth" role="radiogroup" aria-label="${t.depth}">${t.d.map((d, i) => `<button role="radio" aria-checked="${i === cur}" tabindex="${i === cur ? 0 : -1}" data-depth="${i}">${eye(i)}${d}</button>`).join('')}</div>`;
+
+function label(a) {
+  const src = a.k === 'pre' ? 'Europe PMC' : 'PubMed';
+  return `<div class="label"><span class="yr${a.y ? '' : ' none'}">${a.y || t.noyear}</span><span class="sc">${src}</span><span class="kd">${a.retracted ? t.retr(a.retracted) : t.kinds[a.k]}</span><span class="jn">${a.j}</span></div>`;
+}
+function slide(k, { d = 0, f = 'p', no, rank } = {}) {
+  const a = ART[k];
+  const cls = [a.k === 'meta' || a.k === 'sr' ? 'pooled' : '', a.k === 'pre' ? 'pre' : '', a.retracted ? 'gone' : ''].join(' ');
+  const by = `${a.a}${a.a4 ? ', ' + a.a4 : a.n > 3 ? ' ' + t.more(a.n - 3) : ''}`;
+  let body = '';
+  if (a.retracted) body = `<p class="note">${t.retrNote}</p>`;
+  else if (a.noabs && d > 0) body = `<p class="note">${t.nopass}</p>`;
+  else if (a.k === 'pre' && !a.p) body = `<p class="note">${t.preNote}</p>`;
+  else if (d === 1 && a.p) body = `<p class="ctx full" lang="en">${a.before} <span class="mk">${a.p}</span> ${a.after}</p>`;
+  else if (d === 2 && a.p) body = f === 'p' ? `<p class="ctx" lang="en">${a.before}</p><p class="pass" lang="en">${a.p}</p>` : `<p class="pass" lang="en">${a[f]}</p>`;
+  const foot = d > 0 && !a.retracted ? `<p class="foot"><a href="https://pubmed.ncbi.nlm.nih.gov/${a.id}/">${t.open}</a>${a.oa ? `<span>${t.oa}</span>` : ''}${rank ? `<span>${t.rank(rank)}</span>` : ''}</p>` : '';
+  return `<li class="wrap"><article class="slide ${cls}" data-key="${k}">${label(a)}<div class="glass"><h3 lang="en"><button data-slide="${k}">${no ? no + '. ' : ''}${a.t}</button></h3><p class="by">${by}</p>${body}${foot}</div></article></li>`;
+}
+
+const cite = (s) => {
+  if (!s.e.length) return `<button class="cite" data-open="${s.id}" aria-expanded="${S.open === s.id}">${none()}</button>`;
+  const g = ['=', '≠', '?'].map((x) => [x, s.e.filter((e) => e[1] === x).map((e) => NO[e[0]]).sort((a, b) => a - b)]).filter((x) => x[1].length);
+  return `<button class="cite" data-open="${s.id}" aria-expanded="${S.open === s.id}">${g.map(([x, n]) => stance(x, n)).join('')}</button>`;
+};
+function stage(s) {
+  const d = S.open && P.get('depth') === null && !S.touched ? 2 : S.depth;
+  if (!s.e.length) return `<div class="stage" id="${s.id}-e"><p>${t.noneLong}</p><p style="margin-top:8px"><button class="link" data-open="${s.id}">${t.close}</button></p></div>`;
+  const g = ['=', '≠', '?'].map((x) => [x, s.e.filter((e) => e[1] === x)]).filter((x) => x[1].length);
+  return `<section class="stage" id="${s.id}-e" aria-label="${t.evid}"><div class="bar">${depth('st', d)}<button class="link" data-open="${s.id}">${t.close}</button></div>${g.length > 1 ? `<p class="jump">${g.map(([x, es]) => `<a href="#${s.id}-${CLS[x]}" class="${CLS[x]}">${stance(x, es, 1)}</a>`).join('')}</p>` : ''}<div class="split${g.length === 1 ? ' one' : ''}">${g.map(([x, es]) => `<div class="${CLS[x]}" id="${s.id}-${CLS[x]}"><h3 class="grp"><span class="stance">${sign(x)}${t.stH[x]}</span></h3><ol class="slides">${es.map(([k, , f]) => slide(k, { d, f, no: NO[k] })).join('')}</ol></div>`).join('')}</div></section>`;
+}
+
+const V = {
+  results() {
+    const ks = ['leboff', 'masse', 'zhao', 'bolland', 'weaver', 'jackson', 'sanders', 'chapuy', 'sato'];
+    return `<div class="results"><div class="head"><div><h1>${Q[S.lang]}</h1><p class="sub">${t.resD}</p></div><button class="btn main" data-go="report">${t.report}</button></div>
+    <div class="bar"><div class="filters">${t.filt.map((f) => `<button>${f}</button>`).join('')}<button class="srt">${t.sort}</button></div>${depth('r', S.depth)}</div>
+    <ol class="slides">${ks.map((k, i) => slide(k, { d: S.one === k ? 2 : S.depth, rank: i + 1 })).join('')}</ol></div>`;
+  },
+  report() {
+    const all = REPORT.flatMap((x) => x.p.flat());
+    const seen = new Set();
+    const secs = REPORT.map((sec) => `<h2 id="${sec.h.en}">${sec.h[S.lang]}</h2>` + sec.p.map((p) => {
+      const nw = p.flatMap((s) => s.e.map((e) => e[0])).filter((k) => !seen.has(k) && seen.add(k));
+      const op = p.find((s) => s.id === S.open);
+      return `<p class="prose" style="margin-top:14px">${p.map((s) => `<span class="said${S.open === s.id ? ' on' : ''}" id="${s.id}">${s[S.lang]}</span> ${cite(s)}`).join(' ')}</p><div class="margin" style="margin-top:14px">${nw.map((k) => `<div class="ref"><span class="no">${NO[k]}</span>${label(ART[k])}</div>`).join('')}</div>${op ? `<div class="wide">${stage(op)}</div>` : ''}`;
+    }).join('')).join('');
+    const count = (s) => ['=', '≠', '?'].map((x) => [x, s.e.filter((e) => e[1] === x)]).filter((x) => x[1].length).map(([x, n]) => stance(x, n, 1)).join('');
+    return `<div class="paper"><h1>${Q[S.lang]}</h1><p class="sub">${t.repBy}</p><div class="acts">${t.actions.map((a) => `<button class="btn">${a}</button>`).join('')}</div>
+      <section class="balance wide"><h2>${t.short}</h2><ul>${['s1', 's3', 's5', 's6'].map((id) => all.find((s) => s.id === id)).map((s) => `<li><a href="#${s.id}" data-open="${s.id}">${t.brief[s.id]}</a><span class="n">${count(s)}</span></li>`).join('')}</ul></section>
+      ${secs}
+      <section class="method"><h2>${t.method}</h2><dl>${t.m.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></section></div>`;
+  },
+  ask() {
+    const sel = t.opt.map((o) => `<span class="pick"><select aria-label="${o[0]}">${o.map((x) => `<option>${x}</option>`).join('')}</select></span>`);
+    return `<div class="lit"><div class="ask"><h1><label for="q">${t.newH}</label></h1><textarea id="q" rows="2">${Q[S.lang]}</textarea>
+      <p class="scope">${t.sent.map((x, i) => x + (sel[i] || '')).join('')}</p>
+      <div class="go"><button class="btn main" data-go="results">${t.start}</button>${t.presets.map((x) => `<button class="link">${x}</button>`).join('')}</div>
+      <p class="quiet">${t.priv} ${t.engine}<a href="#">${t.engineA}</a>.</p></div>
+      <div class="below"><section><h2>${t.last}</h2><ul>${t.lastRows.map(([a, b]) => `<li><a href="#" data-go="report">${a}</a><p class="sub">${b}</p></li>`).join('')}</ul></section><section><h2>${t.ex}</h2><ul>${t.exs.map((x) => `<li><button class="link">${x}</button></li>`).join('')}</ul></section></div></div>`;
+  },
+  library() {
+    const ks = ['masse', 'dyer', 'mout', 'casson', 'pillay', 'letter', 'leboff', 'yao', 'bolland', 'zhao', 'weaver', 'gill', 'sanders', 'sato', 'chapuy'];
+    const pick = new Set(['pillay', 'yao']); let last;
+    const sg = ['<rect x="2" y="2" width="10" height="10"/>', '<circle cx="7" cy="7" r="5"/>', '<path d="M7 1.500 12.500 12h-11z"/>', '<path d="M7 1 13 7 7 13 1 7z"/>'];
+    return `<div class="head"><div><h1>${t.libH}</h1><p class="sub">${t.libD}</p></div><button class="btn main">${t.add}</button></div>
+    <div class="lib"><nav class="cols" aria-label="${t.cols}"><h2>${t.cols}</h2><ul>${t.colL.map(([a, n], i) => `<li><a href="#" ${i ? '' : 'aria-current="true"'}><svg viewBox="0 0 14 14" aria-hidden="true">${sg[i]}</svg><span>${a}</span><span>${n}</span></a></li>`).join('')}</ul></nav>
+    <div><div class="bar" style="margin-top:0"><input class="find" type="search" aria-label="${t.libFind}" placeholder="${t.libFind}" />${depth('l', S.depth)}</div>
+    <div class="box"><div class="row hd"><span></span><span class="tag filters"><button class="yr">${t.filt[0]}</button><button class="kd">${t.filt[1]}</button><button class="jn">${t.filt[2]}</button></span><span class="th">${t.title}</span></div>
+    ${ks.map((k) => { const a = ART[k]; const same = a.y === last; last = a.y; const op = S.one === k || S.depth > 0;
+      return `<div class="row${pick.has(k) ? ' picked' : ''}${a.retracted ? ' gone' : ''}"><input type="checkbox" aria-label="${a.t}" ${pick.has(k) ? 'checked' : ''}/>${op ? `<div class="in"><ol class="slides">${slide(k, { d: S.depth || 1 })}</ol></div>` : `<span class="tag"><span class="yr">${a.y}</span><span class="kd">${a.retracted ? t.retr(a.retracted) : t.kinds[a.k]}</span><span class="jn">${a.j}</span></span><span class="ti" lang="en"><button data-one="${k}">${a.t}</button></span>`}</div>`; }).join('')}</div>
+    <div class="act-bar" role="region"><strong>${t.sel}</strong>${t.selA.map((x) => `<button class="btn">${x}</button>`).join('')}<button class="link">${t.clear}</button></div></div></div>`;
+  },
+  line() {
+    const X = (r) => 50 + (Math.log2(r) / 1) * 48; // 0.5 to 2 on a log scale
+    const num = (x) => x.toFixed(2).replace('.', S.lang === 'de' ? ',' : '.');
+    return `<div class="line"><h1 style="font-family:var(--ui)">${Q[S.lang]}</h1><p class="sub">${t.repBy}</p>
+    <div class="plot"><div class="b-row scale"><span></span><span class="axis"><span class="l">${t.bL}</span><span class="m">${t.bN}</span><span class="r">${t.bR}</span></span><span></span></div>${LINE.map((g) => `<section><div class="b-row b-head"><h2>${g.h[S.lang]}</h2><p>${g.r[S.lang]}</p></div>${g.rows.map(([k, r, lo, hi, f]) => { const a = ART[k]; const id = g.s + k;
+      return `<button class="b-row data" data-one="${id}" aria-expanded="${S.one === id}"><span class="who">${a.a.split(' ')[0]} ${a.y}<small>${t.kinds[a.k]}</small></span><span class="axis" aria-hidden="true">${lo ? `<i style="left:${X(lo)}%;right:${100 - X(hi)}%"></i>` : ''}<s class="${lo ? '' : 'open'}" style="left:${X(r)}%"></s></span><span class="num">${num(r)}<small>${lo ? `${num(lo)}–${num(hi)}` : t.bNo}</small></span></button>${S.one === id ? `<div class="b-quote"><ol class="slides">${slide(k, { d: 2, f })}</ol></div>` : ''}`; }).join('')}</section>`).join('')}</div>
+    <p class="quiet">${t.bNote}</p>
+    <section class="method"><h2 style="font:650 1.125rem/1.4 var(--ui);margin-top:32px">${t.method}</h2><dl>${t.m.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></section></div>`;
+  },
+  labels() {
+    const ks = ['zhang', 'casson', 'sato', 'letter', 'x'];
+    ART.x = { ...ART.chapuy, y: 0 };
+    return `<h1>${t.hardH}</h1><div class="sizes"><ol class="slides">${ks.map((k) => slide(k, { d: 1 })).join('')}</ol><ol class="slides">${ks.map((k) => slide(k, { d: 1 })).join('')}</ol></div>`;
+  },
+  fonts() {
+    const F = window.FACES || [];
+    const s = REPORT[0].p[1][0];
+    return `<h1>${t.fontH}</h1><div class="faces">${F.map((f) => `<section style="--f:'${f.fam}'"><h2>${f.name}</h2><p class="facts">${f.facts[S.lang]}</p><p class="t">${Q[S.lang]}</p><p class="b">${s[S.lang]} ${REPORT[0].p[0][0][S.lang]}</p><p class="b" lang="en">${ART.jackson.p}</p><p class="g">β-Blocker, α = 0,05, ≥ 65, ≤ 10<br>84 ± 6, 25(OH)D₃, 10⁻³, m², µg<br>0123456789, 1,09 (0,85–1,39)<br>Ärzte, Übersicht, Größe, Søren, Łukasz</p></section>`).join('')}</div>`;
+  },
+};
+
+function draw() {
+  t = T[S.lang];
+  const de = document.documentElement; de.lang = S.lang; de.dataset.theme = S.theme; de.dataset.font = S.font;
+  document.body.classList.toggle('bare', P.has('bare'));
+  const cur = S.v === 'library' ? 2 : 0;
+  const opt = (id, list) => `<select data-set="${id}" aria-label="${id}">${list.map(([a, b]) => `<option value="${a}" ${S[id] === a ? 'selected' : ''}>${b}</option>`).join('')}</select>`;
+  document.getElementById('app').innerHTML = `<header class="top"><a class="mark" href="#" data-go="ask">${mark()}</a><nav>${t.nav.map((n, i) => `<a href="#" data-go="${['ask', 'ask', 'library', 'library'][i]}" ${i === cur ? 'aria-current="page"' : ''}>${n}</a>`).join('')}</nav><div class="side"><a class="opt" href="#">${t.find}</a><a href="#">${t.set}</a><a href="#">${t.help}</a></div></header><main class="v-${S.v}">${V[S.v]()}</main>
+  <nav class="tabs">${t.navS.map((n, i) => `<a href="#" data-go="${['ask', 'ask', 'library', 'library'][i]}" ${i === cur ? 'aria-current="page"' : ''}>${n}</a>`).join('')}</nav>
+  <div class="sw">${opt('v', [['ask', '1 New review'], ['results', '2 Results'], ['report', '3 Report A'], ['line', '3 Report B'], ['library', '4 Library'], ['labels', 'Hard labels'], ['fonts', 'Fonts']])}${opt('theme', [['light', 'Bright field'], ['dark', 'Dark field'], ['matrix', 'Matrix']])}${opt('lang', [['en', 'English'], ['de', 'Deutsch']])}${opt('font', [['src', 'Source Serif'], ['lit', 'Literata'], ['stix', 'STIX Two']])}</div>`;
+}
+/* Redraw and keep the element that was used at the same height on the screen */
+function keep(sel, fn) {
+  const y = document.querySelector(sel)?.getBoundingClientRect().top; fn(); draw();
+  const n = document.querySelector(sel); if (n && y !== undefined) scrollBy({ top: n.getBoundingClientRect().top - y, behavior: 'instant' }); return n;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-depth],[data-open],[data-one],[data-slide],[data-go]'); if (!b) return; const d = b.dataset;
+  if (d.depth) { const top = [...document.querySelectorAll('.slide,.row')].find((x) => x.getBoundingClientRect().bottom > 130)?.dataset.key; S.touched = 1; keep(top ? `[data-key="${top}"]` : '.depth', () => (S.depth = +d.depth)); document.querySelector('.depth [aria-checked="true"]').focus({ preventScroll: true }); }
+  else if (d.open) { e.preventDefault(); keep(`#${d.open}`, () => (S.open = S.open === d.open ? null : d.open)); const el = document.getElementById(d.open); if (b.closest('.balance')) el.scrollIntoView({ block: 'center' }); el.nextElementSibling.focus({ preventScroll: true }); }
+  else if (d.one) keep(`[data-one="${d.one}"]`, () => (S.one = S.one === d.one ? null : d.one))?.focus({ preventScroll: true });
+  else if (d.slide && (S.v === 'results' || S.v === 'library')) { keep(`[data-slide="${d.slide}"]`, () => (S.one = S.one === d.slide ? null : d.slide)); document.querySelector(`[data-slide="${d.slide}"],[data-one="${d.slide}"]`)?.focus({ preventScroll: true }); }
+  else if (d.go) { e.preventDefault(); S.one = S.open = null; S.v = d.go; draw(); scrollTo(0, 0); }
+});
+document.addEventListener('keydown', (e) => { const g = e.target.closest?.('.depth'); if (!g || !/^Arrow/.test(e.key)) return; e.preventDefault(); const b = [...g.children]; b[(b.indexOf(e.target) + (/Right|Down/.test(e.key) ? 1 : 2)) % 3].click(); });
+document.addEventListener('change', (e) => { const k = e.target.dataset?.set; if (k) { S[k] = e.target.value; S.one = null; draw(); scrollTo(0, 0); } });
+draw();
+</script>
+</body>
+</html>

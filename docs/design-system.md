@@ -61,6 +61,24 @@ Buttons come from `src/components/ui/UiPrimitives.tsx`. A raw `<button>` is for 
 - Text inside a colored tile is dark in every theme, and the tile is opaque.
 - Every chart has a table with the same data for screen readers.
 
+## Slide, depths and stains
+
+> Draft for the owner's decision in #609. Nothing here is built yet.
+
+| Token            | Bright    | Dark      | Matrix    | Use                                                                              |
+| ---------------- | --------- | --------- | --------- | -------------------------------------------------------------------------------- |
+| `label`          | `#dfe7e7` | `#1d2735` | `#05301a` | Label end of a slide. Never put turquoise text on it (4.36:1 in the light theme) |
+| `supports`       | `#54418f` | `#b3a2f0` | `#c3b4ff` | Sign `=` and the word                                                            |
+| `contradicts`    | `#a8305f` | `#f48db2` | `#ff9cc2` | Sign `≠` and the word                                                            |
+| `text-secondary` | as today  | as today  | as today  | Dashed sign `?` and the word "unclear"                                           |
+
+- **Label.** Year, source, kind of study, journal. A missing year reads "No year". A preprint has a dashed frame. A retracted article has an inverted label that names the year of the retraction, and is not used in a report.
+- **Pooled evidence.** Meta-analyses and systematic reviews show two more glass edges at the bottom, like a stack of slides. The kind of study is still written out.
+- **Depth.** One radio group with three options, operated by click or arrow keys. In the abstract the passage is underlined; at the third depth it is set larger and the sentence before it stays visible in grey.
+- **Statement.** Behind each sentence stand sign, source numbers and word, for example "4, 5 support". The button opens the evidence below the paragraph, supporting sources on the left and contradicting ones on the right. A sentence without evidence says "no passage".
+- **Corners** are 3 px on slides and 4 px on controls. Slides have a 3 px lower edge and no shadow.
+- The two stains are almost equally bright. Without color only sign and word tell them apart, so neither may be dropped.
+
 ## Before a pull request
 
 1. Run `pnpm run lint` and `pnpm run check:contrast`.
