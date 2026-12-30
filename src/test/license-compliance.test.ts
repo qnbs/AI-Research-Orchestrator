@@ -18,10 +18,17 @@ const LIVE_PKG = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as
   dependencies?: Record<string, string>;
 };
 
+/** The installed version, so that an update only has to change the notices. */
+const installed = (name: string) => {
+  const file = join(ROOT, 'node_modules', name, 'package.json');
+  const { version } = JSON.parse(readFileSync(file, 'utf8')) as { version: string };
+  return { name, versions: [version] };
+};
+
 const VALID_PROD_LICENSES = {
-  MIT: [{ name: 'react', versions: ['19.3.1'] }],
-  'Apache-2.0': [{ name: 'dexie', versions: ['4.4.6'] }],
-  '(MPL-2.0 OR Apache-2.0)': [{ name: 'dompurify', versions: ['3.5.1'] }],
+  MIT: [installed('react')],
+  'Apache-2.0': [installed('dexie')],
+  '(MPL-2.0 OR Apache-2.0)': [installed('dompurify')],
 };
 
 describe('Apache-2.0 license and third-party attribution compliance (#495)', () => {
