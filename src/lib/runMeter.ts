@@ -22,15 +22,18 @@ export interface RunMeter {
   hasAnswers: () => boolean;
   /**
    * Call before each request. Throws when it would exceed the limit; otherwise returns the
-   * number of output tokens that the rest of the limit pays for, if that is a real restriction.
+   * most output tokens the answer may have, or undefined when their number costs nothing more.
    */
   allow: (tokens: { input: number; output: number }) => number | undefined;
   /** Goes with each request, so that nobody may charge more than `allow` calculates with. */
   maxPrice?: Price;
 }
 
-/** No answer of a run is longer, so a larger allowance needs no limit in the request. */
-const LONGEST_ANSWER_TOKENS = 32_000;
+/** Longer than any answer a run needs. */
+export const LONGEST_ANSWER_TOKENS = 32_000;
+
+/** The longest answer the model can give after an input of this many tokens. */
+export type LongestAnswer = (input: number) => number;
 
 const limitReached = (limitUsd: number): AppError =>
   new AppError({
@@ -66,20 +69,32 @@ function affordableOutput(limitUsd: number, spent: number, price: Price | null, 
   return price.output ? Math.floor(rest / price.output) : Infinity;
 }
 
-/** The largest answer the limit still pays for. Throws when that is less than `output`. */
+interface Budget {
+  limitUsd: number;
+  spent: number;
+  price: Price | null;
+  longestAnswer: LongestAnswer;
+}
+
+/** The longest answer to ask for. Throws when the limit pays for less than `output`. */
 function answerWithin(
-  limitUsd: number,
-  spent: number,
-  price: Price | null,
+  { limitUsd, spent, price, longestAnswer }: Budget,
   { input, output }: { input: number; output: number },
 ): number | undefined {
   if (limitUsd === 0 && !price) throw priceUnknown();
   const affordable = affordableOutput(limitUsd, spent, price, input);
   if (affordable < output) throw limitReached(limitUsd);
-  return affordable < LONGEST_ANSWER_TOKENS ? affordable : undefined;
+  if (affordable === Infinity) return undefined;
+  // Always a cap: a price per token does not bound how many of them a model writes. It must
+  // not be longer than the model can answer either, or no provider would take the request.
+  return Math.max(output, Math.min(affordable, longestAnswer(input)));
 }
 
-export function createRunMeter(limitUsd: number | null, price: Price | null): RunMeter {
+export function createRunMeter(
+  limitUsd: number | null,
+  price: Price | null,
+  longestAnswer: LongestAnswer = () => LONGEST_ANSWER_TOKENS,
+): RunMeter {
   const models = new Set<string>();
   let costUsd: number | undefined;
   return {
@@ -91,6 +106,8 @@ export function createRunMeter(limitUsd: number | null, price: Price | null): Ru
     hasAnswers: () => models.size > 0 || costUsd !== undefined,
     usage: () => ({ models: [...models], ...(costUsd === undefined ? {} : { costUsd }) }),
     allow: (tokens) =>
-      limitUsd === null ? undefined : answerWithin(limitUsd, costUsd ?? 0, price, tokens),
+      limitUsd === null
+        ? undefined
+        : answerWithin({ limitUsd, spent: costUsd ?? 0, price, longestAnswer }, tokens),
   };
 }

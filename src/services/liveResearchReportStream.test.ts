@@ -122,6 +122,18 @@ describe('generateLiveResearchReportStream', () => {
     expect(costOfRequest).toBeLessThanOrEqual(0.1 * 1_000_000);
   });
 
+  it('counts a long personal instruction in every request of the run', async () => {
+    const ai = { ...settings(0.3), customPreamble: 'Write plainly. '.repeat(3_000) };
+    await run(ai);
+    const requests = [...generateContent.mock.calls, ...generateContentStream.mock.calls];
+    expect(requests).toHaveLength(3);
+    const spentBefore = [0, 0.04, 0.08];
+    requests.forEach(([{ system, prompt, maxOutputTokens }], step) => {
+      const cost = estimateTokensFromText(system + prompt) + (maxOutputTokens ?? Infinity) * 10;
+      expect(cost / 1_000_000 + spentBefore[step]).toBeLessThanOrEqual(0.3);
+    });
+  });
+
   it('starts nothing with a limit of zero when the price is unknown', async () => {
     loadOpenRouterPrice.mockResolvedValue(null);
     const { error } = await run(settings(0));

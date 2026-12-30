@@ -101,14 +101,14 @@ export function reportFromCheckpoint(ckpt: ResearchCheckpoint): ResearchReport |
   const base = ckpt.report;
   const synthesis = ckpt.synthesisSoFar.trim() || base?.synthesis || '';
   if (!base && !synthesis) return null;
-  const generationProvenance = cleanProvenance(base?.generationProvenance);
+  const kept: Partial<ResearchReport> = base ?? {};
   return {
     synthesis,
-    rankedArticles: base?.rankedArticles ?? [],
-    generatedQueries: base?.generatedQueries ?? [],
-    aiGeneratedInsights: base?.aiGeneratedInsights ?? [],
-    overallKeywords: base?.overallKeywords ?? [],
-    ...(generationProvenance ? { generationProvenance } : {}),
+    rankedArticles: kept.rankedArticles ?? [],
+    generatedQueries: kept.generatedQueries ?? [],
+    aiGeneratedInsights: kept.aiGeneratedInsights ?? [],
+    overallKeywords: kept.overallKeywords ?? [],
+    generationProvenance: cleanProvenance(kept.generationProvenance),
     completionStatus: 'partial',
     cancelledAtPhase: ckpt.phase,
     cancelledAt: ckpt.updatedAt,

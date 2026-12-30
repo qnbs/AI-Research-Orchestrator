@@ -22,12 +22,14 @@ const AccountFacts: React.FC<{ account: OpenRouterAccount }> = ({ account }) => 
     <ul className="space-y-1">
       <li className="font-semibold text-success">{t('openrouter.account.ok')}</li>
       {freeRequests && <li>{t('openrouter.account.free', { ...freeRequests })}</li>}
-      <li>
-        {limitRemaining === null
-          ? t('openrouter.account.noLimit')
-          : t('openrouter.account.left', { amount: usd(limitRemaining) })}
-      </li>
-      <li>{t('openrouter.account.used', { amount: usd(usage) })}</li>
+      {limitRemaining !== undefined && (
+        <li>
+          {limitRemaining === null
+            ? t('openrouter.account.noLimit')
+            : t('openrouter.account.left', { amount: usd(limitRemaining) })}
+        </li>
+      )}
+      {usage !== undefined && <li>{t('openrouter.account.used', { amount: usd(usage) })}</li>}
     </ul>
   );
 };

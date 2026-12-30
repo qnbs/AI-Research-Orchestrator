@@ -67,15 +67,37 @@ describe('handleResearchStreamFailure', () => {
       phase: 'Phase 4',
       finalReport: report,
       finalSynthesis: 'partial synthesis',
-      // The parameter does not exist yet; remove the cast together with the repair.
-      ...({
-        stampReport: (kept: ResearchReport) => ({ ...kept, generationProvenance }),
-      } as object),
+      stampReport: (kept) => ({ ...kept, generationProvenance }) as ResearchReport,
       ...handlers,
     });
     const expected = { synthesis: 'partial synthesis', generationProvenance };
     expect(handlers.setReport).toHaveBeenLastCalledWith(expect.objectContaining(expected));
     expect(handlers.persistCheckpoint.mock.calls[0][0].report).toMatchObject(expected);
+  });
+
+  it.each([
+    ['the checkpoint cannot be stored', report, 'partial synthesis'],
+    ['there is nothing to resume', { ...report, synthesis: '', rankedArticles: [] }, ''],
+  ])('shows who answered and what it cost even if %s', async (_case, finalReport, text) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const handlers = createHandlers();
+    handlers.persistCheckpoint.mockRejectedValue(new Error('quota'));
+    const generationProvenance = { providerId: 'openrouter', answeredBy: ['a/one'], costUsd: 0.1 };
+    await handleResearchStreamFailure({
+      error: new Error('limit'),
+      currentGenerationId: 1,
+      input,
+      phase: 'Phase 4',
+      finalReport,
+      finalSynthesis: text,
+      stampReport: (kept) => ({ ...kept, generationProvenance }) as ResearchReport,
+      ...handlers,
+    });
+    expect(handlers.setReport).toHaveBeenCalledOnce();
+    expect(handlers.setReport).toHaveBeenCalledWith(
+      expect.objectContaining({ generationProvenance, synthesis: text }),
+    );
+    expect(handlers.setReportStatus).toHaveBeenLastCalledWith('error');
   });
 
   it('does nothing when the failed stream was superseded', async () => {

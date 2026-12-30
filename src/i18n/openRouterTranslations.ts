@@ -16,6 +16,8 @@ export const openRouterTranslations = {
       'The settings of your OpenRouter account do not allow {model}. Change them at OpenRouter or choose another model:',
     'openrouter.noJson':
       '{model} does not offer JSON output. Searches and ranking need it, so a run would fail. Choose another model:',
+    'openrouter.nowPaid':
+      '{model} cost nothing when you chose it. It has a price now, so its requests are refused. Choose a free model, or accept the price by choosing it again in the list:',
     'openrouter.randomModel':
       'openrouter/free picks a free model at random for every request. One report can come from several models.',
     'openrouter.picker.title': 'OpenRouter models',
@@ -94,6 +96,8 @@ export const openRouterTranslations = {
       'Die Einstellungen Ihres OpenRouter-Kontos lassen {model} nicht zu. Ändern Sie sie bei OpenRouter oder wählen Sie ein anderes Modell:',
     'openrouter.noJson':
       '{model} bietet keine JSON-Ausgabe. Suchanfragen und Bewertung brauchen sie, ein Lauf würde scheitern. Wählen Sie ein anderes Modell:',
+    'openrouter.nowPaid':
+      '{model} war kostenlos, als Sie es gewählt haben. Jetzt hat es einen Preis, deshalb werden Anfragen abgelehnt. Wählen Sie ein kostenloses Modell, oder nehmen Sie den Preis an, indem Sie dieses Modell in der Liste erneut wählen:',
     'openrouter.randomModel':
       'openrouter/free wählt für jede Anfrage zufällig ein kostenloses Modell. Ein Bericht kann dann von mehreren Modellen stammen.',
     'openrouter.picker.title': 'Modelle bei OpenRouter',

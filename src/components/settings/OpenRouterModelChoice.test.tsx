@@ -5,12 +5,12 @@ import { OpenRouterModelChoice } from './OpenRouterModelChoice';
 
 const { loadOpenRouterCatalog, view } = vi.hoisted(() => ({
   loadOpenRouterCatalog: vi.fn(),
-  view: { model: '', setTempSettings: vi.fn() },
+  view: { model: '', openRouter: undefined as object | undefined, setTempSettings: vi.fn() },
 }));
 vi.mock('../../services/providers/openrouterCatalog', () => ({ loadOpenRouterCatalog }));
 vi.mock('./SettingsViewContext', () => ({
   useSettingsView: () => ({
-    tempSettings: { ai: { model: view.model } },
+    tempSettings: { ai: { model: view.model, openRouter: view.openRouter } },
     setTempSettings: view.setTempSettings,
   }),
 }));
@@ -37,10 +37,14 @@ const show = (model: string, allowed: Set<string> | null = null) => {
   render(<OpenRouterModelChoice storedKey={null} />);
 };
 /** The model that the last change would store. */
-const chosen = () => view.setTempSettings.mock.calls.at(-1)?.[0]({ ai: { model: view.model } }).ai;
+const chosen = () =>
+  view.setTempSettings.mock.calls.at(-1)?.[0]({
+    ai: { model: view.model, openRouter: view.openRouter },
+  }).ai;
 
 beforeEach(() => {
   view.setTempSettings.mockReset();
+  view.openRouter = undefined;
   loadOpenRouterCatalog.mockReset();
 });
 
@@ -56,7 +60,7 @@ describe('OpenRouterModelChoice', () => {
     expect(view.setTempSettings).not.toHaveBeenCalled();
 
     fireEvent.click(within(alert).getByRole('button', { name: 'Name of b/two:free' }));
-    expect(chosen()).toEqual({ model: 'b/two:free' });
+    expect(chosen()).toMatchObject({ model: 'b/two:free' });
     // The clicked button goes away with the warning.
     expect(screen.getByRole('button', { name: 'openrouter.choose' })).toHaveFocus();
   });
@@ -91,9 +95,37 @@ describe('OpenRouterModelChoice', () => {
     fireEvent.change(within(dialog).getByRole('searchbox'), { target: { value: 'two' } });
     expect(within(dialog).getAllByRole('listitem')).toHaveLength(1);
     fireEvent.click(within(dialog).getByRole('button', { name: /Name of b\/two/ }));
-    expect(chosen()).toEqual({ model: 'b/two:free' });
+    expect(chosen()).toMatchObject({ model: 'b/two:free' });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(open);
+  });
+
+  it('says that a model costs money now, and takes the price only after a new choice', async () => {
+    const priced = { ...entry('a/promo'), pricing: { prompt: '0.000001', completion: '0.000002' } };
+    const catalog = { loadedAt: 0, models: parseOpenRouterModels({ data: [priced] }) };
+    loadOpenRouterCatalog.mockResolvedValue({ ...catalog, allowed: null });
+    view.model = 'a/promo';
+    view.openRouter = { freeModel: 'a/promo' };
+    render(<OpenRouterModelChoice storedKey={null} />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('openrouter.nowPaid a/promo');
+    expect(view.setTempSettings).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'openrouter.choose' }));
+    fireEvent.click(screen.getByRole('button', { name: /Name of a\/promo/ }));
+    expect(chosen().openRouter).not.toHaveProperty('freeModel');
+  });
+
+  it('remembers that a model cost nothing when it was chosen', async () => {
+    loadOpenRouterCatalog.mockResolvedValue({
+      loadedAt: 0,
+      models: parseOpenRouterModels({ data: [entry('a/promo')] }),
+      allowed: null,
+    });
+    view.model = 'x/other';
+    render(<OpenRouterModelChoice storedKey={null} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'openrouter.choose' }));
+    fireEvent.click(screen.getByRole('button', { name: /Name of a\/promo/ }));
+    expect(chosen()).toMatchObject({ model: 'a/promo', openRouter: { freeModel: 'a/promo' } });
   });
 
   it('says when the account could not be checked, and still offers the list', async () => {

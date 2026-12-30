@@ -6,6 +6,8 @@ export interface OpenRouterModel {
   id: string;
   name: string;
   contextLength: number;
+  /** Longest answer in tokens, when OpenRouter names it. */
+  maxOutput?: number;
   /** USD per 1M tokens, or null when OpenRouter names no fixed price. */
   price: { input: number; output: number } | null;
   /** Request parameters at least one provider of the model supports. */
@@ -28,8 +30,11 @@ export interface ModelFilter {
 
 const RELEVANT_PARAMETERS = ['response_format', 'structured_outputs', 'temperature', 'reasoning'];
 
-export const isFreeModel = ({ id, price }: OpenRouterModel): boolean =>
-  isFreeOpenRouterModel(id) && price?.input === 0 && price.output === 0;
+export const costsNothing = ({ price }: OpenRouterModel): boolean =>
+  price?.input === 0 && price.output === 0;
+
+export const isFreeModel = (model: OpenRouterModel): boolean =>
+  isFreeOpenRouterModel(model.id) && costsNothing(model);
 
 export const returnsJson = ({ parameters }: OpenRouterModel): boolean =>
   parameters.includes('response_format');
@@ -56,6 +61,13 @@ function readEfforts(reasoning: unknown): Pick<OpenRouterModel, 'efforts'> {
   return { efforts: EFFORTS.filter((level) => supported.includes(level)) };
 }
 
+function readMaxOutput(provider: unknown): Pick<OpenRouterModel, 'maxOutput'> {
+  const { max_completion_tokens: maxOutput } = (provider ?? {}) as {
+    max_completion_tokens?: unknown;
+  };
+  return typeof maxOutput === 'number' && maxOutput > 0 ? { maxOutput } : {};
+}
+
 const isTextOnly = (architecture: unknown): boolean => {
   const { output_modalities: output } = (architecture ?? {}) as { output_modalities?: unknown };
   return !Array.isArray(output) || output.every((kind) => kind === 'text');
@@ -77,6 +89,7 @@ function readModel(entry: { id: string } & Record<string, unknown>): OpenRouterM
     price: readPrice(entry.pricing),
     parameters: readParameters(entry.supported_parameters),
     ...readEfforts(entry.reasoning),
+    ...readMaxOutput(entry.top_provider),
     ...(typeof expiresOn === 'string' ? { expiresOn } : {}),
   };
 }

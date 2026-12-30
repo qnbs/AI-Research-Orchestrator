@@ -133,6 +133,22 @@ describe('OpenRouter requests', () => {
     }
   });
 
+  it('refuses to pay for a model that was chosen while it cost nothing', async () => {
+    fetchMock.mockImplementation(async () => answer('ok'));
+    const openRouter = {
+      dataCollection: 'deny',
+      zdr: false,
+      maxRunUsd: null,
+      freeModel: 'a/promo',
+    } as const;
+    const chosen = provider.forSettings?.({ openRouter });
+    // The list has a price for it by now, or does not name it any more.
+    await chosen?.generateContent({ model: 'a/promo', prompt: 'x' });
+    await chosen?.generateContent({ model: 'a/paid', prompt: 'x' });
+    expect(sentBody().provider.max_price).toEqual({ prompt: 0, completion: 0 });
+    expect(sentBody(1).provider).not.toHaveProperty('max_price');
+  });
+
   it('sends the rules of the user, but only after they were loosened', async () => {
     fetchMock.mockImplementation(async () => answer('ok'));
     const openRouter = { dataCollection: 'allow', zdr: true, maxRunUsd: null } as const;

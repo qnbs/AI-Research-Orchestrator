@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetAllCircuitBreakers } from '../../lib/circuitBreaker';
 import { reloadOpenRouterCatalogForTests } from './openrouterCatalog';
-import { loadOpenRouterPrice } from './openrouterPrices';
+import { loadOpenRouterPrice, longestOpenRouterAnswer } from './openrouterPrices';
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -51,5 +51,23 @@ describe('loadOpenRouterPrice', () => {
     fetchMock.mockRejectedValue(new TypeError('offline'));
     expect(await loadOpenRouterPrice('a/paid')).toBeNull();
     await expect(loadOpenRouterPrice('a/paid', AbortSignal.abort())).rejects.toThrow();
+  });
+});
+
+describe('longestOpenRouterAnswer', () => {
+  it('stays within the length of the model and the room that the question leaves', async () => {
+    const limits = { context_length: 40_000, top_provider: { max_completion_tokens: 8_192 } };
+    const pricing = { prompt: '0.000001', completion: '0.000001' };
+    const data = [
+      { id: 'a/short', pricing, ...limits },
+      { id: 'a/open', pricing, context_length: 40_000, top_provider: null },
+    ];
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ data })));
+    expect(longestOpenRouterAnswer('a/short', 0)).toBe(32_000);
+    await loadOpenRouterPrice('a/short');
+    expect(longestOpenRouterAnswer('a/short:floor', 1_000)).toBe(8_192);
+    // The input is only an estimate, so a quarter more is kept free for it.
+    expect(longestOpenRouterAnswer('a/short', 30_000)).toBe(2_500);
+    expect(longestOpenRouterAnswer('a/open', 1_000)).toBe(32_000);
   });
 });

@@ -1,5 +1,6 @@
 /** What a model of OpenRouter costs, as far as the public model list tells. */
 import type { OpenRouterModel } from '../../lib/openRouterModels';
+import { LONGEST_ANSWER_TOKENS } from '../../lib/runMeter';
 import { isFreeOpenRouterModel } from './modelCatalog';
 import { isOpenRouterListFresh, knownOpenRouterModel, loadPublicList } from './openrouterCatalog';
 
@@ -9,8 +10,22 @@ type Price = OpenRouterModel['price'];
 const FREE: Price = { input: 0, output: 0 };
 
 /** The endings `:floor` and `:nitro` only sort the providers; model and price stay the same. */
-const listedPrice = (model: string): Price =>
-  knownOpenRouterModel(model.trim().replace(/:(?:floor|nitro)$/, ''))?.price ?? null;
+const listed = (model: string): OpenRouterModel | undefined =>
+  knownOpenRouterModel(model.trim().replace(/:(?:floor|nitro)$/, ''));
+
+const listedPrice = (model: string): Price => listed(model)?.price ?? null;
+
+/**
+ * The longest answer to ask for after `input` tokens. OpenRouter only asks providers that
+ * support an answer of the requested length, and input and answer share the context:
+ * https://openrouter.ai/docs/guides/routing/provider-selection (checked 2026-12-30).
+ * The input is an estimate, so a quarter more is kept free for it.
+ */
+export function longestOpenRouterAnswer(model: string, input: number): number {
+  const { contextLength = 0, maxOutput = Infinity } = listed(model) ?? {};
+  const room = contextLength > 0 ? contextLength - Math.ceil(input * 1.25) : Infinity;
+  return Math.min(LONGEST_ANSWER_TOKENS, maxOutput, room);
+}
 
 /** Null without a list of today. Sends nothing. */
 export function currentOpenRouterPrice(model: string): Price {
@@ -30,8 +45,9 @@ export async function loadOpenRouterPrice(model: string, signal?: AbortSignal): 
 }
 
 /**
- * The user chose this model as free. An old list counts too: a request that must not cost
- * anything is refused once the model has a price, instead of being charged.
+ * The model is free by its name or in the last known list, also in an old one: a request that
+ * must not cost anything is refused rather than charged. The choice itself is `freeModel` in
+ * the settings, because a newer list may already have a price.
  */
 export function isChosenAsFree(model: string): boolean {
   if (isFreeOpenRouterModel(model)) return true;

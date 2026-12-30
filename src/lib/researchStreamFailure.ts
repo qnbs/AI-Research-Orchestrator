@@ -35,6 +35,8 @@ export interface HandleResearchStreamFailureParams {
   persistCheckpoint?: typeof saveResearchCheckpoint;
 }
 
+const asItIs = (report: ResearchReport): ResearchReport => report;
+
 export async function handleResearchStreamFailure({
   error,
   currentGenerationId,
@@ -43,7 +45,7 @@ export async function handleResearchStreamFailure({
   phase,
   finalReport: unstampedReport,
   finalSynthesis,
-  stampReport,
+  stampReport = asItIs,
   previousAgent,
   dispatch,
   setReport,
@@ -56,8 +58,7 @@ export async function handleResearchStreamFailure({
     return;
   }
 
-  const finalReport =
-    unstampedReport && stampReport ? stampReport(unstampedReport) : unstampedReport;
+  const finalReport = unstampedReport && stampReport(unstampedReport);
   const aborted = isAbortError(error);
   const appErr = toAppError(error, phase);
   const mergedSynthesis = finalSynthesis || (finalReport?.synthesis ?? '');
@@ -95,6 +96,10 @@ export async function handleResearchStreamFailure({
     // do not wait for persistCheckpoint. The generation-id guard below still
     // protects the post-await notification.
     setReportStatus('partial');
+  } else if (finalReport) {
+    // Also after an error the report says who answered and what it cost, whether or not
+    // there is a checkpoint and whether or not it can be stored.
+    setReport({ ...finalReport, synthesis: mergedSynthesis });
   }
 
   const checkpoint = createResearchCheckpoint({
@@ -113,12 +118,6 @@ export async function handleResearchStreamFailure({
       // already set its own report/notification) while this one's checkpoint
       // write was still in flight - never let a stale run overwrite it.
       if (getActiveGenerationId() === currentGenerationId) {
-        // partialReport was already set above (synchronously, pre-await) -
-        // only the non-aborted "real error with a usable report" case still
-        // needs a setReport call here.
-        if (!partialReport && finalReport) {
-          setReport({ ...finalReport, synthesis: mergedSynthesis });
-        }
         setNotification({
           id: Date.now(),
           type: aborted ? 'success' : 'error',

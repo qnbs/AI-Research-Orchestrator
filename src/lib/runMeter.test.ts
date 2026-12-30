@@ -24,6 +24,19 @@ describe('createRunMeter', () => {
     expect(meter.allow({ input: 10_000, output: 1_000 })).toBe(9_000);
   });
 
+  it('always sends a cap with a limit, but none that the model cannot answer', () => {
+    // 0.33 - 0.01 for the input leaves exactly 32,000 output tokens; more must not be written.
+    expect(createRunMeter(0.33, PRICE).allow({ input: 10_000, output: 1_000 })).toBe(32_000);
+    expect(createRunMeter(100, PRICE).allow({ input: 10_000, output: 1_000 })).toBe(32_000);
+    // OpenRouter asks only providers that support an answer of this length.
+    const short = createRunMeter(100, PRICE, (input) => 9_192 - input);
+    expect(short.allow({ input: 1_000, output: 1_000 })).toBe(8_192);
+    // The rest of a cheap run may be less than the model could write.
+    expect(createRunMeter(0.05, PRICE, () => 8_192).allow({ input: 0, output: 1_000 })).toBe(5_000);
+    // Never below what the step needs: a wrong length in the list must not cut every answer.
+    expect(createRunMeter(100, PRICE, () => 0).allow({ input: 0, output: 1_000 })).toBe(1_000);
+  });
+
   it('stops before a step that costs too much, also after earlier steps', () => {
     const meter = createRunMeter(0.1, PRICE);
     expect(() => meter.allow({ input: 200_000, output: 1 })).toThrow('cost limit');

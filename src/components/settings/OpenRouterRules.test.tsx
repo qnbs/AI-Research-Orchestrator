@@ -124,6 +124,14 @@ describe('OpenRouterAccountPanel', () => {
     await waitFor(() => expect(screen.queryByText('openrouter.account.ok')).toBeNull());
   });
 
+  it('leaves out what OpenRouter did not say', async () => {
+    loadOpenRouterAccount.mockResolvedValue({ isFreeTier: false });
+    render(<OpenRouterAccountPanel storedKey={null} />);
+    check();
+    expect(await screen.findByText('openrouter.account.ok')).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+  });
+
   it('says that a key is missing', async () => {
     loadOpenRouterAccount.mockRejectedValue(
       new AppError({ code: 'NO_API_KEY', message: '', retryable: false }),

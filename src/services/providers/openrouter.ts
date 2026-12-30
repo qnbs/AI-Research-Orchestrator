@@ -89,7 +89,8 @@ function resetClient(): void {
 
 /** USD per 1M tokens: https://openrouter.ai/docs/guides/routing/provider-selection#max-price */
 function priceLimit({ model, rules, maxPrice }: BodyOptions) {
-  if (rules.maxRunUsd === 0 || isChosenAsFree(model)) return { prompt: 0, completion: 0 };
+  const isFree = rules.freeModel === model.trim() || isChosenAsFree(model);
+  if (rules.maxRunUsd === 0 || isFree) return { prompt: 0, completion: 0 };
   return maxPrice && { prompt: maxPrice.input, completion: maxPrice.output };
 }
 
