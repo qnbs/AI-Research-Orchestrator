@@ -2,17 +2,16 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { OpenRouterSwitchHint } from './OpenRouterSwitchHint';
 
-const { view, keys, vault } = vi.hoisted(() => ({
-  vault: {} as Record<string, string | null>,
+const { view, keys, dispatch } = vi.hoisted(() => ({
+  dispatch: vi.fn(),
   view: { ai: {} as Record<string, unknown>, setTempSettings: vi.fn() },
   keys: {
-    getProviderApiKey: vi.fn(),
-    saveProviderApiKey: vi.fn(),
-    removeProviderApiKey: vi.fn(),
+    moveProviderApiKey: vi.fn(),
     validateApiKeyFormat: (key: string) => key.startsWith('sk-or-'),
   },
 }));
 vi.mock('../../services/apiKeyService', () => keys);
+vi.mock('../../store/hooks', () => ({ useAppDispatch: () => dispatch }));
 vi.mock('./SettingsViewContext', () => ({
   useSettingsView: () => ({
     tempSettings: { ai: view.ai },
@@ -37,14 +36,7 @@ beforeEach(() => {
     customBaseUrl: 'https://openrouter.ai/api/v1',
     approvedEndpointOrigin: 'https://openrouter.ai',
   };
-  Object.assign(vault, { openai: 'sk-or-v1-old', openrouter: null });
-  keys.getProviderApiKey.mockImplementation(async (slot: string) => vault[slot]);
-  keys.saveProviderApiKey.mockImplementation(async (slot: string, key: string) => {
-    vault[slot] = key;
-  });
-  keys.removeProviderApiKey.mockImplementation(async (slot: string) => {
-    vault[slot] = null;
-  });
+  keys.moveProviderApiKey.mockResolvedValue('moved');
 });
 
 describe('OpenRouterSwitchHint', () => {
@@ -67,33 +59,42 @@ describe('OpenRouterSwitchHint', () => {
       customBaseUrl: '',
       approvedEndpointOrigin: '',
     });
-    expect(vault).toEqual({ openai: null, openrouter: 'sk-or-v1-old' });
+    const [from, to, belongsThere] = keys.moveProviderApiKey.mock.calls[0];
+    expect([from, to]).toEqual(['openai', 'openrouter']);
+    expect(['sk-or-v1-x', 'sk-proj-x'].map(belongsThere)).toEqual([true, false]);
+    expect(dispatch).not.toHaveBeenCalled();
   });
 
-  it('keeps an existing OpenRouter key, but clears the one in the OpenAI slot', async () => {
-    vault.openrouter = 'sk-or-v1-new';
+  it('says which key is used when there are two different ones', async () => {
+    keys.moveProviderApiKey.mockResolvedValue('occupied');
     render(<OpenRouterSwitchHint />);
     await switchOver();
-    expect(vault).toEqual({ openai: null, openrouter: 'sk-or-v1-new' });
+    expect(dispatch.mock.calls[0][0].payload.message).toBe('openrouter.switch.otherKey');
   });
 
-  it('never touches a key of OpenAI', async () => {
-    vault.openai = 'sk-proj-x';
+  it('does not replace another provider that was chosen in the meantime', async () => {
     render(<OpenRouterSwitchHint />);
     await switchOver();
-    expect(vault).toEqual({ openai: 'sk-proj-x', openrouter: null });
+    const changed = { ai: { ...view.ai, provider: 'anthropic' } };
+    expect(view.setTempSettings.mock.calls[0][0](changed)).toBe(changed);
   });
 
-  it.each([
-    ['cannot be stored', () => keys.saveProviderApiKey.mockRejectedValue(new Error('full'))],
-    ['cannot be read again', () => keys.saveProviderApiKey.mockResolvedValue(undefined)],
-    ['cannot be removed', () => keys.removeProviderApiKey.mockRejectedValue(new Error('locked'))],
-  ])('changes no setting and says so when the key %s', async (_reason, breakIt) => {
-    breakIt();
+  it('leaves the focus on the provider when the button disappears', async () => {
+    render(
+      <>
+        <select id="ai-provider" aria-label="provider" />
+        <OpenRouterSwitchHint />
+      </>,
+    );
+    await switchOver();
+    expect(screen.getByLabelText('provider')).toHaveFocus();
+  });
+
+  it('changes no setting and says so when the key cannot be moved', async () => {
+    keys.moveProviderApiKey.mockRejectedValue(new Error('full'));
     render(<OpenRouterSwitchHint />);
     fireEvent.click(screen.getByRole('button', { name: 'openrouter.switch' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('openrouter.switch.failed');
     expect(view.setTempSettings).not.toHaveBeenCalled();
-    expect(vault.openai).toBe('sk-or-v1-old');
   });
 });

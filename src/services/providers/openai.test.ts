@@ -32,22 +32,24 @@ describe('createOpenAIProvider', () => {
     createOpenAIProvider().reset?.();
   });
 
-  it.each([undefined, 'https://api.openai.com/v1', 'https://eu.api.openai.com/v1'])(
-    'never sends a key of OpenRouter to OpenAI (%s)',
-    async (baseURL) => {
-      getProviderApiKey.mockResolvedValue('sk-or-v1-0123456789abcdef0123');
-      const provider = createOpenAIProvider();
-      const requests = [
-        provider.generateContent({ model: 'gpt-5', prompt: 'x', baseURL }),
-        provider.testConnection?.(baseURL),
-        provider.listModels?.({ baseURL }),
-      ];
-      for (const request of requests) {
-        await expect(request).rejects.toMatchObject({ code: 'PROVIDER_AUTH' });
-      }
-      expect(createMock).not.toHaveBeenCalled();
-    },
-  );
+  it.each([
+    undefined,
+    'https://api.openai.com/v1',
+    'https://api.openai.com./v1',
+    'https://eu.api.openai.com/v1',
+  ])('never sends a key of OpenRouter to OpenAI (%s)', async (baseURL) => {
+    getProviderApiKey.mockResolvedValue('sk-or-v1-0123456789abcdef0123');
+    const provider = createOpenAIProvider();
+    const requests = [
+      provider.generateContent({ model: 'gpt-5', prompt: 'x', baseURL }),
+      provider.testConnection?.(baseURL),
+      provider.listModels?.({ baseURL }),
+    ];
+    for (const request of requests) {
+      await expect(request).rejects.toMatchObject({ code: 'PROVIDER_AUTH' });
+    }
+    expect(createMock).not.toHaveBeenCalled();
+  });
 
   it('still sends it to the address of OpenRouter', async () => {
     getProviderApiKey.mockResolvedValue('sk-or-v1-0123456789abcdef0123');

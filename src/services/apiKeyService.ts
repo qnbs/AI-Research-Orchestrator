@@ -302,6 +302,9 @@ async function saveEncryptedSecret(storageKey: string, value: string): Promise<v
   await saveToKeyStore(db, storageKey, combined);
 }
 
+const decryptRecord = (record: Uint8Array): Promise<string> =>
+  decryptApiKey(record.slice(0, 12), record.slice(12));
+
 /**
  * Retrieves and decrypts a secret from IndexedDB.
  * Throws AppError on failure for proper error propagation.
@@ -319,10 +322,7 @@ async function getEncryptedSecret(
       return null;
     }
 
-    const iv = combined.slice(0, 12);
-    const encrypted = combined.slice(12);
-
-    return await decryptApiKey(iv, encrypted);
+    return await decryptRecord(combined);
   } catch (error) {
     if (throwOnError) {
       throw toAppError(error, 'storage');
@@ -368,6 +368,58 @@ export async function hasProviderApiKey(provider: AIProviderId): Promise<boolean
   }
   const key = await getProviderApiKey(provider);
   return key !== null && key.length > 0;
+}
+
+const isSameRecord = (a: Uint8Array | undefined, b: Uint8Array | null): boolean =>
+  a === undefined || b === null
+    ? (a ?? null) === b
+    : a.length === b.length && a.every((byte, i) => byte === b[i]);
+
+interface KeySlot {
+  name: string;
+  /** What the slot held when the move was decided. */
+  record: Uint8Array | null;
+}
+
+/** One transaction: the key is in one slot or in the other, never lost and never in both. */
+function moveRecord(db: IDBDatabase, from: KeySlot, to: KeySlot): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('keys', 'readwrite');
+    const store = tx.objectStore('keys');
+    const source = store.get(from.name);
+    const target = store.get(to.name);
+    target.onsuccess = () => {
+      const isUnchanged =
+        isSameRecord(source.result as Uint8Array | undefined, from.record) &&
+        isSameRecord(target.result as Uint8Array | undefined, to.record);
+      // Saved in the meantime, here or in another tab: that key must survive.
+      if (!isUnchanged) return tx.abort();
+      if (to.record === null) store.put(from.record, to.name);
+      store.delete(from.name);
+    };
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(toRejectionError(tx.error));
+  });
+}
+
+/** `occupied`: the other slot holds a different key, so both stay where they are. */
+export type KeyMove = 'moved' | 'occupied' | 'nothing';
+
+/** Moves a key that was stored under the wrong provider. Throws when nothing could be changed. */
+export async function moveProviderApiKey(
+  from: AIProviderId,
+  to: AIProviderId,
+  belongsThere: (key: string) => boolean,
+): Promise<KeyMove> {
+  const [fromName, toName] = [PROVIDER_STORAGE_KEYS[from], PROVIDER_STORAGE_KEYS[to]];
+  const db = await openKeyDatabase();
+  const source = await getFromKeyStore(db, fromName);
+  const key = source && (await decryptRecord(source));
+  if (!key || !belongsThere(key)) return 'nothing';
+  const target = await getFromKeyStore(db, toName);
+  if (target && (await decryptRecord(target)) !== key) return 'occupied';
+  await moveRecord(db, { name: fromName, record: source }, { name: toName, record: target });
+  return 'moved';
 }
 
 /** Removes a stored provider API key. */

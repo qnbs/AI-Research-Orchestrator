@@ -15,6 +15,10 @@ import {
   setVaultResetListener,
   toRejectionError,
   __resetEncryptionKeyCacheForTests,
+  getProviderApiKey,
+  moveProviderApiKey,
+  removeProviderApiKey,
+  saveProviderApiKey,
 } from './apiKeyService';
 
 const ENCRYPTION_KEY_NAME = 'ai-research-encryption-key';
@@ -404,6 +408,75 @@ describe('apiKeyService', () => {
           configurable: true,
         });
       }
+    });
+  });
+
+  describe('moveProviderApiKey', () => {
+    const isMovable = (key: string) => key.startsWith('sk-or-');
+    const move = () => moveProviderApiKey('openai', 'openrouter', isMovable);
+    const slots = async () => [
+      await getProviderApiKey('openai'),
+      await getProviderApiKey('openrouter'),
+    ];
+
+    beforeEach(async () => {
+      await removeProviderApiKey('openai');
+      await removeProviderApiKey('openrouter');
+    });
+
+    it('moves the key, which can then be read in its new place only', async () => {
+      await saveProviderApiKey('openai', 'sk-or-old');
+      expect(await move()).toBe('moved');
+      expect(await slots()).toEqual([null, 'sk-or-old']);
+      expect(await move()).toBe('nothing');
+    });
+
+    it('leaves a key that does not belong there', async () => {
+      await saveProviderApiKey('openai', 'sk-proj-x');
+      expect(await move()).toBe('nothing');
+      expect(await slots()).toEqual(['sk-proj-x', null]);
+    });
+
+    it('keeps two different keys and removes a second copy', async () => {
+      await saveProviderApiKey('openai', 'sk-or-old');
+      await saveProviderApiKey('openrouter', 'sk-or-new');
+      expect(await move()).toBe('occupied');
+      expect(await slots()).toEqual(['sk-or-old', 'sk-or-new']);
+      await saveProviderApiKey('openrouter', 'sk-or-old');
+      expect(await move()).toBe('moved');
+      expect(await slots()).toEqual([null, 'sk-or-old']);
+    });
+
+    /** Saves a key after the move has read the old one and before it writes. */
+    const saveMeanwhile = (slot: 'openai' | 'openrouter') => {
+      const decrypt = crypto.subtle.decrypt.bind(crypto.subtle);
+      vi.spyOn(crypto.subtle, 'decrypt').mockImplementationOnce(async (...args) => {
+        await saveProviderApiKey(slot, 'sk-or-later');
+        return decrypt(...args);
+      });
+    };
+
+    it('does not delete a key that is saved during the move', async () => {
+      await saveProviderApiKey('openai', 'sk-or-old');
+      saveMeanwhile('openai');
+      await expect(move()).rejects.toThrow();
+      expect(await slots()).toEqual(['sk-or-later', null]);
+    });
+
+    it('does not replace a key that is saved in the new place during the move', async () => {
+      await saveProviderApiKey('openai', 'sk-or-old');
+      saveMeanwhile('openrouter');
+      expect(await move()).toBe('occupied');
+      expect(await slots()).toEqual(['sk-or-old', 'sk-or-later']);
+    });
+
+    it('changes nothing when the store fails', async () => {
+      await saveProviderApiKey('openai', 'sk-or-old');
+      vi.spyOn(IDBObjectStore.prototype, 'delete').mockImplementationOnce(() => {
+        throw new DOMException('locked', 'UnknownError');
+      });
+      await expect(move()).rejects.toThrow();
+      expect(await slots()).toEqual(['sk-or-old', null]);
     });
   });
 

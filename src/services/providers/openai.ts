@@ -28,7 +28,7 @@ let clientBaseUrl: string | null = null;
 
 /** Also the regional addresses, such as `eu.api.openai.com`. */
 const isOpenAIAddress = (baseURL: string | undefined): boolean =>
-  !baseURL || /(?:^|\.)openai\.com$/.test(new URL(baseURL).hostname);
+  !baseURL || /(?:^|\.)openai\.com\.?$/.test(new URL(baseURL).hostname);
 
 /** A key of OpenRouter in this slot belongs to a custom address and must never reach OpenAI. */
 function refuseForeignKey(apiKey: string, baseURL: string | undefined): void {

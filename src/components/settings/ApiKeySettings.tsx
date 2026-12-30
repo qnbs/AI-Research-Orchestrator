@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from '../../hooks/useTranslation';
 import { getProviderMeta } from '../../services/providers/provider';
-import type { ProviderMeta } from '../../services/providers/types';
+import type { AIProviderSelection, ProviderMeta } from '../../services/providers/types';
 import { ExclamationTriangleIcon } from '../icons/ExclamationTriangleIcon';
 import { KeyIcon } from '../icons/KeyIcon';
 import { ShieldCheckIcon } from '../icons/ShieldCheckIcon';
@@ -153,12 +153,11 @@ const KeyInstructions: React.FC<{ meta: ProviderMeta }> = ({ meta }) => {
   );
 };
 
-export const ApiKeySettings: React.FC<{ onKeyChange?: OnKeyChange }> = ({ onKeyChange }) => {
-  const { tempSettings } = useSettingsView();
-  const provider = tempSettings.ai.provider ?? 'gemini';
-  const meta = getProviderMeta(provider);
-  const stored = useProviderKey(provider, onKeyChange);
-
+const ProviderKeySection: React.FC<{
+  provider: AIProviderSelection;
+  meta: ProviderMeta;
+  stored: ProviderKey;
+}> = ({ provider, meta, stored }) => {
   if (stored.isLoading) {
     return (
       <div className="animate-pulse space-y-4">
@@ -167,25 +166,34 @@ export const ApiKeySettings: React.FC<{ onKeyChange?: OnKeyChange }> = ({ onKeyC
       </div>
     );
   }
+  if (providerWithKey(provider) === null) {
+    return <NoKeyNeeded meta={meta} isHeuristic={provider === 'heuristic'} />;
+  }
+  return (
+    <>
+      <div className="flex items-center gap-3 p-4 rounded-lg border border-border bg-surface-hover">
+        {stored.hasStoredKey ? (
+          <KeyStored meta={meta} onReveal={() => void stored.reveal()} />
+        ) : (
+          <KeyMissing meta={meta} />
+        )}
+      </div>
+      {provider === 'openrouter' && <OpenRouterSignInButton />}
+      <KeyForm meta={meta} stored={stored} />
+    </>
+  );
+};
 
+export const ApiKeySettings: React.FC<{ onKeyChange?: OnKeyChange }> = ({ onKeyChange }) => {
+  const { tempSettings } = useSettingsView();
+  const provider = tempSettings.ai.provider ?? 'gemini';
+  const meta = getProviderMeta(provider);
+  const stored = useProviderKey(provider, onKeyChange);
   return (
     <div className="space-y-6">
       <SecurityNote meta={meta} />
-      {providerWithKey(provider) === null ? (
-        <NoKeyNeeded meta={meta} isHeuristic={provider === 'heuristic'} />
-      ) : (
-        <>
-          <div className="flex items-center gap-3 p-4 rounded-lg border border-border bg-surface-hover">
-            {stored.hasStoredKey ? (
-              <KeyStored meta={meta} onReveal={() => void stored.reveal()} />
-            ) : (
-              <KeyMissing meta={meta} />
-            )}
-          </div>
-          {provider === 'openrouter' && <OpenRouterSignInButton />}
-          <KeyForm meta={meta} stored={stored} />
-        </>
-      )}
+      <ProviderKeySection provider={provider} meta={meta} stored={stored} />
+      {/* Independent of the provider: a message about the NCBI key stays when it changes. */}
       <NcbiKeySettings />
       <KeyInstructions meta={meta} />
     </div>

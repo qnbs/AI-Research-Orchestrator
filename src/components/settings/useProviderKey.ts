@@ -40,6 +40,12 @@ export function useProviderKey(provider: AIProviderSelection, onKeyChange?: OnKe
   // Counts the checks, so that a late answer for the previous provider is ignored.
   const lastCheck = useRef(0);
   const owner = providerWithKey(provider);
+  // Storing and reading take a moment; the user may have chosen another provider by then.
+  const shownProvider = useRef(provider);
+  useEffect(() => {
+    shownProvider.current = provider;
+  }, [provider]);
+  const isStillShown = () => shownProvider.current === provider;
 
   const checkStoredKey = useCallback(async () => {
     const check = ++lastCheck.current;
@@ -76,12 +82,13 @@ export function useProviderKey(provider: AIProviderSelection, onKeyChange?: OnKe
     setIsSaving(true);
     try {
       await store();
+      if (!isStillShown()) return;
       setHasStoredKey(hasKey);
       setDraft('');
       setResult({ success: t(messages.success) });
       onKeyChange?.(hasKey, provider);
     } catch (error) {
-      setResult({ error: t(messages.error) });
+      if (isStillShown()) setResult({ error: t(messages.error) });
       safeLogError('Failed to change the provider API key', error);
     } finally {
       setIsSaving(false);
@@ -112,11 +119,11 @@ export function useProviderKey(provider: AIProviderSelection, onKeyChange?: OnKe
     if (owner === null) return;
     try {
       const key = await getProviderApiKey(owner);
-      if (!key) return;
+      if (!key || !isStillShown()) return;
       setDraft(key);
       setIsShown(true);
     } catch {
-      setResult({ error: t('apikey.get_failed') });
+      if (isStillShown()) setResult({ error: t('apikey.get_failed') });
     }
   };
 

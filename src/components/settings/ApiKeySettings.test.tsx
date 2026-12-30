@@ -96,6 +96,33 @@ describe('ApiKeySettings: the key of the provider', () => {
     expect(await screen.findByText('apikey.status.provider_configured')).toBeVisible();
   });
 
+  it('ignores a late answer for a provider that is no longer shown', async () => {
+    let finish = () => {};
+    keys.validateApiKeyFormat.mockReturnValue(true);
+    keys.saveProviderApiKey.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
+    const { rerender } = render(<ApiKeySettings />);
+    await screen.findByText('apikey.status.provider_not_configured');
+    enter('for-gemini');
+    view.provider = 'openai';
+    rerender(<ApiKeySettings />);
+    await act(async () => finish());
+    expect(screen.getByText('apikey.status.provider_not_configured')).toBeVisible();
+    expect(screen.queryByText('apikey.saved')).toBeNull();
+  });
+
+  it('never shows the key of one provider in the field of another', async () => {
+    let answer = (_key: string) => {};
+    keys.hasProviderApiKey.mockResolvedValue(true);
+    keys.getProviderApiKey.mockReturnValue(new Promise<string>((resolve) => (answer = resolve)));
+    const { rerender } = render(<ApiKeySettings />);
+    fireEvent.click(await screen.findByRole('button', { name: 'apikey.reveal' }));
+    view.provider = 'openai';
+    rerender(<ApiKeySettings />);
+    await screen.findByText('apikey.status.provider_configured');
+    await act(async () => answer('gemini-secret'));
+    expect(field()).toHaveValue('');
+  });
+
   it('asks for no key where none is needed', async () => {
     view.provider = 'heuristic';
     render(<ApiKeySettings />);
@@ -134,6 +161,18 @@ describe('ApiKeySettings: the NCBI key', () => {
     expect(await screen.findByText('apikey.ncbi.removed')).toBeVisible();
     expect(keys.removeNcbiApiKey).toHaveBeenCalledOnce();
     expect(document.querySelector('#ncbi-api-key')).toHaveValue('');
+  });
+
+  it('says that a change failed even if the provider was changed meanwhile', async () => {
+    let fail = (_error: Error) => {};
+    keys.saveNcbiApiKey.mockReturnValue(new Promise((_, reject) => (fail = reject)));
+    keys.getNcbiApiKey.mockResolvedValue('abc');
+    const { rerender } = render(<ApiKeySettings />);
+    fireEvent.click(await screen.findByRole('button', { name: 'apikey.ncbi.save' }));
+    view.provider = 'openai';
+    rerender(<ApiKeySettings />);
+    await act(async () => fail(new Error('no storage')));
+    expect(await screen.findByText('apikey.ncbi.save_failed')).toBeVisible();
   });
 
   it('keeps the key and says so when a change fails', async () => {

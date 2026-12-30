@@ -59,6 +59,8 @@ export const openRouterTranslations = {
       'You use OpenRouter through the OpenAI setting. The new OpenRouter provider adds the model list, privacy rules, cost limit and clearer errors. The model stays the same, and a stored OpenRouter key moves to its own place.',
     'openrouter.switch.failed':
       'The key could not be moved, so nothing was changed. Try again, or save the key under OpenRouter yourself.',
+    'openrouter.switch.otherKey':
+      'There was already another key under OpenRouter, and it is used now. The key under OpenAI stays there until you remove it. It is never sent to OpenAI.',
     'openrouter.switch': 'Switch to OpenRouter',
     'openrouter.privacy': 'Privacy and costs',
     'openrouter.collection': 'Also allow providers that collect prompts',
@@ -157,6 +159,8 @@ export const openRouterTranslations = {
       'Sie nutzen OpenRouter über die Einstellung für OpenAI. Der neue Anbieter OpenRouter bringt Modellliste, Datenschutzregeln, Kostenlimit und klarere Fehlermeldungen. Das Modell bleibt gleich, ein gespeicherter OpenRouter-Schlüssel zieht an seinen eigenen Platz um.',
     'openrouter.switch.failed':
       'Der Schlüssel konnte nicht verschoben werden, deshalb wurde nichts geändert. Versuchen Sie es erneut oder speichern Sie den Schlüssel selbst unter OpenRouter.',
+    'openrouter.switch.otherKey':
+      'Unter OpenRouter lag schon ein anderer Schlüssel, er wird jetzt benutzt. Der Schlüssel unter OpenAI bleibt dort, bis Sie ihn entfernen. Er wird nie an OpenAI gesendet.',
     'openrouter.switch': 'Zu OpenRouter wechseln',
     'openrouter.privacy': 'Datenschutz und Kosten',
     'openrouter.collection': 'Auch Anbieter zulassen, die Eingaben sammeln',
