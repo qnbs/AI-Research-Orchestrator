@@ -12,6 +12,9 @@ interface NotificationProps {
   duration: number;
 }
 
+/** On phones the navigation covers the bottom edge (4rem and the safe area). */
+const ABOVE_BOTTOM_NAV = 'bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-5';
+
 export const Notification: React.FC<NotificationProps> = ({
   message,
   type,
@@ -37,18 +40,18 @@ export const Notification: React.FC<NotificationProps> = ({
   };
 
   const positionClasses = {
-    'bottom-right': 'bottom-5 right-5',
-    'bottom-left': 'bottom-5 left-5',
-    'top-right': 'top-5 right-5',
-    'top-left': 'top-5 left-5',
+    'bottom-right': `${ABOVE_BOTTOM_NAV} md:right-5`,
+    'bottom-left': `${ABOVE_BOTTOM_NAV} md:left-5`,
+    'top-right': 'top-5 md:right-5',
+    'top-left': 'top-5 md:left-5',
   };
 
-  const baseClasses = `print:hidden fixed w-full max-w-sm p-4 rounded-lg shadow-2xl border flex items-center z-50 transition-all duration-300 ease-in-out ${positionClasses[position]}`;
+  const baseClasses = `print:hidden fixed inset-x-4 md:inset-x-auto md:w-full md:max-w-sm p-4 bg-surface rounded-lg shadow-2xl border flex items-center z-50 transition-all duration-300 ease-in-out ${positionClasses[position]}`;
 
   const typeClasses =
     type === 'success'
-      ? 'bg-success/10 border-success/20 text-success'
-      : 'bg-danger/10 border-danger/20 text-danger';
+      ? { frame: 'border-success', icon: 'text-success' }
+      : { frame: 'border-danger', icon: 'text-danger' };
 
   const animationClasses = exiting ? 'opacity-0 translate-y-4' : 'opacity-100 translate-y-0';
 
@@ -58,10 +61,10 @@ export const Notification: React.FC<NotificationProps> = ({
     <div
       role="status"
       aria-live="polite"
-      className={`${baseClasses} ${typeClasses} ${animationClasses}`}
+      className={`${baseClasses} ${typeClasses.frame} ${animationClasses}`}
     >
-      <Icon className="h-6 w-6 mr-3 flex-shrink-0" />
-      <p className="flex-grow text-sm font-medium">{message}</p>
+      <Icon className={`h-6 w-6 mr-3 flex-shrink-0 ${typeClasses.icon}`} />
+      <p className="flex-grow text-sm font-medium text-text-primary">{message}</p>
       <button
         type="button"
         onClick={handleClose}
