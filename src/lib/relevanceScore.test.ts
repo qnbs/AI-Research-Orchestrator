@@ -1,10 +1,31 @@
 import { describe, it, expect } from 'vitest';
 import {
+  averageScore,
+  comparableScore,
   relevanceBand,
   RELEVANCE_BAND_THRESHOLDS,
   formatRelativeRelevanceScore,
   relevanceBandChrome,
 } from './relevanceScore';
+
+describe('articles that were never rated', () => {
+  const rated = (relevanceScore: number) => ({ relevanceScore });
+  const unrated = { relevanceScore: 0, relevanceScale: 'none' as const };
+
+  it('do not pull the average down', () => {
+    expect(averageScore([rated(80), unrated, rated(60)])).toBe(70);
+    expect(averageScore([rated(0), unrated])).toBe(0);
+  });
+
+  it('alone have no average instead of 0', () => {
+    expect(averageScore([unrated])).toBeNull();
+    expect(averageScore([])).toBeNull();
+  });
+
+  it('come after an article that was rated with 0', () => {
+    expect(comparableScore(unrated)).toBeLessThan(comparableScore(rated(0)));
+  });
+});
 
 describe('relevanceBand', () => {
   it('treats scores as 0–100 integers, not 0–1 fractions', () => {

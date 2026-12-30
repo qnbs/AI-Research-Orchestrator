@@ -44,7 +44,8 @@ export function useModelList(ai: Settings['ai'], key: StoredKey | null): ModelLi
   const { customBaseUrl, approvedEndpointOrigin } = ai;
   const [result, setResult] = useState<{ request: string; list: ModelList } | null>(null);
   const request = `${provider} ${customBaseUrl ?? ''} ${approvedEndpointOrigin ?? ''}`;
-  const hasKey = key?.provider === provider;
+  // OpenRouter has a catalog of its own, with prices and filters.
+  const hasKey = key?.provider === provider && provider !== 'openrouter';
 
   useEffect(() => {
     if (!hasKey) return undefined;

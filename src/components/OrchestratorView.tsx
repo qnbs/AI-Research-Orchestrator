@@ -21,6 +21,7 @@ import { XIcon } from './icons/XIcon';
 import { shouldShowComposeForm, shouldShowResearchBrief } from '../lib/orchestratorTaskPhase';
 import { PageHeader } from './ui/PageHeader';
 import { UiButton } from './ui/UiPrimitives';
+import { RunError } from './RunError';
 
 interface OrchestratorViewProps {
   reportStatus: ReportStatus;
@@ -227,11 +228,7 @@ const OrchestratorViewComponent: React.FC<OrchestratorViewProps> = ({
         />
       )}
 
-      {error && (
-        <div className="text-center text-danger font-semibold p-8 bg-surface rounded-lg border border-danger/20">
-          {error}
-        </div>
-      )}
+      {error && <RunError message={error} />}
 
       {showReport && researchInput && (
         <ReportDisplay

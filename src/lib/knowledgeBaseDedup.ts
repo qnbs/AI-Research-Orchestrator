@@ -4,6 +4,8 @@
  */
 
 import type { KnowledgeBaseEntry, RankedArticle } from '../types';
+import { ratingOrigin } from './aggregateArticle';
+import { comparableScore, isRated } from './relevanceScore';
 import { canonicalArticleKey, resolveArticleId } from './sourceIdentifier';
 
 export type EntryUpdate = { id: string; changes: Partial<KnowledgeBaseEntry> };
@@ -21,10 +23,36 @@ const tagsEqual = (a: string[] | undefined, b: string[] | undefined): boolean =>
   return true;
 };
 
+const isSameRating = (a: RankedArticle, b: RankedArticle): boolean =>
+  a.relevanceScore === b.relevanceScore && a.relevanceScale === b.relevanceScale;
+
+/** A rating moves together with its meaning, its reason and the name of who gave it. */
+const ratingToTakeOver = (
+  canonical: RankedArticle,
+  source: KnowledgeBaseEntry,
+  targetId: string,
+): Partial<RankedArticle> => ({
+  relevanceScore: canonical.relevanceScore,
+  relevanceScale: canonical.relevanceScale,
+  relevanceExplanation: canonical.relevanceExplanation,
+  ratedBy: source.id === targetId ? canonical.ratedBy : ratingOrigin(canonical, source),
+});
+
+const patchCopies = (
+  articles: RankedArticle[],
+  key: string,
+  changes: Partial<RankedArticle> & { customTags: string[] },
+): RankedArticle[] =>
+  articles.map((article) =>
+    articleKey(article) === key
+      ? { ...article, ...changes, customTags: [...changes.customTags] }
+      : article,
+  );
+
 /** Pick the highest-relevance copy as canonical metadata for a duplicate group. */
 export const pickCanonicalArticle = (articles: RankedArticle[]): RankedArticle =>
   articles.reduce((best, current) =>
-    current.relevanceScore > best.relevanceScore ? current : best,
+    comparableScore(current) > comparableScore(best) ? current : best,
   );
 
 /** Count PMID groups that appear in more than one entry (not intra-entry duplicates). */
@@ -71,24 +99,22 @@ export const buildHarmonizeDuplicateUpdates = (
     if (copies.length <= 1) continue;
     const canonical = pickCanonicalArticle(copies.map((c) => c.article));
     const canonicalTags = canonical.customTags ?? [];
+    const source = entryById.get(copies.find((c) => c.article === canonical)!.entryId)!;
 
     for (const { entryId, article } of copies) {
       const tagsMatch = tagsEqual(article.customTags, canonicalTags);
-      const scoreMatch = article.relevanceScore === canonical.relevanceScore;
+      const scoreMatch = isSameRating(article, canonical);
       if (tagsMatch && scoreMatch) continue;
 
       harmonizedCopies += 1;
       const entry = entryChanges.get(entryId) ?? entryById.get(entryId)!;
       const currentArticles = entryChanges.get(entryId)?.articles ?? [...entry.articles];
 
-      const updatedArticles = currentArticles.map((a) => {
-        if (articleKey(a) !== articleKey(article)) return a;
-        return {
-          ...a,
-          customTags: [...canonicalTags],
-          relevanceScore: canonical.relevanceScore,
-        };
-      });
+      const changes = {
+        customTags: canonicalTags,
+        ...(!scoreMatch && ratingToTakeOver(canonical, source, entryId)),
+      };
+      const updatedArticles = patchCopies(currentArticles, articleKey(article), changes);
 
       const patched: KnowledgeBaseEntry = {
         ...entry,
@@ -140,7 +166,9 @@ export const buildResearchPrunePlan = (
 
   for (const entry of entries) {
     if (entry.sourceType !== 'research') continue;
-    const keptArticles = entry.articles.filter((a) => a.relevanceScore >= pruneScore);
+    const keptArticles = entry.articles.filter(
+      (a) => !isRated(a) || a.relevanceScore >= pruneScore,
+    );
     const removedCount = entry.articles.length - keptArticles.length;
     if (removedCount === 0) continue;
 

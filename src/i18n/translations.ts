@@ -12,6 +12,7 @@ import { authorTranslations } from './authorTranslations';
 import { collectionTranslations } from './collectionTranslations';
 import { kbChromeTranslations } from './kbChromeTranslations';
 import { dashboardTranslations } from './dashboardTranslations';
+import { openRouterTranslations } from './openRouterTranslations';
 import { orchestratorTranslations } from './orchestratorTranslations';
 import { onboardingTranslations } from './onboardingTranslations';
 import { journeyTranslations } from './journeyTranslations';
@@ -218,8 +219,6 @@ export const translations = {
     'settings.ai.provider_label.heuristic': 'Heuristic (local)',
     'settings.ai.model': 'AI Model',
     'settings.ai.model_desc': 'Enter any model identifier supported by {provider}.',
-    'settings.openrouter.paused': 'OpenRouter is paused until {time} after repeated limits.',
-    'settings.openrouter.resume': 'End pause',
     'settings.ai.models_loading': 'Loading the current models from {provider}…',
     'settings.ai.models_loaded':
       '{count} text models loaded from {provider}. Clear the field to see them all.',
@@ -272,6 +271,7 @@ export const translations = {
     ...kbChromeTranslations.en,
     ...dashboardTranslations.en,
     ...orchestratorTranslations.en,
+    ...openRouterTranslations.en,
     'errors.code.noApiKey': 'Please configure your API key in Settings.',
     'errors.code.quota': 'AI provider quota exhausted. Try again later or check your usage.',
     'errors.code.rateLimit': 'AI provider rate limit reached. Wait briefly and try again.',
@@ -299,6 +299,10 @@ export const translations = {
       'The model returned an empty answer. Choose another model in Settings.',
     'errors.code.providerPaused':
       'OpenRouter is paused for five minutes after repeated limits. You can end the pause in Settings.',
+    'errors.code.runCostLimit':
+      'The next step would exceed your cost limit for one run, so the run stopped. You can change the limit in Settings.',
+    'errors.code.runPriceUnknown':
+      'The price of this model is unknown right now, so your cost limit of 0 cannot be kept. Nothing was sent. Choose a free model or change the limit in Settings.',
     'errors.code.ncbiRateLimit':
       'PubMed/NCBI rate limit. Optionally add an NCBI API key in Settings.',
     'errors.code.ncbiNetwork': 'PubMed is temporarily unavailable. Please try again.',
@@ -544,8 +548,6 @@ export const translations = {
     'settings.ai.model': 'KI-Modell',
     'settings.ai.model_desc':
       'Geben Sie eine beliebige Modellkennung ein, die {provider} unterstützt.',
-    'settings.openrouter.paused': 'OpenRouter pausiert nach wiederholten Limits bis {time}.',
-    'settings.openrouter.resume': 'Pause beenden',
     'settings.ai.models_loading': 'Aktuelle Modelle von {provider} werden geladen …',
     'settings.ai.models_loaded':
       '{count} Textmodelle von {provider} geladen. Leeren Sie das Feld, um alle zu sehen.',
@@ -600,6 +602,7 @@ export const translations = {
     ...kbChromeTranslations.de,
     ...dashboardTranslations.de,
     ...orchestratorTranslations.de,
+    ...openRouterTranslations.de,
     'errors.code.noApiKey': 'Bitte konfigurieren Sie Ihren API-Schlüssel in den Einstellungen.',
     'errors.code.quota':
       'KI-Anbieter-Kontingent erschöpft. Versuchen Sie es später erneut oder überprüfen Sie Ihre Nutzung.',
@@ -629,6 +632,10 @@ export const translations = {
       'Das Modell hat eine leere Antwort geschickt. Wählen Sie in den Einstellungen ein anderes Modell.',
     'errors.code.providerPaused':
       'OpenRouter pausiert nach wiederholten Limits für fünf Minuten. Sie können die Pause in den Einstellungen beenden.',
+    'errors.code.runCostLimit':
+      'Der nächste Schritt würde Ihr Kostenlimit pro Lauf überschreiten, deshalb wurde der Lauf beendet. Sie können das Limit in den Einstellungen ändern.',
+    'errors.code.runPriceUnknown':
+      'Der Preis dieses Modells ist gerade nicht bekannt, Ihr Kostenlimit von 0 lässt sich also nicht einhalten. Es wurde nichts gesendet. Wählen Sie ein kostenloses Modell oder ändern Sie das Limit in den Einstellungen.',
     'errors.code.ncbiRateLimit':
       'PubMed/NCBI-Ratenlimit. Optional einen NCBI-API-Schlüssel in den Einstellungen hinzufügen.',
     'errors.code.ncbiNetwork':

@@ -33,13 +33,13 @@ export const OpenRouterPauseNotice: React.FC = () => {
       role="status"
       className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning/60 bg-warning/10 px-3 py-2 text-sm text-text-primary"
     >
-      <span>{t('settings.openrouter.paused', { time })}</span>
+      <span>{t('openrouter.paused', { time })}</span>
       <button
         type="button"
         onClick={resumeOpenRouter}
         className="min-h-11 rounded-md border border-border px-3 font-semibold text-brand-accent focus-ring-aa"
       >
-        {t('settings.openrouter.resume')}
+        {t('openrouter.resume')}
       </button>
     </div>
   );

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { ResearchInput, ResearchReport } from '../types';
+import type { RankedArticle, ResearchInput, ResearchReport } from '../types';
 import { resolveTranslation } from '../i18n/translate';
 import { ReportDisplay } from './ReportDisplay';
 
@@ -48,6 +48,36 @@ describe('ReportDisplay sections', () => {
     for (const key of ['insights', 'keywords', 'articles', 'queries']) {
       expect(screen.getByText(resolveTranslation('en', `report.${key}.empty`))).toBeInTheDocument();
     }
+  });
+
+  it('does not call articles ranked when a stopped run has rated none', () => {
+    const article: RankedArticle = {
+      pmid: '1',
+      title: 'A',
+      authors: 'B',
+      journal: 'C',
+      pubYear: '2024',
+      summary: 'D',
+      relevanceScore: 0,
+      relevanceScale: 'none',
+      relevanceExplanation: '',
+      keywords: [],
+      isOpenAccess: false,
+    };
+    renderReport({
+      ...emptyReport,
+      synthesis: '',
+      rankedArticles: [article],
+      completionStatus: 'partial',
+    });
+    const title = /Articles found, not rated/;
+    expect(screen.getByRole('heading', { name: title })).toBeVisible();
+    const nav = screen.getByRole('navigation', { name: 'Sections' });
+    expect(within(nav).getByRole('button', { name: title })).toBeVisible();
+    expect(screen.queryByText(/Ranked Articles/)).toBeNull();
+    expect(screen.getByText(/No synthesis was written/)).toBeVisible();
+    const copy = resolveTranslation('en', 'report.synthesis.copyAria');
+    expect(screen.queryByRole('button', { name: copy })).toBeNull();
   });
 
   it('shows entries without the explanation', () => {

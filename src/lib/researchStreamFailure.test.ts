@@ -54,6 +54,51 @@ describe('handleResearchStreamFailure', () => {
     vi.restoreAllMocks();
   });
 
+  it.each([
+    ['an abort', new DOMException('Aborted', 'AbortError')],
+    ['the cost limit', new Error('limit')],
+  ])('keeps who answered and what it cost after %s', async (_reason, error) => {
+    const handlers = createHandlers();
+    const generationProvenance = { providerId: 'openrouter', answeredBy: ['a/one'], costUsd: 0.1 };
+    await handleResearchStreamFailure({
+      error,
+      currentGenerationId: 1,
+      input,
+      phase: 'Phase 4',
+      finalReport: report,
+      finalSynthesis: 'partial synthesis',
+      stampReport: (kept) => ({ ...kept, generationProvenance }) as ResearchReport,
+      ...handlers,
+    });
+    const expected = { synthesis: 'partial synthesis', generationProvenance };
+    expect(handlers.setReport).toHaveBeenLastCalledWith(expect.objectContaining(expected));
+    expect(handlers.persistCheckpoint.mock.calls[0][0].report).toMatchObject(expected);
+  });
+
+  it.each([
+    ['the checkpoint cannot be stored', report, 'partial synthesis'],
+    ['there is nothing to resume', { ...report, synthesis: '', rankedArticles: [] }, ''],
+  ])('shows who answered and what it cost even if %s', async (_case, finalReport, text) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const handlers = createHandlers();
+    handlers.persistCheckpoint.mockRejectedValue(new Error('quota'));
+    const generationProvenance = { providerId: 'openrouter', answeredBy: ['a/one'], costUsd: 0.1 };
+    await handleResearchStreamFailure({
+      error: new Error('limit'),
+      currentGenerationId: 1,
+      input,
+      phase: 'Phase 4',
+      finalReport,
+      finalSynthesis: text,
+      stampReport: (kept) => ({ ...kept, generationProvenance }) as ResearchReport,
+      ...handlers,
+    });
+    expect(handlers.setReport).toHaveBeenCalledOnce();
+    expect(handlers.setReport).toHaveBeenCalledWith(
+      expect.objectContaining({ generationProvenance, synthesis: text }),
+    );
+  });
+
   it('does nothing when the failed stream was superseded', async () => {
     const handlers = createHandlers({ activeGenerationId: 2, previousAgent: 'Ranker' });
 
@@ -172,7 +217,46 @@ describe('handleResearchStreamFailure', () => {
     expect(handlers.setError).toHaveBeenCalledWith(
       'PubMed is temporarily unavailable. Please try again.',
     );
-    expect(handlers.setReportStatus).toHaveBeenCalledWith('error');
+    // The collected part stays visible beside the error, and never passes for a finished
+    // report: neither on screen nor after it was saved and opened again.
+    expect(handlers.setReportStatus.mock.calls).toEqual([['partial']]);
+    const partial = expect.objectContaining({ completionStatus: 'partial' });
+    expect(handlers.setReport.mock.calls).toEqual([[partial]]);
+    expect(handlers.persistCheckpoint.mock.calls[0][0].report).toEqual(partial);
+  });
+
+  it('reports a plain error when nothing was collected', async () => {
+    const handlers = createHandlers();
+    await handleResearchStreamFailure({
+      error: new Error('PubMed request failed'),
+      currentGenerationId: 1,
+      input,
+      phase: 'Phase 1',
+      finalReport: null,
+      finalSynthesis: '',
+      ...handlers,
+    });
+    expect(handlers.setReport).not.toHaveBeenCalled();
+    expect(handlers.setReportStatus.mock.calls).toEqual([['error']]);
+  });
+
+  it('records in the visible and in the stored part who had answered', async () => {
+    const handlers = createHandlers();
+    await handleResearchStreamFailure({
+      error: new Error('limit'),
+      currentGenerationId: 1,
+      input,
+      phase: 'Phase 5',
+      finalReport: report,
+      finalSynthesis: '',
+      stampReport: (partial) => ({ ...partial, corpusClass: 'retrieved' }),
+      ...handlers,
+    });
+    const stamped = expect.objectContaining({ corpusClass: 'retrieved' });
+    expect(handlers.setReport).toHaveBeenCalledWith(stamped);
+    expect(handlers.persistCheckpoint).toHaveBeenCalledWith(
+      expect.objectContaining({ report: stamped }),
+    );
   });
 
   it('stamps the partial report synchronously before the checkpoint write, and skips only the notification when a newer run starts while the write is in flight', async () => {

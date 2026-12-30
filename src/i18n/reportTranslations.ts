@@ -16,9 +16,11 @@ export const reportTranslations = {
     'report.accordion.visualization': 'Data Visualization & Trends',
     'report.accordion.keywords': 'Overall Keywords & Themes',
     'report.accordion.articles': 'Ranked Articles',
+    'report.accordion.articlesFound': 'Articles found, not rated',
     'report.accordion.queries': 'Searches',
     'report.accordion.sources': 'Sources Consulted by AI',
     'report.accordion.chat': 'Chat with this Report',
+    'report.synthesis.empty': 'No synthesis was written, because the run stopped before.',
     'report.synthesis.copyAria': 'Copy synthesis to clipboard',
     'report.synthesis.copiedToast': 'Synthesis (plain text) copied to clipboard!',
     'report.synthesis.narrativeDraftBanner':
@@ -94,6 +96,7 @@ export const reportTranslations = {
     'report.chat.empty': 'Ask questions about this report to explore the data further.',
     'report.chat.placeholder': 'Ask a follow-up question…',
     'report.chat.send': 'Send',
+    'report.relevance.none': 'Not rated',
     'report.relevance.aria': 'Relevance {score} on a 0–100 display scale',
     'report.relevance.ariaRelative':
       'Relevance {score} as a relative rank on a 0–100 display scale',
@@ -115,9 +118,12 @@ export const reportTranslations = {
     'report.accordion.visualization': 'Datenvisualisierung & Trends',
     'report.accordion.keywords': 'Gesamtschlüsselwörter & Themen',
     'report.accordion.articles': 'Bewertete Artikel',
+    'report.accordion.articlesFound': 'Gefundene Artikel, nicht bewertet',
     'report.accordion.queries': 'Suchanfragen',
     'report.accordion.sources': 'Von der KI konsultierte Quellen',
     'report.accordion.chat': 'Mit diesem Bericht chatten',
+    'report.synthesis.empty':
+      'Es wurde keine Zusammenfassung geschrieben, weil der Lauf vorher stoppte.',
     'report.synthesis.copyAria': 'Synthese in die Zwischenablage kopieren',
     'report.synthesis.copiedToast': 'Synthese (Klartext) in die Zwischenablage kopiert!',
     'report.synthesis.narrativeDraftBanner':
@@ -194,6 +200,7 @@ export const reportTranslations = {
     'report.chat.empty': 'Stellen Sie Fragen zu diesem Bericht, um die Daten weiter zu erkunden.',
     'report.chat.placeholder': 'Stellen Sie eine Anschlussfrage…',
     'report.chat.send': 'Senden',
+    'report.relevance.none': 'Nicht bewertet',
     'report.relevance.aria': 'Relevanz {score} auf einer 0–100-Anzeigeskala',
     'report.relevance.ariaRelative':
       'Relevanz {score} als relativer Rang auf einer 0–100-Anzeigeskala',

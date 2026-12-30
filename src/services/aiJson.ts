@@ -18,8 +18,11 @@ import {
 import { AppError, isAbortError, throwIfAborted } from '../lib/errors';
 import { PromptId, promptTag, type PromptIdValue } from '../lib/promptRegistry';
 import { safeLogError } from '../lib/safeLog';
+import { estimateTokensFromText } from '../lib/resilience';
 
 const ARRAY_WRAP_KEY = 'items';
+
+const SCHEMA_INSTRUCTION = '\n\nRespond with valid JSON matching this schema:\n';
 
 function isRootArraySchema(schema: AIJsonSchema | undefined): boolean {
   return schema?.type === 'array';
@@ -61,6 +64,21 @@ function abortAsStreamAborted(error: unknown): never {
   });
 }
 
+/**
+ * Input tokens of a `generateJson` request as they are sent: the safety rule that is added to
+ * the system text and the JSON schema count too, so that a cost limit never works with less.
+ */
+export function estimateJsonRequestTokens({
+  system,
+  prompt,
+  jsonSchema,
+}: Pick<AIContentRequest, 'system' | 'prompt' | 'jsonSchema'>): number {
+  const sent = system ? withUntrustedDataSystemRule(system) : UNTRUSTED_DATA_SYSTEM_RULE;
+  return estimateTokensFromText(
+    sent + prompt + (jsonSchema ? SCHEMA_INSTRUCTION + JSON.stringify(jsonSchema) : ''),
+  );
+}
+
 /** Helper to call a single-shot provider generation with JSON parsing. */
 export async function generateJson<T>(
   aiSettings: Settings['ai'],
@@ -86,7 +104,7 @@ export async function generateJson<T>(
   const effectiveSchema = wrapRootArray && schema ? wrapRootArraySchema(schema) : schema;
 
   if (effectiveSchema && !caps.nativeJsonSchema && caps.jsonObjectMode) {
-    prompt = `${prompt}\n\nRespond with valid JSON matching this schema:\n${JSON.stringify(effectiveSchema)}`;
+    prompt = `${prompt}${SCHEMA_INSTRUCTION}${JSON.stringify(effectiveSchema)}`;
   }
 
   const useStructuredJson = caps.jsonObjectMode || caps.nativeJsonSchema;

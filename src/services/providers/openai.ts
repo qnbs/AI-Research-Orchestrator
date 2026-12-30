@@ -26,6 +26,20 @@ let client: import('openai').OpenAI | null = null;
 let clientKey: string | null = null;
 let clientBaseUrl: string | null = null;
 
+/** Also the regional addresses, such as `eu.api.openai.com`. */
+const isOpenAIAddress = (baseURL: string | undefined): boolean =>
+  !baseURL || /(?:^|\.)openai\.com\.?$/.test(new URL(baseURL).hostname);
+
+/** A key of OpenRouter in this slot belongs to a custom address and must never reach OpenAI. */
+function refuseForeignKey(apiKey: string, baseURL: string | undefined): void {
+  if (!apiKey.startsWith('sk-or-') || !isOpenAIAddress(baseURL)) return;
+  throw new AppError({
+    code: 'PROVIDER_AUTH',
+    message: 'The stored key belongs to OpenRouter and was not sent to OpenAI.',
+    retryable: false,
+  });
+}
+
 async function getClient(requestBaseURL?: string): Promise<import('openai').OpenAI> {
   const apiKey = (await getProviderApiKey('openai')) ?? '';
   if (apiKey === '') {
@@ -36,6 +50,7 @@ async function getClient(requestBaseURL?: string): Promise<import('openai').Open
     });
   }
   const baseURL = requestBaseURL || undefined;
+  refuseForeignKey(apiKey, baseURL);
   if (client === null || clientKey !== apiKey || clientBaseUrl !== baseURL) {
     const { default: OpenAI } = await import('openai');
     client = new OpenAI({ apiKey, baseURL, dangerouslyAllowBrowser: true });
@@ -248,7 +263,7 @@ export function createOpenAIProvider(): AIProvider {
     async listModels({ baseURL, signal }): Promise<string[]> {
       const openai = await getClient(baseURL);
       // A gateway names its models in its own way, so its list is shown as it is.
-      const isVendor = !baseURL || new URL(baseURL).hostname === 'api.openai.com';
+      const isVendor = isOpenAIAddress(baseURL);
       const models: { id: string; created: number }[] = [];
       for await (const model of openai.models.list({ signal })) {
         if (!isVendor || isTextModel('openai', model.id)) models.push(model);

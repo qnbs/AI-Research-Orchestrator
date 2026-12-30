@@ -1,4 +1,5 @@
 import type { AppError } from '../../lib/errors';
+import type { Settings } from '../../types';
 import type {
   AIChatSessionRequest,
   AIContentRequest,
@@ -38,6 +39,9 @@ import {
 export interface AIProvider {
   readonly id: AIProviderId;
   readonly capabilities: ProviderCapabilities;
+
+  /** The same provider, bound to rules that apply to every request (OpenRouter). */
+  forSettings?(aiSettings: Pick<Settings['ai'], 'openRouter'>): AIProvider;
 
   /** Single-shot text/JSON generation. */
   generateContent(request: AIContentRequest): Promise<AIContentResponse>;

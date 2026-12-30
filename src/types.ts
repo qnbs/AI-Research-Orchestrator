@@ -85,10 +85,13 @@ export interface RankedArticle {
   relevanceScore: number;
   /**
    * When `relative`, `relevanceScore` is min-max within the current heuristic result set.
+   * `none`: found but never rated, because the run stopped before; the score means nothing then.
    * Omit for live-provider estimates (still 0–100, not a calibrated probability).
    */
-  relevanceScale?: 'relative';
+  relevanceScale?: 'relative' | 'none';
   relevanceExplanation: string;
+  /** Who gave the rating, when it was taken over from a copy of the article in another report. */
+  ratedBy?: string;
   keywords: string[];
   isOpenAccess: boolean;
   articleType?: string; // Type of article, e.g., 'Systematic Review'
@@ -191,6 +194,12 @@ export interface ReportGenerationProvenance {
   startedAt?: number;
   /** Custom/Ollama endpoint origin when configured. */
   endpointOrigin?: string;
+  /** Models named in the responses. `model` is the one that was requested. */
+  answeredBy?: string[];
+  /** Cost that the provider reported for the run. */
+  costUsd?: number;
+  /** Privacy rules that were sent with every request (OpenRouter). */
+  openRouterPrivacy?: import('./lib/openRouterPolicy').OpenRouterPrivacy;
   /** Prompt catalog version at run start. */
   promptRegistryVersion?: string;
   /** Append-only mid-run transitions (prefer clean restart; usually empty). */
@@ -265,6 +274,8 @@ export type KnowledgeBaseEntry = ResearchEntry | AuthorProfileEntry | JournalEnt
 export type AggregatedArticle = RankedArticle & {
   sourceTitle: string;
   sourceId: string;
+  /** Provider, model and privacy rule behind the ratings and summaries, for exports. */
+  generatedBy?: string;
 };
 
 // Omit 'sourceId' as it's an internal identifier not meant for export.
@@ -354,6 +365,8 @@ export interface Settings {
      * Must match the parsed origin of customBaseUrl before requests are sent.
      */
     approvedEndpointOrigin?: string;
+    /** Privacy and cost rules for OpenRouter; missing means the strict defaults. */
+    openRouter?: import('./lib/openRouterPolicy').OpenRouterSettings;
   };
   defaults: {
     maxArticlesToScan: number;

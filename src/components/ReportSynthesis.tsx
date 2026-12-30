@@ -1,5 +1,7 @@
 import React, { useEffect, useId, useMemo, useRef } from 'react';
-import type { RankedArticle } from '../types';
+import { ClipboardIcon } from './icons/ClipboardIcon';
+import { UiIconButton } from './ui/UiPrimitives';
+import type { RankedArticle, ResearchReport } from '../types';
 import { useTranslation } from '../hooks/useTranslation';
 import {
   buildCitationIndex,
@@ -110,5 +112,28 @@ export const ReportSynthesis: React.FC<ReportSynthesisProps> = ({ synthesis, art
       </div>
       {sources.length > 0 && <ReferenceList sources={sources} idPrefix={idPrefix} />}
     </>
+  );
+};
+
+/** The synthesis of a report, or the reason why there is none. */
+export const ReportSynthesisSection: React.FC<{ report: ResearchReport }> = ({ report }) => {
+  const { t } = useTranslation();
+  if (report.completionStatus === 'partial' && !report.synthesis.trim()) {
+    return <p className="p-2 text-text-secondary">{t('report.synthesis.empty')}</p>;
+  }
+  return <ReportSynthesis synthesis={report.synthesis} articles={report.rankedArticles} />;
+};
+
+/** There is nothing to copy when a run stopped before the synthesis. */
+export const CopySynthesisButton: React.FC<{ synthesis: string; onCopy: () => void }> = ({
+  synthesis,
+  onCopy,
+}) => {
+  const { t } = useTranslation();
+  if (!synthesis.trim()) return null;
+  return (
+    <UiIconButton onClick={onCopy} label={t('report.synthesis.copyAria')}>
+      <ClipboardIcon className="h-4 w-4" />
+    </UiIconButton>
   );
 };

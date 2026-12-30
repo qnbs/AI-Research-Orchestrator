@@ -1,3 +1,4 @@
+import { isRated } from '../lib/relevanceScore';
 import { AggregatedArticle, ResearchReport, Settings, type CsvExportColumn } from '../types';
 import { csvPartialProvenanceRow } from '../lib/reportExportProvenance';
 import { articleExternalUrl } from '../lib/sourceIdentifier';
@@ -29,11 +30,21 @@ function withIdentifierColumn(
     : columns;
 }
 
+/** Not rated is not the same as rated with 0. */
+const scoreCell = (article: AggregatedArticle): number | string =>
+  isRated(article) ? article.relevanceScore : '';
+
+const reasonCell = (article: AggregatedArticle): string =>
+  isRated(article) ? article.relevanceExplanation : '';
+
+/** What a file has to say about its report. */
+type ExportFacts = { partial?: boolean; generatedBy?: string };
+
 export const exportToCsv = (
   articlesToExport: AggregatedArticle[],
   topic: string,
   settings: Settings['export']['csv'],
-  options?: { partial?: boolean },
+  options?: ExportFacts,
 ): void => {
   const escapeCsvField = (field: unknown): string => {
     if (field === null || field === undefined) return '';
@@ -42,6 +53,11 @@ export const exportToCsv = (
   };
 
   const headers = withIdentifierColumn(settings.columns, articlesToExport);
+  // Who rated and summarized belongs to the data, whatever columns were chosen.
+  const reportOrigin = options?.generatedBy;
+  const hasOrigin = [{ generatedBy: reportOrigin }, ...articlesToExport].some(
+    ({ generatedBy }) => generatedBy,
+  );
   const rows = articlesToExport.map((article) => {
     const articleUrl = articleExternalUrl(article);
     const ids = exportIdentifiers(article);
@@ -58,8 +74,8 @@ export const exportToCsv = (
       pubYear: article.pubYear,
       summary: article.summary,
       aiSummary: article.aiSummary ?? '',
-      relevanceScore: article.relevanceScore,
-      relevanceExplanation: article.relevanceExplanation,
+      relevanceScore: scoreCell(article),
+      relevanceExplanation: reasonCell(article),
       keywords: (article.keywords || []).join('; '),
       customTags: article.customTags?.join('; ') || '',
       sourceTitle: article.sourceTitle || topic,
@@ -69,13 +85,22 @@ export const exportToCsv = (
       PMCID_URL: pmcidUrl,
     };
 
-    return headers.map((header) => escapeCsvField(rowData[header])).join(settings.delimiter);
+    return [
+      ...headers.map((header) => escapeCsvField(rowData[header])),
+      ...(hasOrigin ? [escapeCsvField(article.generatedBy)] : []),
+    ].join(settings.delimiter);
   });
 
-  const headerLine = headers.join(settings.delimiter);
+  // Without articles the origin still needs a row of its own.
+  if (articlesToExport.length === 0 && hasOrigin) {
+    rows.push([...headers.map(() => ''), escapeCsvField(reportOrigin)].join(settings.delimiter));
+  }
+
+  const headerNames = [...headers, ...(hasOrigin ? ['generatedBy'] : [])];
+  const headerLine = headerNames.join(settings.delimiter);
   const watermarkRow = csvPartialProvenanceRow(
     Boolean(options?.partial),
-    headers.length,
+    headerNames.length,
     settings.delimiter,
   );
   const csvContent = [headerLine, ...(watermarkRow ? [watermarkRow] : []), ...rows].join('\n');
@@ -89,17 +114,33 @@ export const exportToCsv = (
 export const exportInsightsToCsv = (
   insights: ResearchReport['aiGeneratedInsights'],
   topic: string,
-  options?: { partial?: boolean },
+  options?: ExportFacts,
 ): void => {
+  const generatedBy = options?.generatedBy;
   const escapeCsvField = (field: unknown): string => {
     if (field === null || field === undefined) return '';
     const str = sanitizeCsvFormulaInjection(String(field));
     return quoteCsvField(str, ',');
   };
 
-  const headers = ['ReportTopic', 'Question', 'Answer', 'Supporting Sources'];
-  const rows = insights.map((insight) =>
-    [topic, insight.question, insight.answer, formatSourceList(insight.supportingArticles)]
+  const headers = [
+    'ReportTopic',
+    'Question',
+    'Answer',
+    'Supporting Sources',
+    ...(generatedBy ? ['generatedBy'] : []),
+  ];
+  // Without insights the origin still needs a row of its own.
+  const noInsight = { question: '', answer: '', supportingArticles: [] };
+  const listed = insights.length === 0 && generatedBy ? [noInsight] : insights;
+  const rows = listed.map((insight) =>
+    [
+      topic,
+      insight.question,
+      insight.answer,
+      formatSourceList(insight.supportingArticles),
+      ...(generatedBy ? [generatedBy] : []),
+    ]
       .map(escapeCsvField)
       .join(','),
   );

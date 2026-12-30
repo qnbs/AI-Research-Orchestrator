@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('../services/databaseService', () => ({
-  saveSettings: vi.fn().mockResolvedValue('appSettings'),
+  getSettings: vi.fn().mockResolvedValue(undefined),
+  saveSettings: vi.fn(async (resolve: (stored: undefined) => unknown) => resolve(undefined)),
 }));
 
 describe('persistenceMiddleware', () => {
@@ -27,14 +28,10 @@ describe('persistenceMiddleware', () => {
     const { updateSettings, setSettings, defaultSettings } = await import('./slices/settingsSlice');
 
     store.dispatch(updateSettings({ theme: 'matrix' }));
-    expect(saveSettings).toHaveBeenCalled();
+    await vi.waitFor(() => expect(saveSettings).toHaveBeenCalledTimes(1));
 
-    // setSettings cascades through the theme-sync listener middleware
-    // (setSettings -> setTheme -> updateSettings), so it triggers persistence
-    // more than once — assert it fires again, not an exact fragile count.
-    const callsAfterUpdate = vi.mocked(saveSettings).mock.calls.length;
     store.dispatch(setSettings(defaultSettings));
-    expect(vi.mocked(saveSettings).mock.calls.length).toBeGreaterThan(callsAfterUpdate);
+    await vi.waitFor(() => expect(saveSettings).toHaveBeenCalledTimes(2));
   });
 
   it('flags a failed write and clears the flag after the next success', async () => {
@@ -48,6 +45,84 @@ describe('persistenceMiddleware', () => {
 
     store.dispatch(updateSettings({ appLanguage: 'en' }));
     await vi.waitFor(() => expect(store.getState().ui.settingsSaveFailed).toBe(false));
+  });
+
+  it('does not persist or broadcast on receiveSettings and preserves synced values on theme cycle', async () => {
+    const posted: unknown[] = [];
+    class SpyBroadcastChannel {
+      postMessage(data: unknown) {
+        posted.push(data);
+      }
+      close() {
+        // noop
+      }
+    }
+    const originalBc = globalThis.BroadcastChannel;
+    globalThis.BroadcastChannel = SpyBroadcastChannel as unknown as typeof BroadcastChannel;
+    try {
+      const { saveSettings } = await import('../services/databaseService');
+      const { store } = await import('./store');
+      const { receiveSettings, defaultSettings } = await import('./slices/settingsSlice');
+      const { cycleTheme } = await import('./slices/themeSlice');
+
+      const fromTabOne = {
+        ...defaultSettings,
+        theme: 'light' as const,
+        appLanguage: 'de' as const,
+        ai: { ...defaultSettings.ai, provider: 'openrouter' as const, temperature: 0.9 },
+      };
+      expect(store.getState().theme.current).toBe('dark');
+      store.dispatch(receiveSettings(fromTabOne));
+
+      expect(saveSettings).not.toHaveBeenCalled();
+      expect(posted).toHaveLength(0);
+      expect(store.getState().theme.current).toBe('light');
+      expect(store.getState().settings.data.ai.temperature).toBe(0.9);
+
+      store.dispatch(cycleTheme());
+
+      await vi.waitFor(() => expect(posted).toHaveLength(1));
+      await expect(vi.mocked(saveSettings).mock.results[0]!.value).resolves.toEqual(
+        expect.objectContaining({
+          theme: 'matrix',
+          appLanguage: 'de',
+          ai: expect.objectContaining({ provider: 'openrouter', temperature: 0.9 }),
+        }),
+      );
+    } finally {
+      globalThis.BroadcastChannel = originalBc;
+    }
+  });
+
+  it('waits for writes queued while an earlier write is in flight', async () => {
+    const { saveSettings } = await import('../services/databaseService');
+    const { store } = await import('./store');
+    const { refreshSettings } = await import('./settingsPersistence');
+    const { updateSettings } = await import('./slices/settingsSlice');
+
+    const finish: (() => void)[] = [];
+    const heldWrite: typeof saveSettings = (resolve) =>
+      new Promise((done) => finish.push(() => done(resolve(undefined))));
+    vi.mocked(saveSettings).mockImplementationOnce(heldWrite).mockImplementationOnce(heldWrite);
+
+    store.dispatch(updateSettings({ appLanguage: 'de' }));
+    await vi.waitFor(() => expect(finish).toHaveLength(1));
+    store.dispatch(updateSettings({ developerMode: true }));
+    let isRefreshed = false;
+    const refreshed = refreshSettings().then(() => (isRefreshed = true));
+
+    finish[0]();
+    await vi.waitFor(() => expect(finish).toHaveLength(2));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(isRefreshed).toBe(false);
+    finish[1]();
+    await refreshed;
+
+    expect(saveSettings).toHaveBeenCalledTimes(2);
+    expect(store.getState().settings.data).toMatchObject({
+      appLanguage: 'de',
+      developerMode: true,
+    });
   });
 });
 

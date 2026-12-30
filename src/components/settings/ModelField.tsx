@@ -1,6 +1,7 @@
 import React from 'react';
 import { PROVIDER_LABEL_KEYS } from '../../i18n/providerLabelKeys';
 import { getProviderMeta } from '../../services/providers/provider';
+import { OpenRouterModelChoice } from './OpenRouterModelChoice';
 import { useSettingsView } from './SettingsViewContext';
 import { settingsInputClass } from './settingsInputClass';
 import { useModelList, type StoredKey } from './useModelList';
@@ -46,6 +47,7 @@ export const ModelField: React.FC<{ storedKey: StoredKey | null }> = ({ storedKe
           t('settings.ai.models_loaded', { provider, count: list.models.length })}
         {list.status === 'failed' && t('settings.ai.models_failed', { provider })}
       </p>
+      {providerMeta.id === 'openrouter' && <OpenRouterModelChoice storedKey={storedKey} />}
       {providerMeta.id === 'gemini' && (
         <p className="text-xs text-text-secondary mt-1">{t('settings.ai.gemini_logs')}</p>
       )}

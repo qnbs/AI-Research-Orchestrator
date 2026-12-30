@@ -4,6 +4,7 @@
  */
 
 import type { AgentName, ResearchReport } from '../types';
+import type { RunUsage } from '../lib/runMeter';
 import type { PromptBudgetAccounting } from '../lib/promptBudget';
 import type { ResearchExecutionContext } from '../lib/researchExecutionContext';
 import type { PipelinePhaseId } from './pipelinePhaseId';
@@ -88,6 +89,12 @@ export type ResearchStreamEvent = {
   promptBudget?: PromptBudgetAccounting;
   /** Present on the first event; frozen for the rest of the run. */
   executionContext?: ResearchExecutionContext;
+  /** Who has answered so far and what it cost. */
+  runUsage?: RunUsage;
+  /** What is left to show if the next step fails: the searches and the unrated articles. */
+  collected?: ResearchReport;
+  /** There is a cost limit, but it can only compare what has already been spent. */
+  isPriceUnknown?: boolean;
 };
 
 export type MakePipelineEventExtras = {
@@ -96,6 +103,12 @@ export type MakePipelineEventExtras = {
   synthesisChunk?: string;
   promptBudget?: PromptBudgetAccounting;
   executionContext?: ResearchExecutionContext;
+  /** Who has answered so far and what it cost. */
+  runUsage?: RunUsage;
+  /** What is left to show if the next step fails: the searches and the unrated articles. */
+  collected?: ResearchReport;
+  /** There is a cost limit, but it can only compare what has already been spent. */
+  isPriceUnknown?: boolean;
 };
 
 /** Build a stream event with a stable phaseId and default display label. */
