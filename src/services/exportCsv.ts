@@ -37,11 +37,14 @@ const scoreCell = (article: AggregatedArticle): number | string =>
 const reasonCell = (article: AggregatedArticle): string =>
   isRated(article) ? article.relevanceExplanation : '';
 
+/** What a file has to say about its report. */
+type ExportFacts = { partial?: boolean; generatedBy?: string };
+
 export const exportToCsv = (
   articlesToExport: AggregatedArticle[],
   topic: string,
   settings: Settings['export']['csv'],
-  options?: { partial?: boolean },
+  options?: ExportFacts,
 ): void => {
   const escapeCsvField = (field: unknown): string => {
     if (field === null || field === undefined) return '';
@@ -51,7 +54,10 @@ export const exportToCsv = (
 
   const headers = withIdentifierColumn(settings.columns, articlesToExport);
   // Who rated and summarized belongs to the data, whatever columns were chosen.
-  const hasOrigin = articlesToExport.some((article) => article.generatedBy);
+  const reportOrigin = options?.generatedBy;
+  const hasOrigin = [{ generatedBy: reportOrigin }, ...articlesToExport].some(
+    ({ generatedBy }) => generatedBy,
+  );
   const rows = articlesToExport.map((article) => {
     const articleUrl = articleExternalUrl(article);
     const ids = exportIdentifiers(article);
@@ -85,6 +91,11 @@ export const exportToCsv = (
     ].join(settings.delimiter);
   });
 
+  // Without articles the origin still needs a row of its own.
+  if (articlesToExport.length === 0 && hasOrigin) {
+    rows.push([...headers.map(() => ''), escapeCsvField(reportOrigin)].join(settings.delimiter));
+  }
+
   const headerNames = [...headers, ...(hasOrigin ? ['generatedBy'] : [])];
   const headerLine = headerNames.join(settings.delimiter);
   const watermarkRow = csvPartialProvenanceRow(
@@ -103,7 +114,7 @@ export const exportToCsv = (
 export const exportInsightsToCsv = (
   insights: ResearchReport['aiGeneratedInsights'],
   topic: string,
-  options?: { partial?: boolean; generatedBy?: string },
+  options?: ExportFacts,
 ): void => {
   const generatedBy = options?.generatedBy;
   const escapeCsvField = (field: unknown): string => {

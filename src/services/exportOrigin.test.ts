@@ -68,6 +68,14 @@ describe('origin in exports', () => {
     expect(row).toBe(`1,,${ORIGIN}`);
   });
 
+  it('names the origin in the article CSV even when the report has no articles', () => {
+    const settings = { ...defaultSettings.export.csv, columns: ['pmid', 'title'] };
+    exportToCsv([], 'x', settings as typeof defaultSettings.export.csv, { generatedBy: ORIGIN });
+    const [header, row] = saved().split('\n');
+    expect(header).toBe('pmid,title,generatedBy');
+    expect(row).toBe(`,,${ORIGIN}`);
+  });
+
   it('leaves the reason in the CSV empty when there is no rating', () => {
     const settings = { ...defaultSettings.export.csv, columns: ['pmid', 'relevanceExplanation'] };
     const old = { ...article, relevanceExplanation: 'left over' };
