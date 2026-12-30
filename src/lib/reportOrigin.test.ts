@@ -28,6 +28,14 @@ describe('describeReportOrigin', () => {
     );
   });
 
+  it('survives damaged details and never names a wrong provider', () => {
+    const damaged = { providerId: 'future-ai', answeredBy: 'x/y', costUsd: null };
+    expect(describeReportOrigin(provenance(damaged as never))).toBe(
+      'future-ai; requested model: openrouter/free',
+    );
+    expect(describeReportOrigin(provenance({ costUsd: '1' } as never))).not.toContain('cost');
+  });
+
   it('names local heuristics and stays silent for old reports', () => {
     expect(describeReportOrigin(provenance({ providerId: 'heuristic' }))).toContain('no AI model');
     expect(describeReportOrigin(undefined)).toBeUndefined();

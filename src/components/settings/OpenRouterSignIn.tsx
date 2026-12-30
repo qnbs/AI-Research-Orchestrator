@@ -12,8 +12,16 @@ import { setNotification } from '../../store/slices/uiSlice';
 import { UiButton } from '../ui/UiPrimitives';
 import { notifyApiKeyChanged } from './InferenceModeSettings';
 
+const SIGNED_IN_EVENT = 'aro-openrouter-signed-in';
+
 /** Tells an open key form that a key was stored without it. */
-export const SIGNED_IN_EVENT = 'aro-openrouter-signed-in';
+export function useOpenRouterSignedIn(onSignedIn: () => Promise<void>): void {
+  useEffect(() => {
+    const listener = () => void onSignedIn();
+    window.addEventListener(SIGNED_IN_EVENT, listener);
+    return () => window.removeEventListener(SIGNED_IN_EVENT, listener);
+  }, [onSignedIn]);
+}
 
 const MESSAGES = {
   saved: 'openrouter.signIn.saved',

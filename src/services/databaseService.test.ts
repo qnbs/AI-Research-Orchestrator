@@ -62,9 +62,22 @@ describe('databaseService settings IO', () => {
 
   it('saveSettings round-trips', async () => {
     const next = { ...defaultSettings, appLanguage: 'de' as const };
-    await saveSettings(next);
+    await saveSettings(() => next);
     const loaded = await getSettings();
     expect(loaded?.appLanguage).toBe('de');
+  });
+
+  it('hands the stored row to the merge and keeps it when the merge fails', async () => {
+    await saveSettings(() => ({ ...defaultSettings, appLanguage: 'de' }));
+    await saveSettings((stored) => ({ ...defaultSettings, ...stored, developerMode: true }));
+    expect(await getSettings()).toMatchObject({ appLanguage: 'de', developerMode: true });
+
+    await expect(
+      saveSettings(() => {
+        throw new Error('merge failed');
+      }),
+    ).rejects.toThrow('merge failed');
+    expect(await getSettings()).toMatchObject({ appLanguage: 'de', developerMode: true });
   });
 
   it('strips ncbiApiKey from persisted settings (vault-only)', async () => {
@@ -72,7 +85,7 @@ describe('databaseService settings IO', () => {
       ...defaultSettings,
       ai: { ...defaultSettings.ai, ncbiApiKey: 'should-not-persist' },
     };
-    await saveSettings(next);
+    await saveSettings(() => next);
     const loaded = await getSettings();
     expect(loaded?.ai.ncbiApiKey).toBe('');
   });

@@ -6,6 +6,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import settingsReducer, { defaultSettings } from '../store/slices/settingsSlice';
 import uiReducer from '../store/slices/uiSlice';
 import { SettingsHydrator, useSettings } from './useSettings';
+import { persistenceMiddleware } from '../store/settingsPersistence';
 import { getProviderMeta } from '../services/providers/provider';
 import {
   getSettings as getSettingsFromDb,
@@ -15,16 +16,19 @@ import { saveNcbiApiKey } from '../services/apiKeyService';
 
 vi.mock('../services/databaseService', () => ({
   getSettings: vi.fn().mockResolvedValue(undefined),
-  saveSettings: vi.fn().mockResolvedValue('appSettings'),
+  saveSettings: vi.fn(async (resolve: (stored: undefined) => unknown) => resolve(undefined)),
 }));
 
 vi.mock('../services/apiKeyService', () => ({
   saveNcbiApiKey: vi.fn().mockResolvedValue(undefined),
 }));
 
+const lastSaved = () => vi.mocked(saveSettingsToDb).mock.results.at(-1)?.value;
+
 function makeWrapper() {
   const store = configureStore({
     reducer: { settings: settingsReducer, ui: uiReducer },
+    middleware: (getDefault) => getDefault().concat(persistenceMiddleware),
   });
   const Wrapper = ({ children }: { children: ReactNode }) => (
     <Provider store={store}>{children}</Provider>
@@ -146,11 +150,8 @@ describe('useSettings', () => {
     await waitFor(() => expect(saveNcbiApiKey).toHaveBeenCalledWith('legacy-ncbi-key'));
     await waitFor(() => expect(store.getState().settings.isLoading).toBe(false));
     expect(store.getState().settings.data.ai.ncbiApiKey).toBe('');
-    expect(saveSettingsToDb).toHaveBeenCalledWith(
-      expect.objectContaining({
-        ai: expect.objectContaining({ ncbiApiKey: '' }),
-      }),
-    );
+    await waitFor(() => expect(saveSettingsToDb).toHaveBeenCalledTimes(1));
+    expect(await lastSaved()).toMatchObject({ ai: { ncbiApiKey: '' } });
   });
 
   it('SettingsHydrator uses the provider default model when the stored model is foreign', async () => {
@@ -200,9 +201,8 @@ describe('useSettings', () => {
     await waitFor(() => expect(store.getState().settings.isLoading).toBe(false));
     expect(store.getState().settings.data.ai.model).toBe('claude-sonnet-5-6');
     expect(store.getState().ui.notification?.message).toContain('claude-sonnet-4-5');
-    expect(saveSettingsToDb).toHaveBeenCalledWith(
-      expect.objectContaining({ ai: expect.objectContaining({ model: 'claude-sonnet-5-6' }) }),
-    );
+    await waitFor(() => expect(saveSettingsToDb).toHaveBeenCalledTimes(1));
+    expect(await lastSaved()).toMatchObject({ ai: { model: 'claude-sonnet-5-6' } });
   });
 
   it('SettingsHydrator keeps a retired name on a custom endpoint', async () => {
@@ -221,5 +221,67 @@ describe('useSettings', () => {
 
     await waitFor(() => expect(store.getState().settings.isLoading).toBe(false));
     expect(store.getState().settings.data.ai.model).toBe('gpt-5');
+  });
+
+  it('SettingsHydrator adopts settings saved in another tab without writing them back', async () => {
+    const channels = new Map<string, Set<MockBroadcastChannel>>();
+    class MockBroadcastChannel {
+      readonly name: string;
+      private listeners = new Set<(event: MessageEvent) => void>();
+      constructor(name: string) {
+        this.name = name;
+        const group = channels.get(name) ?? new Set();
+        group.add(this);
+        channels.set(name, group);
+      }
+      addEventListener(_type: string, listener: (event: MessageEvent) => void) {
+        this.listeners.add(listener);
+      }
+      removeEventListener(_type: string, listener: (event: MessageEvent) => void) {
+        this.listeners.delete(listener);
+      }
+      postMessage(data: unknown) {
+        for (const peer of channels.get(this.name) ?? []) {
+          if (peer === this) continue;
+          const event = { data } as MessageEvent;
+          for (const listener of peer.listeners) listener(event);
+        }
+      }
+      close() {
+        channels.get(this.name)?.delete(this);
+        this.listeners.clear();
+      }
+    }
+
+    const originalBc = globalThis.BroadcastChannel;
+    globalThis.BroadcastChannel = MockBroadcastChannel as unknown as typeof BroadcastChannel;
+    try {
+      vi.mocked(getSettingsFromDb).mockResolvedValueOnce(defaultSettings);
+      const { store, Wrapper } = makeWrapper();
+      const { unmount } = renderHook(() => SettingsHydrator(), { wrapper: Wrapper });
+      await waitFor(() => expect(store.getState().settings.isLoading).toBe(false));
+
+      vi.mocked(getSettingsFromDb).mockResolvedValueOnce({
+        ...defaultSettings,
+        theme: 'light',
+        appLanguage: 'de',
+        ai: { ...defaultSettings.ai, temperature: 0.9 },
+      });
+
+      const otherTab = new MockBroadcastChannel('aro-settings-sync');
+      act(() => {
+        otherTab.postMessage({ type: 'settings-updated', senderId: 'other-tab' });
+      });
+
+      await waitFor(() => expect(store.getState().settings.data.appLanguage).toBe('de'));
+      expect(store.getState().settings.data.theme).toBe('light');
+      expect(store.getState().settings.data.ai.temperature).toBe(0.9);
+      expect(saveSettingsToDb).not.toHaveBeenCalled();
+
+      otherTab.close();
+      unmount();
+    } finally {
+      globalThis.BroadcastChannel = originalBc;
+    }
   });
 });

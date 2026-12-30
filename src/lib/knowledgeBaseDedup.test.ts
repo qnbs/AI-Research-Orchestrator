@@ -69,6 +69,49 @@ const makeAuthorEntry = (id: string, articles: RankedArticle[]): AuthorProfileEn
   },
 });
 
+const unrated = (pmid: string): RankedArticle => ({
+  ...makeArticle(pmid, 0),
+  relevanceScale: 'none',
+});
+
+describe('articles that were never rated', () => {
+  it('lose against every rating, also against 0 and in any order', () => {
+    const rated = makeArticle('1', 0);
+    expect(pickCanonicalArticle([unrated('1'), rated])).toBe(rated);
+    expect(pickCanonicalArticle([rated, unrated('1')])).toBe(rated);
+  });
+
+  it('survive pruning, so that a partial report is not deleted', () => {
+    const entries = [makeResearchEntry('partial', [unrated('1'), unrated('2')])];
+    expect(buildResearchPrunePlan(entries, 20)).toEqual({
+      updates: [],
+      deleteEntryIds: [],
+      pruneCount: 0,
+    });
+  });
+
+  it('take over the score together with its meaning', () => {
+    const entries = [
+      makeResearchEntry('partial', [unrated('1')]),
+      makeResearchEntry('full', [makeArticle('1', 85)]),
+    ];
+    const { updates, harmonizedCopies } = buildHarmonizeDuplicateUpdates(entries);
+    expect(harmonizedCopies).toBe(1);
+    expect(updates[0].id).toBe('partial');
+    expect(updates[0].changes.articles?.[0].relevanceScore).toBe(85);
+    expect(updates[0].changes.articles?.[0].relevanceScale).toBeUndefined();
+  });
+
+  it('are also repaired when only the meaning differs', () => {
+    const entries = [
+      makeResearchEntry('partial', [unrated('1')]),
+      makeResearchEntry('full', [makeArticle('1', 0)]),
+    ];
+    const { updates } = buildHarmonizeDuplicateUpdates(entries);
+    expect(updates.map(({ id }) => id)).toEqual(['partial']);
+  });
+});
+
 describe('pickCanonicalArticle', () => {
   it('prefers the highest relevance score', () => {
     const winner = pickCanonicalArticle([makeArticle('1', 10), makeArticle('1', 42)]);

@@ -3,6 +3,7 @@
  */
 
 import type { ResearchInput, ResearchReport } from '../types';
+import { cleanProvenance } from './reportProvenance';
 
 export type CheckpointReason = 'abort' | 'error' | 'manual';
 
@@ -91,21 +92,23 @@ export function formatCheckpointAge(updatedAt: number, now = Date.now()): string
 /**
  * Merge checkpoint synthesis into a displayable report for soft resume.
  * Always stamped as partial: by construction this omits groundedSynthesis,
- * corpusClass and retrievalOutcome, which only the
- * normal completion path in useResearchSession populates - it must never be
- * shown or saved as if it were a finished report (see researchStreamFailure.ts).
+ * corpusClass and retrievalOutcome, which only the normal completion path in
+ * useResearchSession populates - it must never be shown or saved as if it were
+ * a finished report (see researchStreamFailure.ts). The origin details stay: the
+ * model has answered and cost something whether or not the run finished.
  */
 export function reportFromCheckpoint(ckpt: ResearchCheckpoint): ResearchReport | null {
   const base = ckpt.report;
   const synthesis = ckpt.synthesisSoFar.trim() || base?.synthesis || '';
   if (!base && !synthesis) return null;
+  const kept: Partial<ResearchReport> = base ?? {};
   return {
     synthesis,
-    rankedArticles: base?.rankedArticles ?? [],
-    generatedQueries: base?.generatedQueries ?? [],
-    aiGeneratedInsights: base?.aiGeneratedInsights ?? [],
-    overallKeywords: base?.overallKeywords ?? [],
-    ...(base?.generationProvenance ? { generationProvenance: base.generationProvenance } : {}),
+    rankedArticles: kept.rankedArticles ?? [],
+    generatedQueries: kept.generatedQueries ?? [],
+    aiGeneratedInsights: kept.aiGeneratedInsights ?? [],
+    overallKeywords: kept.overallKeywords ?? [],
+    generationProvenance: cleanProvenance(kept.generationProvenance),
     completionStatus: 'partial',
     cancelledAtPhase: ckpt.phase,
     cancelledAt: ckpt.updatedAt,

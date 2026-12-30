@@ -176,7 +176,6 @@ const ArticleSummary: React.FC<{
   isLongSummary: boolean;
   isExpanded: boolean;
   onToggleExpand: () => void;
-  rationale: string;
 }> = ({
   summaryLabel,
   displayedSummary,
@@ -185,7 +184,6 @@ const ArticleSummary: React.FC<{
   isLongSummary,
   isExpanded,
   onToggleExpand,
-  rationale,
 }) => {
   const { t } = useTranslation();
   return (
@@ -214,11 +212,17 @@ const ArticleSummary: React.FC<{
           </button>
         ) : null}
       </p>
-      <p className="mt-2 text-xs text-text-secondary italic bg-surface-hover p-2 rounded-md">
-        <strong className="not-italic">{t('report.article.scoringRationale')} </strong>
-        {rationale}
-      </p>
     </>
+  );
+};
+
+const ScoringRationale: React.FC<{ rationale: string }> = ({ rationale }) => {
+  const { t } = useTranslation();
+  return (
+    <p className="mt-2 text-xs text-text-secondary italic bg-surface-hover p-2 rounded-md">
+      <strong className="not-italic">{t('report.article.scoringRationale')} </strong>
+      {rationale}
+    </p>
   );
 };
 
@@ -308,8 +312,10 @@ export const ReportArticleCard: React.FC<{
         isLongSummary={isLongSummary}
         isExpanded={isExpanded}
         onToggleExpand={() => setIsExpanded(!isExpanded)}
-        rationale={article.relevanceExplanation}
       />
+      {article.relevanceExplanation && (
+        <ScoringRationale rationale={article.relevanceExplanation} />
+      )}
 
       <div className="mt-3 space-y-3">
         <div className="flex flex-wrap gap-2">

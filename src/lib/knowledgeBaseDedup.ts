@@ -4,6 +4,7 @@
  */
 
 import type { KnowledgeBaseEntry, RankedArticle } from '../types';
+import { comparableScore, isRated } from './relevanceScore';
 import { canonicalArticleKey, resolveArticleId } from './sourceIdentifier';
 
 export type EntryUpdate = { id: string; changes: Partial<KnowledgeBaseEntry> };
@@ -21,10 +22,13 @@ const tagsEqual = (a: string[] | undefined, b: string[] | undefined): boolean =>
   return true;
 };
 
+const isSameRating = (a: RankedArticle, b: RankedArticle): boolean =>
+  a.relevanceScore === b.relevanceScore && a.relevanceScale === b.relevanceScale;
+
 /** Pick the highest-relevance copy as canonical metadata for a duplicate group. */
 export const pickCanonicalArticle = (articles: RankedArticle[]): RankedArticle =>
   articles.reduce((best, current) =>
-    current.relevanceScore > best.relevanceScore ? current : best,
+    comparableScore(current) > comparableScore(best) ? current : best,
   );
 
 /** Count PMID groups that appear in more than one entry (not intra-entry duplicates). */
@@ -74,7 +78,7 @@ export const buildHarmonizeDuplicateUpdates = (
 
     for (const { entryId, article } of copies) {
       const tagsMatch = tagsEqual(article.customTags, canonicalTags);
-      const scoreMatch = article.relevanceScore === canonical.relevanceScore;
+      const scoreMatch = isSameRating(article, canonical);
       if (tagsMatch && scoreMatch) continue;
 
       harmonizedCopies += 1;
@@ -87,6 +91,7 @@ export const buildHarmonizeDuplicateUpdates = (
           ...a,
           customTags: [...canonicalTags],
           relevanceScore: canonical.relevanceScore,
+          relevanceScale: canonical.relevanceScale,
         };
       });
 
@@ -140,7 +145,9 @@ export const buildResearchPrunePlan = (
 
   for (const entry of entries) {
     if (entry.sourceType !== 'research') continue;
-    const keptArticles = entry.articles.filter((a) => a.relevanceScore >= pruneScore);
+    const keptArticles = entry.articles.filter(
+      (a) => !isRated(a) || a.relevanceScore >= pruneScore,
+    );
     const removedCount = entry.articles.length - keptArticles.length;
     if (removedCount === 0) continue;
 

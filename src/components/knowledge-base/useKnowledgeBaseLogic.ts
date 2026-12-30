@@ -12,6 +12,7 @@ import {
 } from '../../services/exportService';
 import { useDebounce } from '../../hooks/useDebounce';
 import { useTranslation } from '../../hooks/useTranslation';
+import { comparableScore } from '../../lib/relevanceScore';
 
 export const useKnowledgeBaseLogic = (
   onViewChange: (view: View) => void,
@@ -78,7 +79,7 @@ export const useKnowledgeBaseLogic = (
     return articles.sort((a, b) =>
       sortOrder === 'newest'
         ? new Date(b.pubYear).getTime() - new Date(a.pubYear).getTime()
-        : b.relevanceScore - a.relevanceScore,
+        : comparableScore(b) - comparableScore(a),
     );
   }, [uniqueArticles, filter, debouncedSearchTerm, sortOrder]);
 

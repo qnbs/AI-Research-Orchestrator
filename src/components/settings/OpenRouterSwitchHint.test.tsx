@@ -2,16 +2,17 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { OpenRouterSwitchHint } from './OpenRouterSwitchHint';
 
-const { view, keys } = vi.hoisted(() => ({
+const { view, keys, dispatch } = vi.hoisted(() => ({
+  dispatch: vi.fn(),
   view: { ai: {} as Record<string, unknown>, setTempSettings: vi.fn() },
-  keys: {
-    getProviderApiKey: vi.fn(),
-    hasProviderApiKey: vi.fn(),
-    saveProviderApiKey: vi.fn(),
-    validateApiKeyFormat: (key: string) => key.startsWith('sk-or-'),
-  },
+  keys: { moveProviderApiKey: vi.fn() },
 }));
-vi.mock('../../services/apiKeyService', () => keys);
+// The real format check: it must be asked about OpenRouter, not about OpenAI.
+vi.mock('../../services/apiKeyService', async (original) => ({
+  ...(await original<typeof import('../../services/apiKeyService')>()),
+  ...keys,
+}));
+vi.mock('../../store/hooks', () => ({ useAppDispatch: () => dispatch }));
 vi.mock('./SettingsViewContext', () => ({
   useSettingsView: () => ({
     tempSettings: { ai: view.ai },
@@ -36,8 +37,7 @@ beforeEach(() => {
     customBaseUrl: 'https://openrouter.ai/api/v1',
     approvedEndpointOrigin: 'https://openrouter.ai',
   };
-  keys.hasProviderApiKey.mockResolvedValue(false);
-  keys.getProviderApiKey.mockResolvedValue('sk-or-v1-old');
+  keys.moveProviderApiKey.mockResolvedValue('moved');
 });
 
 describe('OpenRouterSwitchHint', () => {
@@ -51,7 +51,7 @@ describe('OpenRouterSwitchHint', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('switches only when asked, and keeps model and key', async () => {
+  it('switches only when asked, keeps the model and moves the key', async () => {
     render(<OpenRouterSwitchHint />);
     expect(view.setTempSettings).not.toHaveBeenCalled();
     expect(await switchOver()).toEqual({
@@ -60,17 +60,44 @@ describe('OpenRouterSwitchHint', () => {
       customBaseUrl: '',
       approvedEndpointOrigin: '',
     });
-    expect(keys.saveProviderApiKey).toHaveBeenCalledWith('openrouter', 'sk-or-v1-old');
+    const [from, to, belongsThere] = keys.moveProviderApiKey.mock.calls[0];
+    expect([from, to]).toEqual(['openai', 'openrouter']);
+    const random = '0'.repeat(48);
+    expect(belongsThere(`sk-or-v1-${random}`)).toBe(true);
+    expect(belongsThere(`sk-proj-${random}`)).toBe(false);
+    expect(dispatch).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ['an OpenRouter key exists already', true, 'sk-or-v1-old'],
-    ['the key belongs to OpenAI', false, 'sk-proj-x'],
-  ])('copies no key when %s', async (_reason, exists, key) => {
-    keys.hasProviderApiKey.mockResolvedValue(exists);
-    keys.getProviderApiKey.mockResolvedValue(key);
+  it('says which key is used when there are two different ones', async () => {
+    keys.moveProviderApiKey.mockResolvedValue('occupied');
     render(<OpenRouterSwitchHint />);
     await switchOver();
-    expect(keys.saveProviderApiKey).not.toHaveBeenCalled();
+    expect(dispatch.mock.calls[0][0].payload.message).toBe('openrouter.switch.otherKey');
+  });
+
+  it('does not replace another provider that was chosen in the meantime', async () => {
+    render(<OpenRouterSwitchHint />);
+    await switchOver();
+    const changed = { ai: { ...view.ai, provider: 'anthropic' } };
+    expect(view.setTempSettings.mock.calls[0][0](changed)).toBe(changed);
+  });
+
+  it('leaves the focus on the provider when the button disappears', async () => {
+    render(
+      <>
+        <select id="ai-provider" aria-label="provider" />
+        <OpenRouterSwitchHint />
+      </>,
+    );
+    await switchOver();
+    expect(screen.getByLabelText('provider')).toHaveFocus();
+  });
+
+  it('changes no setting and says so when the key cannot be moved', async () => {
+    keys.moveProviderApiKey.mockRejectedValue(new Error('full'));
+    render(<OpenRouterSwitchHint />);
+    fireEvent.click(screen.getByRole('button', { name: 'openrouter.switch' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('openrouter.switch.failed');
+    expect(view.setTempSettings).not.toHaveBeenCalled();
   });
 });

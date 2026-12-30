@@ -5,8 +5,9 @@
  * The verifier waits in `sessionStorage`, so only the tab that started can finish. It is deleted
  * before the exchange: a code works once.
  */
+import { withCircuitBreaker } from '../../lib/circuitBreaker';
 import { AppError } from '../../lib/errors';
-import { fetchWithExternalPolicy } from '../../lib/externalFetch';
+import { fetchWithExternalPolicy, isRetryableHttpStatus } from '../../lib/externalFetch';
 import { SIGN_IN_STORAGE_KEY, takeOpenRouterReturn } from '../../openRouterReturn';
 import { saveProviderApiKey, validateApiKeyFormat } from '../apiKeyService';
 
@@ -65,8 +66,11 @@ function takePending(): PendingSignIn | null {
   }
 }
 
-async function exchange(code: string, verifier: string): Promise<string> {
-  const response = await fetchWithExternalPolicy(
+const isKey = (key: unknown): key is string =>
+  typeof key === 'string' && validateApiKeyFormat(key, 'openrouter');
+
+const sendCode = (code: string, verifier: string): Promise<Response> =>
+  fetchWithExternalPolicy(
     EXCHANGE_URL,
     {
       method: 'POST',
@@ -76,9 +80,15 @@ async function exchange(code: string, verifier: string): Promise<string> {
     // A second try would send a code that is already used up.
     { retries: 0 },
   );
+
+async function exchange(code: string, verifier: string): Promise<string> {
+  // A refused code is an answer, not an outage: the next sign-in must work at once.
+  const response = await withCircuitBreaker('openrouter-sign-in', () => sendCode(code, verifier), {
+    isFailure: ({ status }) => isRetryableHttpStatus(status),
+  });
   const body = (await response.json().catch(() => null)) as { key?: unknown } | null;
   const key = body?.key;
-  if (!response.ok || typeof key !== 'string' || !validateApiKeyFormat(key, 'openrouter')) {
+  if (!response.ok || !isKey(key)) {
     throw new AppError({
       code: 'PROVIDER_AUTH',
       message: `OpenRouter sign-in failed (HTTP ${response.status}).`,
@@ -95,11 +105,11 @@ export type SignInResult = 'none' | 'saved' | 'cancelled' | 'mismatch' | 'failed
 export async function finishOpenRouterSignIn(): Promise<SignInResult> {
   const returned = takeOpenRouterReturn();
   if (!returned) return 'none';
-  const pending = takePending();
-  if (returned.code === null) return 'cancelled';
-  // Another tab, an old link or a foreign request: the code is not used.
-  if (!pending || returned.state !== pending.state) return 'mismatch';
   try {
+    const pending = takePending();
+    if (returned.code === null) return 'cancelled';
+    // Another tab, an old link or a foreign request: the code is not used.
+    if (!pending || returned.state !== pending.state) return 'mismatch';
     await saveProviderApiKey('openrouter', await exchange(returned.code, pending.verifier));
     return 'saved';
   } catch {

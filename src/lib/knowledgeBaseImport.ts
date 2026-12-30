@@ -7,6 +7,7 @@ import type { KnowledgeBaseEntry, ResearchEntry } from '../types';
 import { buildAssessedGroundedSynthesis } from './groundedSynthesis';
 import { isKnowledgeBaseEntry } from './knowledgeBaseValidation';
 import { sanitizeReportForExport } from './reportExportProvenance';
+import { withCleanProvenance } from './reportProvenance';
 import { isElevatedSynthesisTrust } from './synthesisTrustTerminology';
 
 export const KNOWLEDGE_BASE_IMPORT_ENVELOPE_VERSION = 1;
@@ -66,7 +67,7 @@ export const sanitizeKnowledgeBaseEntryForImport = (
   }
 
   const provenance = sanitizeReportForExport(entry.report);
-  let report = provenance.report;
+  let report = withCleanProvenance(provenance.report);
   let trustDowngraded = false;
 
   if (report.groundedSynthesis?.claims?.length) {

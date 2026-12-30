@@ -10,7 +10,7 @@ export interface RunUsage {
 }
 
 /** USD per 1M tokens. */
-interface Price {
+export interface Price {
   input: number;
   output: number;
 }
@@ -18,15 +18,22 @@ interface Price {
 export interface RunMeter {
   record: (answer: AIAnswerInfo) => void;
   usage: () => RunUsage;
+  /** Whether any model has answered, and so may have cost something. */
+  hasAnswers: () => boolean;
   /**
    * Call before each request. Throws when it would exceed the limit; otherwise returns the
-   * number of output tokens that the rest of the limit pays for, if that is a real restriction.
+   * most output tokens the answer may have, or undefined when their number costs nothing more.
    */
   allow: (tokens: { input: number; output: number }) => number | undefined;
+  /** Goes with each request, so that nobody may charge more than `allow` calculates with. */
+  maxPrice?: Price;
 }
 
-/** No answer of a run is longer, so a larger allowance needs no limit in the request. */
-const LONGEST_ANSWER_TOKENS = 32_000;
+/** Longer than any answer a run needs. */
+export const LONGEST_ANSWER_TOKENS = 32_000;
+
+/** The longest answer the model can give after an input of this many tokens. */
+export type LongestAnswer = (input: number) => number;
 
 const limitReached = (limitUsd: number): AppError =>
   new AppError({
@@ -35,6 +42,23 @@ const limitReached = (limitUsd: number): AppError =>
     retryable: false,
     context: 'openrouter',
   });
+
+const priceUnknown = (): AppError =>
+  new AppError({
+    code: 'RUN_PRICE_UNKNOWN',
+    message: 'The price of this model is unknown, so a cost limit of zero cannot be kept.',
+    retryable: false,
+    context: 'openrouter',
+  });
+
+const NOTHING: Price = { input: 0, output: 0 };
+
+const costsNothing = (price: Price | null): boolean => price?.input === 0 && price.output === 0;
+
+function highestPrice(limitUsd: number | null, price: Price | null): Price | undefined {
+  if (limitUsd === 0 || costsNothing(price)) return NOTHING;
+  return limitUsd === null ? undefined : (price ?? undefined);
+}
 
 /** Output tokens that the limit still pays for after the input; -1 when nothing is left. */
 function affordableOutput(limitUsd: number, spent: number, price: Price | null, input: number) {
@@ -45,20 +69,45 @@ function affordableOutput(limitUsd: number, spent: number, price: Price | null, 
   return price.output ? Math.floor(rest / price.output) : Infinity;
 }
 
-export function createRunMeter(limitUsd: number | null, price: Price | null): RunMeter {
+interface Budget {
+  limitUsd: number;
+  spent: number;
+  price: Price | null;
+  longestAnswer: LongestAnswer;
+}
+
+/** The longest answer to ask for. Throws when the limit pays for less than `output`. */
+function answerWithin(
+  { limitUsd, spent, price, longestAnswer }: Budget,
+  { input, output }: { input: number; output: number },
+): number | undefined {
+  if (limitUsd === 0 && !price) throw priceUnknown();
+  const affordable = affordableOutput(limitUsd, spent, price, input);
+  if (affordable < output) throw limitReached(limitUsd);
+  if (affordable === Infinity) return undefined;
+  // Always a cap: a price per token does not bound how many of them a model writes. It must
+  // not be longer than the model can answer either, or no provider would take the request.
+  return Math.min(affordable, longestAnswer(input));
+}
+
+export function createRunMeter(
+  limitUsd: number | null,
+  price: Price | null,
+  longestAnswer: LongestAnswer = () => LONGEST_ANSWER_TOKENS,
+): RunMeter {
   const models = new Set<string>();
   let costUsd: number | undefined;
   return {
+    maxPrice: highestPrice(limitUsd, price),
     record(answer) {
       if (answer.model) models.add(answer.model);
       if (answer.costUsd !== undefined) costUsd = (costUsd ?? 0) + answer.costUsd;
     },
+    hasAnswers: () => models.size > 0 || costUsd !== undefined,
     usage: () => ({ models: [...models], ...(costUsd === undefined ? {} : { costUsd }) }),
-    allow({ input, output }) {
-      if (limitUsd === null) return undefined;
-      const affordable = affordableOutput(limitUsd, costUsd ?? 0, price, input);
-      if (affordable < output) throw limitReached(limitUsd);
-      return affordable < LONGEST_ANSWER_TOKENS ? affordable : undefined;
-    },
+    allow: (tokens) =>
+      limitUsd === null
+        ? undefined
+        : answerWithin({ limitUsd, spent: costUsd ?? 0, price, longestAnswer }, tokens),
   };
 }

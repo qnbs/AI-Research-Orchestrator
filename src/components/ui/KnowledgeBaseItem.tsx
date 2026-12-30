@@ -15,7 +15,7 @@ import React, { memo } from 'react';
 import { motion } from 'framer-motion';
 import type { RankedArticle } from '../../types';
 import { useTranslation, type TranslationKey } from '../../hooks/useTranslation';
-import { relevanceBand, RELEVANCE_BAND_THRESHOLDS } from '../../lib/relevanceScore';
+import { isRated, relevanceBand, RELEVANCE_BAND_THRESHOLDS } from '../../lib/relevanceScore';
 import { UnlockIcon } from '../icons/UnlockIcon';
 
 // ─── Relevance colour helper ──────────────────────────────────────────────────
@@ -55,6 +55,11 @@ const relevanceLabel = (score: number): { labelKey: TranslationKey; className: s
     labelKey: 'chrome.kb_item.relevance.low',
     className: 'bg-text-secondary/10 text-text-secondary border-border',
   };
+};
+
+const ratingLabel = (article: RankedArticle): ReturnType<typeof relevanceLabel> => {
+  const label = relevanceLabel(article.relevanceScore);
+  return isRated(article) ? label : { ...label, labelKey: 'report.relevance.none' };
 };
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
@@ -130,8 +135,7 @@ const KnowledgeBaseItemInner: React.FC<KnowledgeBaseItemProps> = ({
     summary,
   } = article;
 
-  const { labelKey, className: relClass } = relevanceLabel(relevanceScore);
-  const relLabelKey = article.relevanceScale === 'none' ? 'report.relevance.none' : labelKey;
+  const { labelKey: relLabelKey, className: relClass } = ratingLabel(article);
   const displaySummary = aiSummary || summary;
 
   return (

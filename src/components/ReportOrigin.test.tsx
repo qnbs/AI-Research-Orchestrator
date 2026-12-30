@@ -27,6 +27,15 @@ describe('ReportOrigin', () => {
     expect(screen.getByText(/report\.origin\.requested/)).toHaveTextContent('a/one');
   });
 
+  it.each([[{}], [{ model: '' }], [{ answeredBy: [''] }]])(
+    'names only the provider when no model is known: %j',
+    (details) => {
+      const line = show({ providerId: 'openrouter', ...details });
+      expect(line).toHaveTextContent('report.origin.provider');
+      expect(line).not.toHaveTextContent('"model"');
+    },
+  );
+
   it.each([
     [{ dataCollection: 'deny', zdr: true }, ['noCollection', 'zdr'], []],
     [{ dataCollection: 'deny', zdr: false }, ['noCollection'], ['zdr']],
@@ -58,4 +67,16 @@ describe('ReportOrigin', () => {
       expect(show(provenance)).toBeEmptyDOMElement();
     },
   );
+
+  it('survives damaged details and names an unknown provider by its id', () => {
+    show({
+      providerId: 'future-ai',
+      model: 'x/y',
+      answeredBy: 'x/y',
+      costUsd: null,
+    } as unknown as Partial<ReportGenerationProvenance>);
+    const line = screen.getByText(/report\.origin\.requested/);
+    expect(line).toHaveTextContent('future-ai');
+    expect(line).not.toHaveTextContent('cost');
+  });
 });

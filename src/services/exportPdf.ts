@@ -24,6 +24,7 @@ import {
 } from '../lib/reportCitations';
 import { pubmedFoundNothing, searchOutcome, searchSourceName } from '../lib/searchLog';
 import { formatReleaseLabel, formatReportReleaseLabel } from '../lib/appReleaseInfo';
+import { isNothingRated, isRated } from '../lib/relevanceScore';
 import { describeReportOrigin } from '../lib/reportOrigin';
 import { formatSourceList } from '../lib/exportIdentifiers';
 import { drawPdfBrandMark } from '../lib/pdfBrandMark';
@@ -68,6 +69,16 @@ const describeSearchResult = (search: GeneratedQuery): string => {
 /**
  * A stateful class to manage the creation of a PDF document.
  */
+const articlesTitle = (articles: RankedArticle[]): string =>
+  isNothingRated(articles)
+    ? `Articles found, not rated (${articles.length})`
+    : `Ranked Articles (Top ${articles.length})`;
+
+const relevanceText = (article: RankedArticle): string =>
+  isRated(article)
+    ? `${article.relevanceScore}/100 - ${article.relevanceExplanation}`
+    : 'Not rated';
+
 class PdfExporter {
   private doc: jsPDF;
   private pageHeight: number;
@@ -180,6 +191,10 @@ class PdfExporter {
     this.addKeyRawValue(key, cleanText(value));
   }
 
+  private addOrigin(origin: string | undefined) {
+    if (origin) this.addKeyValue('Generated with:', origin);
+  }
+
   /** Adds a key-value pair as it is: identifiers may contain `<` and `>`. */
   private addKeyRawValue(key: string, value: string) {
     if (!value) return;
@@ -274,12 +289,7 @@ class PdfExporter {
     this.addKeyValue('Authors:', `${article.authors} (${article.pubYear})`);
     this.addKeyValue('Journal:', article.journal);
     this.addKeyRawValue('Identifier:', idLabel + alternatePmcid);
-    this.addKeyValue(
-      'Relevance:',
-      article.relevanceScale === 'none'
-        ? 'Not rated'
-        : `${article.relevanceScore}/100 - ${article.relevanceExplanation}`,
-    );
+    this.addKeyValue('Relevance:', relevanceText(article));
     this.addKeyValue('Summary:', article.aiSummary || article.summary);
     if (article.keywords && article.keywords.length > 0)
       this.addKeyValue('Keywords:', article.keywords.join(', '));
@@ -364,8 +374,7 @@ class PdfExporter {
       this.addPage();
     }
 
-    const origin = describeReportOrigin(report.generationProvenance);
-    if (origin) this.addKeyValue('Generated with:', origin);
+    this.addOrigin(describeReportOrigin(report.generationProvenance));
 
     if (pubmedFoundNothing(report)) {
       this.addBodyText(
@@ -396,9 +405,7 @@ class PdfExporter {
       });
     }
 
-    this.addSectionTitle(`Ranked Articles (Top ${report.rankedArticles.length})`, {
-      addToToc,
-    });
+    this.addSectionTitle(articlesTitle(report.rankedArticles), { addToToc });
     report.rankedArticles.forEach((article, index) => this.addArticle(article, index));
 
     if (this.settings.includeQueries) {
@@ -465,7 +472,7 @@ class PdfExporter {
     this.addSectionTitle('Exported Articles', {});
     articles.forEach((article, index) => {
       this.addArticle(article, index);
-      if (article.generatedBy) this.addKeyValue('Generated with:', article.generatedBy);
+      this.addOrigin(article.generatedBy);
       const insights = findRelatedInsights(article.pmid);
       if (this.settings.includeInsights && insights.length > 0) {
         this.checkPageBreak(10);

@@ -6,6 +6,27 @@
  * it is a relative rank, not a calibrated probability.
  */
 
+import type { RankedArticle } from '../types';
+
+type Rated = Pick<RankedArticle, 'relevanceScore' | 'relevanceScale'>;
+
+export const isRated = ({ relevanceScale }: Rated): boolean => relevanceScale !== 'none';
+
+/** A run that stopped before the ranking found articles, but rated none of them. */
+export const isNothingRated = (articles: readonly Rated[]): boolean =>
+  articles.length > 0 && !articles.some(isRated);
+
+/** The score for comparing and sorting: an article that was never rated is below every rating. */
+export const comparableScore = (article: Rated): number =>
+  isRated(article) ? article.relevanceScore : -1;
+
+/** The mean of all ratings; `null` when nothing was rated, which is not the same as 0. */
+export function averageScore(articles: readonly Rated[]): number | null {
+  const rated = articles.filter(isRated);
+  if (rated.length === 0) return null;
+  return rated.reduce((sum, { relevanceScore }) => sum + relevanceScore, 0) / rated.length;
+}
+
 export type RelevanceBand = 'high' | 'medium' | 'possible' | 'low';
 
 /** Thresholds on the 0–100 display scale. */

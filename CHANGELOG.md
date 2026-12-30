@@ -11,13 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **OpenRouter (#576):** a provider of its own with its own encrypted key and a fixed address. It starts with a free model, asks only for providers that do not collect prompts, and never switches to a paid model, another model or another provider. Key, credit, daily limit, missing model and missing provider have their own messages. After repeated limits OpenRouter pauses for five minutes; the pause can be ended in Settings.
 - **Models of OpenRouter (#577):** a searchable list with price, context length and JSON output, on phones as a large sheet. It is loaded while OpenRouter is selected, also without a key. If a model has disappeared or cannot return JSON, Settings says so and offers free alternatives; nothing is changed by itself.
-- **Privacy and costs with OpenRouter (#578):** requests go only to providers that do not collect prompts, unless you allow it after a clear question. Optional: only providers without storage, and a cost limit per run. Settings shows the limits of the key, and a new report names the models that answered, the privacy rule and the reported cost. An imported settings file can make these rules stricter, never looser.
-- **Sign in with OpenRouter (#579):** instead of copying a key, you can sign in at OpenRouter; the one-time code leaves the address bar at once, and the key is stored encrypted. If you use OpenRouter through the OpenAI setting, Settings offers to switch and keeps model and key.
+- **Privacy and costs with OpenRouter (#578):** requests go only to providers that do not collect prompts, unless you allow it after a clear question. Optional: only providers without storage, and a cost limit per run. Settings shows the limits of the key, and a new report names the models that answered, the privacy rule and the reported cost. An imported settings file can make these rules stricter, never looser. A run that fails, is cancelled or reaches its cost limit still keeps who answered and what it cost, in the report, in its saved checkpoint and after a restore. A run that stops before it has a report says what it cost so far. The cost limit now counts the whole first request, and a limit such as `0x10` or `1e3` is refused instead of read as a number. The limit counts everything that is sent, also a long personal instruction, and caps the length of every answer. A model that was free when you chose it is never charged for until you choose it again.
+- **Sign in with OpenRouter (#579):** instead of copying a key, you can sign in at OpenRouter; the one-time code leaves the address bar at once, and the key is stored encrypted. If you use OpenRouter through the OpenAI setting, Settings offers to switch. The model stays, and the key moves to its own place. A key of OpenRouter is never sent to OpenAI.
 - **Who wrote the report (#580):** PDF, CSV, BibTeX, RIS and JSON exports name the provider, the model from the response and the privacy rule.
-- **Finished parts survive a failure (#580):** if a limit or an error ends a run, the parts finished so far stay on screen next to the message, marked as a partial report. If the ranking is missing, the articles found are listed as not rated. Before, they were hidden.
+- **Finished parts survive a failure (#580):** if a limit or an error ends a run, the parts finished so far stay on screen next to the message, marked as a partial report. If the ranking is missing, the articles found are listed as not rated. Before, they were hidden. Such articles rank below every rating, count in no average and stay when the library is pruned. Damaged or unknown origin details in an imported report no longer break it or its exports.
 
 ### Changed
 
+- **Notices (#579):** the short messages at the edge of the screen have a solid background. On phones they fit the screen and stay above the navigation.
 - **Model lists from the provider (#573):** once a key is saved, Settings loads the current text models of Google, OpenAI or Anthropic and offers them for selection. Without a key nothing is sent, and the built-in suggestions stay for offline use, defaults and prices.
 - **Real prices per model (#574):** the cost estimate uses the list price of the chosen model instead of a rough group, shows that price, and says "Unknown" for models and custom endpoints without a known price.
 - **Current AI models (#572):** the defaults are Gemini Helium, Claude Sonnet 5.6 and GPT-6.2 Sol, because the previous OpenAI and Anthropic defaults were shut down. A saved model that its provider retires moves to the successor the provider names, with a notice; other own entries stay. Newer models get a thinking effort instead of a temperature and more room for the answer. An unavailable model is no longer reported as an invalid key. Every Gemini request asks Google not to store it, and the chat about a report sends the report with every message again, which the Gemini chat had lost.
@@ -41,6 +42,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Endpoint approval is not importable:** a settings file can no longer grant or move the approval
   of a custom endpoint; you are asked to approve it. Scan limits stored outside the allowed range are
   brought into range when settings load.
+
+### Fixed
+
+- **Settings in several tabs (#606):** a tab no longer writes back settings that another tab has changed. Each save merges only what was changed here into the stored settings, in one database step; provider and model always stay together. Open tabs adopt changes at once and keep unfinished input. An edit that could not be stored is kept and written with the next save. A research run starts with the settings stored last.
 
 ### CI
 

@@ -105,5 +105,7 @@ describe('origin in exports', () => {
     const text = pdfText.mock.calls.flat().join('\n');
     expect(text).toContain(ORIGIN);
     expect(text).toContain('Not rated');
+    expect(text).toContain('Articles found, not rated');
+    expect(text).not.toContain('Ranked Articles');
   });
 });

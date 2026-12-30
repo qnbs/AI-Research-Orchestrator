@@ -2,11 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultSettings } from '../store/slices/settingsSlice';
 import type { ResearchInput, Settings } from '../types';
 import type { ResearchStreamEvent } from '../types/pipelineEvents';
+import { estimateTokensFromText } from '../lib/resilience';
 import { generateLiveResearchReportStream } from './liveResearchReportStream';
 import type { AIContentRequest } from './providers/types';
 import { providerCapabilities } from './providers/types';
 
-const { generateContent, generateContentStream } = vi.hoisted(() => ({
+const { generateContent, generateContentStream, loadOpenRouterPrice } = vi.hoisted(() => ({
+  loadOpenRouterPrice: vi.fn(),
   generateContent: vi.fn(),
   generateContentStream: vi.fn(),
 }));
@@ -19,9 +21,9 @@ vi.mock('./providers/factory', () => ({
   }),
 }));
 vi.mock('./apiKeyService', () => ({ getNcbiApiKey: async () => null }));
-vi.mock('./providers/openrouterCatalog', () => ({
-  knownOpenRouterModel: () => ({ price: { input: 1, output: 10 } }),
-  openRouterListDate: () => '2026-12-24',
+vi.mock('./providers/openrouterPrices', async (original) => ({
+  ...(await original<typeof import('./providers/openrouterPrices')>()),
+  loadOpenRouterPrice,
 }));
 vi.mock('./pubmedUtils', () => ({
   searchPubMed: async () => ({ ids: ['1'], total: 1 }),
@@ -52,11 +54,12 @@ const ranking = {
 };
 
 /** Runs until the end or the first error and keeps every event. */
-async function run(ai: Settings['ai']) {
+async function run(ai: Settings['ai'], signal?: AbortSignal) {
   const events: ResearchStreamEvent[] = [];
   let error: unknown;
   try {
-    for await (const event of generateLiveResearchReportStream(INPUT, ai)) events.push(event);
+    for await (const event of generateLiveResearchReportStream(INPUT, ai, signal))
+      events.push(event);
   } catch (reason) {
     error = reason;
   }
@@ -64,6 +67,7 @@ async function run(ai: Settings['ai']) {
 }
 
 beforeEach(() => {
+  loadOpenRouterPrice.mockReset().mockResolvedValue({ input: 1, output: 10 });
   generateContent.mockReset();
   generateContentStream.mockReset();
   const answers = [{ generatedQueries: [{ query: 'statins', explanation: '' }] }, ranking];
@@ -114,10 +118,77 @@ describe('generateLiveResearchReportStream', () => {
     });
     const { events, error } = await run(settings(null));
     expect(error).toBe(limit);
-    expect(events.at(-1)?.collected).toMatchObject({
+    expect(events.find(({ collected }) => collected)?.collected).toMatchObject({
       generatedQueries: [{ query: 'statins', hits: 1 }],
       rankedArticles: [{ pmid: '1', relevanceScale: 'none' }],
       synthesis: '',
     });
+  });
+  it('sends the price it calculates with as the highest price of every request', async () => {
+    await run(settings(1));
+    const requests = [...generateContent.mock.calls, ...generateContentStream.mock.calls];
+    expect(requests).toHaveLength(3);
+    for (const [request] of requests) expect(request.maxPrice).toEqual({ input: 1, output: 10 });
+  });
+
+  it('counts everything that is sent, also the JSON schema and the safety rule', async () => {
+    await run(settings(0.1));
+    const { system, prompt, maxOutputTokens } = generateContent.mock.calls[0][0];
+    const costOfRequest =
+      estimateTokensFromText(system + prompt) * 1 + (maxOutputTokens ?? Infinity) * 10;
+    expect(costOfRequest).toBeLessThanOrEqual(0.1 * 1_000_000);
+  });
+
+  it('counts a long personal instruction in every request of the run', async () => {
+    const ai = { ...settings(0.3), customPreamble: 'Write plainly. '.repeat(3_000) };
+    await run(ai);
+    const requests = [...generateContent.mock.calls, ...generateContentStream.mock.calls];
+    expect(requests).toHaveLength(3);
+    const spentBefore = [0, 0.04, 0.08];
+    requests.forEach(([{ system, prompt, maxOutputTokens }], step) => {
+      const cost = estimateTokensFromText(system + prompt) + (maxOutputTokens ?? Infinity) * 10;
+      expect(cost / 1_000_000 + spentBefore[step]).toBeLessThanOrEqual(0.3);
+    });
+  });
+
+  it('starts nothing with a limit of zero when the price is unknown', async () => {
+    loadOpenRouterPrice.mockResolvedValue(null);
+    const { error } = await run(settings(0));
+    expect(error).toMatchObject({ code: 'RUN_PRICE_UNKNOWN' });
+    expect(generateContent).not.toHaveBeenCalled();
+  });
+
+  it('says before the first request that a varying price cannot be calculated', async () => {
+    loadOpenRouterPrice.mockResolvedValue(null);
+    const { events } = await run(settings(0.5));
+    expect(events[0]).toMatchObject({ phaseId: 'query-generation', isPriceUnknown: true });
+    loadOpenRouterPrice.mockResolvedValue({ input: 1, output: 10 });
+    expect((await run(settings(0.5))).events[0].isPriceUnknown).toBeUndefined();
+  });
+
+  it('reports the cost of an answer that turned out to be unusable', async () => {
+    generateContent.mockReset().mockImplementation(async (request: AIContentRequest) => {
+      request.onAnswer?.({ model: 'a/paid', costUsd: 0.03 });
+      throw new Error('cut off');
+    });
+    const { events, error } = await run(settings(null));
+    expect(error).toMatchObject({ message: 'cut off' });
+    expect(events.at(-1)).toMatchObject({
+      phaseId: 'execution-provenance',
+      runUsage: { models: ['a/paid'], costUsd: 0.03 },
+    });
+  });
+
+  it('reports the cost so far when the user cancels during the synthesis', async () => {
+    const controller = new AbortController();
+    generateContentStream.mockImplementation(async function* (request: AIContentRequest) {
+      request.onAnswer?.({ model: 'b/other' });
+      yield { text: 'Text' };
+      controller.abort();
+      yield { text: 'late' };
+    });
+    const { events, error } = await run(settings(null), controller.signal);
+    expect(error).toMatchObject({ code: 'STREAM_ABORTED' });
+    expect(events.at(-1)?.runUsage).toEqual({ models: ['a/paid', 'b/other'], costUsd: 0.08 });
   });
 });
