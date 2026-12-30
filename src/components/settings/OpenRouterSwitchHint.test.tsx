@@ -5,12 +5,13 @@ import { OpenRouterSwitchHint } from './OpenRouterSwitchHint';
 const { view, keys, dispatch } = vi.hoisted(() => ({
   dispatch: vi.fn(),
   view: { ai: {} as Record<string, unknown>, setTempSettings: vi.fn() },
-  keys: {
-    moveProviderApiKey: vi.fn(),
-    validateApiKeyFormat: (key: string) => key.startsWith('sk-or-'),
-  },
+  keys: { moveProviderApiKey: vi.fn() },
 }));
-vi.mock('../../services/apiKeyService', () => keys);
+// The real format check: it must be asked about OpenRouter, not about OpenAI.
+vi.mock('../../services/apiKeyService', async (original) => ({
+  ...(await original<typeof import('../../services/apiKeyService')>()),
+  ...keys,
+}));
 vi.mock('../../store/hooks', () => ({ useAppDispatch: () => dispatch }));
 vi.mock('./SettingsViewContext', () => ({
   useSettingsView: () => ({
@@ -61,7 +62,9 @@ describe('OpenRouterSwitchHint', () => {
     });
     const [from, to, belongsThere] = keys.moveProviderApiKey.mock.calls[0];
     expect([from, to]).toEqual(['openai', 'openrouter']);
-    expect(['sk-or-v1-x', 'sk-proj-x'].map(belongsThere)).toEqual([true, false]);
+    const random = '0'.repeat(48);
+    expect(belongsThere(`sk-or-v1-${random}`)).toBe(true);
+    expect(belongsThere(`sk-proj-${random}`)).toBe(false);
     expect(dispatch).not.toHaveBeenCalled();
   });
 
