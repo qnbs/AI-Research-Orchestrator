@@ -68,6 +68,13 @@ describe('origin in exports', () => {
     expect(row).toBe(`1,,${ORIGIN}`);
   });
 
+  it('leaves the reason in the CSV empty when there is no rating', () => {
+    const settings = { ...defaultSettings.export.csv, columns: ['pmid', 'relevanceExplanation'] };
+    const old = { ...article, relevanceExplanation: 'left over' };
+    exportToCsv([old], 'x', settings as typeof defaultSettings.export.csv);
+    expect(saved()).not.toContain('left over');
+  });
+
   it('adds a column to the insights CSV', () => {
     const insight = { question: 'Q', answer: 'A', supportingArticles: ['1'] };
     exportInsightsToCsv([insight], 'x', { generatedBy: ORIGIN });

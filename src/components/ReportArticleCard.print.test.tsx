@@ -32,6 +32,9 @@ describe('ReportArticleCard', () => {
       />,
     );
     expect(screen.queryByText('report.article.scoringRationale')).toBeNull();
+    const unrated: RankedArticle = { ...article, relevanceScale: 'none' };
+    rerender(<ReportArticleCard article={unrated} rank={1} onTagsUpdate={vi.fn()} />);
+    expect(screen.queryByText('report.article.scoringRationale')).toBeNull();
   });
 });
 

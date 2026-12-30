@@ -8,11 +8,10 @@ import { PubmedEmptyNotice, ReportSearchLog } from './ReportSearchLog';
 import { ReportOrigin } from './ReportOrigin';
 import { ReportSection } from './ReportSection';
 import { ReportSectionNav } from './ReportSectionNav';
-import { ReportSynthesisSection } from './ReportSynthesis';
+import { CopySynthesisButton, ReportSynthesisSection } from './ReportSynthesis';
 import { ReportTopic } from './ReportTopic';
 import { BookmarkSquareIcon } from './icons/BookmarkSquareIcon';
 import { CheckCircleIcon } from './icons/CheckCircleIcon';
-import { ClipboardIcon } from './icons/ClipboardIcon';
 import { ConfirmationModal } from './ConfirmationModal';
 import { exportToPdf, exportToCsv, exportInsightsToCsv } from '../services/exportService';
 import { exportErrorUserMessage } from '../lib/exportSafety';
@@ -31,7 +30,7 @@ import { normalizeSynthesisTrustLevel } from '../lib/synthesisTrustTerminology';
 import { listSections, sectionTitleKey } from '../lib/reportSections';
 import { articlesForExport, exportFacts } from '../lib/aggregateArticle';
 import { safeLogError } from '../lib/safeLog';
-import { UiButton, UiIconButton } from './ui/UiPrimitives';
+import { UiButton } from './ui/UiPrimitives';
 
 interface ReportDisplayProps {
   report: ResearchReport;
@@ -255,9 +254,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
               isPrinted={settings.export.pdf.includeSynthesis}
               title={<span>{t('report.accordion.synthesis')}</span>}
               actions={
-                <UiIconButton onClick={handleCopySynthesis} label={t('report.synthesis.copyAria')}>
-                  <ClipboardIcon className="h-4 w-4" />
-                </UiIconButton>
+                <CopySynthesisButton synthesis={report.synthesis} onCopy={handleCopySynthesis} />
               }
             >
               {showNarrativeDraftBanner ? (

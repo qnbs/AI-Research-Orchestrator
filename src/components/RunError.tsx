@@ -7,7 +7,10 @@ export const RunError: React.FC<{ message: string }> = ({ message }) => {
   const { t } = useTranslation();
   const { settings } = useSettings();
   return (
-    <div className="text-center text-danger font-semibold p-8 bg-surface rounded-lg border border-danger/20">
+    <div
+      role="alert"
+      className="text-center text-danger font-semibold p-8 bg-surface rounded-lg border border-danger/20"
+    >
       <p>{message}</p>
       {settings.ai.provider === 'openrouter' && (
         <a

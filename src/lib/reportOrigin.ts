@@ -9,7 +9,8 @@ const providerName = (id: AIProviderSelection): string =>
   Object.hasOwn(AI_PROVIDERS, id) ? AI_PROVIDERS[id].label : id;
 
 function describeModel({ answeredBy, model }: ReportGenerationProvenance): string | undefined {
-  if (answeredBy?.length) return `answered by: ${answeredBy.join(', ')}`;
+  const answered = answeredBy?.filter(Boolean).join(', ');
+  if (answered) return `answered by: ${answered}`;
   return model && `requested model: ${model}`;
 }
 

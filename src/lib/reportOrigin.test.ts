@@ -28,6 +28,12 @@ describe('describeReportOrigin', () => {
     );
   });
 
+  it('names the requested model when the name of the answering one is empty', () => {
+    const origin = describeReportOrigin(provenance({ answeredBy: [''], model: 'a/one' }));
+    expect(origin).toContain('requested model: a/one');
+    expect(origin).not.toContain('answered by');
+  });
+
   it('survives damaged details and never names a wrong provider', () => {
     const damaged = { providerId: 'future-ai', answeredBy: 'x/y', costUsd: null };
     expect(describeReportOrigin(provenance(damaged as never))).toBe(

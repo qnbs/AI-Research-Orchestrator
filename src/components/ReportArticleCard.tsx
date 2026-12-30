@@ -7,6 +7,7 @@ import { ClipboardDocumentListIcon } from './icons/ClipboardDocumentListIcon';
 import { TagIcon } from './icons/TagIcon';
 import { AcademicCapIcon } from './icons/AcademicCapIcon';
 import { RelevanceScoreDisplay } from './RelevanceScoreDisplay';
+import { isRated } from '../lib/relevanceScore';
 import { useUI } from '../contexts/UIContext';
 import { useTranslation } from '../hooks/useTranslation';
 import {
@@ -313,7 +314,7 @@ export const ReportArticleCard: React.FC<{
         isExpanded={isExpanded}
         onToggleExpand={() => setIsExpanded(!isExpanded)}
       />
-      {article.relevanceExplanation && (
+      {isRated(article) && article.relevanceExplanation && (
         <ScoringRationale rationale={article.relevanceExplanation} />
       )}
 

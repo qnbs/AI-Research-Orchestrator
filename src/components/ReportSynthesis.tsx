@@ -1,4 +1,6 @@
 import React, { useEffect, useId, useMemo, useRef } from 'react';
+import { ClipboardIcon } from './icons/ClipboardIcon';
+import { UiIconButton } from './ui/UiPrimitives';
 import type { RankedArticle, ResearchReport } from '../types';
 import { useTranslation } from '../hooks/useTranslation';
 import {
@@ -120,4 +122,18 @@ export const ReportSynthesisSection: React.FC<{ report: ResearchReport }> = ({ r
     return <p className="p-2 text-text-secondary">{t('report.synthesis.empty')}</p>;
   }
   return <ReportSynthesis synthesis={report.synthesis} articles={report.rankedArticles} />;
+};
+
+/** There is nothing to copy when a run stopped before the synthesis. */
+export const CopySynthesisButton: React.FC<{ synthesis: string; onCopy: () => void }> = ({
+  synthesis,
+  onCopy,
+}) => {
+  const { t } = useTranslation();
+  if (!synthesis.trim()) return null;
+  return (
+    <UiIconButton onClick={onCopy} label={t('report.synthesis.copyAria')}>
+      <ClipboardIcon className="h-4 w-4" />
+    </UiIconButton>
+  );
 };

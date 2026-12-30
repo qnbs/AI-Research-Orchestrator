@@ -19,7 +19,7 @@ describe('RunError', () => {
   it('shows only the message for other providers', () => {
     ai.provider = 'gemini';
     render(<RunError message="Offline." />);
-    expect(screen.getByText('Offline.')).toBeVisible();
+    expect(screen.getByRole('alert')).toHaveTextContent('Offline.');
     expect(screen.queryByRole('link')).toBeNull();
   });
 });

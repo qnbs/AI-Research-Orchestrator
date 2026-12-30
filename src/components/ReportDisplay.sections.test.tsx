@@ -76,6 +76,8 @@ describe('ReportDisplay sections', () => {
     expect(within(nav).getByRole('button', { name: title })).toBeVisible();
     expect(screen.queryByText(/Ranked Articles/)).toBeNull();
     expect(screen.getByText(/No synthesis was written/)).toBeVisible();
+    const copy = resolveTranslation('en', 'report.synthesis.copyAria');
+    expect(screen.queryByRole('button', { name: copy })).toBeNull();
   });
 
   it('shows entries without the explanation', () => {

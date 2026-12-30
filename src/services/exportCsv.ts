@@ -1,3 +1,4 @@
+import { isRated } from '../lib/relevanceScore';
 import { AggregatedArticle, ResearchReport, Settings, type CsvExportColumn } from '../types';
 import { csvPartialProvenanceRow } from '../lib/reportExportProvenance';
 import { articleExternalUrl } from '../lib/sourceIdentifier';
@@ -30,8 +31,11 @@ function withIdentifierColumn(
 }
 
 /** Not rated is not the same as rated with 0. */
-const scoreCell = ({ relevanceScale, relevanceScore }: AggregatedArticle): number | string =>
-  relevanceScale === 'none' ? '' : relevanceScore;
+const scoreCell = (article: AggregatedArticle): number | string =>
+  isRated(article) ? article.relevanceScore : '';
+
+const reasonCell = (article: AggregatedArticle): string =>
+  isRated(article) ? article.relevanceExplanation : '';
 
 export const exportToCsv = (
   articlesToExport: AggregatedArticle[],
@@ -65,7 +69,7 @@ export const exportToCsv = (
       summary: article.summary,
       aiSummary: article.aiSummary ?? '',
       relevanceScore: scoreCell(article),
-      relevanceExplanation: article.relevanceExplanation,
+      relevanceExplanation: reasonCell(article),
       keywords: (article.keywords || []).join('; '),
       customTags: article.customTags?.join('; ') || '',
       sourceTitle: article.sourceTitle || topic,
