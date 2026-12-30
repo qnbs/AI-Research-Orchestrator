@@ -42,6 +42,8 @@ import {
   buildResearchPrunePlan,
   countDuplicateArticleGroups,
 } from '../lib/knowledgeBaseDedup';
+import { comparableScore } from '../lib/relevanceScore';
+import { aggregateArticle } from '../lib/aggregateArticle';
 import { KnowledgeBasePersistError } from '../lib/knowledgeBasePersistError';
 
 interface KnowledgeBaseContextType {
@@ -343,12 +345,8 @@ export const KnowledgeBaseProvider: React.FC<{ children: ReactNode }> = ({ child
         if (filterType !== 'all' && entry.sourceType !== filterType) return;
         entry.articles.forEach((article) => {
           const existing = articleMap.get(article.pmid);
-          if (!existing || article.relevanceScore > existing.relevanceScore) {
-            articleMap.set(article.pmid, {
-              ...article,
-              sourceId: entry.id,
-              sourceTitle: entry.title,
-            });
+          if (!existing || comparableScore(article) > comparableScore(existing)) {
+            articleMap.set(article.pmid, aggregateArticle(article, entry));
           }
         });
       });

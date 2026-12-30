@@ -91,6 +91,8 @@ export type ResearchStreamEvent = {
   executionContext?: ResearchExecutionContext;
   /** Who has answered so far and what it cost. */
   runUsage?: RunUsage;
+  /** What is left to show if the next step fails: the searches and the unrated articles. */
+  collected?: ResearchReport;
   /** There is a cost limit, but it can only compare what has already been spent. */
   isPriceUnknown?: boolean;
 };
@@ -103,6 +105,8 @@ export type MakePipelineEventExtras = {
   executionContext?: ResearchExecutionContext;
   /** Who has answered so far and what it cost. */
   runUsage?: RunUsage;
+  /** What is left to show if the next step fails: the searches and the unrated articles. */
+  collected?: ResearchReport;
   /** There is a cost limit, but it can only compare what has already been spent. */
   isPriceUnknown?: boolean;
 };

@@ -28,12 +28,14 @@ import { AuthorIcon } from './icons/AuthorIcon';
 import { BookOpenIcon } from './icons/BookOpenIcon';
 import { HistoryIcon } from './icons/HistoryIcon';
 import { TagIcon } from './icons/TagIcon';
+import { averageScore } from '../lib/relevanceScore';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 interface AuthorNode {
   name: string;
   articleCount: number;
-  avgRelevance: number;
+  /** `null` when none of the articles was rated. */
+  avgRelevance: number | null;
   journals: string[];
   collaborators: string[];
   x: number;
@@ -63,10 +65,10 @@ const CustomTooltip: React.FC<{ active?: boolean; payload?: Array<{ payload: Aut
   active,
   payload,
 }) => {
-  const { t, lang } = useTranslation();
+  const { t } = useTranslation();
+  const averageText = useAverageText();
   if (!active || !payload?.length) return null;
   const node = payload[0].payload;
-  const avgRelevance = formatAvgRelevance(node.avgRelevance, lang);
   return (
     <div
       className="glass-panel rounded-xl p-3 text-xs max-w-[220px]"
@@ -79,7 +81,7 @@ const CustomTooltip: React.FC<{ active?: boolean; payload?: Array<{ payload: Aut
           : t('scientometrics.tooltip.articles_other', { count: node.articleCount })}
       </p>
       <p className="text-accent-cyan">
-        {t('scientometrics.tooltip.avg_relevance', { value: avgRelevance })}
+        {t('scientometrics.tooltip.avg_relevance', { value: averageText(node.avgRelevance) })}
       </p>
       {node.journals.length > 0 && (
         <p className="text-text-secondary mt-1 truncate">{node.journals.slice(0, 2).join(', ')}</p>
@@ -88,11 +90,15 @@ const CustomTooltip: React.FC<{ active?: boolean; payload?: Array<{ payload: Aut
   );
 };
 
-const formatAvgRelevance = (value: number, lang: string): string =>
-  Number(value).toLocaleString(lang === 'de' ? 'de-DE' : 'en-US', {
-    maximumFractionDigits: 1,
-    minimumFractionDigits: 1,
-  });
+/** Writes an average, or says that nothing was rated. */
+function useAverageText(): (value: number | null) => string {
+  const { t, lang } = useTranslation();
+  return (value) =>
+    value?.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US', {
+      maximumFractionDigits: 1,
+      minimumFractionDigits: 1,
+    }) ?? t('report.relevance.none');
+}
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const parseAuthors = (articles: AggregatedArticle[]): AuthorNode[] => {
@@ -118,15 +124,12 @@ const parseAuthors = (articles: AggregatedArticle[]): AuthorNode[] => {
   let nodeIndex = 0;
   map.forEach((data, name) => {
     if (data.articles.length < 1) return;
-    const avgRelevance =
-      data.articles.reduce((sum, article) => sum + (article.relevanceScore ?? 0), 0) /
-      data.articles.length;
     const angle = (nodeIndex / map.size) * Math.PI * 2;
     const radius = 30 + Math.log(data.articles.length + 1) * 15;
     nodes.push({
       name,
       articleCount: data.articles.length,
-      avgRelevance,
+      avgRelevance: averageScore(data.articles),
       journals: [...new Set(data.articles.map((article) => article.journal).filter(Boolean))],
       collaborators: [...data.collaborators].slice(0, 5),
       x: 50 + Math.cos(angle) * radius,
@@ -172,7 +175,8 @@ const TABS: { id: Tab; labelKey: TranslationKey; Icon: typeof TagIcon }[] = [
 
 // ── Main Component ────────────────────────────────────────────────────────────
 const ScientometricHub: React.FC<Props> = ({ articles, keywords = [], title }) => {
-  const { t, lang } = useTranslation();
+  const { t } = useTranslation();
+  const averageText = useAverageText();
   const [activeTab, setActiveTab] = useState<Tab>('authors');
   const unknownLabel = t('scientometrics.unknown');
   const activeTabIndex = TABS.findIndex((tab) => tab.id === activeTab);
@@ -325,7 +329,7 @@ const ScientometricHub: React.FC<Props> = ({ articles, keywords = [], title }) =
                     {
                       key: 'avgRelevance',
                       label: t('scientometrics.a11y.avg_relevance'),
-                      render: (r) => formatAvgRelevance(r.avgRelevance, lang),
+                      render: (r) => averageText(r.avgRelevance),
                     },
                   ]}
                   rows={authorNodes}

@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useMemo } from 'react';
-import type { ResearchReport, ResearchInput, AggregatedArticle, ChatMessage } from '../types';
+import type { ResearchReport, ResearchInput, ChatMessage } from '../types';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { ReportExportMenu } from './ReportExportMenu';
@@ -8,11 +8,10 @@ import { PubmedEmptyNotice, ReportSearchLog } from './ReportSearchLog';
 import { ReportOrigin } from './ReportOrigin';
 import { ReportSection } from './ReportSection';
 import { ReportSectionNav } from './ReportSectionNav';
-import { ReportSynthesis } from './ReportSynthesis';
+import { CopySynthesisButton, ReportSynthesisSection } from './ReportSynthesis';
 import { ReportTopic } from './ReportTopic';
 import { BookmarkSquareIcon } from './icons/BookmarkSquareIcon';
 import { CheckCircleIcon } from './icons/CheckCircleIcon';
-import { ClipboardIcon } from './icons/ClipboardIcon';
 import { ConfirmationModal } from './ConfirmationModal';
 import { exportToPdf, exportToCsv, exportInsightsToCsv } from '../services/exportService';
 import { exportErrorUserMessage } from '../lib/exportSafety';
@@ -28,8 +27,10 @@ import { useReportSections } from '../hooks/useReportSections';
 import { stableInsightKey } from '../lib/stableReactKeys';
 import { isDemoSyntheticArticle } from '../lib/articleSourceClass';
 import { normalizeSynthesisTrustLevel } from '../lib/synthesisTrustTerminology';
+import { listSections, sectionTitleKey } from '../lib/reportSections';
+import { articlesForExport, exportFacts } from '../lib/aggregateArticle';
 import { safeLogError } from '../lib/safeLog';
-import { UiButton, UiIconButton } from './ui/UiPrimitives';
+import { UiButton } from './ui/UiPrimitives';
 
 interface ReportDisplayProps {
   report: ResearchReport;
@@ -59,18 +60,6 @@ export const stripMarkdown = (markdown: string): string => {
   });
   return sanitizedFragment?.textContent || '';
 };
-
-/** The sections in reading order; the sources are only listed when there are any. */
-const listSections = (report: ResearchReport): { key: string; count?: number }[] => [
-  { key: 'synthesis' },
-  { key: 'insights', count: report.aiGeneratedInsights.length },
-  { key: 'visualization' },
-  { key: 'keywords', count: report.overallKeywords.length },
-  { key: 'articles', count: report.rankedArticles.length },
-  { key: 'queries', count: report.generatedQueries.length },
-  ...(report.sources?.length ? [{ key: 'sources', count: report.sources.length }] : []),
-  { key: 'chat' },
-];
 
 export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function ReportDisplay({
   report,
@@ -132,22 +121,18 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
     runExport('PDF Export failed', () => exportToPdf(report, input, settings.export.pdf));
 
   const handleCsvExport = () =>
-    runExport('CSV Export failed', () => {
-      const aggregatedArticles: AggregatedArticle[] = report.rankedArticles.map((a) => ({
-        ...a,
-        sourceTitle: input.researchTopic,
-        sourceId: `current-report-${a.pmid}`,
-      }));
-      exportToCsv(aggregatedArticles, input.researchTopic, settings.export.csv, {
-        partial: report.completionStatus === 'partial',
-      });
-    });
+    runExport('CSV Export failed', () =>
+      exportToCsv(
+        articlesForExport(report, input.researchTopic),
+        input.researchTopic,
+        settings.export.csv,
+        exportFacts(report),
+      ),
+    );
 
   const handleInsightsExport = () =>
     runExport('Insights CSV Export failed', () =>
-      exportInsightsToCsv(report.aiGeneratedInsights, input.researchTopic, {
-        partial: report.completionStatus === 'partial',
-      }),
+      exportInsightsToCsv(report.aiGeneratedInsights, input.researchTopic, exportFacts(report)),
     );
 
   // Cancelled run, not a completed one — the success path's finalization
@@ -191,7 +176,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
 
   const sectionLinks = listSections(report).map(({ key, count }) => ({
     id: sectionProps(key).id,
-    label: t(`report.accordion.${key}`),
+    label: t(sectionTitleKey(key, report)),
     count,
   }));
 
@@ -269,9 +254,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
               isPrinted={settings.export.pdf.includeSynthesis}
               title={<span>{t('report.accordion.synthesis')}</span>}
               actions={
-                <UiIconButton onClick={handleCopySynthesis} label={t('report.synthesis.copyAria')}>
-                  <ClipboardIcon className="h-4 w-4" />
-                </UiIconButton>
+                <CopySynthesisButton synthesis={report.synthesis} onCopy={handleCopySynthesis} />
               }
             >
               {showNarrativeDraftBanner ? (
@@ -289,7 +272,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
                   {t('report.synthesis.corpusSupportedBanner')}
                 </p>
               ) : null}
-              <ReportSynthesis synthesis={report.synthesis} articles={report.rankedArticles} />
+              <ReportSynthesisSection report={report} />
             </ReportSection>
             <ReportSection
               {...sectionProps('insights')}
@@ -355,7 +338,7 @@ export const ReportDisplay: React.FC<ReportDisplayProps> = React.memo(function R
             <ReportSection
               {...sectionProps('articles')}
               isPrinted
-              title={t('report.accordion.articles')}
+              title={t(sectionTitleKey('articles', report))}
               count={report.rankedArticles.length}
               emptyText={t('report.articles.empty')}
             >

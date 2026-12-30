@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AuthorProfileEntry, RankedArticle, ResearchEntry } from '../types';
+import { aggregateArticle } from './aggregateArticle';
 import {
   buildHarmonizeDuplicateUpdates,
   buildResearchPrunePlan,
@@ -67,6 +68,74 @@ const makeAuthorEntry = (id: string, articles: RankedArticle[]): AuthorProfileEn
     coreConcepts: [],
     publications: articles,
   },
+});
+
+const unrated = (pmid: string): RankedArticle => ({
+  ...makeArticle(pmid, 0),
+  relevanceScale: 'none',
+});
+
+describe('articles that were never rated', () => {
+  it('lose against every rating, also against 0 and in any order', () => {
+    const rated = makeArticle('1', 0);
+    expect(pickCanonicalArticle([unrated('1'), rated])).toBe(rated);
+    expect(pickCanonicalArticle([rated, unrated('1')])).toBe(rated);
+  });
+
+  it('survive pruning, so that a partial report is not deleted', () => {
+    const entries = [makeResearchEntry('partial', [unrated('1'), unrated('2')])];
+    expect(buildResearchPrunePlan(entries, 20)).toEqual({
+      updates: [],
+      deleteEntryIds: [],
+      pruneCount: 0,
+    });
+  });
+
+  it('take over the score together with its meaning', () => {
+    const entries = [
+      makeResearchEntry('partial', [unrated('1')]),
+      makeResearchEntry('full', [makeArticle('1', 85)]),
+    ];
+    const { updates, harmonizedCopies } = buildHarmonizeDuplicateUpdates(entries);
+    expect(harmonizedCopies).toBe(1);
+    expect(updates[0].id).toBe('partial');
+    expect(updates[0].changes.articles?.[0].relevanceScore).toBe(85);
+    expect(updates[0].changes.articles?.[0].relevanceScale).toBeUndefined();
+  });
+
+  it('remember who gave the rating they take over, also over several steps', () => {
+    const from = (id: string, article: RankedArticle, model?: string) => {
+      const entry = makeResearchEntry(id, [article]);
+      const generationProvenance = model ? { providerId: 'openrouter', model } : undefined;
+      return { ...entry, report: { ...entry.report, generationProvenance } } as ResearchEntry;
+    };
+    const rated = { ...makeArticle('1', 85), relevanceExplanation: 'On topic' };
+    const own = from('own', { ...makeArticle('1', 20), relevanceExplanation: 'Weak' }, 'a/low');
+    const merge = (...entries: ResearchEntry[]) =>
+      buildHarmonizeDuplicateUpdates(entries).updates[0].changes.articles?.[0] as RankedArticle;
+
+    const taken = merge(own, from('other', rated, 'b/high'));
+    expect(taken.relevanceExplanation).toBe('On topic');
+    expect(taken.ratedBy).toContain('b/high');
+    expect(aggregateArticle(taken, own).generatedBy).toMatch(/a\/low.*rating.*b\/high/);
+
+    const again = merge(from('third', makeArticle('1', 5), 'c/x'), from('own', taken, 'a/low'));
+    expect(again.ratedBy).toBe(taken.ratedBy);
+    expect(merge(own, from('old', rated)).ratedBy).toBe('origin not recorded');
+    // Two copies in one report: the rating stays in the family.
+    const twice = from('twice', rated, 'b/high');
+    twice.articles = [rated, makeArticle('1', 5)];
+    expect(merge(twice).ratedBy).toBeUndefined();
+  });
+
+  it('are also repaired when only the meaning differs', () => {
+    const entries = [
+      makeResearchEntry('partial', [unrated('1')]),
+      makeResearchEntry('full', [makeArticle('1', 0)]),
+    ];
+    const { updates } = buildHarmonizeDuplicateUpdates(entries);
+    expect(updates.map(({ id }) => id)).toEqual(['partial']);
+  });
 });
 
 describe('pickCanonicalArticle', () => {

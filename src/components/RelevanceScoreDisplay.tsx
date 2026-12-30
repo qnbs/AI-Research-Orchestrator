@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from '../hooks/useTranslation';
 import { relevanceBandChrome } from '../lib/relevanceScore';
+import type { RankedArticle } from '../types';
 
 const ScoreRingSvg: React.FC<{
   score: number;
@@ -46,15 +47,22 @@ const ScoreRingSvg: React.FC<{
   </svg>
 );
 
-export const RelevanceScoreDisplay: React.FC<{ score: number; relative?: boolean }> = ({
-  score,
-  relative = false,
-}) => {
+export const RelevanceScoreDisplay: React.FC<{
+  score: number;
+  scale?: RankedArticle['relevanceScale'];
+}> = ({ score, scale }) => {
   const { t } = useTranslation();
+  if (scale === 'none') {
+    return (
+      <span className="shrink-0 rounded-md border border-border px-2 py-1 text-xs text-text-secondary">
+        {t('report.relevance.none')}
+      </span>
+    );
+  }
   const { textClass: scoreColor, ringColor } = relevanceBandChrome(score);
   const circumference = 2 * Math.PI * 18;
   const offset = circumference - (score / 100) * circumference;
-  const ariaKey = relative ? 'report.relevance.ariaRelative' : 'report.relevance.aria';
+  const ariaKey = scale === 'relative' ? 'report.relevance.ariaRelative' : 'report.relevance.aria';
 
   return (
     <div

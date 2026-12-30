@@ -240,6 +240,25 @@ describe('handleResearchStreamFailure', () => {
     expect(handlers.setReportStatus.mock.calls).toEqual([['error']]);
   });
 
+  it('records in the visible and in the stored part who had answered', async () => {
+    const handlers = createHandlers();
+    await handleResearchStreamFailure({
+      error: new Error('limit'),
+      currentGenerationId: 1,
+      input,
+      phase: 'Phase 5',
+      finalReport: report,
+      finalSynthesis: '',
+      stampReport: (partial) => ({ ...partial, corpusClass: 'retrieved' }),
+      ...handlers,
+    });
+    const stamped = expect.objectContaining({ corpusClass: 'retrieved' });
+    expect(handlers.setReport).toHaveBeenCalledWith(stamped);
+    expect(handlers.persistCheckpoint).toHaveBeenCalledWith(
+      expect.objectContaining({ report: stamped }),
+    );
+  });
+
   it('stamps the partial report synchronously before the checkpoint write, and skips only the notification when a newer run starts while the write is in flight', async () => {
     let activeGenerationId = 1;
     const setReport = vi.fn();

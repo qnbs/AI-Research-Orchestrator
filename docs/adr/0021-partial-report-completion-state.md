@@ -29,7 +29,11 @@ literature review after the transient cancellation toast clears.
    chat, and chrome-effect files.
 2. **`'partial'` is never `'done'`.** Abort with any report body stamps
    `reportStatus: 'partial'` (`researchStreamFailure.ts`). Empty abort returns `'idle'`.
-   Non-abort failures stay `'error'`.
+   Since #578 a failure with a report body (a rate limit, a cost limit, a lost connection) is
+   `'partial'` too, together with the error message. Before, the finished parts were hidden.
+   Failures without any body stay `'error'`. Since #580 a failed ranking keeps the articles found
+   so far with `relevanceScale: 'none'`. They are shown as not rated, rank below every rating,
+   count in no average and are not removed when the Knowledge Base is pruned.
 3. **The marker lives on `ResearchReport`:** optional `completionStatus?: 'partial'` plus
    `cancelledAtPhase` / `cancelledAt`, stamped at cancellation. Absence means normally completed.
    The fields survive Dexie `saveReport`, export sanitization, and KB reopen

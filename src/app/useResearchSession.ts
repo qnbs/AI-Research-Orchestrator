@@ -34,7 +34,7 @@ import {
   buildAssessedGroundedSynthesis,
 } from '../lib/groundedSynthesis';
 import { deleteResearchCheckpoint } from '../services/databaseService';
-import { toAppError } from '../lib/errors';
+import { isAbortError, toAppError } from '../lib/errors';
 import type { View } from '../types/ui';
 import type { TranslationKey } from '../i18n/translations';
 import type { HapticPreset } from '../hooks/useHaptic';
@@ -98,6 +98,20 @@ function notifyPreflightCost(
     }),
   });
 }
+
+/** The latest facts of a run that are needed if it stops before its end. */
+type RunProgress = Pick<ResearchStreamEvent, 'runUsage' | 'collected'>;
+
+const nextProgress = (before: RunProgress, { runUsage, collected }: RunProgress): RunProgress => ({
+  runUsage: runUsage ?? before.runUsage,
+  collected: collected ?? before.collected,
+});
+
+/** A cancelled run without a rating stays empty, as the user asked for no result. */
+const collectedBeforeFailure = (
+  error: unknown,
+  { collected }: RunProgress,
+): ResearchReport | null => (isAbortError(error) ? null : (collected ?? null));
 
 /** A run that stopped before it had a report still cost what its answers cost. */
 function notifySpentWithoutReport(
@@ -375,7 +389,7 @@ export function useResearchSession({
       let finalReport: ResearchReport | null = null;
       let lastPhase = 'Initializing...';
       let frozenExecutionContext: ResearchExecutionContext | undefined;
-      let lastRunUsage: RunUsage | undefined;
+      let progress: RunProgress = {};
 
       try {
         const stream = generateResearchReportStream(data, effectiveAiSettings, streamSignal);
@@ -389,6 +403,7 @@ export function useResearchSession({
           promptBudget,
           executionContext,
           runUsage,
+          collected,
           isPriceUnknown,
         } of stream) {
           if (generationIdRef.current !== currentGenId) {
@@ -396,7 +411,7 @@ export function useResearchSession({
             return;
           }
 
-          if (runUsage) lastRunUsage = runUsage;
+          progress = nextProgress(progress, { runUsage, collected });
           if (isPriceUnknown) notifyPriceUnknown(t, setNotification);
           if (executionContext) {
             frozenExecutionContext = executionContext;
@@ -460,7 +475,7 @@ export function useResearchSession({
         const completeReport = stampReportWithProvenance(
           { ...finalReport, synthesis: synthesisText },
           frozenExecutionContext
-            ? { executionContext: frozenExecutionContext, runUsage: lastRunUsage }
+            ? { executionContext: frozenExecutionContext, runUsage: progress.runUsage }
             : {
                 // Defensive fallback only if the stream omitted the freeze event.
                 inferenceMode: 'heuristic',
@@ -494,13 +509,14 @@ export function useResearchSession({
           invalidateAcknowledgedSave();
           setReport(next);
         };
+        const keptReport = finalReport ?? collectedBeforeFailure(err, progress);
         await handleResearchStreamFailure({
           error: err,
           currentGenerationId: currentGenId,
           getActiveGenerationId: () => generationIdRef.current,
           input: data,
           phase: lastPhase,
-          finalReport,
+          finalReport: keptReport,
           finalSynthesis,
           // Only once a run has started can a model have answered. The usage is the
           // meter total at the last event of this run, so it counts once.
@@ -508,7 +524,7 @@ export function useResearchSession({
             ? (kept) =>
                 stampReportWithProvenance(kept, {
                   executionContext: frozenExecutionContext,
-                  runUsage: lastRunUsage,
+                  runUsage: progress.runUsage,
                 })
             : undefined,
           previousAgent: prevAgent,
@@ -519,8 +535,8 @@ export function useResearchSession({
           setNotification,
         });
         // No report to carry the usage: say what the stopped run has cost so far, so it is not lost.
-        if (!finalReport && generationIdRef.current === currentGenId) {
-          notifySpentWithoutReport(t, setNotification, lastRunUsage);
+        if (!keptReport && generationIdRef.current === currentGenId) {
+          notifySpentWithoutReport(t, setNotification, progress.runUsage);
         }
         onCheckpointsChanged();
       }
