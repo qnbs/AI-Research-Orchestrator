@@ -277,6 +277,23 @@ describe('useSettingsViewLogic instant settings', () => {
     expect(result.current.isDirty).toBe(false);
   });
 
+  it('holds an unreadable cost limit until it is corrected or discarded', () => {
+    const { result } = renderSettingsLogic();
+    act(() => result.current.holdRunLimit('$0.50'));
+    expect(result.current.isDirty).toBe(true);
+    expect(result.current.heldRunLimit).toBe('$0.50');
+
+    // Another change must not drop it.
+    act(() => result.current.setTempSettings((s) => ({ ...s, appLanguage: 'de' })));
+    expect(result.current.heldRunLimit).toBe('$0.50');
+
+    act(() => result.current.holdRunLimit(undefined));
+    expect(result.current.isDirty).toBe(false);
+    act(() => result.current.holdRunLimit('abc'));
+    act(() => result.current.handleDiscardHeld());
+    expect(result.current.heldRunLimit).toBeUndefined();
+  });
+
   it('holds back invalid values from an imported settings file too', async () => {
     const { result } = renderSettingsLogic();
     const file = new File(

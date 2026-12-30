@@ -6,6 +6,8 @@ export interface OpenRouterModel {
   id: string;
   name: string;
   contextLength: number;
+  /** Longest answer in tokens, when OpenRouter names it. */
+  maxOutput?: number;
   /** USD per 1M tokens, or null when OpenRouter names no fixed price. */
   price: { input: number; output: number } | null;
   /** Request parameters at least one provider of the model supports. */
@@ -28,17 +30,24 @@ export interface ModelFilter {
 
 const RELEVANT_PARAMETERS = ['response_format', 'structured_outputs', 'temperature', 'reasoning'];
 
-export const isFreeModel = ({ id, price }: OpenRouterModel): boolean =>
-  isFreeOpenRouterModel(id) && price?.input === 0 && price.output === 0;
+export const costsNothing = ({ price }: OpenRouterModel): boolean =>
+  price?.input === 0 && price.output === 0;
+
+export const isFreeModel = (model: OpenRouterModel): boolean =>
+  isFreeOpenRouterModel(model.id) && costsNothing(model);
 
 export const returnsJson = ({ parameters }: OpenRouterModel): boolean =>
   parameters.includes('response_format');
+
+/** Whole micro-dollars: 0.00000015 USD per token are 0.15 USD per million, not 0.149999. */
+const perMillion = (perToken: string): number =>
+  Math.round(Number(perToken) * 1_000_000 * 1_000_000) / 1_000_000;
 
 /** Shows a price only when it is one: routers report -1 because their price varies. */
 function readPrice(pricing: unknown): OpenRouterModel['price'] {
   const { prompt, completion } = (pricing ?? {}) as { prompt?: unknown; completion?: unknown };
   if (typeof prompt !== 'string' || typeof completion !== 'string') return null;
-  const [input, output] = [Number(prompt) * 1_000_000, Number(completion) * 1_000_000];
+  const [input, output] = [perMillion(prompt), perMillion(completion)];
   return input >= 0 && output >= 0 ? { input, output } : null;
 }
 
@@ -50,6 +59,13 @@ function readEfforts(reasoning: unknown): Pick<OpenRouterModel, 'efforts'> {
   if (supported === null) return { efforts: [...EFFORTS] };
   if (!Array.isArray(supported)) return {};
   return { efforts: EFFORTS.filter((level) => supported.includes(level)) };
+}
+
+function readMaxOutput(provider: unknown): Pick<OpenRouterModel, 'maxOutput'> {
+  const { max_completion_tokens: maxOutput } = (provider ?? {}) as {
+    max_completion_tokens?: unknown;
+  };
+  return typeof maxOutput === 'number' && maxOutput > 0 ? { maxOutput } : {};
 }
 
 const isTextOnly = (architecture: unknown): boolean => {
@@ -73,6 +89,7 @@ function readModel(entry: { id: string } & Record<string, unknown>): OpenRouterM
     price: readPrice(entry.pricing),
     parameters: readParameters(entry.supported_parameters),
     ...readEfforts(entry.reasoning),
+    ...readMaxOutput(entry.top_provider),
     ...(typeof expiresOn === 'string' ? { expiresOn } : {}),
   };
 }

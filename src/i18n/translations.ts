@@ -299,6 +299,10 @@ export const translations = {
       'The model returned an empty answer. Choose another model in Settings.',
     'errors.code.providerPaused':
       'OpenRouter is paused for five minutes after repeated limits. You can end the pause in Settings.',
+    'errors.code.runCostLimit':
+      'The next step would exceed your cost limit for one run, so the run stopped. You can change the limit in Settings.',
+    'errors.code.runPriceUnknown':
+      'The price of this model is unknown right now, so your cost limit of 0 cannot be kept. Nothing was sent. Choose a free model or change the limit in Settings.',
     'errors.code.ncbiRateLimit':
       'PubMed/NCBI rate limit. Optionally add an NCBI API key in Settings.',
     'errors.code.ncbiNetwork': 'PubMed is temporarily unavailable. Please try again.',
@@ -628,6 +632,10 @@ export const translations = {
       'Das Modell hat eine leere Antwort geschickt. Wählen Sie in den Einstellungen ein anderes Modell.',
     'errors.code.providerPaused':
       'OpenRouter pausiert nach wiederholten Limits für fünf Minuten. Sie können die Pause in den Einstellungen beenden.',
+    'errors.code.runCostLimit':
+      'Der nächste Schritt würde Ihr Kostenlimit pro Lauf überschreiten, deshalb wurde der Lauf beendet. Sie können das Limit in den Einstellungen ändern.',
+    'errors.code.runPriceUnknown':
+      'Der Preis dieses Modells ist gerade nicht bekannt, Ihr Kostenlimit von 0 lässt sich also nicht einhalten. Es wurde nichts gesendet. Wählen Sie ein kostenloses Modell oder ändern Sie das Limit in den Einstellungen.',
     'errors.code.ncbiRateLimit':
       'PubMed/NCBI-Ratenlimit. Optional einen NCBI-API-Schlüssel in den Einstellungen hinzufügen.',
     'errors.code.ncbiNetwork':

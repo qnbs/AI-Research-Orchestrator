@@ -44,8 +44,9 @@ import {
   EXECUTION_PROVENANCE_PHASE,
   type ResearchExecutionContext,
 } from '../lib/researchExecutionContext';
-import type { PipelinePhaseId } from '../types/pipelineEvents';
+import type { PipelinePhaseId, ResearchStreamEvent } from '../types/pipelineEvents';
 import { PIPELINE_PHASE_LABEL, PIPELINE_TIMELINE_INDEX } from '../types/pipelineEvents';
+import type { RunUsage } from '../lib/runMeter';
 import { safeLogError } from '../lib/safeLog';
 import { computeReportSaveFingerprint } from '../lib/reportSaveFingerprint';
 
@@ -98,6 +99,23 @@ function notifyPreflightCost(
   });
 }
 
+/** A run that stopped before it had a report still cost what its answers cost. */
+function notifySpentWithoutReport(
+  t: UseResearchSessionArgs['t'],
+  setNotification: UseResearchSessionArgs['setNotification'],
+  usage: RunUsage | undefined,
+): void {
+  if (usage?.costUsd === undefined) return;
+  setNotification({
+    id: Date.now(),
+    type: 'error',
+    message: t('openrouter.spentWithoutReport', {
+      amount: usage.costUsd === 0 ? '0' : usage.costUsd.toFixed(4),
+      models: usage.models.join(', '),
+    }),
+  });
+}
+
 /** The settings a run uses: the current ones, or what the caller passed without a settings store. */
 function runSettings(
   { settings }: Partial<RootState>,
@@ -119,6 +137,55 @@ function phaseLabel(phase: string, phaseId: PipelinePhaseId, t: UseResearchSessi
   const defaultLabel = PIPELINE_PHASE_LABEL[phaseId];
   const usesDefaultLabel = phase === defaultLabel || phase.endsWith(` · ${defaultLabel}`);
   return usesDefaultLabel && localized !== key ? localized : phase;
+}
+
+/** Says before the first request that the cost limit works only in hindsight. */
+function notifyPriceUnknown(
+  t: UseResearchSessionArgs['t'],
+  setNotification: UseResearchSessionArgs['setNotification'],
+) {
+  setNotification({
+    id: Date.now(),
+    type: 'error',
+    message: t('openrouter.limit.priceUnknown'),
+  });
+}
+
+/** Shows a phase in the agent debugger and returns the agent that is active after it. */
+function traceAgent(
+  dispatch: ReturnType<typeof useAppDispatch>,
+  active: AgentName | null,
+  { phase, phaseId, promptBudget }: Pick<ResearchStreamEvent, 'phase' | 'phaseId' | 'promptBudget'>,
+): AgentName | null {
+  const metadata = promptBudget ? { promptBudget } : undefined;
+  const next = getAgentForPhaseId(phaseId);
+  if (next !== null && next !== active) {
+    if (active !== null) dispatch(setAgentStatus({ agentName: active, status: 'done' }));
+    dispatch(
+      addTraceEvent({
+        agentName: next,
+        status: 'running',
+        message: phase,
+        phaseId,
+        startedAt: Date.now(),
+        metadata,
+      }),
+    );
+    return next;
+  }
+  if (active === null) return null;
+  dispatch(
+    setAgentStatus({
+      agentName: active,
+      status: 'running',
+      message: phase,
+      // A status phase has no agent: the message changes, the row keeps its phase.
+      ...(next !== null ? { phaseId } : {}),
+      // Always pass metadata so stale promptBudget does not linger.
+      metadata: metadata ?? {},
+    }),
+  );
+  return active;
 }
 
 /**
@@ -308,6 +375,7 @@ export function useResearchSession({
       let finalReport: ResearchReport | null = null;
       let lastPhase = 'Initializing...';
       let frozenExecutionContext: ResearchExecutionContext | undefined;
+      let lastRunUsage: RunUsage | undefined;
 
       try {
         const stream = generateResearchReportStream(data, effectiveAiSettings, streamSignal);
@@ -320,12 +388,16 @@ export function useResearchSession({
           phaseId,
           promptBudget,
           executionContext,
+          runUsage,
+          isPriceUnknown,
         } of stream) {
           if (generationIdRef.current !== currentGenId) {
             streamAbortRef.current?.abort();
             return;
           }
 
+          if (runUsage) lastRunUsage = runUsage;
+          if (isPriceUnknown) notifyPriceUnknown(t, setNotification);
           if (executionContext) {
             frozenExecutionContext = executionContext;
           }
@@ -343,40 +415,7 @@ export function useResearchSession({
             setTimelineIndex((prev) => Math.max(prev, nextTimeline));
           }
 
-          // null = status/metadata phase — keep debugger message in sync on the
-          // current agent row without inventing a new agent.
-          const typedAgent = getAgentForPhaseId(phaseId);
-          const agentForUpdate = typedAgent ?? prevAgent;
-          if (agentForUpdate !== null) {
-            if (typedAgent !== null && typedAgent !== prevAgent) {
-              if (prevAgent !== null) {
-                dispatch(setAgentStatus({ agentName: prevAgent, status: 'done' }));
-              }
-              dispatch(
-                addTraceEvent({
-                  agentName: typedAgent,
-                  status: 'running',
-                  message: phase,
-                  phaseId,
-                  startedAt: Date.now(),
-                  metadata: promptBudget ? { promptBudget } : undefined,
-                }),
-              );
-              prevAgent = typedAgent;
-            } else {
-              dispatch(
-                setAgentStatus({
-                  agentName: agentForUpdate,
-                  status: 'running',
-                  message: phase,
-                  // Agentless status phases must not rewrite the row's phaseId.
-                  ...(typedAgent !== null ? { phaseId } : {}),
-                  // Always pass metadata so stale promptBudget does not linger.
-                  metadata: promptBudget ? { promptBudget } : {},
-                }),
-              );
-            }
-          }
+          prevAgent = traceAgent(dispatch, prevAgent, { phase, phaseId, promptBudget });
 
           if (partialReport) {
             finalReport = partialReport;
@@ -421,7 +460,7 @@ export function useResearchSession({
         const completeReport = stampReportWithProvenance(
           { ...finalReport, synthesis: synthesisText },
           frozenExecutionContext
-            ? { executionContext: frozenExecutionContext }
+            ? { executionContext: frozenExecutionContext, runUsage: lastRunUsage }
             : {
                 // Defensive fallback only if the stream omitted the freeze event.
                 inferenceMode: 'heuristic',
@@ -463,6 +502,15 @@ export function useResearchSession({
           phase: lastPhase,
           finalReport,
           finalSynthesis,
+          // Only once a run has started can a model have answered. The usage is the
+          // meter total at the last event of this run, so it counts once.
+          stampReport: frozenExecutionContext
+            ? (kept) =>
+                stampReportWithProvenance(kept, {
+                  executionContext: frozenExecutionContext,
+                  runUsage: lastRunUsage,
+                })
+            : undefined,
           previousAgent: prevAgent,
           dispatch,
           setReport: setReportOnFailure,
@@ -470,6 +518,10 @@ export function useResearchSession({
           setError,
           setNotification,
         });
+        // No report to carry the usage: say what the stopped run has cost so far, so it is not lost.
+        if (!finalReport && generationIdRef.current === currentGenId) {
+          notifySpentWithoutReport(t, setNotification, lastRunUsage);
+        }
         onCheckpointsChanged();
       }
     },

@@ -191,6 +191,12 @@ export interface ReportGenerationProvenance {
   startedAt?: number;
   /** Custom/Ollama endpoint origin when configured. */
   endpointOrigin?: string;
+  /** Models named in the responses. `model` is the one that was requested. */
+  answeredBy?: string[];
+  /** Cost that the provider reported for the run. */
+  costUsd?: number;
+  /** Privacy rules that were sent with every request (OpenRouter). */
+  openRouterPrivacy?: import('./lib/openRouterPolicy').OpenRouterPrivacy;
   /** Prompt catalog version at run start. */
   promptRegistryVersion?: string;
   /** Append-only mid-run transitions (prefer clean restart; usually empty). */
@@ -354,6 +360,8 @@ export interface Settings {
      * Must match the parsed origin of customBaseUrl before requests are sent.
      */
     approvedEndpointOrigin?: string;
+    /** Privacy and cost rules for OpenRouter; missing means the strict defaults. */
+    openRouter?: import('./lib/openRouterPolicy').OpenRouterSettings;
   };
   defaults: {
     maxArticlesToScan: number;

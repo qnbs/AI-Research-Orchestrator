@@ -75,6 +75,14 @@ export const useSettingsViewLogic = (
     setHeld(next);
   }, []);
   const handleDiscardHeld = useCallback(() => storeHeld({}), [storeHeld]);
+  /** Keeps an unreadable cost limit in the form; `undefined` when it is readable again. */
+  const holdRunLimit = useCallback(
+    (runLimit: string | undefined) => {
+      const { runLimit: _previous, ...others } = heldRef.current;
+      storeHeld(runLimit === undefined ? others : { ...others, runLimit });
+    },
+    [storeHeld],
+  );
   /** Applies a change at once; unfinished or unapproved values stay in the form only. */
   const setTempSettings = useCallback(
     (change: React.SetStateAction<Settings>) => {
@@ -82,7 +90,9 @@ export const useSettingsViewLogic = (
         const shown = withHeldSettings(applied, heldRef.current);
         const next = typeof change === 'function' ? change(shown) : change;
         const result = splitHeldSettings(next, applied);
-        storeHeld(result.held);
+        // The text of the cost limit is no setting, so the split does not know it.
+        const { runLimit } = heldRef.current;
+        storeHeld({ ...result.held, ...(runLimit === undefined ? {} : { runLimit }) });
         return result.apply;
       });
     },
@@ -475,6 +485,8 @@ export const useSettingsViewLogic = (
     settingsFileInputRef,
     tabsRef,
     isDirty,
+    heldRunLimit: held.runLimit,
+    holdRunLimit,
     isPwaInstalled,
     installPromptEvent,
     handleDiscardHeld,
