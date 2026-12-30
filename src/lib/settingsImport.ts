@@ -71,7 +71,7 @@ export function normalizeAiSettingsAfterImport(
 
   // Like the approval above: a file never lifts a protection.
   const openRouter = importedPartial.openRouter
-    ? stricterOpenRouterSettings(beforeImport.openRouter, importedPartial.openRouter)
+    ? stricterOpenRouterSettings(beforeImport.openRouter, importedPartial.openRouter, model)
     : beforeImport.openRouter;
   const ai = { ...merged, ...endpoint, provider, model, ...(openRouter && { openRouter }) };
   return modelExplicit ? withoutRetiredModel(ai, beforeImport) : ai;

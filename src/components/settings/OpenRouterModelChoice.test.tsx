@@ -115,6 +115,16 @@ describe('OpenRouterModelChoice', () => {
     expect(chosen().openRouter).not.toHaveProperty('freeModel');
   });
 
+  it('does not call an unknown price a price', async () => {
+    const unknown = { ...entry('a/promo'), pricing: {} };
+    const catalog = { loadedAt: 0, models: parseOpenRouterModels({ data: [unknown] }) };
+    loadOpenRouterCatalog.mockResolvedValue({ ...catalog, allowed: null });
+    view.model = 'a/promo';
+    view.openRouter = { freeModel: 'a/promo' };
+    render(<OpenRouterModelChoice storedKey={null} />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('openrouter.noLongerFree a/promo');
+  });
+
   it('remembers that a model cost nothing when it was chosen', async () => {
     loadOpenRouterCatalog.mockResolvedValue({
       loadedAt: 0,

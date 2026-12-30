@@ -24,7 +24,9 @@ function findModelProblem(
   model: OpenRouterModel,
   freeModel: string | undefined,
 ): TranslationKey | undefined {
-  if (freeModel === model.id && !costsNothing(model)) return 'openrouter.nowPaid';
+  if (freeModel === model.id && !costsNothing(model)) {
+    return model.price ? 'openrouter.nowPaid' : 'openrouter.noLongerFree';
+  }
   return returnsJson(model) ? undefined : 'openrouter.noJson';
 }
 

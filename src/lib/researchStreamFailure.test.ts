@@ -97,7 +97,6 @@ describe('handleResearchStreamFailure', () => {
     expect(handlers.setReport).toHaveBeenCalledWith(
       expect.objectContaining({ generationProvenance, synthesis: text }),
     );
-    expect(handlers.setReportStatus).toHaveBeenLastCalledWith('error');
   });
 
   it('does nothing when the failed stream was superseded', async () => {
@@ -218,7 +217,27 @@ describe('handleResearchStreamFailure', () => {
     expect(handlers.setError).toHaveBeenCalledWith(
       'PubMed is temporarily unavailable. Please try again.',
     );
-    expect(handlers.setReportStatus).toHaveBeenCalledWith('error');
+    // The collected part stays visible beside the error, and never passes for a finished
+    // report: neither on screen nor after it was saved and opened again.
+    expect(handlers.setReportStatus.mock.calls).toEqual([['partial']]);
+    const partial = expect.objectContaining({ completionStatus: 'partial' });
+    expect(handlers.setReport.mock.calls).toEqual([[partial]]);
+    expect(handlers.persistCheckpoint.mock.calls[0][0].report).toEqual(partial);
+  });
+
+  it('reports a plain error when nothing was collected', async () => {
+    const handlers = createHandlers();
+    await handleResearchStreamFailure({
+      error: new Error('PubMed request failed'),
+      currentGenerationId: 1,
+      input,
+      phase: 'Phase 1',
+      finalReport: null,
+      finalSynthesis: '',
+      ...handlers,
+    });
+    expect(handlers.setReport).not.toHaveBeenCalled();
+    expect(handlers.setReportStatus.mock.calls).toEqual([['error']]);
   });
 
   it('stamps the partial report synchronously before the checkpoint write, and skips only the notification when a newer run starts while the write is in flight', async () => {

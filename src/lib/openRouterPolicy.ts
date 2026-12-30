@@ -46,14 +46,21 @@ export function chooseOpenRouterModel(
   return openRouterSettings({ ...stored, freeModel: isUnnamedFree ? model : undefined });
 }
 
-/** An imported file can make the rules stricter, never looser. */
-export function stricterOpenRouterSettings(before: Stored, imported: Stored): OpenRouterSettings {
+/**
+ * An imported file can make the rules stricter, never looser. Of two free choices the one for
+ * the model that is `selected` after the import counts, so no import lifts its protection.
+ */
+export function stricterOpenRouterSettings(
+  before: Stored,
+  imported: Stored,
+  selected: string,
+): OpenRouterSettings {
   const [a, b] = [openRouterSettings(before), openRouterSettings(imported)];
   const limits = [a.maxRunUsd, b.maxRunUsd].filter((limit) => limit !== null);
   return {
     dataCollection: a.dataCollection === 'allow' && b.dataCollection === 'allow' ? 'allow' : 'deny',
     zdr: a.zdr || b.zdr,
     maxRunUsd: limits.length > 0 ? Math.min(...limits) : null,
-    ...readFreeModel(b.freeModel ?? a.freeModel),
+    ...readFreeModel(b.freeModel === selected ? selected : (a.freeModel ?? b.freeModel)),
   };
 }

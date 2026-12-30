@@ -49,21 +49,32 @@ describe('chooseOpenRouterModel', () => {
 describe('stricterOpenRouterSettings', () => {
   it('keeps a free choice, also one from the import', () => {
     const chosen = { freeModel: 'a/promo' };
-    expect(stricterOpenRouterSettings(chosen, {}).freeModel).toBe('a/promo');
-    expect(stricterOpenRouterSettings({}, chosen).freeModel).toBe('a/promo');
+    expect(stricterOpenRouterSettings(chosen, {}, 'a/promo').freeModel).toBe('a/promo');
+    expect(stricterOpenRouterSettings({}, chosen, 'a/promo').freeModel).toBe('a/promo');
+  });
+
+  it('protects the model that is selected after the import', () => {
+    const [mine, theirs] = [{ freeModel: 'a/mine' }, { freeModel: 'b/theirs' }];
+    expect(stricterOpenRouterSettings(mine, theirs, 'a/mine').freeModel).toBe('a/mine');
+    expect(stricterOpenRouterSettings(mine, theirs, 'b/theirs').freeModel).toBe('b/theirs');
+    expect(stricterOpenRouterSettings(mine, theirs, 'c/other').freeModel).toBe('a/mine');
   });
 
   it('never lifts a protection through an import', () => {
     const before = { dataCollection: 'deny', zdr: true, maxRunUsd: 0.5 };
     expect(
-      stricterOpenRouterSettings(before, { dataCollection: 'allow', zdr: false, maxRunUsd: 9 }),
+      stricterOpenRouterSettings(
+        before,
+        { dataCollection: 'allow', zdr: false, maxRunUsd: 9 },
+        'a/b',
+      ),
     ).toEqual(before);
-    expect(stricterOpenRouterSettings(before, { maxRunUsd: null }).maxRunUsd).toBe(0.5);
+    expect(stricterOpenRouterSettings(before, { maxRunUsd: null }, 'a/b').maxRunUsd).toBe(0.5);
   });
 
   it('takes over stricter values', () => {
     const before = { dataCollection: 'allow', zdr: false, maxRunUsd: null };
     const imported = { dataCollection: 'deny', zdr: true, maxRunUsd: 0 };
-    expect(stricterOpenRouterSettings(before, imported)).toEqual(imported);
+    expect(stricterOpenRouterSettings(before, imported, 'a/b')).toEqual(imported);
   });
 });

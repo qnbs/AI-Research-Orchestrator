@@ -62,51 +62,33 @@ export async function handleResearchStreamFailure({
   const aborted = isAbortError(error);
   const appErr = toAppError(error, phase);
   const mergedSynthesis = finalSynthesis || (finalReport?.synthesis ?? '');
-  // Stamped once so every place that surfaces this report (the optimistic
-  // setReport below, and reportStatus itself) agrees it's incomplete. The
-  // abort path skips the success path's finalization entirely (provenance
-  // stamping, claim extraction, grounded-synthesis assessment at
-  // useResearchSession.ts) - without this, a report cancelled mid-ranking or
-  // mid-synthesis is otherwise indistinguishable from a genuinely finished
-  // one once it's visible in the UI, save flow, or export.
-  const partialReport: ResearchReport | null =
-    aborted && finalReport
-      ? {
-          ...finalReport,
-          synthesis: mergedSynthesis,
-          completionStatus: 'partial',
-          cancelledAtPhase: phase,
-          cancelledAt: Date.now(),
-        }
-      : null;
+  // Stamped once so every place that surfaces this report (the visible one, the checkpoint
+  // and reportStatus) agrees it is incomplete, whether the user cancelled the run or an
+  // error or a limit ended it. Neither passes the finalization of a finished run (claim
+  // extraction, grounded-synthesis assessment in useResearchSession.ts); without the mark
+  // the report would be saved, exported and opened again like a finished one.
+  const partialReport: ResearchReport | null = finalReport && {
+    ...finalReport,
+    synthesis: mergedSynthesis,
+    completionStatus: 'partial',
+    cancelledAtPhase: phase,
+    cancelledAt: Date.now(),
+  };
 
-  // Stamp the visible report now, synchronously - still safe without a
-  // generation-id re-check since nothing async has happened yet since the
-  // entry check above. Doing this before the checkpoint-persistence attempt
-  // (rather than only inside its success branch) guarantees the cancellation
-  // marker reaches the UI even if persistCheckpoint fails or the checkpoint
-  // turns out non-resumable; previously a persistence failure left
-  // reportStatus 'partial' while the report object itself stayed unstamped -
-  // no banner, no export watermark, chat gate silently keyed off a value
-  // that was never set.
+  // Shown now, in the same tick as the entry check above and before the checkpoint is
+  // stored: the mark, who answered and what it cost must reach the screen even if there is
+  // nothing to resume or storing fails, and the UI must leave `streaming` at once. The
+  // generation-id guard below still protects the notification after the await.
   if (partialReport) {
     setReport(partialReport);
-    // Same synchronous tick as the stamped report so the UI leaves
-    // `streaming` (cancel/loading chrome, unsaved snapshot) immediately —
-    // do not wait for persistCheckpoint. The generation-id guard below still
-    // protects the post-await notification.
     setReportStatus('partial');
-  } else if (finalReport) {
-    // Also after an error the report says who answered and what it cost, whether or not
-    // there is a checkpoint and whether or not it can be stored.
-    setReport({ ...finalReport, synthesis: mergedSynthesis });
   }
 
   const checkpoint = createResearchCheckpoint({
     input,
     phase,
     reason: aborted ? 'abort' : 'error',
-    report: finalReport ? { ...finalReport, synthesis: mergedSynthesis } : null,
+    report: partialReport,
     synthesisSoFar: finalSynthesis,
     errorMessage: aborted ? undefined : appErr.toUserMessage(),
   });
@@ -159,6 +141,7 @@ export async function handleResearchStreamFailure({
     }
     dispatch(completeTrace({ status: 'error' }));
     setError(isAppError(error) ? error.toUserMessage() : appErr.toUserMessage());
-    setReportStatus('error');
+    // Finished parts stay on screen, next to the error.
+    if (!partialReport) setReportStatus('error');
   }
 }
