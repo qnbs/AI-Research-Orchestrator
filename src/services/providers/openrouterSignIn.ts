@@ -65,6 +65,9 @@ function takePending(): PendingSignIn | null {
   }
 }
 
+const isKey = (key: unknown): key is string =>
+  typeof key === 'string' && validateApiKeyFormat(key, 'openrouter');
+
 async function exchange(code: string, verifier: string): Promise<string> {
   const response = await fetchWithExternalPolicy(
     EXCHANGE_URL,
@@ -78,7 +81,7 @@ async function exchange(code: string, verifier: string): Promise<string> {
   );
   const body = (await response.json().catch(() => null)) as { key?: unknown } | null;
   const key = body?.key;
-  if (!response.ok || typeof key !== 'string' || !validateApiKeyFormat(key, 'openrouter')) {
+  if (!response.ok || !isKey(key)) {
     throw new AppError({
       code: 'PROVIDER_AUTH',
       message: `OpenRouter sign-in failed (HTTP ${response.status}).`,

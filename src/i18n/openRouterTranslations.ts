@@ -16,6 +16,10 @@ export const openRouterTranslations = {
       'The settings of your OpenRouter account do not allow {model}. Change them at OpenRouter or choose another model:',
     'openrouter.noJson':
       '{model} does not offer JSON output. Searches and ranking need it, so a run would fail. Choose another model:',
+    'openrouter.nowPaid':
+      '{model} cost nothing when you chose it. It has a price now, so its requests are refused. Choose a free model, or accept the price by choosing it again in the list:',
+    'openrouter.noLongerFree':
+      '{model} cost nothing when you chose it. OpenRouter names no price for it any more, so its requests still go out only free of charge and may be refused. Choose a free model, or allow costs by choosing it again in the list:',
     'openrouter.randomModel':
       'openrouter/free picks a free model at random for every request. One report can come from several models.',
     'openrouter.picker.title': 'OpenRouter models',
@@ -52,7 +56,9 @@ export const openRouterTranslations = {
     'openrouter.signIn.failed':
       'The sign-in with OpenRouter did not work. Please try again or enter a key.',
     'openrouter.switch.hint':
-      'You use OpenRouter through the OpenAI setting. The new OpenRouter provider adds the model list, privacy rules, cost limit and clearer errors. The model stays the same, and a stored OpenRouter key is copied.',
+      'You use OpenRouter through the OpenAI setting. The new OpenRouter provider adds the model list, privacy rules, cost limit and clearer errors. The model stays the same, and a stored OpenRouter key moves to its own place.',
+    'openrouter.switch.failed':
+      'The key could not be moved, so nothing was changed. Try again, or save the key under OpenRouter yourself.',
     'openrouter.switch': 'Switch to OpenRouter',
     'openrouter.privacy': 'Privacy and costs',
     'openrouter.collection': 'Also allow providers that collect prompts',
@@ -71,6 +77,8 @@ export const openRouterTranslations = {
     'openrouter.limit.none': 'No limit',
     'openrouter.limit.hint':
       'Checked before each step with estimated tokens. If the next step would cost too much, the run stops. For models with a varying price, only the money already spent counts.',
+    'openrouter.limit.priceUnknown':
+      'The price of this model is unknown right now. Your cost limit can only compare what has already been spent, so a single step may exceed it.',
     'openrouter.limit.invalid': 'Enter an amount such as 0.50 or leave the field empty.',
     'openrouter.account.check': 'Test connection and show limits',
     'openrouter.account.ok': 'The key works.',
@@ -81,10 +89,13 @@ export const openRouterTranslations = {
     'openrouter.account.used': 'Spent with this key so far: {amount}.',
     'report.origin.answered': 'Written with {provider}. Answered by: {model}.',
     'report.origin.requested': 'Written with {provider}. Requested model: {model}.',
+    'report.origin.provider': 'Written with {provider}.',
     'report.origin.noCollection': 'Privacy: only providers that do not collect prompts.',
     'report.origin.collection': 'Privacy: providers were allowed to collect prompts.',
     'report.origin.zdr': 'Only providers without storage.',
     'report.origin.cost': 'Cost reported by the provider: ${amount}.',
+    'openrouter.spentWithoutReport':
+      'The run stopped before a report was ready. Cost reported so far: ${amount} ({models}).',
   },
   de: {
     'openrouter.paused': 'OpenRouter pausiert nach wiederholten Limits bis {time}.',
@@ -102,6 +113,10 @@ export const openRouterTranslations = {
       'Die Einstellungen Ihres OpenRouter-Kontos lassen {model} nicht zu. Ändern Sie sie bei OpenRouter oder wählen Sie ein anderes Modell:',
     'openrouter.noJson':
       '{model} bietet keine JSON-Ausgabe. Suchanfragen und Bewertung brauchen sie, ein Lauf würde scheitern. Wählen Sie ein anderes Modell:',
+    'openrouter.nowPaid':
+      '{model} war kostenlos, als Sie es gewählt haben. Jetzt hat es einen Preis, deshalb werden Anfragen abgelehnt. Wählen Sie ein kostenloses Modell, oder nehmen Sie den Preis an, indem Sie dieses Modell in der Liste erneut wählen:',
+    'openrouter.noLongerFree':
+      '{model} war kostenlos, als Sie es gewählt haben. OpenRouter nennt jetzt keinen Preis mehr. Anfragen gehen weiter nur kostenlos hinaus und können abgelehnt werden. Wählen Sie ein kostenloses Modell, oder erlauben Sie Kosten, indem Sie dieses Modell in der Liste erneut wählen:',
     'openrouter.randomModel':
       'openrouter/free wählt für jede Anfrage zufällig ein kostenloses Modell. Ein Bericht kann dann von mehreren Modellen stammen.',
     'openrouter.picker.title': 'Modelle bei OpenRouter',
@@ -139,7 +154,9 @@ export const openRouterTranslations = {
     'openrouter.signIn.failed':
       'Die Anmeldung bei OpenRouter hat nicht geklappt. Bitte versuchen Sie es erneut oder geben Sie einen Schlüssel ein.',
     'openrouter.switch.hint':
-      'Sie nutzen OpenRouter über die Einstellung für OpenAI. Der neue Anbieter OpenRouter bringt Modellliste, Datenschutzregeln, Kostenlimit und klarere Fehlermeldungen. Das Modell bleibt gleich, ein gespeicherter OpenRouter-Schlüssel wird kopiert.',
+      'Sie nutzen OpenRouter über die Einstellung für OpenAI. Der neue Anbieter OpenRouter bringt Modellliste, Datenschutzregeln, Kostenlimit und klarere Fehlermeldungen. Das Modell bleibt gleich, ein gespeicherter OpenRouter-Schlüssel zieht an seinen eigenen Platz um.',
+    'openrouter.switch.failed':
+      'Der Schlüssel konnte nicht verschoben werden, deshalb wurde nichts geändert. Versuchen Sie es erneut oder speichern Sie den Schlüssel selbst unter OpenRouter.',
     'openrouter.switch': 'Zu OpenRouter wechseln',
     'openrouter.privacy': 'Datenschutz und Kosten',
     'openrouter.collection': 'Auch Anbieter zulassen, die Eingaben sammeln',
@@ -158,6 +175,8 @@ export const openRouterTranslations = {
     'openrouter.limit.none': 'Kein Limit',
     'openrouter.limit.hint':
       'Wird vor jedem Schritt mit geschätzten Token geprüft. Wäre der nächste Schritt zu teuer, endet der Lauf. Bei Modellen mit wechselndem Preis zählt nur, was schon ausgegeben wurde.',
+    'openrouter.limit.priceUnknown':
+      'Der Preis dieses Modells ist gerade nicht bekannt. Ihr Kostenlimit kann nur vergleichen, was schon ausgegeben wurde; ein einzelner Schritt kann es also überschreiten.',
     'openrouter.limit.invalid':
       'Geben Sie einen Betrag wie 0,50 ein oder lassen Sie das Feld leer.',
     'openrouter.account.check': 'Verbindung testen und Limits anzeigen',
@@ -170,9 +189,12 @@ export const openRouterTranslations = {
     'openrouter.account.used': 'Bisher mit diesem Schlüssel ausgegeben: {amount}.',
     'report.origin.answered': 'Erstellt mit {provider}. Geantwortet hat: {model}.',
     'report.origin.requested': 'Erstellt mit {provider}. Angefragtes Modell: {model}.',
+    'report.origin.provider': 'Erstellt mit {provider}.',
     'report.origin.noCollection': 'Datenschutz: nur Anbieter, die Eingaben nicht sammeln.',
     'report.origin.collection': 'Datenschutz: Anbieter durften Eingaben sammeln.',
     'report.origin.zdr': 'Nur Anbieter ohne Speicherung.',
     'report.origin.cost': 'Vom Anbieter gemeldete Kosten: ${amount}.',
+    'openrouter.spentWithoutReport':
+      'Der Lauf wurde beendet, bevor ein Bericht vorlag. Bisher gemeldete Kosten: ${amount} ({models}).',
   },
 } as const;

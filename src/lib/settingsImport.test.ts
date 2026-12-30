@@ -180,4 +180,24 @@ describe('normalizeAiSettingsAfterImport endpoint', () => {
 
     expect(result.model).toBe('gemini-3.6-flash');
   });
+
+  it('keeps a free choice protected when the file names another free model', () => {
+    const rules = { dataCollection: 'deny', zdr: false, maxRunUsd: null } as const;
+    const before = {
+      ...defaultSettings.ai,
+      provider: 'openrouter' as const,
+      model: 'a/promo',
+      openRouter: { ...rules, freeModel: 'a/promo' },
+    };
+    const openRouter = { ...rules, freeModel: 'b/other' };
+    const onlyRules = normalizeAiSettingsAfterImport(
+      { ...before, openRouter },
+      { openRouter },
+      before,
+    );
+    expect(onlyRules).toMatchObject({ model: 'a/promo', openRouter: { freeModel: 'a/promo' } });
+    const imported = { model: 'b/other', openRouter };
+    const withModel = normalizeAiSettingsAfterImport({ ...before, ...imported }, imported, before);
+    expect(withModel).toMatchObject({ model: 'b/other', openRouter: { freeModel: 'b/other' } });
+  });
 });

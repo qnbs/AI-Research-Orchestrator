@@ -2,44 +2,19 @@ import { useEffect, useCallback, useMemo } from 'react';
 import { useStore } from 'react-redux';
 import type { Settings } from '../types';
 import { useAppSelector, useAppDispatch } from '../store/hooks';
-import { store } from '../store/store';
 import type { RootState } from '../store/store';
+import { refreshSettings, rewriteStoredSettings } from '../store/settingsPersistence';
 import {
-  defaultSettings,
   setSettings,
   updateSettings as updateSettingsAction,
   resetSettings as resetSettingsAction,
   setLoading,
 } from '../store/slices/settingsSlice';
 import { setNotification } from '../store/slices/uiSlice';
-import {
-  getSettings as getSettingsFromDb,
-  saveSettings as saveSettingsToDb,
-} from '../services/databaseService';
 import { saveNcbiApiKey } from '../services/apiKeyService';
-import type { AIProviderSelection } from '../services/providers/types';
-import { getProviderMeta } from '../services/providers/provider';
-import {
-  isStoredModelValidForProvider,
-  successorForStoredModel,
-} from '../lib/settingsModelValidation';
+import { normalizeStoredSettings } from '../lib/settingsNormalization';
+import { subscribeToSettingsUpdates } from '../lib/settingsSync';
 import { translateSync } from '../i18n/translate';
-import { safeLogError } from '../lib/safeLog';
-import { openRouterSettings } from '../lib/openRouterPolicy';
-import { clampScanDefaults } from '../lib/scanLimits';
-
-const VALID_PROVIDERS: AIProviderSelection[] = [
-  'gemini',
-  'openai',
-  'anthropic',
-  'openrouter',
-  'ollama',
-  'heuristic',
-];
-
-function isValidProvider(value: unknown): value is AIProviderSelection {
-  return typeof value === 'string' && VALID_PROVIDERS.includes(value as AIProviderSelection);
-}
 
 export interface UseSettingsValue {
   settings: Settings;
@@ -48,89 +23,54 @@ export interface UseSettingsValue {
   isSettingsLoading: boolean;
 }
 
-function mergeSettingsWithDefaults(
-  storedSettings: Partial<Settings>,
-  baseline: Settings,
-): Settings {
-  const storedAi = storedSettings.ai as Partial<Settings['ai']> | undefined;
-  // Resolve effective provider first; fall back to gemini for invalid values
-  const effectiveProvider = isValidProvider(storedAi?.provider)
-    ? storedAi.provider
-    : (baseline.ai.provider ?? 'gemini');
-  const providerMeta = getProviderMeta(effectiveProvider);
+const legacyNcbiKeyOf = (stored: Settings): string => {
+  const key: unknown = stored.ai?.ncbiApiKey;
+  return typeof key === 'string' ? key.trim() : '';
+};
 
-  // Validate model against resolved provider; use provider's default if incompatible
-  const storedModel = storedAi?.model;
-  const isModelValidForProvider = isStoredModelValidForProvider(effectiveProvider, storedModel);
-  const model = isModelValidForProvider ? storedModel!.trim() : providerMeta.defaultModel;
-
-  const mergedAi: Settings['ai'] = {
-    ...baseline.ai,
-    ...(storedAi ?? {}),
-    provider: effectiveProvider,
-    model,
-    ncbiApiKey: '',
-    openRouter: openRouterSettings(storedAi?.openRouter),
-    researchAssistant: {
-      ...baseline.ai.researchAssistant,
-      ...(storedAi?.researchAssistant ?? {}),
-    },
-  };
-  return {
-    ...baseline,
-    ...storedSettings,
-    ai: mergedAi,
-  };
+/** Older versions stored the NCBI key in the settings row; it belongs in the vault. */
+async function moveLegacyNcbiKey(stored: Settings): Promise<void> {
+  const key = legacyNcbiKeyOf(stored);
+  if (key) await saveNcbiApiKey(key);
 }
 
-/** Loads persisted settings into Redux once on mount (single source of truth: `settingsSlice`). */
+/** Loads persisted settings into Redux on mount and adopts updates saved in other tabs. */
 export function SettingsHydrator(): null {
   const dispatch = useAppDispatch();
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
+
+    const hydrate = async () => {
       dispatch(setLoading(true));
-      try {
-        const storedSettings = await getSettingsFromDb();
-        if (cancelled || !storedSettings) return;
-        const legacyNcbiApiKey = storedSettings.ai?.ncbiApiKey?.trim();
-        if (legacyNcbiApiKey) {
-          await saveNcbiApiKey(legacyNcbiApiKey);
-        }
-        const baseline = store.getState().settings.data ?? defaultSettings;
-        const merged = mergeSettingsWithDefaults(storedSettings, baseline);
-        const successor = successorForStoredModel(merged.ai);
-        const mergedSettings = {
-          ...merged,
-          ai: successor ? { ...merged.ai, model: successor } : merged.ai,
-          // A value stored before the limits were enforced would stay "not applied" for good.
-          defaults: clampScanDefaults(merged.defaults),
-        };
-        dispatch(setSettings(mergedSettings));
-        if (successor) {
-          dispatch(
-            setNotification({
-              id: Date.now(),
-              message: translateSync('settings.ai.model_replaced', {
-                old: merged.ai.model,
-                new: successor,
-              }),
-              type: 'success',
+      const stored = await refreshSettings(moveLegacyNcbiKey);
+      if (cancelled) return;
+      dispatch(setLoading(false));
+      if (!stored) return;
+      const { retiredModel } = normalizeStoredSettings(stored);
+      if (retiredModel) {
+        dispatch(
+          setNotification({
+            id: Date.now(),
+            message: translateSync('settings.ai.model_replaced', {
+              old: retiredModel.old,
+              new: retiredModel.next,
             }),
-          );
-        }
-        if (legacyNcbiApiKey || successor) {
-          await saveSettingsToDb(mergedSettings);
-        }
-      } catch (error) {
-        safeLogError('Failed to load settings from IndexedDB', error);
-      } finally {
-        if (!cancelled) dispatch(setLoading(false));
+            type: 'success',
+          }),
+        );
       }
-    })();
+      if (retiredModel || legacyNcbiKeyOf(stored)) rewriteStoredSettings();
+    };
+
+    void hydrate();
+    const unsubscribe = subscribeToSettingsUpdates(() => {
+      void refreshSettings();
+    });
+
     return () => {
       cancelled = true;
+      unsubscribe();
     };
   }, [dispatch]);
 

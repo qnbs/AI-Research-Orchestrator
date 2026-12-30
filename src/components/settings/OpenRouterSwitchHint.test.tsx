@@ -2,12 +2,13 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { OpenRouterSwitchHint } from './OpenRouterSwitchHint';
 
-const { view, keys } = vi.hoisted(() => ({
+const { view, keys, vault } = vi.hoisted(() => ({
+  vault: {} as Record<string, string | null>,
   view: { ai: {} as Record<string, unknown>, setTempSettings: vi.fn() },
   keys: {
     getProviderApiKey: vi.fn(),
-    hasProviderApiKey: vi.fn(),
     saveProviderApiKey: vi.fn(),
+    removeProviderApiKey: vi.fn(),
     validateApiKeyFormat: (key: string) => key.startsWith('sk-or-'),
   },
 }));
@@ -36,8 +37,14 @@ beforeEach(() => {
     customBaseUrl: 'https://openrouter.ai/api/v1',
     approvedEndpointOrigin: 'https://openrouter.ai',
   };
-  keys.hasProviderApiKey.mockResolvedValue(false);
-  keys.getProviderApiKey.mockResolvedValue('sk-or-v1-old');
+  Object.assign(vault, { openai: 'sk-or-v1-old', openrouter: null });
+  keys.getProviderApiKey.mockImplementation(async (slot: string) => vault[slot]);
+  keys.saveProviderApiKey.mockImplementation(async (slot: string, key: string) => {
+    vault[slot] = key;
+  });
+  keys.removeProviderApiKey.mockImplementation(async (slot: string) => {
+    vault[slot] = null;
+  });
 });
 
 describe('OpenRouterSwitchHint', () => {
@@ -51,7 +58,7 @@ describe('OpenRouterSwitchHint', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('switches only when asked, and keeps model and key', async () => {
+  it('switches only when asked, keeps the model and moves the key', async () => {
     render(<OpenRouterSwitchHint />);
     expect(view.setTempSettings).not.toHaveBeenCalled();
     expect(await switchOver()).toEqual({
@@ -60,17 +67,33 @@ describe('OpenRouterSwitchHint', () => {
       customBaseUrl: '',
       approvedEndpointOrigin: '',
     });
-    expect(keys.saveProviderApiKey).toHaveBeenCalledWith('openrouter', 'sk-or-v1-old');
+    expect(vault).toEqual({ openai: null, openrouter: 'sk-or-v1-old' });
+  });
+
+  it('keeps an existing OpenRouter key, but clears the one in the OpenAI slot', async () => {
+    vault.openrouter = 'sk-or-v1-new';
+    render(<OpenRouterSwitchHint />);
+    await switchOver();
+    expect(vault).toEqual({ openai: null, openrouter: 'sk-or-v1-new' });
+  });
+
+  it('never touches a key of OpenAI', async () => {
+    vault.openai = 'sk-proj-x';
+    render(<OpenRouterSwitchHint />);
+    await switchOver();
+    expect(vault).toEqual({ openai: 'sk-proj-x', openrouter: null });
   });
 
   it.each([
-    ['an OpenRouter key exists already', true, 'sk-or-v1-old'],
-    ['the key belongs to OpenAI', false, 'sk-proj-x'],
-  ])('copies no key when %s', async (_reason, exists, key) => {
-    keys.hasProviderApiKey.mockResolvedValue(exists);
-    keys.getProviderApiKey.mockResolvedValue(key);
+    ['cannot be stored', () => keys.saveProviderApiKey.mockRejectedValue(new Error('full'))],
+    ['cannot be read again', () => keys.saveProviderApiKey.mockResolvedValue(undefined)],
+    ['cannot be removed', () => keys.removeProviderApiKey.mockRejectedValue(new Error('locked'))],
+  ])('changes no setting and says so when the key %s', async (_reason, breakIt) => {
+    breakIt();
     render(<OpenRouterSwitchHint />);
-    await switchOver();
-    expect(keys.saveProviderApiKey).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'openrouter.switch' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('openrouter.switch.failed');
+    expect(view.setTempSettings).not.toHaveBeenCalled();
+    expect(vault.openai).toBe('sk-or-v1-old');
   });
 });

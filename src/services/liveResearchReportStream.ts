@@ -10,12 +10,11 @@ import type {
   GeneratedQuery,
 } from '../types';
 import { openRouterSettings } from '../lib/openRouterPolicy';
-import { resolveProviderRateQuote } from '../lib/providerPricing';
-import { createRunMeter, type RunMeter } from '../lib/runMeter';
-import { estimateTokensFromText } from '../lib/resilience';
+import { createRunMeter } from '../lib/runMeter';
 import { getNcbiApiKey } from './apiKeyService';
 import { getProviderForSettings } from './providers/factory';
 import type { AIJsonSchema } from './providers/types';
+import { loadOpenRouterPrice, longestOpenRouterAnswer } from './providers/openrouterPrices';
 import { probeOllamaHealth } from './providers/ollamaHealth';
 import { probeOllamaModelMetadata } from '../lib/ollamaModelMetadata';
 import { searchPubMed, fetchArticleDetails } from './pubmedUtils';
@@ -30,11 +29,10 @@ import { safeLogWarn } from '../lib/safeLog';
 import { sanitizePromptFragment } from '../lib/promptSanitize';
 import { resolveApprovedBaseUrl } from '../lib/endpointPolicy';
 import { applyCorpusCitationGrounding } from '../lib/citationGrounding';
+import { estimateTokensFromText } from '../lib/resilience';
 import { assertValidPubMedQuery } from '../lib/pubmedQueryValidator';
 import { wrapUntrustedJsonBlock, wrapUntrustedTextBlock } from '../lib/untrustedDataFraming';
 import {
-  RANKING_PROMPT_OVERHEAD_TOKENS,
-  SYNTHESIS_PROMPT_OVERHEAD_TOKENS,
   selectArticlesForRankingPrompt,
   selectArticlesForSynthesisPrompt,
 } from '../lib/promptBudget';
@@ -42,7 +40,7 @@ import { makePipelineEvent, type ResearchStreamEvent } from '../types/pipelineEv
 import { AppError, isAbortError, throwIfAborted } from '../lib/errors';
 import { PromptId } from '../lib/promptRegistry';
 import { safeLogError } from '../lib/safeLog';
-import { generateJson, getPreamble } from './aiJson';
+import { estimateJsonRequestTokens, generateJson, getPreamble } from './aiJson';
 
 /** Neither source has anything to rank. An unreachable preprint source is worth a retry. */
 function noSearchResults(preprintsUnavailable = false): AppError {
@@ -59,12 +57,18 @@ function noSearchResults(preprintsUnavailable = false): AppError {
 /** Shortest useful answers; a run stops when the cost limit does not pay for them. */
 const MIN_OUTPUT_TOKENS = { queries: 300, ranking: 1_500, synthesis: 1_000 };
 
-/** Only OpenRouter reports costs, so only there a limit can be kept. */
-function meterFor({ provider, model, openRouter }: Settings['ai']): RunMeter {
-  if (provider !== 'openrouter') return createRunMeter(null, null);
-  const quote = resolveProviderRateQuote(provider, model);
-  const price = quote && { input: quote.inputPer1M, output: quote.outputPer1M };
-  return createRunMeter(openRouterSettings(openRouter).maxRunUsd, price);
+/**
+ * Only OpenRouter reports costs, so only there a limit can be kept. The price is loaded before
+ * the run: without it the limit would let the first requests through unchecked.
+ */
+async function meterFor(ai: Settings['ai'], signal?: AbortSignal) {
+  if (ai.provider !== 'openrouter') return { meter: createRunMeter(null, null) };
+  const { maxRunUsd } = openRouterSettings(ai.openRouter);
+  const price = await loadOpenRouterPrice(ai.model, signal);
+  return {
+    meter: createRunMeter(maxRunUsd, price, (input) => longestOpenRouterAnswer(ai.model, input)),
+    ...(maxRunUsd !== null && !price ? { isPriceUnknown: true } : {}),
+  };
 }
 
 export async function* generateLiveResearchReportStream(
@@ -76,7 +80,8 @@ export async function* generateLiveResearchReportStream(
   throwIfAborted(signal);
   const ncbiApiKey = (await getNcbiApiKey()) ?? undefined;
   throwIfAborted(signal);
-  const meter = meterFor(aiSettings);
+  const { meter, ...priceNotice } = await meterFor(aiSettings, signal);
+  throwIfAborted(signal);
   const topicSafe = sanitizePromptFragment(input.researchTopic);
   const focusSafe = sanitizePromptFragment(input.synthesisFocus);
   try {
@@ -120,7 +125,7 @@ Research Topic: ${wrapUntrustedTextBlock('research_topic', topicSafe)}
     };
 
     // STEP 1: Generate Search Queries
-    yield makePipelineEvent('query-generation');
+    yield makePipelineEvent('query-generation', priceNotice);
     throwIfAborted(signal);
     const queryPrompt = buildQueryGenPrompt(input);
     const { generatedQueries } = await generateJson<{ generatedQueries: GeneratedQuery[] }>(
@@ -132,8 +137,13 @@ Research Topic: ${wrapUntrustedTextBlock('research_topic', topicSafe)}
         jsonSchema: queryGenSchema,
         prompt: queryPrompt,
         onAnswer: meter.record,
+        maxPrice: meter.maxPrice,
         maxOutputTokens: meter.allow({
-          input: estimateTokensFromText(systemInstruction + queryPrompt),
+          input: estimateJsonRequestTokens({
+            system: systemInstruction,
+            prompt: queryPrompt,
+            jsonSchema: queryGenSchema,
+          }),
           output: MIN_OUTPUT_TOKENS.queries,
         }),
       },
@@ -322,6 +332,14 @@ Research Topic: ${wrapUntrustedTextBlock('research_topic', topicSafe)}
         ? `Lexically pre-filtered corpus: ${rankingSelection.accounting.includedInPrompt} of ${rankingSelection.accounting.totalRetrieved} retrieved articles are in the untrusted JSON block below. Omitted PMIDs were scored locally but are not in this prompt: ${rankingSelection.omittedPmids.slice(0, 20).join(', ')}${rankingSelection.omittedPmids.length > 20 ? '…' : ''}. `
         : '';
 
+    const rankingPrompt = `${corpusScopeNote}From the provided list of articles, please perform the following analysis based on the original research topic: ${wrapUntrustedTextBlock('research_topic', topicSafe)}.
+            1.  Rank the top ${input.topNToSynthesize} articles based on their relevance to the topic. For each, provide its PMID, a relevance score (1-100), a brief explanation for the score, 3-5 keywords from title/abstract when present, classify its article type, and write a new, concise summary (as 'aiSummary') that extracts the core methodology, key findings, and limitations of the study. When abstractStatus is "missing", rank from title/metadata only and state that limitation in relevanceExplanation. Ensure you ONLY use PMIDs from the provided list.
+            2.  Generate 3-5 AI-powered insights based on the provided articles. Each insight should be a question/answer pair. List the PMIDs from the provided list that support each insight.
+            3.  Analyze the keywords from all ranked articles to identify overall themes. List the top 5-10 keywords and their frequency.
+
+            ${wrapUntrustedJsonBlock('article_list', rankingSelection.payloads)}
+            `;
+
     const analysisData = await generateJson<RankingAnalysisResponse>(
       aiSettings,
       {
@@ -331,17 +349,16 @@ Research Topic: ${wrapUntrustedTextBlock('research_topic', topicSafe)}
         jsonSchema: rankingSchema,
         effort: 'medium',
         onAnswer: meter.record,
+        maxPrice: meter.maxPrice,
         maxOutputTokens: meter.allow({
-          input: rankingSelection.accounting.estimatedPromptTokens + RANKING_PROMPT_OVERHEAD_TOKENS,
+          input: estimateJsonRequestTokens({
+            system: systemInstruction,
+            prompt: rankingPrompt,
+            jsonSchema: rankingSchema,
+          }),
           output: MIN_OUTPUT_TOKENS.ranking,
         }),
-        prompt: `${corpusScopeNote}From the provided list of articles, please perform the following analysis based on the original research topic: ${wrapUntrustedTextBlock('research_topic', topicSafe)}.
-            1.  Rank the top ${input.topNToSynthesize} articles based on their relevance to the topic. For each, provide its PMID, a relevance score (1-100), a brief explanation for the score, 3-5 keywords from title/abstract when present, classify its article type, and write a new, concise summary (as 'aiSummary') that extracts the core methodology, key findings, and limitations of the study. When abstractStatus is "missing", rank from title/metadata only and state that limitation in relevanceExplanation. Ensure you ONLY use PMIDs from the provided list.
-            2.  Generate 3-5 AI-powered insights based on the provided articles. Each insight should be a question/answer pair. List the PMIDs from the provided list that support each insight.
-            3.  Analyze the keywords from all ranked articles to identify overall themes. List the top 5-10 keywords and their frequency.
-
-            ${wrapUntrustedJsonBlock('article_list', rankingSelection.payloads)}
-            `,
+        prompt: rankingPrompt,
       },
       signal,
     );
@@ -407,9 +424,9 @@ Research Topic: ${wrapUntrustedTextBlock('research_topic', topicSafe)}
       temperature: aiSettings.temperature,
       effort: 'medium',
       onAnswer: meter.record,
+      maxPrice: meter.maxPrice,
       maxOutputTokens: meter.allow({
-        input:
-          synthesisSelection.accounting.estimatedPromptTokens + SYNTHESIS_PROMPT_OVERHEAD_TOKENS,
+        input: estimateTokensFromText(systemInstruction + synthesisPrompt),
         output: MIN_OUTPUT_TOKENS.synthesis,
       }),
       prompt: synthesisPrompt,
@@ -426,6 +443,10 @@ Research Topic: ${wrapUntrustedTextBlock('research_topic', topicSafe)}
     }
     yield makePipelineEvent('finalizing', { runUsage: meter.usage() });
   } catch (error) {
+    // The last answer may have cost something although it was of no use.
+    if (meter.hasAnswers()) {
+      yield makePipelineEvent('execution-provenance', { runUsage: meter.usage() });
+    }
     // mapError turns AbortError into PROVIDER_UNAVAILABLE. Cancelled runs must
     // stay STREAM_ABORTED so the session stamps `'partial'` (ADR 0021), not an
     // "AI unavailable" error. Honor the caller signal even after that remap.

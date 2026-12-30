@@ -19,7 +19,8 @@ export function captureOpenRouterReturn(): void {
   const [code, state] = [searchParams.get('code'), searchParams.get('state')];
   const isWaiting = sessionStorage.getItem(SIGN_IN_STORAGE_KEY) !== null;
   // Without a code the user has cancelled, or opened the app again while signing in elsewhere.
-  if (code === null && !(isWaiting && searchParams.has('error'))) return;
+  const isRefusal = isWaiting && searchParams.has('error');
+  if (code === null && !isRefusal) return;
   returned = { code, state };
   for (const name of ['code', 'state', 'error', 'error_description']) searchParams.delete(name);
   url.hash = '#settings';
