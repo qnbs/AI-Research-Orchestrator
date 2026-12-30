@@ -6,6 +6,8 @@ One page on how the app should feel. Tokens, components and class names are in t
 
 A calm instrument for reading. Content comes first, decoration stays in the page background, and nothing competes with the report.
 
+The chosen direction is "Under the lens" (#615): three depths like three objectives (overview, abstract, passage), every article is a slide with the same label, and two stains show "supports" and "contradicts", always with the word. Light is brightfield, dark is darkfield, matrix is fluorescence.
+
 ## Principles
 
 1. **One main action per area.** Everything else is quieter. Red is only for the step that destroys something.
