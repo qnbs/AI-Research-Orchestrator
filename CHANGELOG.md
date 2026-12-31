@@ -54,6 +54,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- **ws and js-yaml:** Raise the overrides to `ws` **8.23.4** (GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr, GHSA-8862-65x6-997w, GHSA-25qv-j4h4-x525; used by the Google and OpenAI SDKs and Lighthouse CI) and `js-yaml` **4.3.3** (GHSA-2xrw-5p2q-h55j, development only). All are denial-of-service fixes.
 - **es-toolkit:** Raise the override to **1.53.2** for GHSA-mc5p-3gj7-h877 (code injection through `template`). It comes with Recharts, which does not use that function.
 - **undici and fflate:** Raise the overrides to `undici` **7.30.5** and `fflate` **0.8.4** (used by the PDF export). The fixes come from the packages' own advisories and releases; `pnpm audit` does not list them yet.
 - **Snyk:** Add a weekly advisory dependency scan on `main`. It is not a merge gate and reports a missing token as skipped (`docs/audit-governance.md`).

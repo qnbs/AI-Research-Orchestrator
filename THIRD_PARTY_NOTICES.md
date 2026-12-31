@@ -93,11 +93,11 @@ Except for the self-hosted `workbox-*` modules explicitly documented in the Vend
 - `@axe-core/playwright`, `axe-core`, `lightningcss` (`MPL-2.0`) — E2E accessibility testing and CSS compilation
 - `caniuse-lite` (`CC-BY-4.0`) — build-time PostCSS/Autoprefixer browser support database
 
-## 6. Distributed Runtime npm Dependencies (125 packages)
+## 6. Distributed Runtime npm Dependencies (124 packages)
 
 SPDX license summary across all distributed runtime packages (100% permissive / Apache-2.0 compatible):
 
-- `MIT`: 88
+- `MIT`: 87
 - `BSD-3-Clause`: 12
 - `ISC`: 11
 - `Apache-2.0`: 9
@@ -231,7 +231,7 @@ SPDX license summary across all distributed runtime packages (100% permissive / 
 | `utrie`                      | `1.0.2`            | `MIT`                     | Copyright (c) 2021 Niklas von Hertzen                                                            | https://github.com/niklasvh/utrie                                                                  |
 | `victory-vendor`             | `37.3.6`           | `MIT AND ISC`             | Formidable                                                                                       | https://commerce.nearform.com/open-source/victory                                                  |
 | `web-streams-polyfill`       | `3.3.3`            | `MIT`                     | Copyright (c) 2024 Mattias Buelens                                                               | https://github.com/MattiasBuelens/web-streams-polyfill#readme                                      |
-| `ws`                         | `8.23.1`           | `MIT`                     | Copyright (c) 2011 Einar Otto Stangvik <einaros@gmail.com>                                       | https://github.com/websockets/ws                                                                   |
+| `ws`                         | `8.23.4`           | `MIT`                     | Copyright (c) 2011 Einar Otto Stangvik <einaros@gmail.com>                                       | https://github.com/websockets/ws                                                                   |
 | `zod`                        | `4.6.6`            | `MIT`                     | Copyright (c) 2025 Colin McDonnell                                                               | https://zod.dev                                                                                    |
 
 ## 7. Standard Permissive License Texts for Bundled Runtime Packages
