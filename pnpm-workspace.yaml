@@ -76,6 +76,8 @@ overrides:
   zod: 4.6.6
   # GHSA-37g9-w4hg-h9qr (HIGH, <8.23.0): Memory exhaustion DoS via unbounded
   # automatic pong responses. Transitive via @google/genai, openai, and @lhci/cli.
+  # GHSA-rx28-c24h-x234 / GHSA-w7p6-25gg-jppr (HIGH, <8.23.2),
+  # GHSA-8862-65x6-997w / GHSA-25qv-j4h4-x525 (HIGH, <8.23.4): further DoS fixes.
   ws: 8.23.4
   # GHSA-ghv9-86vm-4v8m (CRITICAL, <7.1.0), GHSA-m6qr-m48x-3xhh (HIGH, <7.1.0),
   # GHSA-w3gc-668g-rf8f (HIGH, <7.1.1): Windows command/argument injection.
@@ -112,8 +114,9 @@ overrides:
   # Transitive via @lhci/cli → lighthouse/puppeteer → proxy-agent → get-uri → basic-ftp.
   basic-ftp: 6.2.6
   # GHSA-5p4m-2wfm-xmqj / CVE-2026-59870: quadratic CPU in !!omap resolution.
+  # GHSA-2xrw-5p2q-h55j (HIGH, >=4.0.0 <4.3.3): uncontrolled resource consumption.
   # The current tree uses js-yaml@4 via @eslint/eslintrc.
-  'js-yaml@^4.1.1': 4.3.2
+  'js-yaml@^4.1.1': 4.3.3
   # GHSA-2v37-7h3g-55p8: custom generators can loop indefinitely when size is
   # zero. Transitive via postcss (Tailwind / Vite / Vitest).
   nanoid: 3.3.18
