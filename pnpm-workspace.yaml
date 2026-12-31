@@ -76,7 +76,7 @@ overrides:
   zod: 4.6.6
   # GHSA-37g9-w4hg-h9qr (HIGH, <8.23.0): Memory exhaustion DoS via unbounded
   # automatic pong responses. Transitive via @google/genai, openai, and @lhci/cli.
-  ws: 8.23.1
+  ws: 8.23.4
   # GHSA-ghv9-86vm-4v8m (CRITICAL, <7.1.0), GHSA-m6qr-m48x-3xhh (HIGH, <7.1.0),
   # GHSA-w3gc-668g-rf8f (HIGH, <7.1.1): Windows command/argument injection.
   # Transitive dev-only via eslint@9; pin patched 7.x line (7.1.2).
