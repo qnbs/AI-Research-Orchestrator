@@ -54,7 +54,7 @@ export async function mockGeminiRoutes(page: Page): Promise<void> {
       await route.fulfill({
         status: 200,
         headers: { 'Content-Type': 'text/event-stream' },
-        body: `data: {"candidates":[{"content":{"parts":[{"text":"${summary}"}],"role":"model"}}]}\n\ndata: [DONE]\n\n`,
+        body: `data: {"candidates":[{"content":{"parts":[{"text":"${summary}"}],"role":"model"},"finishReason":"STOP"}]}\n\ndata: [DONE]\n\n`,
       });
     },
   );
@@ -98,7 +98,7 @@ export async function mockEuropePmcRoutes(page: Page): Promise<void> {
 
 function geminiGenerateContentBody(text: string): string {
   return JSON.stringify({
-    candidates: [{ content: { parts: [{ text }], role: 'model' } }],
+    candidates: [{ content: { parts: [{ text }], role: 'model' }, finishReason: 'STOP' }],
   });
 }
 

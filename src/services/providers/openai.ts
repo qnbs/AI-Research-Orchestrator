@@ -8,10 +8,18 @@
 
 import { isAbortLikeError } from '../../lib/abortUtils';
 import { AppError } from '../../lib/errors';
+import { limitSilence } from '../../lib/streamSilence';
 import { getProviderApiKey } from '../apiKeyService';
 import { acceptsTemperature, CONNECTION_TEST_MODELS } from './modelCatalog';
 import { isTextModel, sortModelList } from './modelLists';
 import type { AIProvider } from './provider';
+import {
+  silentProviderAnswer,
+  throwIfEmptyAnswer,
+  throwIfOpenAiIncomplete,
+  throwIfOpenAiStreamUnfinished,
+  type OpenAiEnding,
+} from './providerAnswer';
 import type {
   AIChatSessionRequest,
   AIContentRequest,
@@ -171,7 +179,10 @@ export function createOpenAIProvider(): AIProvider {
         { signal: request.signal },
       );
 
-      const text = completion.choices[0]?.message?.content ?? '';
+      const choice = completion.choices[0];
+      throwIfOpenAiIncomplete(choice);
+      const text = choice?.message?.content ?? '';
+      throwIfEmptyAnswer(text, 'openai');
       return {
         text,
         usage: completion.usage
@@ -200,10 +211,22 @@ export function createOpenAIProvider(): AIProvider {
         { signal: request.signal },
       );
 
-      for await (const chunk of stream) {
+      const endings: OpenAiEnding[] = [];
+      let answer = '';
+      for await (const chunk of limitSilence(
+        stream,
+        () => silentProviderAnswer('openai', 'OpenAI'),
+        stream.controller,
+        request.signal,
+      )) {
+        endings.push(...chunk.choices);
         const text = chunk.choices[0]?.delta?.content;
-        if (text) yield { text };
+        if (text) {
+          answer += text;
+          yield { text };
+        }
       }
+      throwIfOpenAiStreamUnfinished(endings, answer);
       yield { done: true };
     },
 
@@ -228,14 +251,22 @@ export function createOpenAIProvider(): AIProvider {
             { signal: request.signal },
           );
           return (async function* () {
+            const endings: OpenAiEnding[] = [];
             let assistant = '';
-            for await (const chunk of stream) {
+            for await (const chunk of limitSilence(
+              stream,
+              () => silentProviderAnswer('openai', 'OpenAI'),
+              stream.controller,
+              request.signal,
+            )) {
+              endings.push(...chunk.choices);
               const text = chunk.choices[0]?.delta?.content;
               if (text) {
                 assistant += text;
                 yield { text };
               }
             }
+            throwIfOpenAiStreamUnfinished(endings, assistant);
             // Commit the completed turn so subsequent sends keep multi-turn context.
             messages.push({ role: 'user', content: message });
             messages.push({ role: 'assistant', content: assistant });

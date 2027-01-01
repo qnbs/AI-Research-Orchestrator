@@ -1,10 +1,20 @@
 import { GoogleGenAI, type ThinkingLevel } from '@google/genai';
 import { isAbortLikeError } from '../../lib/abortUtils';
 import { AppError } from '../../lib/errors';
+import { limitSilence } from '../../lib/streamSilence';
 import { getProviderApiKey } from '../apiKeyService';
 import { acceptsTemperature, acceptsThinkingLevel, CONNECTION_TEST_MODELS } from './modelCatalog';
 import { isTextModel, sortModelList } from './modelLists';
 import type { AIProvider } from './provider';
+import {
+  createLinkedAbortController,
+  extractGeminiEnding,
+  silentProviderAnswer,
+  throwIfEmptyAnswer,
+  throwIfGeminiIncomplete,
+  throwIfGeminiStreamUnfinished,
+  type GeminiEnding,
+} from './providerAnswer';
 import type {
   AIChatSessionRequest,
   AIContentRequest,
@@ -250,24 +260,44 @@ export function createGeminiProvider(): AIProvider {
           abortSignal: request.signal,
         },
       });
+      throwIfGeminiIncomplete(extractGeminiEnding(response));
+      const text = response.text ?? '';
+      throwIfEmptyAnswer(text, 'gemini');
       return {
-        text: response.text ?? '',
+        text,
         sources: extractSources(response),
       };
     },
 
     async *generateContentStream(request: AIContentRequest): AsyncGenerator<AIStreamChunk> {
       const ai = await getClient();
-      const stream = await ai.models.generateContentStream({
-        model: request.model,
-        contents: request.prompt,
-        config: {
-          ...buildConfig(request),
-          abortSignal: request.signal,
-        },
-      });
-      for await (const chunk of stream) {
-        yield { text: chunk.text };
+      const { controller, dispose } = createLinkedAbortController(request.signal);
+      try {
+        const stream = await ai.models.generateContentStream({
+          model: request.model,
+          contents: request.prompt,
+          config: {
+            ...buildConfig(request),
+            abortSignal: controller.signal,
+          },
+        });
+        const endings: GeminiEnding[] = [];
+        let answer = '';
+        for await (const chunk of limitSilence(
+          stream,
+          () => silentProviderAnswer('gemini', 'Gemini'),
+          controller,
+          request.signal,
+        )) {
+          endings.push(extractGeminiEnding(chunk));
+          if (chunk.text) {
+            answer += chunk.text;
+            yield { text: chunk.text };
+          }
+        }
+        throwIfGeminiStreamUnfinished(endings, answer);
+      } finally {
+        dispose();
       }
     },
 
@@ -278,19 +308,48 @@ export function createGeminiProvider(): AIProvider {
         parts: [{ text: m.text }],
       }));
       // A config per message would replace this one, so everything belongs here.
-      const config = {
+      const baseConfig = {
         systemInstruction: request.system,
         ...generationParams(request),
-        abortSignal: request.signal,
       };
-      const chat = ai.chats.create({ model: request.model, config, history });
+      const chat = ai.chats.create({
+        model: request.model,
+        config: { ...baseConfig, abortSignal: request.signal },
+        history,
+      });
 
       return {
         async sendMessageStream({ message }) {
-          const stream = await chat.sendMessageStream({ message });
+          const { controller, dispose } = createLinkedAbortController(request.signal);
+          let stream: AsyncIterable<{ text?: string }>;
+          try {
+            stream = await chat.sendMessageStream({
+              message,
+              config: { ...baseConfig, abortSignal: controller.signal },
+            });
+          } catch (error) {
+            dispose();
+            throw error;
+          }
           return (async function* () {
-            for await (const chunk of stream) {
-              yield { text: chunk.text };
+            try {
+              const endings: GeminiEnding[] = [];
+              let answer = '';
+              for await (const chunk of limitSilence(
+                stream,
+                () => silentProviderAnswer('gemini', 'Gemini'),
+                controller,
+                request.signal,
+              )) {
+                endings.push(extractGeminiEnding(chunk));
+                if (chunk.text) {
+                  answer += chunk.text;
+                  yield { text: chunk.text };
+                }
+              }
+              throwIfGeminiStreamUnfinished(endings, answer);
+            } finally {
+              dispose();
             }
           })();
         },

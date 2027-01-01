@@ -22,10 +22,20 @@ const jsonResponse = (body: object, status = 200) =>
   });
 
 const sseResponse = (...texts: string[]) =>
-  new Response(texts.map((text) => `data: ${JSON.stringify(answer(text))}\n\n`).join(''), {
-    status: 200,
-    headers: { 'Content-Type': 'text/event-stream' },
-  });
+  new Response(
+    texts
+      .map(
+        (text, index) =>
+          `data: ${JSON.stringify(
+            answer(text, index === texts.length - 1 ? { finishReason: 'STOP' } : {}),
+          )}\n\n`,
+      )
+      .join(''),
+    {
+      status: 200,
+      headers: { 'Content-Type': 'text/event-stream' },
+    },
+  );
 
 async function collect(stream: AsyncIterable<AIStreamChunk>): Promise<string> {
   let text = '';

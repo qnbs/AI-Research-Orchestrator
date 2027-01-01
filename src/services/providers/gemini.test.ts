@@ -118,7 +118,7 @@ describe('createGeminiProvider', () => {
     generateContentStreamMock.mockResolvedValueOnce({
       [Symbol.asyncIterator]: async function* () {
         yield { text: 'chunk-a' };
-        yield { text: 'chunk-b' };
+        yield { text: 'chunk-b', candidates: [{ finishReason: 'STOP' }] };
       },
     });
 
@@ -136,7 +136,7 @@ describe('createGeminiProvider', () => {
   it('creates a chat session with mapped history roles', async () => {
     sendMessageStreamMock.mockResolvedValueOnce({
       [Symbol.asyncIterator]: async function* () {
-        yield { text: 'reply' };
+        yield { text: 'reply', candidates: [{ finishReason: 'STOP' }] };
       },
     });
 
@@ -336,5 +336,137 @@ describe('createGeminiProvider', () => {
     provider.reset?.();
     await provider.generateContent({ model: 'gemini-helium', prompt: 'b' });
     expect(vi.mocked(GoogleGenAI).mock.calls.length).toBeGreaterThan(callsBefore);
+  });
+
+  describe('incomplete, refused, silent and empty answers (#604)', () => {
+    const streamOf = (...chunks: unknown[]) => ({
+      [Symbol.asyncIterator]: async function* () {
+        for (const chunk of chunks) yield chunk;
+      },
+    });
+
+    it.each<[string, string]>([
+      ['MAX_TOKENS', 'PROVIDER_CUT_OFF'],
+      ['CONTINUATION', 'PROVIDER_CUT_OFF'],
+      ['SAFETY', 'PROVIDER_REFUSED'],
+      ['RECITATION', 'PROVIDER_REFUSED'],
+      ['PROHIBITED_CONTENT', 'PROVIDER_REFUSED'],
+      ['BLOCKLIST', 'PROVIDER_REFUSED'],
+      ['OTHER', 'PROVIDER_INTERRUPTED'],
+    ])(
+      'rejects single and streamed answers with finishReason %s as %s',
+      async (finishReason, code) => {
+        generateContentMock.mockResolvedValueOnce({
+          text: 'partial',
+          candidates: [{ finishReason }],
+        });
+        await expect(
+          provider.generateContent({ model: 'gemini-helium', prompt: 'x' }),
+        ).rejects.toMatchObject({ name: 'AppError', code });
+
+        generateContentStreamMock.mockResolvedValueOnce(
+          streamOf({ text: 'part' }, { text: '', candidates: [{ finishReason }] }),
+        );
+        const parts: string[] = [];
+        await expect(
+          (async () => {
+            for await (const chunk of provider.generateContentStream({
+              model: 'gemini-helium',
+              prompt: 'x',
+            })) {
+              if (chunk.text) parts.push(chunk.text);
+            }
+          })(),
+        ).rejects.toMatchObject({ name: 'AppError', code });
+        expect(parts).toEqual(['part']);
+      },
+    );
+
+    it('rejects promptFeedback.blockReason as PROVIDER_REFUSED', async () => {
+      generateContentMock.mockResolvedValueOnce({
+        text: '',
+        promptFeedback: { blockReason: 'SAFETY' },
+        candidates: [],
+      });
+      await expect(
+        provider.generateContent({ model: 'gemini-helium', prompt: 'x' }),
+      ).rejects.toMatchObject({ name: 'AppError', code: 'PROVIDER_REFUSED' });
+    });
+
+    it('rejects a stream that ends without a terminal finishReason', async () => {
+      generateContentStreamMock.mockResolvedValueOnce(streamOf({ text: 'half' }));
+      await expect(
+        (async () => {
+          for await (const _chunk of provider.generateContentStream({
+            model: 'gemini-helium',
+            prompt: 'x',
+          })) {
+            // drain
+          }
+        })(),
+      ).rejects.toMatchObject({ name: 'AppError', code: 'PROVIDER_INTERRUPTED' });
+
+      sendMessageStreamMock.mockResolvedValueOnce(
+        streamOf({ text: 'half', candidates: [{ finishReason: 'FINISH_REASON_UNSPECIFIED' }] }),
+      );
+      const session = await provider.createChatSession({ model: 'gemini-helium' });
+      await expect(
+        (async () => {
+          for await (const _chunk of await session.sendMessageStream({ message: 'x' })) {
+            // drain
+          }
+        })(),
+      ).rejects.toMatchObject({ name: 'AppError', code: 'PROVIDER_INTERRUPTED' });
+    });
+
+    it('rejects empty single and streamed answers', async () => {
+      generateContentMock.mockResolvedValueOnce({
+        text: '  \n',
+        candidates: [{ finishReason: 'STOP' }],
+      });
+      await expect(
+        provider.generateContent({ model: 'gemini-helium', prompt: 'x' }),
+      ).rejects.toMatchObject({ name: 'AppError', code: 'PROVIDER_EMPTY' });
+
+      generateContentStreamMock.mockResolvedValueOnce(
+        streamOf({ text: '', candidates: [{ finishReason: 'STOP' }] }),
+      );
+      await expect(
+        (async () => {
+          for await (const _chunk of provider.generateContentStream({
+            model: 'gemini-helium',
+            prompt: 'x',
+          })) {
+            // drain
+          }
+        })(),
+      ).rejects.toMatchObject({ name: 'AppError', code: 'PROVIDER_EMPTY' });
+    });
+
+    it('aborts and throws PROVIDER_SILENT when a stream stops sending for 90s', async () => {
+      vi.useFakeTimers();
+      try {
+        let passedSignal: AbortSignal | undefined;
+        generateContentStreamMock.mockImplementationOnce(
+          async (args: { config?: { abortSignal?: AbortSignal } }) => {
+            passedSignal = args.config?.abortSignal;
+            return {
+              [Symbol.asyncIterator]: async function* () {
+                yield { text: 'part' };
+                await new Promise<void>(() => {});
+              },
+            };
+          },
+        );
+        const iter = provider.generateContentStream({ model: 'gemini-helium', prompt: 'x' });
+        expect(await iter.next()).toMatchObject({ value: { text: 'part' } });
+        const pending = iter.next().catch((reason: unknown) => reason);
+        await vi.advanceTimersByTimeAsync(91_000);
+        expect(await pending).toMatchObject({ name: 'AppError', code: 'PROVIDER_SILENT' });
+        expect(passedSignal?.aborted).toBe(true);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 });

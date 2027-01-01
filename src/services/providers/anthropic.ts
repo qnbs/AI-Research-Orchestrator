@@ -9,10 +9,17 @@
 
 import { isAbortLikeError } from '../../lib/abortUtils';
 import { AppError } from '../../lib/errors';
+import { limitSilence } from '../../lib/streamSilence';
 import { getProviderApiKey } from '../apiKeyService';
 import { acceptsTemperature, CONNECTION_TEST_MODELS } from './modelCatalog';
 import { isTextModel, sortModelList } from './modelLists';
 import type { AIProvider } from './provider';
+import {
+  silentProviderAnswer,
+  throwIfAnthropicIncomplete,
+  throwIfAnthropicStreamUnfinished,
+  throwIfEmptyAnswer,
+} from './providerAnswer';
 import type {
   AIChatSessionRequest,
   AIContentRequest,
@@ -150,7 +157,9 @@ export function createAnthropicProvider(): AIProvider {
         { signal: request.signal },
       );
 
+      throwIfAnthropicIncomplete(response.stop_reason);
       const text = extractText(response.content);
+      throwIfEmptyAnswer(text, 'anthropic');
       return { text };
     },
 
@@ -168,11 +177,23 @@ export function createAnthropicProvider(): AIProvider {
         { signal: request.signal },
       );
 
-      for await (const event of stream) {
+      const stopReasons: Array<string | null | undefined> = [];
+      let answer = '';
+      for await (const event of limitSilence(
+        stream,
+        () => silentProviderAnswer('anthropic', 'Anthropic'),
+        stream.controller,
+        request.signal,
+      )) {
+        if (event.type === 'message_delta') {
+          stopReasons.push(event.delta?.stop_reason);
+        }
         if (event.type === 'content_block_delta' && event.delta?.type === 'text_delta') {
+          answer += event.delta.text;
           yield { text: event.delta.text };
         }
       }
+      throwIfAnthropicStreamUnfinished(stopReasons, answer);
       yield { done: true };
     },
 
@@ -199,13 +220,23 @@ export function createAnthropicProvider(): AIProvider {
             { signal: request.signal },
           );
           return (async function* () {
+            const stopReasons: Array<string | null | undefined> = [];
             let assistant = '';
-            for await (const event of stream) {
+            for await (const event of limitSilence(
+              stream,
+              () => silentProviderAnswer('anthropic', 'Anthropic'),
+              stream.controller,
+              request.signal,
+            )) {
+              if (event.type === 'message_delta') {
+                stopReasons.push(event.delta?.stop_reason);
+              }
               if (event.type === 'content_block_delta' && event.delta?.type === 'text_delta') {
                 assistant += event.delta.text;
                 yield { text: event.delta.text };
               }
             }
+            throwIfAnthropicStreamUnfinished(stopReasons, assistant);
             // Commit the completed turn so subsequent sends keep multi-turn context.
             history.push({ role: 'user', content: message });
             history.push({ role: 'assistant', content: assistant });

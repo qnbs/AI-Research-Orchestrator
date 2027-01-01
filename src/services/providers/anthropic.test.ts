@@ -58,6 +58,8 @@ describe('createAnthropicProvider', () => {
       [Symbol.asyncIterator]: async function* () {
         yield { type: 'content_block_delta', delta: { type: 'text_delta', text: 'hi' } };
         yield { type: 'content_block_delta', delta: { type: 'text_delta', text: ' there' } };
+        yield { type: 'message_delta', delta: { stop_reason: 'end_turn' } };
+        yield { type: 'message_stop' };
       },
     });
 
@@ -141,8 +143,13 @@ describe('createAnthropicProvider', () => {
   it('sends newer models an effort and room to think, but no temperature', async () => {
     createMock.mockImplementation(async (body: { stream?: boolean }) =>
       body.stream
-        ? { [Symbol.asyncIterator]: async function* () {} }
-        : { content: [{ type: 'text', text: 'ok' }] },
+        ? {
+            [Symbol.asyncIterator]: async function* () {
+              yield { type: 'content_block_delta', delta: { type: 'text_delta', text: 'ok' } };
+              yield { type: 'message_delta', delta: { stop_reason: 'end_turn' } };
+            },
+          }
+        : { content: [{ type: 'text', text: 'ok' }], stop_reason: 'end_turn' },
     );
     const provider = createAnthropicProvider();
     const request = { model: 'claude-sonnet-5-6', prompt: 'x', temperature: 0.2 };
@@ -151,7 +158,9 @@ describe('createAnthropicProvider', () => {
       // drain
     }
     const session = await provider.createChatSession(request);
-    await session.sendMessageStream({ message: 'x' });
+    for await (const _chunk of await session.sendMessageStream({ message: 'x' })) {
+      // drain
+    }
 
     const bodies = createMock.mock.calls.map(([body]) => body);
     expect(bodies.map((body) => body.output_config)).toEqual([
@@ -167,7 +176,10 @@ describe('createAnthropicProvider', () => {
   });
 
   it('keeps the temperature for models that accept it', async () => {
-    createMock.mockResolvedValueOnce({ content: [] });
+    createMock.mockResolvedValueOnce({
+      content: [{ type: 'text', text: 'ok' }],
+      stop_reason: 'end_turn',
+    });
     await createAnthropicProvider().generateContent({
       model: 'claude-haiku-4-5',
       prompt: 'x',
@@ -206,6 +218,7 @@ describe('createAnthropicProvider', () => {
     createMock.mockResolvedValueOnce({
       [Symbol.asyncIterator]: async function* () {
         yield { type: 'content_block_delta', delta: { type: 'text_delta', text: 'ok' } };
+        yield { type: 'message_delta', delta: { stop_reason: 'end_turn' } };
         yield { type: 'message_stop' };
       },
     });
@@ -241,6 +254,7 @@ describe('createAnthropicProvider', () => {
       createMock.mockResolvedValueOnce({
         [Symbol.asyncIterator]: async function* () {
           yield { type: 'content_block_delta', delta: { type: 'text_delta', text: reply } };
+          yield { type: 'message_delta', delta: { stop_reason: 'end_turn' } };
           yield { type: 'message_stop' };
         },
       });
@@ -273,6 +287,7 @@ describe('createAnthropicProvider', () => {
       .mockResolvedValueOnce({
         [Symbol.asyncIterator]: async function* () {
           yield { type: 'content_block_delta', delta: { type: 'text_delta', text: 'ok' } };
+          yield { type: 'message_delta', delta: { stop_reason: 'end_turn' } };
           yield { type: 'message_stop' };
         },
       })
@@ -285,6 +300,7 @@ describe('createAnthropicProvider', () => {
       .mockResolvedValueOnce({
         [Symbol.asyncIterator]: async function* () {
           yield { type: 'content_block_delta', delta: { type: 'text_delta', text: 'recovered' } };
+          yield { type: 'message_delta', delta: { stop_reason: 'end_turn' } };
           yield { type: 'message_stop' };
         },
       });
@@ -336,5 +352,151 @@ describe('createAnthropicProvider', () => {
     expect(provider.capabilities.supportsCustomBaseUrl).toBe(true);
     expect(provider.capabilities.structuredOutput.jsonObjectMode).toBe(true);
     expect(provider.capabilities.structuredOutput.nativeJsonSchema).toBe(false);
+  });
+
+  describe('incomplete, refused, silent and empty answers (#604)', () => {
+    const streamOf = (...events: unknown[]) => ({
+      controller: new AbortController(),
+      [Symbol.asyncIterator]: async function* () {
+        for (const event of events) yield event;
+      },
+    });
+
+    it.each<[string, string]>([
+      ['max_tokens', 'PROVIDER_CUT_OFF'],
+      ['model_context_window_exceeded', 'PROVIDER_CUT_OFF'],
+      ['refusal', 'PROVIDER_REFUSED'],
+      ['pause_turn', 'PROVIDER_INTERRUPTED'],
+    ])(
+      'rejects single and streamed answers with stop_reason %s as %s',
+      async (stopReason, code) => {
+        const provider = createAnthropicProvider();
+        createMock.mockResolvedValueOnce({
+          content: [{ type: 'text', text: 'partial' }],
+          stop_reason: stopReason,
+        });
+        await expect(
+          provider.generateContent({ model: 'claude-sonnet-4-5', prompt: 'x' }),
+        ).rejects.toMatchObject({ name: 'AppError', code });
+
+        createMock.mockResolvedValueOnce(
+          streamOf(
+            { type: 'content_block_delta', delta: { type: 'text_delta', text: 'part' } },
+            { type: 'message_delta', delta: { stop_reason: stopReason } },
+            { type: 'message_stop' },
+          ),
+        );
+        const parts: string[] = [];
+        await expect(
+          (async () => {
+            for await (const chunk of provider.generateContentStream({
+              model: 'claude-sonnet-4-5',
+              prompt: 'x',
+            })) {
+              if (chunk.text) parts.push(chunk.text);
+            }
+          })(),
+        ).rejects.toMatchObject({ name: 'AppError', code });
+        expect(parts).toEqual(['part']);
+      },
+    );
+
+    it('rejects a stream that ends without a stop_reason and does not commit broken chat turns', async () => {
+      const provider = createAnthropicProvider();
+      createMock.mockResolvedValueOnce(
+        streamOf({ type: 'content_block_delta', delta: { type: 'text_delta', text: 'half' } }),
+      );
+      await expect(
+        (async () => {
+          for await (const _chunk of provider.generateContentStream({
+            model: 'claude-sonnet-4-5',
+            prompt: 'x',
+          })) {
+            // drain
+          }
+        })(),
+      ).rejects.toMatchObject({ name: 'AppError', code: 'PROVIDER_INTERRUPTED' });
+
+      createMock
+        .mockResolvedValueOnce(
+          streamOf(
+            { type: 'content_block_delta', delta: { type: 'text_delta', text: 'half' } },
+            { type: 'message_stop' },
+          ),
+        )
+        .mockResolvedValueOnce(
+          streamOf(
+            { type: 'content_block_delta', delta: { type: 'text_delta', text: 'ok' } },
+            { type: 'message_delta', delta: { stop_reason: 'end_turn' } },
+            { type: 'message_stop' },
+          ),
+        );
+      const session = await provider.createChatSession({
+        model: 'claude-sonnet-4-5',
+        system: 'sys',
+      });
+      await expect(
+        (async () => {
+          for await (const _chunk of await session.sendMessageStream({ message: 'broken' })) {
+            // drain
+          }
+        })(),
+      ).rejects.toMatchObject({ name: 'AppError', code: 'PROVIDER_INTERRUPTED' });
+      for await (const _chunk of await session.sendMessageStream({ message: 'next' })) {
+        // drain
+      }
+      expect(createMock.mock.calls[2][0].messages).toEqual([{ role: 'user', content: 'next' }]);
+    });
+
+    it('rejects empty single and streamed answers', async () => {
+      const provider = createAnthropicProvider();
+      createMock.mockResolvedValueOnce({
+        content: [{ type: 'text', text: ' \n' }],
+        stop_reason: 'end_turn',
+      });
+      await expect(
+        provider.generateContent({ model: 'claude-sonnet-4-5', prompt: 'x' }),
+      ).rejects.toMatchObject({ name: 'AppError', code: 'PROVIDER_EMPTY' });
+
+      createMock.mockResolvedValueOnce(
+        streamOf(
+          { type: 'message_delta', delta: { stop_reason: 'end_turn' } },
+          { type: 'message_stop' },
+        ),
+      );
+      await expect(
+        (async () => {
+          for await (const _chunk of provider.generateContentStream({
+            model: 'claude-sonnet-4-5',
+            prompt: 'x',
+          })) {
+            // drain
+          }
+        })(),
+      ).rejects.toMatchObject({ name: 'AppError', code: 'PROVIDER_EMPTY' });
+    });
+
+    it('aborts and throws PROVIDER_SILENT when a stream stops sending for 90s', async () => {
+      vi.useFakeTimers();
+      try {
+        const controller = new AbortController();
+        createMock.mockResolvedValueOnce({
+          controller,
+          [Symbol.asyncIterator]: async function* () {
+            yield { type: 'content_block_delta', delta: { type: 'text_delta', text: 'part' } };
+            await new Promise<void>(() => {});
+          },
+        });
+        const provider = createAnthropicProvider();
+        const iter = provider.generateContentStream({ model: 'claude-sonnet-4-5', prompt: 'x' });
+        expect(await iter.next()).toMatchObject({ value: { text: 'part' } });
+        const pending = iter.next().catch((reason: unknown) => reason);
+        await vi.advanceTimersByTimeAsync(91_000);
+        expect(await pending).toMatchObject({ name: 'AppError', code: 'PROVIDER_SILENT' });
+        expect(controller.signal.aborted).toBe(true);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 });

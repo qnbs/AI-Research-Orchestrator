@@ -94,10 +94,10 @@ describe('createOpenAIProvider', () => {
         body.stream
           ? {
               [Symbol.asyncIterator]: async function* () {
-                yield { choices: [{ delta: { content: 'ok' } }] };
+                yield { choices: [{ delta: { content: 'ok' }, finish_reason: 'stop' }] };
               },
             }
-          : { choices: [{ message: { content: 'ok' } }] },
+          : { choices: [{ message: { content: 'ok' }, finish_reason: 'stop' }] },
       );
       const provider = createOpenAIProvider();
       const request = { model, prompt: 'x', temperature: 0.2, maxOutputTokens: 64 };
@@ -157,7 +157,7 @@ describe('createOpenAIProvider', () => {
     createMock.mockResolvedValueOnce({
       [Symbol.asyncIterator]: async function* () {
         yield { choices: [{ delta: { content: 'hi' } }] };
-        yield { choices: [{ delta: { content: ' there' } }] };
+        yield { choices: [{ delta: { content: ' there' }, finish_reason: 'stop' }] };
       },
     });
 
@@ -247,7 +247,7 @@ describe('createOpenAIProvider', () => {
   it('creates a chat session and streams replies', async () => {
     createMock.mockResolvedValueOnce({
       [Symbol.asyncIterator]: async function* () {
-        yield { choices: [{ delta: { content: 'hi' } }] };
+        yield { choices: [{ delta: { content: 'hi' }, finish_reason: 'stop' }] };
       },
     });
     const provider = createOpenAIProvider();
@@ -285,7 +285,7 @@ describe('createOpenAIProvider', () => {
     for (const reply of replies) {
       createMock.mockResolvedValueOnce({
         [Symbol.asyncIterator]: async function* () {
-          yield { choices: [{ delta: { content: reply } }] };
+          yield { choices: [{ delta: { content: reply }, finish_reason: 'stop' }] };
         },
       });
     }
@@ -317,7 +317,7 @@ describe('createOpenAIProvider', () => {
     createMock
       .mockResolvedValueOnce({
         [Symbol.asyncIterator]: async function* () {
-          yield { choices: [{ delta: { content: 'ok' } }] };
+          yield { choices: [{ delta: { content: 'ok' }, finish_reason: 'stop' }] };
         },
       })
       .mockResolvedValueOnce({
@@ -328,7 +328,7 @@ describe('createOpenAIProvider', () => {
       })
       .mockResolvedValueOnce({
         [Symbol.asyncIterator]: async function* () {
-          yield { choices: [{ delta: { content: 'recovered' } }] };
+          yield { choices: [{ delta: { content: 'recovered' }, finish_reason: 'stop' }] };
         },
       });
 
@@ -381,5 +381,146 @@ describe('createOpenAIProvider', () => {
     expect(provider.capabilities.supportsCustomBaseUrl).toBe(true);
     expect(provider.capabilities.structuredOutput.jsonObjectMode).toBe(true);
     expect(provider.capabilities.structuredOutput.nativeJsonSchema).toBe(false);
+  });
+
+  describe('incomplete, refused, silent and empty answers (#604)', () => {
+    const streamOf = (...chunks: unknown[]) => ({
+      controller: new AbortController(),
+      [Symbol.asyncIterator]: async function* () {
+        for (const chunk of chunks) yield chunk;
+      },
+    });
+
+    it.each<[{ finish_reason: string; refusal?: string }, string]>([
+      [{ finish_reason: 'length' }, 'PROVIDER_CUT_OFF'],
+      [{ finish_reason: 'content_filter' }, 'PROVIDER_REFUSED'],
+      [{ finish_reason: 'stop', refusal: 'I cannot comply.' }, 'PROVIDER_REFUSED'],
+    ])('rejects single and streamed answers with %o as %s', async (ending, code) => {
+      const provider = createOpenAIProvider();
+      createMock.mockResolvedValueOnce({
+        choices: [
+          {
+            message: { content: 'partial', refusal: ending.refusal },
+            finish_reason: ending.finish_reason,
+          },
+        ],
+      });
+      await expect(provider.generateContent({ model: 'gpt-5', prompt: 'x' })).rejects.toMatchObject(
+        {
+          name: 'AppError',
+          code,
+        },
+      );
+
+      createMock.mockResolvedValueOnce(
+        streamOf(
+          { choices: [{ delta: { content: 'part' } }] },
+          {
+            choices: [{ delta: { refusal: ending.refusal }, finish_reason: ending.finish_reason }],
+          },
+        ),
+      );
+      const parts: string[] = [];
+      await expect(
+        (async () => {
+          for await (const chunk of provider.generateContentStream({
+            model: 'gpt-5',
+            prompt: 'x',
+          })) {
+            if (chunk.text) parts.push(chunk.text);
+          }
+        })(),
+      ).rejects.toMatchObject({ name: 'AppError', code });
+      expect(parts).toEqual(['part']);
+    });
+
+    it('rejects a stream that ends without a finish reason and does not commit broken chat turns', async () => {
+      const provider = createOpenAIProvider();
+      createMock.mockResolvedValueOnce(streamOf({ choices: [{ delta: { content: 'half' } }] }));
+      await expect(
+        (async () => {
+          for await (const _chunk of provider.generateContentStream({
+            model: 'gpt-5',
+            prompt: 'x',
+          })) {
+            // drain
+          }
+        })(),
+      ).rejects.toMatchObject({ name: 'AppError', code: 'PROVIDER_INTERRUPTED' });
+
+      createMock
+        .mockResolvedValueOnce(streamOf({ choices: [{ delta: { content: 'half' } }] }))
+        .mockResolvedValueOnce(
+          streamOf(
+            { choices: [{ delta: { content: 'ok' } }] },
+            { choices: [{ delta: {}, finish_reason: 'stop' }] },
+          ),
+        );
+      const session = await provider.createChatSession({ model: 'gpt-5', system: 'sys' });
+      await expect(
+        (async () => {
+          for await (const _chunk of await session.sendMessageStream({ message: 'broken' })) {
+            // drain
+          }
+        })(),
+      ).rejects.toMatchObject({ name: 'AppError', code: 'PROVIDER_INTERRUPTED' });
+      for await (const _chunk of await session.sendMessageStream({ message: 'next' })) {
+        // drain
+      }
+      expect(createMock.mock.calls[2][0].messages).toEqual([
+        { role: 'system', content: 'sys' },
+        { role: 'user', content: 'next' },
+      ]);
+    });
+
+    it('rejects empty single and streamed answers', async () => {
+      const provider = createOpenAIProvider();
+      createMock.mockResolvedValueOnce({
+        choices: [{ message: { content: '  \n' }, finish_reason: 'stop' }],
+      });
+      await expect(provider.generateContent({ model: 'gpt-5', prompt: 'x' })).rejects.toMatchObject(
+        {
+          name: 'AppError',
+          code: 'PROVIDER_EMPTY',
+        },
+      );
+
+      createMock.mockResolvedValueOnce(
+        streamOf({ choices: [{ delta: {}, finish_reason: 'stop' }] }),
+      );
+      await expect(
+        (async () => {
+          for await (const _chunk of provider.generateContentStream({
+            model: 'gpt-5',
+            prompt: 'x',
+          })) {
+            // drain
+          }
+        })(),
+      ).rejects.toMatchObject({ name: 'AppError', code: 'PROVIDER_EMPTY' });
+    });
+
+    it('aborts and throws PROVIDER_SILENT when a stream stops sending for 90s', async () => {
+      vi.useFakeTimers();
+      try {
+        const controller = new AbortController();
+        createMock.mockResolvedValueOnce({
+          controller,
+          [Symbol.asyncIterator]: async function* () {
+            yield { choices: [{ delta: { content: 'part' } }] };
+            await new Promise<void>(() => {});
+          },
+        });
+        const provider = createOpenAIProvider();
+        const iter = provider.generateContentStream({ model: 'gpt-5', prompt: 'x' });
+        expect(await iter.next()).toMatchObject({ value: { text: 'part' } });
+        const pending = iter.next().catch((reason: unknown) => reason);
+        await vi.advanceTimersByTimeAsync(91_000);
+        expect(await pending).toMatchObject({ name: 'AppError', code: 'PROVIDER_SILENT' });
+        expect(controller.signal.aborted).toBe(true);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 });
