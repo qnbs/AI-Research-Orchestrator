@@ -2,8 +2,16 @@
  * Multi-provider Settings flow — provider dropdown + heuristic mode chrome.
  * Ollama health probes are mocked (no live Local AI server required).
  */
-import { test, expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { test, expect, type Page } from '@playwright/test';
 import { navigateToView, skipOnboarding } from './e2eHelpers';
+import { mockEuropePmcRoutes, mockPubMedRoutes } from './fixtures/networkMocks';
+import {
+  ANSWERING_MODEL,
+  FREE_MODEL,
+  mockOpenRouter,
+  OPENROUTER_KEY,
+} from './fixtures/openRouterMocks';
 import {
   OLLAMA_E2E_LOOPBACK,
   configureOllamaLoopback,
@@ -11,7 +19,7 @@ import {
   mockOllamaUnavailable,
 } from './ollamaMocks';
 
-async function openAiConfiguration(page: import('@playwright/test').Page) {
+async function openAiConfiguration(page: Page) {
   await navigateToView(page, '#settings');
   const aiTab = page.getByRole('tab', { name: /AI Configuration|KI-Konfiguration/i });
   await aiTab.waitFor({ state: 'visible', timeout: 10_000 });
@@ -96,5 +104,127 @@ test.describe('Provider selection flow', () => {
     await expect(
       page.getByTestId('ollama-discovered-models').locator('option[value="llama3.1:8b"]'),
     ).toHaveCount(1);
+  });
+});
+
+async function openOpenRouterSettings(page: Page) {
+  await skipOnboarding(page);
+  await openAiConfiguration(page);
+  await page.locator('#ai-provider').selectOption('openrouter');
+}
+
+async function saveOpenRouterKey(page: Page) {
+  await page.locator('#api-key-input').fill(OPENROUTER_KEY);
+  await page
+    .getByRole('tabpanel')
+    .getByRole('button', { name: /^save$/i })
+    .first()
+    .click();
+  await expect(page.getByText(/API key saved securely/i)).toBeVisible();
+}
+
+async function startOpenRouterResearch(page: Page) {
+  await navigateToView(page, '#orchestrator');
+  await page.locator('#researchTopic').fill('COVID cognition with a free model');
+  await page.locator('button[type="submit"]').first().click();
+  await expect(page.getByRole('heading', { name: 'Research Report' })).toBeVisible({
+    timeout: 45_000,
+  });
+}
+
+async function selectFreeGlmModel(page: Page) {
+  await page.getByRole('button', { name: 'Choose a model' }).click();
+  const picker = page.getByRole('dialog', { name: 'OpenRouter models' });
+  // Without JSON a run would fail, so such models are hidden at first.
+  await expect(picker.getByText('Nemotron 3 Ultra')).toHaveCount(0);
+  await picker.getByRole('searchbox').fill('glm');
+  await picker.getByRole('button', { name: /GLM 5\.3/ }).click();
+  await expect(picker).toHaveCount(0);
+  await expect(page.locator('#ai-model')).toHaveValue(FREE_MODEL);
+}
+
+async function exportCsvAndVerifyOrigin(page: Page) {
+  await page
+    .getByRole('button', { name: /export/i })
+    .first()
+    .click();
+  await page.getByRole('button', { name: 'CSV', exact: true }).click();
+  const download = page.waitForEvent('download');
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /export/i })
+    .last()
+    .click();
+  const csv = await readFile(await (await download).path(), 'utf8');
+  expect(csv).toContain(`answered by: ${ANSWERING_MODEL}`);
+}
+
+test.describe('OpenRouter', () => {
+  test('runs from the model choice to report, chat and export with a free model', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await mockPubMedRoutes(page);
+    await mockEuropePmcRoutes(page);
+    const sent = await mockOpenRouter(page);
+    await openOpenRouterSettings(page);
+    await saveOpenRouterKey(page);
+    await selectFreeGlmModel(page);
+    await page.getByRole('button', { name: 'Test connection and show limits' }).click();
+    await expect(page.getByText(/42 of 50 requests left today/)).toBeVisible();
+
+    await startOpenRouterResearch(page);
+    const origin = page.getByText(`Answered by: ${ANSWERING_MODEL}`);
+    await expect(origin).toBeVisible({ timeout: 30_000 });
+    await expect(origin).toContainText('only providers that do not collect prompts');
+    await expect(page.getByText(/The study reports brain fog/)).toBeVisible();
+
+    await exportCsvAndVerifyOrigin(page);
+
+    await page.getByRole('heading', { name: /Chat with this Report/ }).click();
+    await page.getByPlaceholder(/follow-up question/i).fill('What was measured?');
+    await page.getByRole('button', { name: /^send/i }).click();
+    await expect(page.getByText('The study measured cognition.')).toBeVisible();
+
+    // Queries, ranking, synthesis and chat: always the chosen model, never collected or charged.
+    expect(sent).toHaveLength(4);
+    for (const { model, provider } of sent) {
+      expect(model).toBe(FREE_MODEL);
+      expect(provider).toMatchObject({
+        data_collection: 'deny',
+        max_price: { prompt: 0, completion: 0 },
+      });
+    }
+  });
+
+  for (const [limitAt, kept] of [
+    ['ranking', 'Not rated'],
+    ['synthesis', '92'],
+  ] as const) {
+    test(`keeps the finished parts when the daily limit ends the ${limitAt}`, async ({ page }) => {
+      test.setTimeout(120_000);
+      await mockPubMedRoutes(page);
+      await mockEuropePmcRoutes(page);
+      await mockOpenRouter(page, { limitAt });
+      await openOpenRouterSettings(page);
+      await saveOpenRouterKey(page);
+      await startOpenRouterResearch(page);
+      await expect(page.getByRole('status').filter({ hasText: 'PARTIAL REPORT' })).toBeVisible();
+      await expect(page.getByText(/daily limit/i).first()).toBeVisible();
+      await page.getByRole('heading', { name: /Ranked Articles/ }).click();
+      await expect(page.getByRole('heading', { name: /COVID Cognition Study/ })).toBeVisible();
+      await expect(page.getByText(kept, { exact: true }).first()).toBeVisible();
+    });
+  }
+
+  test('signs in at OpenRouter and leaves no code in the address', async ({ page }) => {
+    await mockOpenRouter(page);
+    await openOpenRouterSettings(page);
+    await page.getByRole('button', { name: 'Sign in with OpenRouter' }).click();
+    await expect(page.getByText(/Signed in with OpenRouter/)).toBeVisible({ timeout: 30_000 });
+    expect(new URL(page.url()).search).toBe('');
+    await openAiConfiguration(page);
+    await expect(page.locator('#ai-provider')).toHaveValue('openrouter');
+    await expect(page.getByText(/key is stored securely/i)).toBeVisible();
   });
 });

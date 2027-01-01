@@ -5,6 +5,8 @@ import { createAnthropicProvider } from './anthropic';
 import { createHeuristicProvider } from './heuristic';
 import { createOllamaProvider } from './ollama';
 import { createOpenAIProvider } from './openai';
+import { createOpenRouterProvider, OPENROUTER_BASE_URL } from './openrouter';
+import { resumeOpenRouter } from './openrouterPause';
 import type { AIProvider } from './provider';
 
 const { getProviderApiKey } = vi.hoisted(() => ({
@@ -44,15 +46,26 @@ describe('provider HTTP conformance harness', () => {
   beforeEach(() => {
     getProviderApiKey.mockReset();
     getProviderApiKey.mockImplementation(async (id: string) =>
-      id === 'openai' || id === 'anthropic' ? 'sk-conformance-test' : '',
+      ['openai', 'anthropic', 'openrouter'].includes(id) ? 'sk-conformance-test' : '',
     );
     server.setScenario('ok');
+    // OpenRouter has a fixed address, so its requests are redirected here.
+    const realFetch = globalThis.fetch;
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = input instanceof Request ? input.url : String(input);
+      return url.startsWith(OPENROUTER_BASE_URL)
+        ? realFetch(url.replace(OPENROUTER_BASE_URL, `${server.origin}/v1`), init)
+        : realFetch(input, init);
+    });
   });
 
   afterEach(() => {
     createOpenAIProvider().reset?.();
     createAnthropicProvider().reset?.();
     createOllamaProvider().reset?.();
+    createOpenRouterProvider().reset?.();
+    resumeOpenRouter();
+    vi.unstubAllGlobals();
   });
 
   it('serves Ollama generate JSON on the fake origin', async () => {
@@ -69,7 +82,7 @@ describe('provider HTTP conformance harness', () => {
     {
       id: 'ollama' as const,
       create: createOllamaProvider,
-      baseURL: () => server.origin,
+      baseURL: (): string => server.origin,
       model: 'llama3.1:8b',
       expectedText: 'hello from ollama',
       rateLimitCode: 'PROVIDER_UNAVAILABLE',
@@ -87,9 +100,19 @@ describe('provider HTTP conformance harness', () => {
     {
       id: 'anthropic' as const,
       create: createAnthropicProvider,
-      baseURL: () => server.origin,
+      baseURL: (): string => server.origin,
       model: 'claude-haiku-4-5',
       expectedText: 'hello from anthropic',
+      rateLimitCode: 'PROVIDER_RATE_LIMIT',
+      rateLimitRetryable: true,
+    },
+    {
+      id: 'openrouter' as const,
+      create: createOpenRouterProvider,
+      // It ignores a stored address.
+      baseURL: (): string => 'http://unused.invalid',
+      model: 'z-ai/glm-5.3:free',
+      expectedText: 'hello from openai',
       rateLimitCode: 'PROVIDER_RATE_LIMIT',
       rateLimitRetryable: true,
     },

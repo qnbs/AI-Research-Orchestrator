@@ -27,14 +27,16 @@ This application is a **local-first, zero-backend PWA**. There is no application
 
 ### Data Flows (what leaves the device)
 
-| Destination         | Data sent                                    | Credential            |
-| ------------------- | -------------------------------------------- | --------------------- |
-| Google Gemini       | Prompts, article metadata, synthesis context | Gemini API key        |
-| OpenAI / OpenRouter | Same                                         | OpenAI-format API key |
-| Anthropic           | Same                                         | Anthropic API key     |
-| Ollama (loopback)   | Same                                         | None (local)          |
-| NCBI E-utilities    | PubMed queries, PMID lookups                 | Optional NCBI key     |
-| Europe PMC          | Topic search terms (only with preprints on)  | None                  |
+| Destination           | Data sent                                                                                                                | Credential            |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------ | --------------------- |
+| Google Gemini         | Prompts, article metadata, synthesis context                                                                             | Gemini API key        |
+| OpenAI                | Same                                                                                                                     | OpenAI-format API key |
+| OpenRouter            | Same; OpenRouter passes it on to the provider of the chosen model. By default only providers that do not collect prompts | OpenRouter API key    |
+| OpenRouter model list | Nothing about the user; loaded only while OpenRouter is selected                                                         | None                  |
+| Anthropic             | Same                                                                                                                     | Anthropic API key     |
+| Ollama (loopback)     | Same                                                                                                                     | None (local)          |
+| NCBI E-utilities      | PubMed queries, PMID lookups                                                                                             | Optional NCBI key     |
+| Europe PMC            | Topic search terms (only with preprints on)                                                                              | None                  |
 
 Custom endpoints require explicit user approval of the destination **origin** and must match the static CSP `connect-src` allowlist unless the app is self-hosted with a tailored CSP.
 
@@ -47,6 +49,7 @@ Custom endpoints require explicit user approval of the destination **origin** an
 ### Mitigations
 
 - API keys encrypted with AES-GCM via Web Crypto before IndexedDB persistence (`apiKeyService`). Master key is **non-extractable** (`CryptoKey`).
+- OpenRouter: the sign-in uses PKCE (S256) with a random `state`. The one-time code leaves the address bar before the app starts. OpenRouter advises against keys in a browser; as with every other provider, the key is stored encrypted on the device ([ADR 0003](docs/adr/0003-security-model-client-side-keys.md), [ADR 0010](docs/adr/0010-openrouter-free-model-primacy.md)). Set a spending limit on the key at OpenRouter.
 - Keys never committed; `.env` is documentation-only.
 - DOMPurify for rendered Markdown/HTML; untrusted prompt data wrapped in explicit delimiters (`untrustedDataFraming.ts`).
 - Corpus-bound citation validation before persisting ranked insights (`citationGrounding.ts`).

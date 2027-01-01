@@ -169,7 +169,7 @@ export const helpTranslations = {
       "All data, including your research history, saved articles, and settings, is stored exclusively in your browser's",
     'help.faq.privacy.storage': 'IndexedDB',
     'help.faq.privacy.answer.end':
-      'database. There is no app backend that stores your research. In live mode, prompts and article metadata go to the AI provider you configure, and search queries go to NCBI/Europe PMC.',
+      'database. There is no app backend that stores your research. In live mode, prompts and article metadata go to the AI provider you configure, and search queries go to NCBI/Europe PMC. OpenRouter passes prompts on to the provider of the chosen model; by default the app allows only providers that do not collect them.',
     'help.faq.privacy.backup.start':
       'Because the data is stored locally, it can be lost if you clear your browser data. Use the export features in',
     'help.faq.privacy.backup.settings': 'Settings → Data Management & Privacy',
@@ -187,9 +187,9 @@ export const helpTranslations = {
       'The application interacts directly with the public NCBI E-utilities API to search for and retrieve article data from PubMed. It acts as a client, sending requests from your browser to the NCBI servers. No intermediary server is involved.',
     'help.faq.cost.title': 'Will this cost me money to use?',
     'help.faq.cost.answer':
-      "The application itself is free. You can use heuristic/offline mode without any API key, or connect a live provider such as Gemini, OpenAI, Anthropic, or Ollama for higher-fidelity AI features. Live cloud providers may incur costs depending on your usage and the vendor's pricing.",
+      "The application itself is free. You can use heuristic/offline mode without any API key, or connect a live provider such as Gemini, OpenAI, Anthropic, OpenRouter, or Ollama for higher-fidelity AI features. Live cloud providers may incur costs depending on your usage and the vendor's pricing.",
     'help.faq.cost.responsibility':
-      'Monitor usage and billing in the dashboard for whichever provider you configure. Local heuristic mode and local Ollama endpoints do not create cloud API charges.',
+      'Monitor usage and billing in the dashboard for whichever provider you configure. OpenRouter also has free models with a daily limit; the app never switches from a free to a paid model by itself. Local heuristic mode and local Ollama endpoints do not create cloud API charges.',
     'help.faq.missing.title': "Why isn't an article I know exists showing up?",
     'help.faq.missing.intro': 'There could be several reasons:',
     'help.faq.missing.reason.query':
@@ -238,7 +238,7 @@ export const helpTranslations = {
     'help.glossary.live.title': 'Live mode',
     'help.glossary.live.desc':
       'Inference through the provider you configure. Prompts and article metadata leave the browser to that provider; PubMed and Europe PMC queries still go to NCBI/Europe PMC.',
-    'help.glossary.live.keywords': 'live provider gemini openai anthropic ollama',
+    'help.glossary.live.keywords': 'live provider gemini openai anthropic openrouter ollama',
     'help.glossary.partial.title': 'Partial report',
     'help.glossary.partial.desc':
       'A cancelled or restored run. Completion stays partial, never done. Exports are watermarked, and report chat stays off until a complete run.',
@@ -253,7 +253,7 @@ export const helpTranslations = {
     'help.glossary.offline.keywords': 'offline pwa service worker pubmed fetch already fetched',
     'help.glossary.web_grounding.title': 'Web grounding',
     'help.glossary.web_grounding.desc':
-      'Native Google Search grounding is a Gemini capability. OpenAI, Anthropic, Ollama, and heuristic mode do not run that tool; they fall back to a local stub that says live web search is unavailable.',
+      'Native Google Search grounding is a Gemini capability. OpenAI, Anthropic, OpenRouter, Ollama, and heuristic mode do not run that tool; they fall back to a local stub that says live web search is unavailable.',
     'help.glossary.web_grounding.keywords': 'web grounding google search gemini only news',
     'help.glossary.synthesis.desc':
       'A setting in the Literature review form that directs the synthesis on what aspect of the research to focus on when writing its summary. For example, focusing on "Clinical Implications" will yield a different synthesis than "Gaps in Research".',
@@ -457,7 +457,7 @@ export const helpTranslations = {
       'Alle Daten, einschließlich Rechercheverlauf, gespeicherter Artikel und Einstellungen, werden ausschließlich in der Browser-Datenbank',
     'help.faq.privacy.storage': 'IndexedDB',
     'help.faq.privacy.answer.end':
-      'gespeichert. Es gibt kein App-Backend, das Ihre Recherche speichert. Im Live-Modus gehen Prompts und Artikelmetadaten an den konfigurierten KI-Anbieter sowie Suchanfragen an NCBI/Europe PMC.',
+      'gespeichert. Es gibt kein App-Backend, das Ihre Recherche speichert. Im Live-Modus gehen Prompts und Artikelmetadaten an den konfigurierten KI-Anbieter sowie Suchanfragen an NCBI/Europe PMC. OpenRouter gibt Prompts an den Anbieter des gewählten Modells weiter; standardmäßig erlaubt die App nur Anbieter, die sie nicht sammeln.',
     'help.faq.privacy.backup.start':
       'Da die Daten lokal gespeichert werden, können sie verloren gehen, wenn Sie Browserdaten löschen. Nutzen Sie regelmäßig die Exportfunktionen unter',
     'help.faq.privacy.backup.settings': 'Einstellungen → Datenverwaltung & Datenschutz',
@@ -475,9 +475,9 @@ export const helpTranslations = {
       'Die Anwendung interagiert direkt mit der öffentlichen NCBI-E-utilities-API, um Artikeldaten aus PubMed zu suchen und abzurufen. Sie agiert als Client und sendet Anfragen aus Ihrem Browser an die NCBI-Server. Es ist kein zwischengeschalteter Server beteiligt.',
     'help.faq.cost.title': 'Kostet mich die Nutzung Geld?',
     'help.faq.cost.answer':
-      'Die Anwendung selbst ist kostenlos. Sie können den Heuristik-/Offline-Modus ohne API-Schlüssel nutzen oder einen Live-Anbieter wie Gemini, OpenAI, Anthropic oder Ollama für hochwertigere KI-Funktionen verbinden. Live-Cloud-Anbieter können je nach Nutzung und Anbieterpreisen Kosten verursachen.',
+      'Die Anwendung selbst ist kostenlos. Sie können den Heuristik-/Offline-Modus ohne API-Schlüssel nutzen oder einen Live-Anbieter wie Gemini, OpenAI, Anthropic, OpenRouter oder Ollama für hochwertigere KI-Funktionen verbinden. Live-Cloud-Anbieter können je nach Nutzung und Anbieterpreisen Kosten verursachen.',
     'help.faq.cost.responsibility':
-      'Überwachen Sie Nutzung und Abrechnung im Dashboard des jeweils konfigurierten Anbieters. Lokaler Heuristik-Modus und lokale Ollama-Endpunkte verursachen keine Cloud-API-Kosten.',
+      'Überwachen Sie Nutzung und Abrechnung im Dashboard des jeweils konfigurierten Anbieters. OpenRouter hat auch kostenlose Modelle mit Tageslimit; die App wechselt nie von selbst von einem kostenlosen zu einem kostenpflichtigen Modell. Lokaler Heuristik-Modus und lokale Ollama-Endpunkte verursachen keine Cloud-API-Kosten.',
     'help.faq.missing.title':
       'Warum erscheint ein Artikel nicht, von dem ich weiß, dass er existiert?',
     'help.faq.missing.intro': 'Dafür kann es mehrere Gründe geben:',
@@ -527,7 +527,7 @@ export const helpTranslations = {
     'help.glossary.live.title': 'Live-Modus',
     'help.glossary.live.desc':
       'Inferenz über den konfigurierten Anbieter. Prompts und Artikelmetadaten verlassen den Browser zu diesem Anbieter; PubMed- und Europe-PMC-Anfragen gehen weiterhin an NCBI/Europe PMC.',
-    'help.glossary.live.keywords': 'live-modus anbieter gemini openai anthropic ollama',
+    'help.glossary.live.keywords': 'live-modus anbieter gemini openai anthropic openrouter ollama',
     'help.glossary.partial.title': 'Teilbericht',
     'help.glossary.partial.desc':
       'Ein abgebrochener oder wiederhergestellter Lauf. Der Status bleibt unvollständig, niemals fertig. Exporte sind gekennzeichnet, und der Bericht-Chat bleibt aus, bis ein vollständiger Lauf vorliegt.',
@@ -543,7 +543,7 @@ export const helpTranslations = {
     'help.glossary.offline.keywords': 'offline pwa service worker pubmed abruf bereits abgerufen',
     'help.glossary.web_grounding.title': 'Web-Grounding',
     'help.glossary.web_grounding.desc':
-      'Natives Google-Search-Grounding ist eine Gemini-Fähigkeit. OpenAI, Anthropic, Ollama und der Heuristikmodus führen dieses Werkzeug nicht aus; sie fallen auf einen lokalen Stub zurück, der sagt, dass Live-Websuche nicht verfügbar ist.',
+      'Natives Google-Search-Grounding ist eine Gemini-Fähigkeit. OpenAI, Anthropic, OpenRouter, Ollama und der Heuristikmodus führen dieses Werkzeug nicht aus; sie fallen auf einen lokalen Stub zurück, der sagt, dass Live-Websuche nicht verfügbar ist.',
     'help.glossary.web_grounding.keywords': 'web-grounding google suche nur gemini nachrichten',
     'help.glossary.synthesis.desc':
       'Eine Einstellung im Formular Literaturrecherche, die vorgibt, auf welchen Aspekt sich die Synthese beim Schreiben der Zusammenfassung konzentrieren soll. Ein Fokus auf "Klinische Implikationen" erzeugt beispielsweise eine andere Synthese als "Forschungslücken".',

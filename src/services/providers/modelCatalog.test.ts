@@ -10,7 +10,7 @@ import {
 } from './modelCatalog';
 import type { AIProviderId } from './types';
 
-const CLOUD_CURATED: AIProviderId[] = ['gemini', 'openai', 'anthropic'];
+const CLOUD_CURATED: AIProviderId[] = ['gemini', 'openai', 'anthropic', 'openrouter'];
 
 describe('modelCatalog', () => {
   it.each<[AIProviderId, string, number]>([
