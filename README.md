@@ -148,21 +148,21 @@ GitHub Pages upload/deploy runs only on `refs/heads/main` (not on pull requests)
 
 **Settings → AI Configuration → AI Provider**
 
-| Provider          | Key format           | Notes                                                                                                                                                                                                                                                                           |
-| ----------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Google Gemini     | `AQ.…` / `AIza…`     | Default live model `gemini-helium`; optional Google Search grounding                                                                                                                                                                                                            |
-| OpenAI            | `sk-…`               | Official API or OpenAI-compatible proxies via **Base URL**                                                                                                                                                                                                                      |
-| Anthropic         | `sk-ant-…`           | Claude models via the Messages API                                                                                                                                                                                                                                              |
-| OpenRouter        | `sk-or-…` or sign-in | Many models with one key, starting with a free one (`z-ai/glm-5.3:free`). Asks only for providers that do not collect prompts and never switches to a paid model or another provider — ADR [0010](docs/adr/0010-openrouter-free-model-primacy.md)                               |
-| Local AI (Ollama) | none                 | Default `http://localhost:11434` (or custom Base URL); prompt budgets prefer the model's real runtime context window (`/api/show`) over a parameter-count guess; PubMed/Europe PMC still use the network when online — ADR [0019](docs/adr/0019-ollama-first-class-local-ai.md) |
-| Heuristic (local) | none                 | Deterministic fallback; `$0`; no provider network                                                                                                                                                                                                                               |
+| Provider          | Key format           | Notes                                                                                                                                                                                                                                                                                                                                      |
+| ----------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Google Gemini     | `AQ.…` / `AIza…`     | Default live model `gemini-helium`; optional Google Search grounding                                                                                                                                                                                                                                                                       |
+| OpenAI            | `sk-…`               | Official API or OpenAI-compatible proxies via **Base URL**                                                                                                                                                                                                                                                                                 |
+| Anthropic         | `sk-ant-…`           | Claude models via the Messages API                                                                                                                                                                                                                                                                                                         |
+| OpenRouter        | `sk-or-…` or sign-in | Many models with one key, starting with a free one (`z-ai/glm-5.3:free`). By default asks only for providers that do not collect prompts (users can opt in to prompt-collecting providers after explicit confirmation) and never switches to a paid model or another provider — ADR [0010](docs/adr/0010-openrouter-free-model-primacy.md) |
+| Local AI (Ollama) | none                 | Default `http://localhost:11434` (or custom Base URL); prompt budgets prefer the model's real runtime context window (`/api/show`) over a parameter-count guess; PubMed/Europe PMC still use the network when online — ADR [0019](docs/adr/0019-ollama-first-class-local-ai.md)                                                            |
+| Heuristic (local) | none                 | Deterministic fallback; `$0`; no provider network                                                                                                                                                                                                                                                                                          |
 
 **OpenRouter in five steps**
 
 1. Settings → AI Configuration → provider **OpenRouter**.
 2. **Sign in with OpenRouter**, or create a key at [openrouter.ai/keys](https://openrouter.ai/keys) and save it.
 3. **Choose a model.** Free models come first. Models without JSON output cannot do searches and ranking.
-4. **Test connection and show limits** shows how many free requests are left today. Free models allow 20 requests per minute and 50 per day, or 1000 per day after buying 10 credits once ([limits](https://openrouter.ai/docs/api_reference/limits), checked 2026-12-24).
+4. **Test connection and show limits** shows how many free requests are left today. Free models allow 20 requests per minute and 50 per day, or 1000 per day after buying 10 credits once ([limits](https://openrouter.ai/docs/api-reference/limits), checked 2026-12-24).
 5. Start a research. The report and every export name the model that answered.
 
 Architecture: [ADR 0008](docs/adr/0008-multi-provider-architecture.md).
@@ -348,7 +348,7 @@ Push/PR gegen `main`: `deploy.yml`, blockierendes Chromium-E2E, blockierendes Cr
 1. Einstellungen → KI-Konfiguration → Anbieter **OpenRouter**.
 2. **Mit OpenRouter anmelden** oder einen Schlüssel unter [openrouter.ai/keys](https://openrouter.ai/keys) anlegen und speichern.
 3. **Modell auswählen.** Kostenlose Modelle stehen oben. Modelle ohne JSON-Ausgabe können keine Suchanfragen und keine Bewertung.
-4. **Verbindung testen und Limits anzeigen** zeigt, wie viele kostenlose Anfragen heute noch übrig sind. Kostenlose Modelle erlauben 20 Anfragen pro Minute und 50 pro Tag, nach einmaligem Kauf von 10 Credits 1000 pro Tag ([Limits](https://openrouter.ai/docs/api_reference/limits), geprüft am 24.12.2026).
+4. **Verbindung testen und Limits anzeigen** zeigt, wie viele kostenlose Anfragen heute noch übrig sind. Kostenlose Modelle erlauben 20 Anfragen pro Minute und 50 pro Tag, nach einmaligem Kauf von 10 Credits 1000 pro Tag ([Limits](https://openrouter.ai/docs/api-reference/limits), geprüft am 24.12.2026).
 5. Recherche starten. Der Bericht und jeder Export nennen das Modell, das geantwortet hat.
 
 ### Konfiguration

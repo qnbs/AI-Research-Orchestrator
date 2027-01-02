@@ -209,7 +209,7 @@ test.describe('OpenRouter', () => {
       await openOpenRouterSettings(page);
       await saveOpenRouterKey(page);
       await startOpenRouterResearch(page);
-      await expect(page.getByRole('status').filter({ hasText: 'PARTIAL REPORT' })).toBeVisible();
+      await expect(page.getByRole('status').filter({ hasText: 'PARTIAL REPORT —' })).toBeVisible();
       await expect(page.getByText(/daily limit/i).first()).toBeVisible();
       await page.getByRole('heading', { name: /Ranked Articles/ }).click();
       await expect(page.getByRole('heading', { name: /COVID Cognition Study/ })).toBeVisible();

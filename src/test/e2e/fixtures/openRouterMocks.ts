@@ -55,6 +55,8 @@ export interface SentRequest {
 const DAILY_LIMIT = {
   error: { code: 429, message: 'Rate limit exceeded: free-models-per-day' },
 };
+/** Fixed far-future reset timestamp so daily-limit classification never depends on the runner clock. */
+const DAILY_LIMIT_RESET_MS = String(Date.UTC(2099, 0, 1));
 
 /** Answers every request to openrouter.ai and returns what the app sent to the models. */
 export async function mockOpenRouter(
@@ -69,9 +71,8 @@ export async function mockOpenRouter(
     const isQuery = !body.stream && /PubMed search query/i.test(post);
     const step = body.stream ? 'synthesis' : isQuery ? 'query' : 'ranking';
     if (step === limitAt) {
-      const reset = String(Date.now() + 5 * 3_600_000);
       return json(route, DAILY_LIMIT, 429, {
-        'X-RateLimit-Reset': reset,
+        'X-RateLimit-Reset': DAILY_LIMIT_RESET_MS,
         'Access-Control-Expose-Headers': 'X-RateLimit-Reset',
       });
     }
@@ -131,8 +132,15 @@ export async function mockOpenRouter(
           });
         case '/api/v1/chat/completions':
           return answerModel(route);
-        default:
+        case '/api/v1/models':
+        case '/api/v1/models/user':
           return json(route, { data: MODELS });
+        default:
+          return json(
+            route,
+            { error: { code: 404, message: `Unexpected OpenRouter path: ${url.pathname}` } },
+            404,
+          );
       }
     },
   );

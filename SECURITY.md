@@ -17,7 +17,7 @@ This application is a **local-first, zero-backend PWA**. There is no application
 
 ### Assets
 
-- Provider API keys (Gemini `AQ.…` or `AIza…`, OpenAI `sk-…`, Anthropic `sk-ant-…`) — encrypted vault
+- Provider API keys (Gemini `AQ.…` or `AIza…`, OpenAI `sk-…`, Anthropic `sk-ant-…`, OpenRouter `sk-or-…`) — encrypted vault
 - Optional NCBI API key (Settings → AI Configuration, encrypted vault)
 - Custom provider base URLs and user-approved endpoint origins
 - LLM prompts containing research topics, article metadata, abstracts, and report context
@@ -27,16 +27,17 @@ This application is a **local-first, zero-backend PWA**. There is no application
 
 ### Data Flows (what leaves the device)
 
-| Destination           | Data sent                                                                                                                | Credential            |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------ | --------------------- |
-| Google Gemini         | Prompts, article metadata, synthesis context                                                                             | Gemini API key        |
-| OpenAI                | Same                                                                                                                     | OpenAI-format API key |
-| OpenRouter            | Same; OpenRouter passes it on to the provider of the chosen model. By default only providers that do not collect prompts | OpenRouter API key    |
-| OpenRouter model list | Nothing about the user; loaded only while OpenRouter is selected                                                         | None                  |
-| Anthropic             | Same                                                                                                                     | Anthropic API key     |
-| Ollama (loopback)     | Same                                                                                                                     | None (local)          |
-| NCBI E-utilities      | PubMed queries, PMID lookups                                                                                             | Optional NCBI key     |
-| Europe PMC            | Topic search terms (only with preprints on)                                                                              | None                  |
+| Destination           | Data sent                                                                                                                | Credential                           |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------ |
+| Google Gemini         | Prompts, article metadata, synthesis context                                                                             | Gemini API key                       |
+| OpenAI                | Same                                                                                                                     | OpenAI-format API key                |
+| OpenRouter            | Same; OpenRouter passes it on to the provider of the chosen model. By default only providers that do not collect prompts | OpenRouter API key                   |
+| OpenRouter model list | Public catalog (`/api/v1/models`): nothing about the user; loaded only while OpenRouter is selected                      | None                                 |
+| OpenRouter user list  | Account-allowed model filter (`/api/v1/models/user`) when an OpenRouter key is stored                                    | OpenRouter API key (`Bearer` header) |
+| Anthropic             | Same                                                                                                                     | Anthropic API key                    |
+| Ollama (loopback)     | Same                                                                                                                     | None (local)                         |
+| NCBI E-utilities      | PubMed queries, PMID lookups                                                                                             | Optional NCBI key                    |
+| Europe PMC            | Topic search terms (only with preprints on)                                                                              | None                                 |
 
 Custom endpoints require explicit user approval of the destination **origin** and must match the static CSP `connect-src` allowlist unless the app is self-hosted with a tailored CSP.
 
