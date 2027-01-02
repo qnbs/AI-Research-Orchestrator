@@ -11,6 +11,7 @@ import { BeakerIcon } from '../icons/BeakerIcon';
 import { ChartBarIcon } from '../icons/ChartBarIcon';
 import { SearchIcon } from '../icons/SearchIcon';
 import { useTranslation, type TranslationKey } from '../../hooks/useTranslation';
+import { useInferenceMode } from '../../hooks/useInferenceMode';
 import { stableAuthorClusterKey } from '../../lib/stableReactKeys';
 
 export { AuthorProfileView } from './AuthorProfileView';
@@ -259,6 +260,54 @@ export const FeaturedAuthorsView: React.FC = () => {
   );
 };
 
+const AuthorSuggestionsPanel: React.FC<{
+  query: string;
+  isSuggesting: boolean;
+  suggestionError: string | null;
+  suggestedAuthors: { name: string; description: string }[] | null;
+  inferenceMode: 'live' | 'heuristic';
+  onSearch: (name: string) => void;
+}> = ({ query, isSuggesting, suggestionError, suggestedAuthors, inferenceMode, onSearch }) => {
+  const { t } = useTranslation();
+
+  return (
+    <div className="max-w-4xl mx-auto">
+      {isSuggesting && (
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-brand-accent mx-auto mb-4"></div>
+          <p className="text-text-secondary">{t('authors.suggest.loading')}</p>
+        </div>
+      )}
+      {suggestionError && <p className="text-center text-danger">{suggestionError}</p>}
+      {suggestedAuthors && suggestedAuthors.length === 0 && (
+        <div
+          role="status"
+          className="animate-fadeIn max-w-2xl mx-auto p-5 rounded-lg border border-border bg-surface text-center text-sm text-text-secondary"
+        >
+          {inferenceMode === 'heuristic' ? t('authors.suggest.no_ai') : t('authors.suggest.empty')}
+        </div>
+      )}
+      {suggestedAuthors && suggestedAuthors.length > 0 && (
+        <div className="animate-fadeIn">
+          <h2 className="text-2xl font-bold text-text-primary text-center mb-6">
+            {t('authors.suggest.heading')} “{query}”
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {suggestedAuthors.map((author) => (
+              <AuthorCard
+                key={author.name}
+                name={author.name}
+                description={author.description}
+                onClick={() => onSearch(author.name)}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
 export const LandingView: React.FC = () => {
   const {
     handleSearch: onSearch,
@@ -269,6 +318,7 @@ export const LandingView: React.FC = () => {
     suggestedAuthors,
   } = useAuthorsView();
   const { t } = useTranslation();
+  const { mode: inferenceMode } = useInferenceMode();
   const [mode, setMode] = useState<'search' | 'suggest'>('search');
   const [query, setQuery] = useState('');
 
@@ -351,32 +401,14 @@ export const LandingView: React.FC = () => {
         </div>
       </div>
 
-      <div className="max-w-4xl mx-auto">
-        {isSuggesting && (
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-brand-accent mx-auto mb-4"></div>
-            <p className="text-text-secondary">{t('authors.suggest.loading')}</p>
-          </div>
-        )}
-        {suggestionError && <p className="text-center text-danger">{suggestionError}</p>}
-        {suggestedAuthors && (
-          <div className="animate-fadeIn">
-            <h2 className="text-2xl font-bold text-text-primary text-center mb-6">
-              {t('authors.suggest.heading')} “{query}”
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {suggestedAuthors.map((author) => (
-                <AuthorCard
-                  key={author.name}
-                  name={author.name}
-                  description={author.description}
-                  onClick={() => onSearch(author.name)}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
+      <AuthorSuggestionsPanel
+        query={query}
+        isSuggesting={isSuggesting}
+        suggestionError={suggestionError}
+        suggestedAuthors={suggestedAuthors}
+        inferenceMode={inferenceMode}
+        onSearch={onSearch}
+      />
     </div>
   );
 };
@@ -395,14 +427,21 @@ export const DisambiguationView: React.FC = () => {
         {t('authors.disambiguation.prefix')} “{authorQuery}”. {t('authors.disambiguation.suffix')}
       </p>
       <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
-        {clusters.map((cluster) => (
+        {clusters.map((cluster, index) => (
           <button
             type="button"
             key={stableAuthorClusterKey(cluster)}
             onClick={() => onSelect(cluster)}
             className="group w-full h-full p-5 bg-surface border border-border rounded-lg text-left transition-all duration-300 hover:shadow-xl hover:border-brand-accent/50 hover:-translate-y-1.5 focus:outline-none focus:ring-2 focus:ring-brand-accent ring-offset-2 ring-offset-background"
           >
-            <h3 className="text-lg font-bold text-text-primary">{cluster.nameVariant}</h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-lg font-bold text-text-primary">{cluster.nameVariant}</h3>
+              {clusters.length > 1 && (
+                <span className="shrink-0 rounded-md border border-border bg-background px-2 py-0.5 text-xs font-medium text-text-secondary">
+                  {t('authors.disambiguation.profile_badge', { index: index + 1 })}
+                </span>
+              )}
+            </div>
             <div className="mt-3 space-y-2 text-sm text-text-secondary">
               <p>
                 <strong className="text-text-primary">{cluster.publicationCount}</strong>{' '}
