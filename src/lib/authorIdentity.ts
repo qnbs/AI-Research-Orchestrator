@@ -6,6 +6,20 @@
 import type { AuthorCluster, RankedArticle } from '../types';
 
 const NAME_PARTICLES = new Set(['van', 'von', 'de', 'da', 'del', 'der', 'den', 'di', 'la', 'le']);
+const COLLECTIVE_AUTHOR_TOKENS = new Set([
+  'anonymous',
+  'consortium',
+  'collaborators',
+  'committee',
+  'group',
+  'investigators',
+  'organization',
+  'organisation',
+  'team',
+  'who',
+  'cdc',
+  'nih',
+]);
 
 const SPECIAL_LATIN_FOLDS: ReadonlyArray<readonly [RegExp, string]> = [
   [/ß/g, 'ss'],
@@ -38,17 +52,21 @@ export const normalizeAuthorNameForMatch = (name: string): string => {
     .trim();
 };
 
+const isAllCapsWord = (cleaned: string): boolean =>
+  cleaned === cleaned.toUpperCase() && cleaned !== cleaned.toLowerCase();
+
 const isExplicitInitial = (token: NameToken): boolean => {
   const cleaned = token.raw.replace(/[.-]/g, '');
   if (!cleaned || !/^\p{L}+$/u.test(cleaned)) return false;
-  return cleaned.length === 1 || token.raw.includes('.');
+  if (cleaned.length === 1 || token.raw.includes('.')) return true;
+  return cleaned.length <= 3 && isAllCapsWord(cleaned);
 };
 
 const isTrailingInitialCluster = (token: NameToken): boolean => {
   if (isExplicitInitial(token)) return true;
   const cleaned = token.raw.replace(/[.-]/g, '');
   if (!cleaned || !/^\p{L}+$/u.test(cleaned)) return false;
-  return cleaned === cleaned.toUpperCase() && cleaned !== cleaned.toLowerCase();
+  return isAllCapsWord(cleaned);
 };
 
 const isLowercaseShortToken = (token: NameToken): boolean => {
@@ -187,12 +205,23 @@ export const isSameAuthorIdentity = (candidate: string, targetName: string): boo
   return cCandidates.some((left) => tCandidates.some((right) => parsedAuthorsMatch(left, right)));
 };
 
+const toRawNameTokens = (rawSegment: string): NameToken[] =>
+  rawSegment
+    .trim()
+    .split(/\s+/)
+    .map((raw) => ({ raw, normalized: normalizeAuthorNameForMatch(raw) }))
+    .filter((token) => token.normalized.length > 0);
+
 const isSingleCommaFormattedAuthor = (segment: string): boolean => {
   const parts = segment.split(',');
   if (parts.length !== 2) return false;
-  const leftTokens = toNameTokens({ raw: parts[0] });
+  const leftRaw = toRawNameTokens(parts[0]);
+  const leftCore = leftRaw.filter((token) => !NAME_PARTICLES.has(token.normalized));
   const rightTokens = toNameTokens({ raw: parts[1] });
-  return leftTokens.length === 1 && rightTokens.length >= 1;
+  if (leftCore.length !== 1 || rightTokens.length === 0) return false;
+  if (COLLECTIVE_AUTHOR_TOKENS.has(leftCore[0].normalized)) return false;
+  if (leftRaw.length > 1 && isTrailingInitialCluster(leftRaw[leftRaw.length - 1])) return false;
+  return true;
 };
 
 const splitSegmentByComma = (segment: string): string[] => {

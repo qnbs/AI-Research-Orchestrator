@@ -42,6 +42,9 @@ describe('isSameAuthorIdentity', () => {
 
   it('handles comma-formatted names, dotted/spaced/long initials, ambiguous casing, and invalid inputs', () => {
     expect(isSameAuthorIdentity('Smith, John A', 'Smith JA')).toBe(true);
+    expect(isSameAuthorIdentity('Smith, JA', 'John A Smith')).toBe(true);
+    expect(isSameAuthorIdentity('JA Smith', 'John A Smith')).toBe(true);
+    expect(isSameAuthorIdentity('Smith, JA', 'John B Smith')).toBe(false);
     expect(isSameAuthorIdentity('García-López, María', 'García-López M')).toBe(true);
     expect(isSameAuthorIdentity('J.A. Smith', 'Smith JA')).toBe(true);
     expect(isSameAuthorIdentity('Smith J A', 'Smith JA')).toBe(true);
@@ -68,6 +71,10 @@ describe('isSameAuthorIdentity', () => {
 describe('splitAuthorField and resolveAuthorshipPosition', () => {
   it('preserves comma-formatted author names in single-author and semicolon-delimited fields', () => {
     expect(splitAuthorField('Smith, John A')).toEqual(['Smith, John A']);
+    expect(splitAuthorField('Le Blanc, Marie')).toEqual(['Le Blanc, Marie']);
+    expect(splitAuthorField('Van der Berg, Jan')).toEqual(['Van der Berg, Jan']);
+    expect(splitAuthorField('Le W, Smith J')).toEqual(['Le W', 'Smith J']);
+    expect(splitAuthorField('Anonymous, Smith J')).toEqual(['Anonymous', 'Smith J']);
     expect(splitAuthorField('Smith, John A; Doe, Jane')).toEqual(['Smith, John A', 'Doe, Jane']);
     expect(splitAuthorField('Smith J, Doe A and Roe B')).toEqual(['Smith J', 'Doe A', 'Roe B']);
     expect(splitAuthorField('Smith J, Doe A, and Roe B')).toEqual(['Smith J', 'Doe A', 'Roe B']);
@@ -75,6 +82,10 @@ describe('splitAuthorField and resolveAuthorshipPosition', () => {
     expect(splitAuthorField('Smith, John, and Doe, Jane')).toEqual(['Smith, John', 'Doe, Jane']);
     expect(splitAuthorField(' ; ')).toEqual([]);
     expect(resolveAuthorshipPosition('Smith, John A', 'Smith JA')).toBe('single');
+    expect(resolveAuthorshipPosition('Le Blanc, Marie', 'Le Blanc M')).toBe('single');
+    expect(resolveAuthorshipPosition('Van der Berg, Jan', 'Van der Berg J')).toBe('single');
+    expect(resolveAuthorshipPosition('Le W, Smith J', 'Smith J')).toBe('last');
+    expect(resolveAuthorshipPosition('Anonymous, Smith J', 'Smith J')).toBe('last');
     expect(resolveAuthorshipPosition('Smith, John A; Doe, Jane', 'Smith JA')).toBe('first');
     expect(resolveAuthorshipPosition('Smith J, Doe A and Roe B', 'Smith J')).toBe('first');
     expect(resolveAuthorshipPosition('Smith J, Doe A and Roe B', 'Roe B')).toBe('last');
@@ -126,7 +137,7 @@ describe('intersectClustersWithCorpus', () => {
 });
 
 describe('buildAuthorMetricsFromCorpus', () => {
-  it('never fabricates h-index or citations and counts first, last, and unresolved positions', () => {
+  it('never fabricates h-index or citations and counts first and last positions', () => {
     const metrics = buildAuthorMetricsFromCorpus(
       [
         { pubYear: '2020', authors: 'Smith J, Doe A', pmid: '1' },
