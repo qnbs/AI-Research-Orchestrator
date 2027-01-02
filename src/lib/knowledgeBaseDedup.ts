@@ -5,13 +5,28 @@
 
 import type { KnowledgeBaseEntry, RankedArticle } from '../types';
 import { ratingOrigin } from './aggregateArticle';
+import {
+  appendHiddenArticleKeys,
+  articleVisibilityKey,
+  getVisibleEntryArticles,
+} from './knowledgeBaseVisibility';
 import { comparableScore, isRated } from './relevanceScore';
-import { canonicalArticleKey, resolveArticleId } from './sourceIdentifier';
 
 export type EntryUpdate = { id: string; changes: Partial<KnowledgeBaseEntry> };
 
-const articleKey = (article: RankedArticle): string =>
-  canonicalArticleKey(resolveArticleId(article));
+const articleKey = (article: RankedArticle): string => articleVisibilityKey(article);
+
+/** Join custom tags from every copy deterministically so equal-score merges never depend on order. */
+const mergeCustomTags = (articles: readonly RankedArticle[]): string[] => {
+  const unique = new Set<string>();
+  for (const article of articles) {
+    for (const tag of article.customTags ?? []) {
+      const trimmed = tag.trim();
+      if (trimmed) unique.add(trimmed);
+    }
+  }
+  return Array.from(unique).sort((a, b) => (a < b ? -1 : 1));
+};
 
 const tagsEqual = (a: string[] | undefined, b: string[] | undefined): boolean => {
   const left = a ?? [];
@@ -75,7 +90,8 @@ export const countDuplicateArticleGroups = (entries: readonly KnowledgeBaseEntry
 /**
  * Harmonize duplicate copies: sync tags and relevance from the canonical winner
  * without removing articles from any historical snapshot.
- * Research `report.rankedArticles` stays unchanged; only library-level `articles` updates.
+ * Saved snapshots (`report.rankedArticles`, `profile.publications`) stay unchanged;
+ * only library-level `articles` updates.
  */
 export const buildHarmonizeDuplicateUpdates = (
   entries: readonly KnowledgeBaseEntry[],
@@ -98,11 +114,11 @@ export const buildHarmonizeDuplicateUpdates = (
   for (const copies of copiesByKey.values()) {
     if (copies.length <= 1) continue;
     const canonical = pickCanonicalArticle(copies.map((c) => c.article));
-    const canonicalTags = canonical.customTags ?? [];
+    const mergedTags = mergeCustomTags(copies.map((c) => c.article));
     const source = entryById.get(copies.find((c) => c.article === canonical)!.entryId)!;
 
     for (const { entryId, article } of copies) {
-      const tagsMatch = tagsEqual(article.customTags, canonicalTags);
+      const tagsMatch = tagsEqual(article.customTags, mergedTags);
       const scoreMatch = isSameRating(article, canonical);
       if (tagsMatch && scoreMatch) continue;
 
@@ -111,21 +127,15 @@ export const buildHarmonizeDuplicateUpdates = (
       const currentArticles = entryChanges.get(entryId)?.articles ?? [...entry.articles];
 
       const changes = {
-        customTags: canonicalTags,
+        customTags: mergedTags,
         ...(!scoreMatch && ratingToTakeOver(canonical, source, entryId)),
       };
       const updatedArticles = patchCopies(currentArticles, articleKey(article), changes);
 
-      const patched: KnowledgeBaseEntry = {
+      entryChanges.set(entryId, {
         ...entry,
         articles: updatedArticles,
-      };
-
-      if (patched.sourceType === 'author') {
-        patched.profile = { ...patched.profile, publications: updatedArticles };
-      }
-
-      entryChanges.set(entryId, patched);
+      });
     }
   }
 
@@ -133,7 +143,6 @@ export const buildHarmonizeDuplicateUpdates = (
     id,
     changes: {
       articles: entry.articles,
-      ...(entry.sourceType === 'author' && { profile: entry.profile }),
     },
   }));
 
@@ -152,9 +161,33 @@ export type ResearchPrunePlan = {
   pruneCount: number;
 };
 
+function collectPrunableKeys(
+  entry: KnowledgeBaseEntry,
+  pruneScore: number,
+): { keysToHide: string[]; prunedCopyCount: number } {
+  const copiesByKey = new Map<string, RankedArticle[]>();
+  for (const article of getVisibleEntryArticles(entry)) {
+    const key = articleKey(article);
+    const bucket = copiesByKey.get(key) ?? [];
+    bucket.push(article);
+    copiesByKey.set(key, bucket);
+  }
+  const keysToHide: string[] = [];
+  let prunedCopyCount = 0;
+  for (const [key, copies] of copiesByKey.entries()) {
+    // Only hide a key when every visible copy in this entry falls below pruneScore.
+    if (copies.every((copy) => isRated(copy) && copy.relevanceScore < pruneScore)) {
+      keysToHide.push(key);
+      prunedCopyCount += copies.length;
+    }
+  }
+  return { keysToHide, prunedCopyCount };
+}
+
 /**
- * Build per-entry research prune updates: only copies below pruneScore are removed
- * within each report. High-scoring copies of the same PMID in other entries stay.
+ * Build per-entry non-destructive research prune updates (#582): rated articles
+ * below `pruneScore` are hidden in the library via `hiddenArticleKeys` while
+ * `report.rankedArticles` and the saved report itself remain untouched.
  */
 export const buildResearchPrunePlan = (
   entries: readonly KnowledgeBaseEntry[],
@@ -166,24 +199,16 @@ export const buildResearchPrunePlan = (
 
   for (const entry of entries) {
     if (entry.sourceType !== 'research') continue;
-    const keptArticles = entry.articles.filter(
-      (a) => !isRated(a) || a.relevanceScore >= pruneScore,
-    );
-    const removedCount = entry.articles.length - keptArticles.length;
-    if (removedCount === 0) continue;
+    const { keysToHide, prunedCopyCount } = collectPrunableKeys(entry, pruneScore);
+    if (keysToHide.length === 0) continue;
 
-    pruneCount += removedCount;
-    if (keptArticles.length === 0) {
-      deleteEntryIds.push(entry.id);
-    } else {
-      updates.push({
-        id: entry.id,
-        changes: {
-          articles: keptArticles,
-          report: { ...entry.report, rankedArticles: keptArticles },
-        },
-      });
-    }
+    pruneCount += prunedCopyCount;
+    updates.push({
+      id: entry.id,
+      changes: {
+        hiddenArticleKeys: appendHiddenArticleKeys(entry.hiddenArticleKeys, keysToHide),
+      },
+    });
   }
 
   return { updates, deleteEntryIds, pruneCount };

@@ -123,7 +123,7 @@
   "release": {
     "policyPath": "docs/release-policy.md",
     "packageVersion": "0.4.7",
-    "dexieSchemaVersion": 7,
+    "dexieSchemaVersion": 8,
     "swCacheVersion": "v5"
   },
   "sourceIdentifiers": ["pmid", "pmc", "doi", "arxiv"],

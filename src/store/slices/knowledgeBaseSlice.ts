@@ -5,12 +5,7 @@ import {
   createSelector,
   PayloadAction,
 } from '@reduxjs/toolkit';
-import type {
-  KnowledgeBaseEntry,
-  AggregatedArticle,
-  KnowledgeBaseFilter,
-  ResearchEntry,
-} from '../../types';
+import type { KnowledgeBaseEntry, KnowledgeBaseFilter, ResearchEntry } from '../../types';
 import {
   getAllEntries,
   addEntry,
@@ -20,10 +15,8 @@ import {
   updateEntry,
   bulkUpdateEntriesInTransaction,
 } from '../../services/databaseService';
-import { comparableScore } from '../../lib/relevanceScore';
-import { aggregateArticle } from '../../lib/aggregateArticle';
 import { sanitizeKnowledgeBaseEntryForImport } from '../../lib/knowledgeBaseImport';
-import { canonicalArticleKey, resolveArticleId } from '../../lib/sourceIdentifier';
+import { aggregateUniqueArticles, matchesSelectedTopics } from '../../lib/knowledgeBaseVisibility';
 import type { RootState } from '../store';
 
 // --- Adapter for Normalized State ---
@@ -173,21 +166,10 @@ export const { setFilter, setSelectedPmids, clearSelection } = knowledgeBaseSlic
 export const { selectAll: selectAllEntries, selectById: selectEntryById } =
   entriesAdapter.getSelectors((state: RootState) => state.knowledgeBase);
 
-// Derived Selector: Flatten all unique articles from all entries
-export const selectUniqueArticles = createSelector([selectAllEntries], (entries) => {
-  const articleMap = new Map<string, AggregatedArticle>();
-  entries.forEach((entry) => {
-    entry.articles.forEach((article) => {
-      const key = canonicalArticleKey(resolveArticleId(article));
-      const existing = articleMap.get(key);
-      // Keep the one with highest relevance
-      if (!existing || comparableScore(article) > comparableScore(existing)) {
-        articleMap.set(key, aggregateArticle(article, entry));
-      }
-    });
-  });
-  return Array.from(articleMap.values());
-});
+// Derived Selector: Flatten all unique visible articles from all entries (#582)
+export const selectUniqueArticles = createSelector([selectAllEntries], (entries) =>
+  aggregateUniqueArticles(entries, 'all'),
+);
 
 // Complex Filter Selector
 export const selectFilteredArticles = createSelector(
@@ -205,7 +187,7 @@ export const selectFilteredArticles = createSelector(
       );
     }
     if (filter.selectedTopics.length > 0)
-      result = result.filter((a) => filter.selectedTopics.includes(a.sourceTitle));
+      result = result.filter((a) => matchesSelectedTopics(a, filter.selectedTopics));
     if (filter.selectedTags.length > 0)
       result = result.filter((a) =>
         filter.selectedTags.some((t) => (a.customTags || []).includes(t)),
