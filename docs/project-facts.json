@@ -103,12 +103,13 @@
     "minNumberedRecords": 21
   },
   "providers": {
-    "ids": ["gemini", "openai", "anthropic", "ollama", "heuristic"],
+    "ids": ["gemini", "openai", "anthropic", "openrouter", "ollama", "heuristic"],
     "defaultId": "gemini",
     "defaultModels": {
       "gemini": "gemini-helium",
       "openai": "gpt-6.2-sol",
       "anthropic": "claude-sonnet-5-6",
+      "openrouter": "z-ai/glm-5.3:free",
       "ollama": "llama3.1:8b",
       "heuristic": "local"
     }

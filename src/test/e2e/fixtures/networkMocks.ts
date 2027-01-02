@@ -102,7 +102,7 @@ function geminiGenerateContentBody(text: string): string {
   });
 }
 
-const QUERY_GEN_JSON = JSON.stringify({
+export const QUERY_GEN_JSON = JSON.stringify({
   generatedQueries: [
     {
       query: `${PIPELINE_PUBMED_ARTICLE.title.split(' ')[0]}[Title/Abstract]`,
@@ -111,7 +111,7 @@ const QUERY_GEN_JSON = JSON.stringify({
   ],
 });
 
-const RANKING_JSON = JSON.stringify({
+export const RANKING_JSON = JSON.stringify({
   rankedArticles: [
     {
       pmid: PIPELINE_PUBMED_ARTICLE.pmid,

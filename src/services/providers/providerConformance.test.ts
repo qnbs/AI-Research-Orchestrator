@@ -2,9 +2,12 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { AppError } from '../../lib/errors';
 import { startFakeProviderHttpServer } from './conformance/fakeProviderHttpServer';
 import { createAnthropicProvider } from './anthropic';
+import { createGeminiProvider } from './gemini';
 import { createHeuristicProvider } from './heuristic';
 import { createOllamaProvider } from './ollama';
 import { createOpenAIProvider } from './openai';
+import { createOpenRouterProvider, OPENROUTER_BASE_URL } from './openrouter';
+import { resumeOpenRouter } from './openrouterPause';
 import type { AIProvider } from './provider';
 
 const { getProviderApiKey } = vi.hoisted(() => ({
@@ -31,6 +34,44 @@ async function generateOrMap(
   }
 }
 
+const OPENROUTER_BASE = new URL(OPENROUTER_BASE_URL);
+const OPENROUTER_PREFIX = OPENROUTER_BASE.pathname.replace(/\/+$/, '');
+const GEMINI_ORIGIN = 'https://generativelanguage.googleapis.com';
+const KEYED_PROVIDERS = new Set(['openai', 'anthropic', 'openrouter', 'gemini']);
+
+function isOpenRouterApiUrl(parsed: URL): boolean {
+  if (parsed.origin !== OPENROUTER_BASE.origin) return false;
+  return (
+    parsed.pathname === OPENROUTER_PREFIX || parsed.pathname.startsWith(`${OPENROUTER_PREFIX}/`)
+  );
+}
+
+function rewriteVendorUrl(rawUrl: string, fakeOrigin: string): string {
+  const parsed = new URL(rawUrl);
+  if (isOpenRouterApiUrl(parsed)) {
+    return `${fakeOrigin}/v1${parsed.pathname.slice(OPENROUTER_PREFIX.length)}${parsed.search}`;
+  }
+  if (parsed.origin === GEMINI_ORIGIN) {
+    return `${fakeOrigin}${parsed.pathname}${parsed.search}`;
+  }
+  if (parsed.origin === fakeOrigin) {
+    return rawUrl;
+  }
+  throw new Error(`Unexpected external fetch in conformance test: ${parsed.origin}`);
+}
+
+function createConformanceFetch(realFetch: typeof globalThis.fetch, fakeOrigin: string) {
+  return (input: RequestInfo | URL, init?: RequestInit) => {
+    const rawUrl = input instanceof Request ? input.url : String(input);
+    const targetUrl = rewriteVendorUrl(rawUrl, fakeOrigin);
+    if (targetUrl === rawUrl) {
+      return realFetch(input, init);
+    }
+    const nextInput = input instanceof Request ? new Request(targetUrl, input) : targetUrl;
+    return realFetch(nextInput, init);
+  };
+}
+
 describe('provider HTTP conformance harness', () => {
   let server: Awaited<ReturnType<typeof startFakeProviderHttpServer>>;
   beforeAll(async () => {
@@ -43,16 +84,22 @@ describe('provider HTTP conformance harness', () => {
 
   beforeEach(() => {
     getProviderApiKey.mockReset();
-    getProviderApiKey.mockImplementation(async (id: string) =>
-      id === 'openai' || id === 'anthropic' ? 'sk-conformance-test' : '',
+    getProviderApiKey.mockImplementation((id: string) =>
+      Promise.resolve(KEYED_PROVIDERS.has(id) ? 'sk-conformance-test' : ''),
     );
     server.setScenario('ok');
+    // OpenRouter and Gemini use fixed vendor hosts, so their requests are redirected here.
+    vi.stubGlobal('fetch', createConformanceFetch(globalThis.fetch, server.origin));
   });
 
   afterEach(() => {
     createOpenAIProvider().reset?.();
     createAnthropicProvider().reset?.();
+    createGeminiProvider().reset?.();
     createOllamaProvider().reset?.();
+    createOpenRouterProvider().reset?.();
+    resumeOpenRouter();
+    vi.unstubAllGlobals();
   });
 
   it('serves Ollama generate JSON on the fake origin', async () => {
@@ -69,7 +116,7 @@ describe('provider HTTP conformance harness', () => {
     {
       id: 'ollama' as const,
       create: createOllamaProvider,
-      baseURL: () => server.origin,
+      baseURL: (): string => server.origin,
       model: 'llama3.1:8b',
       expectedText: 'hello from ollama',
       rateLimitCode: 'PROVIDER_UNAVAILABLE',
@@ -87,9 +134,28 @@ describe('provider HTTP conformance harness', () => {
     {
       id: 'anthropic' as const,
       create: createAnthropicProvider,
-      baseURL: () => server.origin,
+      baseURL: (): string => server.origin,
       model: 'claude-haiku-4-5',
       expectedText: 'hello from anthropic',
+      rateLimitCode: 'PROVIDER_RATE_LIMIT',
+      rateLimitRetryable: true,
+    },
+    {
+      id: 'openrouter' as const,
+      create: createOpenRouterProvider,
+      // It ignores a stored address.
+      baseURL: (): string => 'http://unused.invalid',
+      model: 'z-ai/glm-5.3:free',
+      expectedText: 'hello from openai',
+      rateLimitCode: 'PROVIDER_RATE_LIMIT',
+      rateLimitRetryable: true,
+    },
+    {
+      id: 'gemini' as const,
+      create: createGeminiProvider,
+      baseURL: (): string => 'http://unused.invalid',
+      model: 'gemini-2.5-flash',
+      expectedText: 'hello from gemini',
       rateLimitCode: 'PROVIDER_RATE_LIMIT',
       rateLimitRetryable: true,
     },

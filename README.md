@@ -16,7 +16,7 @@
 
 **[Live Demo](https://qnbs.github.io/AI-Research-Orchestrator/)** · [SECURITY.md](./SECURITY.md) · [CONTRIBUTING.md](./CONTRIBUTING.md) · [CHANGELOG.md](./CHANGELOG.md) · [NOTICE](./NOTICE) · [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) · [AGENTS.md](./AGENTS.md) · [PR merge gate](./docs/pr-merge-gate.md)
 
-Provider keys (optional): [Gemini](https://aistudio.google.com/) · OpenAI · Anthropic · or run **Ollama / Heuristic** with no cloud key.
+Provider keys (optional): [Gemini](https://aistudio.google.com/) · OpenAI · Anthropic · [OpenRouter](https://openrouter.ai/) (free models) · or run **Ollama / Heuristic** with no cloud key.
 
 ---
 
@@ -24,7 +24,7 @@ Provider keys (optional): [Gemini](https://aistudio.google.com/) · OpenAI · An
 
 ### Executive overview
 
-**AI Research Orchestrator** is a **client-only** React Progressive Web App. It couples **PubMed** (NCBI E-utilities) and optional preprint retrieval (**Europe PMC**) with a pluggable AI layer — default live model **Google Gemini `gemini-helium`**, plus OpenAI, Anthropic, local **Ollama**, or a deterministic **heuristic** engine.
+**AI Research Orchestrator** is a **client-only** React Progressive Web App. It couples **PubMed** (NCBI E-utilities) and optional preprint retrieval (**Europe PMC**) with a pluggable AI layer — default live model **Google Gemini `gemini-helium`**, plus OpenAI, Anthropic, **OpenRouter**, local **Ollama**, or a deterministic **heuristic** engine.
 
 The orchestrator runs a multi-phase pipeline: natural-language intent → Boolean/MeSH-oriented query formulation → live fetch → relevance ranking (semantic when live; lexical in heuristic mode) → streaming, cited synthesis where the runtime supports it.
 
@@ -77,14 +77,14 @@ Without a usable live-provider key, while offline, or with **Force Heuristic Mod
 
 Progressive Web App (service worker, installable, GitHub Pages SPA via `404.html`) — ADR [0004](docs/adr/0004-pwa-offline-strategy.md).
 
-| Area   | Choice                                                                                                                                    |
-| ------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| UI     | React 19, TypeScript strict, Tailwind CSS v4 (“Cybernetic” glassmorphism), Framer Motion                                                  |
-| State  | Redux Toolkit + RTK Query; Dexie/IndexedDB persistence                                                                                    |
-| AI     | Lazy-loaded providers (`gemini`, `openai`, `anthropic`, `ollama`, `heuristic`) — ADR [0008](docs/adr/0008-multi-provider-architecture.md) |
-| Charts | Recharts only                                                                                                                             |
-| Export | JSON, CSV, RIS, BibTeX, PDF (jsPDF); HTML/Markdown sanitized with DOMPurify                                                               |
-| Build  | Vite 8; CSP hash patched on build; no CDN import map (ADR [0011](docs/adr/0011-remove-cdn-import-map.md))                                 |
+| Area   | Choice                                                                                                                                                  |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| UI     | React 19, TypeScript strict, Tailwind CSS v4 (“Cybernetic” glassmorphism), Framer Motion                                                                |
+| State  | Redux Toolkit + RTK Query; Dexie/IndexedDB persistence                                                                                                  |
+| AI     | Lazy-loaded providers (`gemini`, `openai`, `anthropic`, `openrouter`, `ollama`, `heuristic`) — ADR [0008](docs/adr/0008-multi-provider-architecture.md) |
+| Charts | Recharts only                                                                                                                                           |
+| Export | JSON, CSV, RIS, BibTeX, PDF (jsPDF); HTML/Markdown sanitized with DOMPurify                                                                             |
+| Build  | Vite 8; CSP hash patched on build; no CDN import map (ADR [0011](docs/adr/0011-remove-cdn-import-map.md))                                               |
 
 **Design notes:** streaming synthesis where the provider supports it; exponential backoff / circuit breakers on external calls; lazy-loaded views; WCAG-oriented UI with `⌘+K` command palette.
 
@@ -104,7 +104,7 @@ Keys are AES-GCM encrypted in IndexedDB (Web Crypto). Encryption protects keys a
 - Node.js **≥22.19.0** (CI/local baseline **26.15.1 LTS**) and **pnpm 12.30.1**
 - Node.js 25+ does not bundle Corepack; run `npm install --global corepack@0.37.0`, then `corepack enable`.
 - A modern browser (Chrome, Edge, Firefox, Safari)
-- Optional: Gemini / OpenAI / Anthropic API key, or Ollama locally, or heuristic-only use
+- Optional: Gemini / OpenAI / Anthropic / OpenRouter API key, or Ollama locally, or heuristic-only use
 
 #### Local development
 
@@ -148,15 +148,22 @@ GitHub Pages upload/deploy runs only on `refs/heads/main` (not on pull requests)
 
 **Settings → AI Configuration → AI Provider**
 
-| Provider          | Key format       | Notes                                                                                                                                                                                                                                                                           |
-| ----------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Google Gemini     | `AQ.…` / `AIza…` | Default live model `gemini-helium`; optional Google Search grounding                                                                                                                                                                                                            |
-| OpenAI            | `sk-…`           | Official API or OpenRouter-compatible proxies via **Base URL**                                                                                                                                                                                                                  |
-| Anthropic         | `sk-ant-…`       | Claude models via the Messages API                                                                                                                                                                                                                                              |
-| Local AI (Ollama) | none             | Default `http://localhost:11434` (or custom Base URL); prompt budgets prefer the model's real runtime context window (`/api/show`) over a parameter-count guess; PubMed/Europe PMC still use the network when online — ADR [0019](docs/adr/0019-ollama-first-class-local-ai.md) |
-| Heuristic (local) | none             | Deterministic fallback; `$0`; no provider network                                                                                                                                                                                                                               |
+| Provider          | Key format           | Notes                                                                                                                                                                                                                                                                                                                                      |
+| ----------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Google Gemini     | `AQ.…` / `AIza…`     | Default live model `gemini-helium`; optional Google Search grounding                                                                                                                                                                                                                                                                       |
+| OpenAI            | `sk-…`               | Official API or OpenAI-compatible proxies via **Base URL**                                                                                                                                                                                                                                                                                 |
+| Anthropic         | `sk-ant-…`           | Claude models via the Messages API                                                                                                                                                                                                                                                                                                         |
+| OpenRouter        | `sk-or-…` or sign-in | Many models with one key, starting with a free one (`z-ai/glm-5.3:free`). By default asks only for providers that do not collect prompts (users can opt in to prompt-collecting providers after explicit confirmation) and never switches to a paid model or another provider — ADR [0010](docs/adr/0010-openrouter-free-model-primacy.md) |
+| Local AI (Ollama) | none                 | Default `http://localhost:11434` (or custom Base URL); prompt budgets prefer the model's real runtime context window (`/api/show`) over a parameter-count guess; PubMed/Europe PMC still use the network when online — ADR [0019](docs/adr/0019-ollama-first-class-local-ai.md)                                                            |
+| Heuristic (local) | none                 | Deterministic fallback; `$0`; no provider network                                                                                                                                                                                                                                                                                          |
 
-OpenRouter example: Base URL `https://openrouter.ai/api/v1` + an OpenRouter API key.
+**OpenRouter in five steps**
+
+1. Settings → AI Configuration → provider **OpenRouter**.
+2. **Sign in with OpenRouter**, or create a key at [openrouter.ai/keys](https://openrouter.ai/keys) and save it.
+3. **Choose a model.** Free models come first. Models without JSON output cannot do searches and ranking.
+4. **Test connection and show limits** shows how many free requests are left today. Free models allow 20 requests per minute and 50 per day, or 1000 per day after buying 10 credits once ([limits](https://openrouter.ai/docs/api-reference/limits), checked 2026-12-24).
+5. Start a research. The report and every export name the model that answered.
 
 Architecture: [ADR 0008](docs/adr/0008-multi-provider-architecture.md).
 
@@ -242,7 +249,7 @@ Licensed under the **Apache License, Version 2.0** — see [`LICENSE`](./LICENSE
 
 ### Überblick
 
-**AI Research Orchestrator** ist eine **clientseitige** Progressive Web App für biomedizinische Literaturrecherchen: **PubMed** (NCBI) und optional Preprints (**Europe PMC**), plus austauschbare KI — Standard-Live-Modell **Google Gemini `gemini-helium`**, außerdem OpenAI, Anthropic, lokales **Ollama** oder eine deterministische **Heuristik**.
+**AI Research Orchestrator** ist eine **clientseitige** Progressive Web App für biomedizinische Literaturrecherchen: **PubMed** (NCBI) und optional Preprints (**Europe PMC**), plus austauschbare KI — Standard-Live-Modell **Google Gemini `gemini-helium`**, außerdem OpenAI, Anthropic, **OpenRouter**, lokales **Ollama** oder eine deterministische **Heuristik**.
 
 Die Pipeline: natürliche Sprache → boolesche/MeSH-orientierte Query → Live-Abruf → Relevanzranking (semantisch live; lexikalisch in der Heuristik) → gestreamte, zitierte Synthese, soweit der Runtime-Pfad das unterstützt.
 
@@ -279,14 +286,14 @@ Ohne nutzbaren Live-Key, offline oder mit **Force Heuristic Mode** (Einstellunge
 
 PWA (Service Worker, installierbar, GitHub Pages mit `404.html`-Fallback) — ADR [0004](docs/adr/0004-pwa-offline-strategy.md).
 
-| Bereich | Wahl                                                                                                                              |
-| ------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| UI      | React 19, TypeScript strict, Tailwind CSS v4, Framer Motion                                                                       |
-| State   | Redux Toolkit + RTK Query; Dexie/IndexedDB                                                                                        |
-| KI      | Lazy Provider (`gemini`, `openai`, `anthropic`, `ollama`, `heuristic`) — ADR [0008](docs/adr/0008-multi-provider-architecture.md) |
-| Charts  | nur Recharts                                                                                                                      |
-| Export  | JSON, CSV, RIS, BibTeX, PDF; DOMPurify                                                                                            |
-| Build   | Vite 8; CSP-Hash beim Build; kein CDN-Import-Map (ADR [0011](docs/adr/0011-remove-cdn-import-map.md))                             |
+| Bereich | Wahl                                                                                                                                            |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| UI      | React 19, TypeScript strict, Tailwind CSS v4, Framer Motion                                                                                     |
+| State   | Redux Toolkit + RTK Query; Dexie/IndexedDB                                                                                                      |
+| KI      | Lazy Provider (`gemini`, `openai`, `anthropic`, `openrouter`, `ollama`, `heuristic`) — ADR [0008](docs/adr/0008-multi-provider-architecture.md) |
+| Charts  | nur Recharts                                                                                                                                    |
+| Export  | JSON, CSV, RIS, BibTeX, PDF; DOMPurify                                                                                                          |
+| Build   | Vite 8; CSP-Hash beim Build; kein CDN-Import-Map (ADR [0011](docs/adr/0011-remove-cdn-import-map.md))                                           |
 
 ### Erste Schritte
 
@@ -304,7 +311,7 @@ Keys: AES-GCM in IndexedDB — schützt at rest, nicht vor Malware/XSS ([SECURIT
 - Node.js **≥22.19.0** (CI/local baseline **26.15.1 LTS**) und **pnpm 12.30.1**
 - Node.js 25+ enthält Corepack nicht mehr; `npm install --global corepack@0.37.0` und danach `corepack enable` ausführen.
 - Moderner Browser
-- Optional: Gemini-/OpenAI-/Anthropic-Key, lokales Ollama, oder nur Heuristik
+- Optional: Gemini-/OpenAI-/Anthropic-/OpenRouter-Key, lokales Ollama, oder nur Heuristik
 
 #### Lokale Entwicklung
 
@@ -334,7 +341,15 @@ Push/PR gegen `main`: `deploy.yml`, blockierendes Chromium-E2E, blockierendes Cr
 
 ### Multi-Provider
 
-**Einstellungen → AI Configuration → AI Provider** — gleiche Tabelle wie im englischen Abschnitt (Gemini / OpenAI / Anthropic / Ollama / Heuristik). Architektur: [ADR 0008](docs/adr/0008-multi-provider-architecture.md).
+**Einstellungen → AI Configuration → AI Provider** — gleiche Tabelle wie im englischen Abschnitt (Gemini / OpenAI / Anthropic / OpenRouter / Ollama / Heuristik). Architektur: [ADR 0008](docs/adr/0008-multi-provider-architecture.md).
+
+**OpenRouter in fünf Schritten**
+
+1. Einstellungen → KI-Konfiguration → Anbieter **OpenRouter**.
+2. **Mit OpenRouter anmelden** oder einen Schlüssel unter [openrouter.ai/keys](https://openrouter.ai/keys) anlegen und speichern.
+3. **Modell auswählen.** Kostenlose Modelle stehen oben. Modelle ohne JSON-Ausgabe können keine Suchanfragen und keine Bewertung.
+4. **Verbindung testen und Limits anzeigen** zeigt, wie viele kostenlose Anfragen heute noch übrig sind. Kostenlose Modelle erlauben 20 Anfragen pro Minute und 50 pro Tag, nach einmaligem Kauf von 10 Credits 1000 pro Tag ([Limits](https://openrouter.ai/docs/api-reference/limits), geprüft am 24.12.2026).
+5. Recherche starten. Der Bericht und jeder Export nennen das Modell, das geantwortet hat.
 
 ### Konfiguration
 

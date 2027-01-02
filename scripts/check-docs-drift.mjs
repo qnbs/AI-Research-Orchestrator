@@ -23,6 +23,7 @@ import {
 } from './lib/docsDriftFacts.mjs';
 import { checkWorkspaceSkills } from './lib/docsDriftSkills.mjs';
 import { assertNodeBaseline } from './lib/docsDriftNode.mjs';
+import { modelCatalogAgeWarning, runModelCatalogAgeSelfTest } from './lib/modelCatalogAge.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -219,6 +220,10 @@ async function runDocsDrift() {
     skipProductCopy: false,
   });
 
+  const ageWarning = modelCatalogAgeWarning(await read('src/services/providers/modelCatalog.ts'));
+  // GitHub shows this line as a warning on the run without failing the build.
+  if (ageWarning) console.log(`::warning title=Model catalog::${ageWarning}`);
+
   if (failIfErrors(errors, 'check-docs-drift')) process.exit(1);
   console.log(
     `check-docs-drift OK (v${appVersion}, Node ${nodeVersion}, Vite ${viteMajor}, pnpm ${pnpmVersion || 'n/a'}, facts v${facts.adr?.minNumberedRecords ?? '?'})`,
@@ -390,6 +395,7 @@ function runAllSelfTests() {
   runConcurrencyParserSelfTest();
   runVersionBadgeSelfTest();
   runReleaseConstantsSelfTest();
+  runModelCatalogAgeSelfTest();
   console.log('check-docs-drift version metadata self-test OK');
 }
 
