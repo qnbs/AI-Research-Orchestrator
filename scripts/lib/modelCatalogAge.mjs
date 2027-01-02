@@ -41,10 +41,15 @@ function assertSelfTest(ok, message) {
 
 export function runModelCatalogAgeSelfTest() {
   const source = "export const MODEL_CATALOG_VERIFIED_AT = '2026-01-01';";
-  const after = (days) =>
-    modelCatalogAgeWarning(source, Date.parse('2026-01-01') + days * DAY_MS);
+  const after = (days) => modelCatalogAgeWarning(source, Date.parse('2026-01-01') + days * DAY_MS);
+  const utcDay60 = Date.UTC(2026, 2, 2, 0, 0, 0);
   const cases = [
     [after(60) === null, '60 days must not warn'],
+    [modelCatalogAgeWarning(source, utcDay60) === null, 'exact UTC day-60 boundary must not warn'],
+    [
+      Boolean(modelCatalogAgeWarning(source, utcDay60 + 1)?.includes('60 days')),
+      '1 ms past UTC day-60 boundary must warn',
+    ],
     [Boolean(after(60.5)?.includes('60 days')), '60.5 days must warn'],
     [Boolean(after(61)?.includes('61 days')), '61 days must warn'],
     [Boolean(after(-1)?.includes('future')), 'a future date must warn'],

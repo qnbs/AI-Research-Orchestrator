@@ -1,9 +1,10 @@
 /**
  * Local fake HTTP server for provider contract tests.
  *
- * Serves the Ollama `/api/generate`, OpenAI `/v1/chat/completions`, and
- * Anthropic `/v1/messages` shapes so adapters can be driven without vendor
- * networks. Not a production mock — tests own the scenario.
+ * Serves the Ollama `/api/generate`, OpenAI `/v1/chat/completions`,
+ * Anthropic `/v1/messages`, and Gemini `:generateContent` shapes so adapters
+ * can be driven without vendor networks. Not a production mock — tests own the
+ * scenario.
  */
 
 import http from 'node:http';

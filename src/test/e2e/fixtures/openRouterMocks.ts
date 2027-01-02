@@ -52,6 +52,48 @@ export interface SentRequest {
   provider: Record<string, unknown>;
 }
 
+export interface OpenRouterMockResult {
+  sent: SentRequest[];
+  get authKeyExchanges(): number;
+}
+
+const escapeHtmlAttr = (value: string): string =>
+  value
+    .replaceAll('&', '&amp;')
+    .replaceAll('"', '&quot;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;');
+
+function fulfillAuthCallback(route: Route, page: Page, url: URL, tamperState: boolean) {
+  const currentUrl = page.url();
+  const expectedOrigin = currentUrl.startsWith('http') ? new URL(currentUrl).origin : null;
+  const rawCallback = url.searchParams.get('callback_url') ?? '';
+  let back: URL;
+  try {
+    back = new URL(rawCallback);
+  } catch {
+    return route.fulfill({ status: 400, contentType: 'text/plain', body: 'Invalid callback_url' });
+  }
+  if (!expectedOrigin || back.origin !== expectedOrigin) {
+    return route.fulfill({
+      status: 400,
+      contentType: 'text/plain',
+      body: 'Unexpected callback origin',
+    });
+  }
+  // The user agrees at OpenRouter and comes back with a one-time code.
+  back.searchParams.set('code', 'one-time-code');
+  const incomingState = url.searchParams.get('state') ?? '';
+  back.searchParams.set('state', tamperState ? `${incomingState}-tampered` : incomingState);
+  const safeTarget = escapeHtmlAttr(back.toString());
+  // Use a 200 HTML meta-refresh instead of HTTP 302 so WebKit accepts route.fulfill on navigations.
+  return route.fulfill({
+    status: 200,
+    contentType: 'text/html; charset=utf-8',
+    body: `<!doctype html><html><head><meta http-equiv="refresh" content="0;url=${safeTarget}"></head><body>Redirecting…</body></html>`,
+  });
+}
+
 const DAILY_LIMIT = {
   error: { code: 429, message: 'Rate limit exceeded: free-models-per-day' },
 };
@@ -61,9 +103,13 @@ const DAILY_LIMIT_RESET_MS = String(Date.UTC(2099, 0, 1));
 /** Answers every request to openrouter.ai and returns what the app sent to the models. */
 export async function mockOpenRouter(
   page: Page,
-  { limitAt }: { limitAt?: 'ranking' | 'synthesis' } = {},
-): Promise<SentRequest[]> {
+  {
+    limitAt,
+    tamperState = false,
+  }: { limitAt?: 'ranking' | 'synthesis'; tamperState?: boolean } = {},
+): Promise<OpenRouterMockResult> {
   const sent: SentRequest[] = [];
+  let authKeyExchangeCount = 0;
   const answerModel = (route: Route) => {
     const post = route.request().postData() ?? '{}';
     const body = JSON.parse(post) as SentRequest;
@@ -112,14 +158,10 @@ export async function mockOpenRouter(
         });
       }
       switch (url.pathname) {
-        case '/auth': {
-          // The user agrees at OpenRouter and comes back with a one-time code.
-          const back = new URL(url.searchParams.get('callback_url') ?? '');
-          back.searchParams.set('code', 'one-time-code');
-          back.searchParams.set('state', url.searchParams.get('state') ?? '');
-          return route.fulfill({ status: 302, headers: { Location: back.toString() } });
-        }
+        case '/auth':
+          return fulfillAuthCallback(route, page, url, tamperState);
         case '/api/v1/auth/keys':
+          authKeyExchangeCount += 1;
           return json(route, { key: OPENROUTER_KEY });
         case '/api/v1/key':
           return json(route, {
@@ -144,5 +186,10 @@ export async function mockOpenRouter(
       }
     },
   );
-  return sent;
+  return {
+    sent,
+    get authKeyExchanges() {
+      return authKeyExchangeCount;
+    },
+  };
 }

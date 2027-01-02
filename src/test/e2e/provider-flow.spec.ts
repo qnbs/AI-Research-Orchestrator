@@ -166,7 +166,7 @@ test.describe('OpenRouter', () => {
     test.setTimeout(120_000);
     await mockPubMedRoutes(page);
     await mockEuropePmcRoutes(page);
-    const sent = await mockOpenRouter(page);
+    const { sent } = await mockOpenRouter(page);
     await openOpenRouterSettings(page);
     await saveOpenRouterKey(page);
     await selectFreeGlmModel(page);
@@ -197,9 +197,9 @@ test.describe('OpenRouter', () => {
     }
   });
 
-  for (const [limitAt, kept] of [
-    ['ranking', 'Not rated'],
-    ['synthesis', '92'],
+  for (const [limitAt, sectionHeading, kept] of [
+    ['ranking', /Articles found, not rated/, 'Not rated'],
+    ['synthesis', /Ranked Articles/, '92'],
   ] as const) {
     test(`keeps the finished parts when the daily limit ends the ${limitAt}`, async ({ page }) => {
       test.setTimeout(120_000);
@@ -212,21 +212,43 @@ test.describe('OpenRouter', () => {
       await expect(
         page.getByRole('status').filter({ hasText: 'PARTIAL REPORT — this research run stopped' }),
       ).toBeVisible();
+      await expect(
+        page
+          .getByRole('status')
+          .filter({ hasText: 'Partial report — review or resume from checkpoint' }),
+      ).toBeVisible();
       await expect(page.getByText(/daily limit/i).first()).toBeVisible();
-      await page.getByRole('heading', { name: /Ranked Articles/ }).click();
+      await page.getByRole('heading', { name: sectionHeading }).click();
       await expect(page.getByRole('heading', { name: /COVID Cognition Study/ })).toBeVisible();
       await expect(page.getByText(kept, { exact: true }).first()).toBeVisible();
     });
   }
+});
 
+test.describe('OpenRouter sign-in', () => {
   test('signs in at OpenRouter and leaves no code in the address', async ({ page }) => {
-    await mockOpenRouter(page);
+    const mock = await mockOpenRouter(page);
     await openOpenRouterSettings(page);
     await page.getByRole('button', { name: 'Sign in with OpenRouter' }).click();
     await expect(page.getByText(/Signed in with OpenRouter/)).toBeVisible({ timeout: 30_000 });
+    expect(mock.authKeyExchanges).toBe(1);
     expect(new URL(page.url()).search).toBe('');
     await openAiConfiguration(page);
     await expect(page.locator('#ai-provider')).toHaveValue('openrouter');
     await expect(page.getByText(/key is stored securely/i)).toBeVisible();
+  });
+
+  test('rejects an OpenRouter callback with a wrong state and stores no key', async ({ page }) => {
+    const mock = await mockOpenRouter(page, { tamperState: true });
+    await openOpenRouterSettings(page);
+    await page.getByRole('button', { name: 'Sign in with OpenRouter' }).click();
+    await expect(page.getByText(/does not belong to this window/i)).toBeVisible({
+      timeout: 30_000,
+    });
+    expect(mock.authKeyExchanges).toBe(0);
+    expect(new URL(page.url()).search).toBe('');
+    await openAiConfiguration(page);
+    await page.locator('#ai-provider').selectOption('openrouter');
+    await expect(page.getByText(/key is stored securely/i)).toHaveCount(0);
   });
 });

@@ -34,6 +34,44 @@ async function generateOrMap(
   }
 }
 
+const OPENROUTER_BASE = new URL(OPENROUTER_BASE_URL);
+const OPENROUTER_PREFIX = OPENROUTER_BASE.pathname.replace(/\/+$/, '');
+const GEMINI_ORIGIN = 'https://generativelanguage.googleapis.com';
+const KEYED_PROVIDERS = new Set(['openai', 'anthropic', 'openrouter', 'gemini']);
+
+function isOpenRouterApiUrl(parsed: URL): boolean {
+  if (parsed.origin !== OPENROUTER_BASE.origin) return false;
+  return (
+    parsed.pathname === OPENROUTER_PREFIX || parsed.pathname.startsWith(`${OPENROUTER_PREFIX}/`)
+  );
+}
+
+function rewriteVendorUrl(rawUrl: string, fakeOrigin: string): string {
+  const parsed = new URL(rawUrl);
+  if (isOpenRouterApiUrl(parsed)) {
+    return `${fakeOrigin}/v1${parsed.pathname.slice(OPENROUTER_PREFIX.length)}${parsed.search}`;
+  }
+  if (parsed.origin === GEMINI_ORIGIN) {
+    return `${fakeOrigin}${parsed.pathname}${parsed.search}`;
+  }
+  if (parsed.origin === fakeOrigin) {
+    return rawUrl;
+  }
+  throw new Error(`Unexpected external fetch in conformance test: ${parsed.origin}`);
+}
+
+function createConformanceFetch(realFetch: typeof globalThis.fetch, fakeOrigin: string) {
+  return (input: RequestInfo | URL, init?: RequestInit) => {
+    const rawUrl = input instanceof Request ? input.url : String(input);
+    const targetUrl = rewriteVendorUrl(rawUrl, fakeOrigin);
+    if (targetUrl === rawUrl) {
+      return realFetch(input, init);
+    }
+    const nextInput = input instanceof Request ? new Request(targetUrl, input) : targetUrl;
+    return realFetch(nextInput, init);
+  };
+}
+
 describe('provider HTTP conformance harness', () => {
   let server: Awaited<ReturnType<typeof startFakeProviderHttpServer>>;
   beforeAll(async () => {
@@ -46,23 +84,12 @@ describe('provider HTTP conformance harness', () => {
 
   beforeEach(() => {
     getProviderApiKey.mockReset();
-    getProviderApiKey.mockImplementation(async (id: string) =>
-      ['openai', 'anthropic', 'openrouter', 'gemini'].includes(id) ? 'sk-conformance-test' : '',
+    getProviderApiKey.mockImplementation((id: string) =>
+      Promise.resolve(KEYED_PROVIDERS.has(id) ? 'sk-conformance-test' : ''),
     );
     server.setScenario('ok');
     // OpenRouter and Gemini use fixed vendor hosts, so their requests are redirected here.
-    const realFetch = globalThis.fetch;
-    const GEMINI_ORIGIN = 'https://generativelanguage.googleapis.com';
-    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = input instanceof Request ? input.url : String(input);
-      if (url.startsWith(OPENROUTER_BASE_URL)) {
-        return realFetch(url.replace(OPENROUTER_BASE_URL, `${server.origin}/v1`), init);
-      }
-      if (url.startsWith(GEMINI_ORIGIN)) {
-        return realFetch(url.replace(GEMINI_ORIGIN, server.origin), init);
-      }
-      return realFetch(input, init);
-    });
+    vi.stubGlobal('fetch', createConformanceFetch(globalThis.fetch, server.origin));
   });
 
   afterEach(() => {
