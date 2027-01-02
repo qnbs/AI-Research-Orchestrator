@@ -53,6 +53,7 @@ describe('isSameAuthorIdentity', () => {
     expect(isSameAuthorIdentity('smith ja', 'John A Smith')).toBe(true);
     expect(isSameAuthorIdentity('John DOE', 'Doe J')).toBe(true);
     expect(isSameAuthorIdentity('JOHN Smith', 'Jane Smith')).toBe(false);
+    expect(isSameAuthorIdentity('EVA Smith', 'Eve Smith')).toBe(false);
     expect(isSameAuthorIdentity('JOHN Smith', 'John Smith')).toBe(true);
     expect(isSameAuthorIdentity('JOHN Smith', 'Smith J')).toBe(true);
     expect(isSameAuthorIdentity('SMITH, JOHN', 'Smith, Jane')).toBe(false);
@@ -72,7 +73,9 @@ describe('splitAuthorField and resolveAuthorshipPosition', () => {
   it('preserves comma-formatted author names in single-author and semicolon-delimited fields', () => {
     expect(splitAuthorField('Smith, John A')).toEqual(['Smith, John A']);
     expect(splitAuthorField('Le Blanc, Marie')).toEqual(['Le Blanc, Marie']);
+    expect(splitAuthorField('Le BLANC, Marie')).toEqual(['Le BLANC, Marie']);
     expect(splitAuthorField('Van der Berg, Jan')).toEqual(['Van der Berg, Jan']);
+    expect(splitAuthorField('VAN DER BERG, Jan')).toEqual(['VAN DER BERG, Jan']);
     expect(splitAuthorField('Le W, Smith J')).toEqual(['Le W', 'Smith J']);
     expect(splitAuthorField('Anonymous, Smith J')).toEqual(['Anonymous', 'Smith J']);
     expect(splitAuthorField('Smith, John A; Doe, Jane')).toEqual(['Smith, John A', 'Doe, Jane']);

@@ -59,7 +59,7 @@ const isExplicitInitial = (token: NameToken): boolean => {
   const cleaned = token.raw.replace(/[.-]/g, '');
   if (!cleaned || !/^\p{L}+$/u.test(cleaned)) return false;
   if (cleaned.length === 1 || token.raw.includes('.')) return true;
-  return cleaned.length <= 3 && isAllCapsWord(cleaned);
+  return cleaned.length === 2 && isAllCapsWord(cleaned);
 };
 
 const isTrailingInitialCluster = (token: NameToken): boolean => {
@@ -220,7 +220,7 @@ const isSingleCommaFormattedAuthor = (segment: string): boolean => {
   const rightTokens = toNameTokens({ raw: parts[1] });
   if (leftCore.length !== 1 || rightTokens.length === 0) return false;
   if (COLLECTIVE_AUTHOR_TOKENS.has(leftCore[0].normalized)) return false;
-  if (leftRaw.length > 1 && isTrailingInitialCluster(leftRaw[leftRaw.length - 1])) return false;
+  if (leftRaw.length > 1 && isExplicitInitial(leftRaw[leftRaw.length - 1])) return false;
   return true;
 };
 
