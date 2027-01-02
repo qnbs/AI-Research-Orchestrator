@@ -53,19 +53,19 @@ const OPENAI_ID: ProviderIdentity = { context: 'openai', label: 'OpenAI' };
 const ANTHROPIC_ID: ProviderIdentity = { context: 'anthropic', label: 'Anthropic' };
 const GEMINI_ID: ProviderIdentity = { context: 'gemini', label: 'Gemini' };
 
-const OPENAI_FAILURE_CODES: Readonly<Record<string, AppErrorCode>> = {
-  content_filter: 'PROVIDER_REFUSED',
-  length: 'PROVIDER_CUT_OFF',
-  error: 'PROVIDER_INTERRUPTED',
-};
+const OPENAI_FAILURE_CODES = new Map<string, AppErrorCode>([
+  ['content_filter', 'PROVIDER_REFUSED'],
+  ['length', 'PROVIDER_CUT_OFF'],
+  ['error', 'PROVIDER_INTERRUPTED'],
+]);
 
 const ANTHROPIC_ACCEPTED = new Set(['end_turn', 'stop_sequence']);
-const ANTHROPIC_FAILURE_CODES: Readonly<Record<string, AppErrorCode>> = {
-  max_tokens: 'PROVIDER_CUT_OFF',
-  model_context_window_exceeded: 'PROVIDER_CUT_OFF',
-  refusal: 'PROVIDER_REFUSED',
-  pause_turn: 'PROVIDER_INTERRUPTED',
-};
+const ANTHROPIC_FAILURE_CODES = new Map<string, AppErrorCode>([
+  ['max_tokens', 'PROVIDER_CUT_OFF'],
+  ['model_context_window_exceeded', 'PROVIDER_CUT_OFF'],
+  ['refusal', 'PROVIDER_REFUSED'],
+  ['pause_turn', 'PROVIDER_INTERRUPTED'],
+]);
 
 const GEMINI_IGNORED = new Set(['FINISH_REASON_UNSPECIFIED', 'STOP']);
 const GEMINI_CUT_OFF = new Set(['MAX_TOKENS', 'CONTINUATION']);
@@ -123,7 +123,7 @@ export function classifyOpenAiEnding(
   if (refusal) return answerError({ identity, code: 'PROVIDER_REFUSED', message: refusal });
   const reason = ending.finish_reason;
   if (!reason || reason === 'stop') return null;
-  const code = OPENAI_FAILURE_CODES[reason] ?? 'PROVIDER_INTERRUPTED';
+  const code = OPENAI_FAILURE_CODES.get(reason) ?? 'PROVIDER_INTERRUPTED';
   return answerError({
     identity,
     code,
@@ -134,7 +134,7 @@ export function classifyOpenAiEnding(
 function classifyAnthropicEnding(ending: AnthropicEnding): AppError | null {
   const reason = ending.stopReason;
   if (!reason || ANTHROPIC_ACCEPTED.has(reason)) return null;
-  const code = ANTHROPIC_FAILURE_CODES[reason] ?? 'PROVIDER_INTERRUPTED';
+  const code = ANTHROPIC_FAILURE_CODES.get(reason) ?? 'PROVIDER_INTERRUPTED';
   return answerError({
     identity: ANTHROPIC_ID,
     code,

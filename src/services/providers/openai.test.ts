@@ -595,5 +595,15 @@ describe('createOpenAIProvider', () => {
       expect(streamController.signal.aborted).toBe(true);
       expect(requestSignal?.aborted).toBe(true);
     });
+
+    it('maps inherited prototype property names as unrecognized finish reasons to PROVIDER_INTERRUPTED', async () => {
+      createMock.mockResolvedValueOnce({
+        choices: [{ message: { content: 'partial' }, finish_reason: 'constructor' }],
+      });
+      const provider = createOpenAIProvider();
+      await expect(provider.generateContent({ model: 'gpt-5', prompt: 'x' })).rejects.toMatchObject(
+        { name: 'AppError', code: 'PROVIDER_INTERRUPTED' },
+      );
+    });
   });
 });

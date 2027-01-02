@@ -538,5 +538,16 @@ describe('createAnthropicProvider', () => {
       expect(streamController.signal.aborted).toBe(true);
       expect(requestSignal?.aborted).toBe(true);
     });
+
+    it('maps inherited prototype property names as unrecognized stop reasons to PROVIDER_INTERRUPTED', async () => {
+      createMock.mockResolvedValueOnce({
+        content: [{ type: 'text', text: 'partial' }],
+        stop_reason: 'constructor',
+      });
+      const provider = createAnthropicProvider();
+      await expect(
+        provider.generateContent({ model: 'claude-sonnet-4-5', prompt: 'x' }),
+      ).rejects.toMatchObject({ name: 'AppError', code: 'PROVIDER_INTERRUPTED' });
+    });
   });
 });
