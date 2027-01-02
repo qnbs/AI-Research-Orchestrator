@@ -31,8 +31,95 @@ function affiliationTokens(article: Partial<RankedArticle>): Set<string> {
   return new Set(tokenize(`${article.journal ?? ''} ${article.title ?? ''}`, 'en'));
 }
 
+function matchedAuthorVariants(article: Partial<RankedArticle>, targetName: string): string[] {
+  return parseAuthorList(article.authors).filter((name) => isSameAuthorIdentity(name, targetName));
+}
+
+function variantsAreCompatible(
+  incoming: readonly string[],
+  clusterVariants: ReadonlySet<string>,
+): boolean {
+  for (const candidate of incoming) {
+    for (const existing of clusterVariants) {
+      if (!isSameAuthorIdentity(candidate, existing)) return false;
+    }
+  }
+  return true;
+}
+
+interface WorkingAuthorCluster {
+  articles: Partial<RankedArticle>[];
+  seeds: Set<string>;
+  variants: Set<string>;
+}
+
+function buildArticleFingerprint(article: Partial<RankedArticle>, authorName: string): Set<string> {
+  const coAuthors = parseAuthorList(article.authors).filter(
+    (a) => !isExcludedCoauthor(a, authorName),
+  );
+  const titleGrams = new Set(ngrams(article.title ?? '', 2));
+  const aff = affiliationTokens(article);
+  return new Set([...coAuthors.map((c) => c.toLowerCase()), ...titleGrams, ...aff]);
+}
+
+function findBestCompatibleCluster(
+  clusters: readonly WorkingAuthorCluster[],
+  matched: readonly string[],
+  fingerprint: Set<string>,
+): number {
+  let bestIdx = -1;
+  let bestSim = 0;
+  for (let i = 0; i < clusters.length; i++) {
+    if (!variantsAreCompatible(matched, clusters[i].variants)) continue;
+    const sim = jaccardSets(fingerprint, clusters[i].seeds);
+    if (sim > bestSim) {
+      bestSim = sim;
+      bestIdx = i;
+    }
+  }
+  return bestIdx >= 0 && bestSim >= 0.12 ? bestIdx : -1;
+}
+
+function summarizeAuthorCluster(
+  authorName: string,
+  clusterArticles: readonly Partial<RankedArticle>[],
+): AuthorCluster {
+  const coFreq = new Map<string, number>();
+  const topicBag = new Map<string, number>();
+  for (const a of clusterArticles) {
+    for (const co of parseAuthorList(a.authors)) {
+      if (isExcludedCoauthor(co, authorName)) continue;
+      coFreq.set(co, (coFreq.get(co) ?? 0) + 1);
+    }
+    for (const kw of extractKeywordsFromText(`${a.title ?? ''} ${a.summary ?? ''}`, 4)) {
+      topicBag.set(kw, (topicBag.get(kw) ?? 0) + 1);
+    }
+  }
+
+  const topCoAuthors = [...coFreq.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, 3)
+    .map(([n]) => n);
+
+  const coreTopics = [...topicBag.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, 5)
+    .map(([t]) => t);
+
+  return {
+    nameVariant: authorName,
+    primaryAffiliation: 'Affiliation not available in local records',
+    topCoAuthors,
+    coreTopics,
+    publicationCount: clusterArticles.length,
+    pmids: clusterArticles.map((a) => a.pmid).filter((pmid): pmid is string => Boolean(pmid)),
+  };
+}
+
 /**
  * Cluster publications by co-author overlap + title-bigram overlap (deterministic).
+ * Never auto-merges publications whose concrete author name variants conflict
+ * (e.g., "John Smith" vs "Jane Smith" or "Smith JA" vs "Smith JB" under "Smith J").
  */
 export function disambiguateAuthorHeuristic(
   authorName: string,
@@ -53,66 +140,23 @@ export function disambiguateAuthorHeuristic(
     ];
   }
 
-  const clusters: { articles: Partial<RankedArticle>[]; seeds: Set<string> }[] = [];
+  const clusters: WorkingAuthorCluster[] = [];
 
   for (const article of articles) {
-    const coAuthors = parseAuthorList(article.authors).filter(
-      (a) => !isExcludedCoauthor(a, authorName),
-    );
-    const titleGrams = new Set(ngrams(article.title ?? '', 2));
-    const aff = affiliationTokens(article);
-    const fingerprint = new Set([...coAuthors.map((c) => c.toLowerCase()), ...titleGrams, ...aff]);
+    const matched = matchedAuthorVariants(article, authorName);
+    const fingerprint = buildArticleFingerprint(article, authorName);
+    const bestIdx = findBestCompatibleCluster(clusters, matched, fingerprint);
 
-    let bestIdx = -1;
-    let bestSim = 0;
-    for (let i = 0; i < clusters.length; i++) {
-      const sim = jaccardSets(fingerprint, clusters[i].seeds);
-      if (sim > bestSim) {
-        bestSim = sim;
-        bestIdx = i;
-      }
-    }
-
-    if (bestIdx >= 0 && bestSim >= 0.12) {
+    if (bestIdx >= 0) {
       clusters[bestIdx].articles.push(article);
       for (const t of fingerprint) clusters[bestIdx].seeds.add(t);
+      for (const variant of matched) clusters[bestIdx].variants.add(variant);
     } else {
-      clusters.push({ articles: [article], seeds: fingerprint });
+      clusters.push({ articles: [article], seeds: fingerprint, variants: new Set(matched) });
     }
   }
 
-  return clusters.map((c) => {
-    const coFreq = new Map<string, number>();
-    const topicBag = new Map<string, number>();
-    for (const a of c.articles) {
-      for (const co of parseAuthorList(a.authors)) {
-        if (isExcludedCoauthor(co, authorName)) continue;
-        coFreq.set(co, (coFreq.get(co) ?? 0) + 1);
-      }
-      for (const kw of extractKeywordsFromText(`${a.title ?? ''} ${a.summary ?? ''}`, 4)) {
-        topicBag.set(kw, (topicBag.get(kw) ?? 0) + 1);
-      }
-    }
-
-    const topCoAuthors = [...coFreq.entries()]
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-      .slice(0, 3)
-      .map(([n]) => n);
-
-    const coreTopics = [...topicBag.entries()]
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-      .slice(0, 5)
-      .map(([t]) => t);
-
-    return {
-      nameVariant: authorName,
-      primaryAffiliation: 'Affiliation not available in local records',
-      topCoAuthors,
-      coreTopics,
-      publicationCount: c.articles.length,
-      pmids: c.articles.map((a) => a.pmid).filter((pmid): pmid is string => Boolean(pmid)),
-    };
-  });
+  return clusters.map((c) => summarizeAuthorCluster(authorName, c.articles));
 }
 
 /**

@@ -74,6 +74,39 @@ describe('disambiguateAuthorHeuristic', () => {
       expect(cluster.nameVariant).not.toMatch(/\(cluster\s+\d+\)/i);
     }
   });
+
+  it('never auto-merges conflicting full first names or middle initials under an initials-only query', () => {
+    const clusters = disambiguateAuthorHeuristic('Smith J', [
+      makeArticle({
+        pmid: '10',
+        authors: 'John Smith, Patel R',
+        journal: 'The Lancet',
+        title: 'Aspirin for cardiovascular prevention',
+      }),
+      makeArticle({
+        pmid: '11',
+        authors: 'Jane Smith, Patel R',
+        journal: 'The Lancet',
+        title: 'Aspirin for cardiovascular prevention follow-up',
+      }),
+      makeArticle({
+        pmid: '12',
+        authors: 'Smith JA, Patel R',
+        journal: 'The Lancet',
+        title: 'Aspirin for cardiovascular prevention meta-analysis',
+      }),
+      makeArticle({
+        pmid: '13',
+        authors: 'Smith JB, Patel R',
+        journal: 'The Lancet',
+        title: 'Aspirin for cardiovascular prevention cohort',
+      }),
+    ]);
+
+    const findClusterIndex = (pmid: string) => clusters.findIndex((c) => c.pmids.includes(pmid));
+    expect(findClusterIndex('10')).not.toBe(findClusterIndex('11'));
+    expect(findClusterIndex('12')).not.toBe(findClusterIndex('13'));
+  });
 });
 
 describe('generateAuthorProfileHeuristic', () => {

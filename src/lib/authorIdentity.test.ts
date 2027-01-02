@@ -38,13 +38,30 @@ describe('isSameAuthorIdentity', () => {
     expect(isSameAuthorIdentity('Smith JA', 'John B Smith')).toBe(false);
     expect(isSameAuthorIdentity('Li W', 'Wei Li')).toBe(true);
   });
+
+  it('handles comma-formatted names, dotted initials, surname-only forms, and invalid inputs', () => {
+    expect(isSameAuthorIdentity('Smith, John A', 'Smith JA')).toBe(true);
+    expect(isSameAuthorIdentity('García-López, María', 'García-López M')).toBe(true);
+    expect(isSameAuthorIdentity('J.A. Smith', 'Smith JA')).toBe(true);
+    expect(isSameAuthorIdentity('Smith', 'Smith J')).toBe(true);
+    expect(isSameAuthorIdentity('Søren Østergaard', 'S Ostergaard')).toBe(true);
+    expect(isSameAuthorIdentity('von, John', 'John Smith')).toBe(false);
+    expect(isSameAuthorIdentity('', 'Smith J')).toBe(false);
+    expect(isSameAuthorIdentity('---', 'Smith J')).toBe(false);
+    expect(isSameAuthorIdentity('123 Smith', 'John Smith')).toBe(false);
+  });
 });
 
 describe('resolveAuthorshipPosition', () => {
-  it('detects first, last, and single-author papers', () => {
+  it('detects first, last, middle, single, and unresolved positions', () => {
     expect(resolveAuthorshipPosition('Smith J, Doe A', 'Smith J')).toBe('first');
     expect(resolveAuthorshipPosition('Doe A, Smith J', 'Smith J')).toBe('last');
+    expect(resolveAuthorshipPosition('Doe A, Smith J, Roe B', 'Smith J')).toBe('middle');
     expect(resolveAuthorshipPosition('Smith J', 'Smith J')).toBe('single');
+    expect(resolveAuthorshipPosition('', 'Smith J')).toBe('unresolved');
+    expect(resolveAuthorshipPosition('et al.', 'Smith J')).toBe('unresolved');
+    expect(resolveAuthorshipPosition('Smith J, Smith J', 'Smith J')).toBe('unresolved');
+    expect(resolveAuthorshipPosition('Doe A, Roe B', 'Smith J')).toBe('unresolved');
   });
 });
 
