@@ -45,7 +45,7 @@ describe('generateJournalProfileHeuristic', () => {
     expect(profile.focusAreas.some((f) => /multidisciplinary/i.test(f))).toBe(true);
   });
 
-  it('computes open-access rate from articles', () => {
+  it('computes free-in-PMC share from unfiltered articles', () => {
     const profile = generateJournalProfileHeuristic('PLOS ONE', [
       makeArticle({ isOpenAccess: true }),
       makeArticle({ pmid: '456', isOpenAccess: false }),
@@ -53,18 +53,30 @@ describe('generateJournalProfileHeuristic', () => {
     expect(profile.metrics?.openAccessRate).toBe(50);
   });
 
+  it('does not compute a circular rate when articles were already filtered to free full text', () => {
+    const profile = generateJournalProfileHeuristic(
+      'Nature',
+      [makeArticle({ isOpenAccess: true }), makeArticle({ pmid: '456', isOpenAccess: true })],
+      undefined,
+      { articlesFilteredToFreeFullText: true },
+    );
+    expect(profile.metrics?.analyzedArticleCount).toBe(2);
+    expect(profile.metrics?.openAccessRate).toBeNull();
+  });
+
   it('returns an honest unknown profile without articles', () => {
     const profile = generateJournalProfileHeuristic('Obscure Quarterly of Nothing');
     expect(profile.issn).toBe('Unknown');
+    expect(profile.oaPolicy).toBe('Unknown');
     expect(profile.description).toMatch(/No curated entry/);
     expect(profile.metrics).toBeNull();
     expect(profile.focusAreas.length).toBeGreaterThan(0);
   });
 
-  it('guesses OA policies from journal name patterns', () => {
-    expect(generateJournalProfileHeuristic('Frontiers in X').oaPolicy).toBe('Full Open Access');
-    expect(generateJournalProfileHeuristic('Nature Reviews Y').oaPolicy).toBe('Hybrid');
-    expect(generateJournalProfileHeuristic('Journal of Z').oaPolicy).toBe('Subscription');
+  it('never guesses OA policies from unknown journal name patterns', () => {
+    expect(generateJournalProfileHeuristic('Frontiers in X').oaPolicy).toBe('Unknown');
+    expect(generateJournalProfileHeuristic('Nature Reviews Y').oaPolicy).toBe('Unknown');
+    expect(generateJournalProfileHeuristic('Journal of Z').oaPolicy).toBe('Unknown');
   });
 
   it('computes metrics for unknown journals when articles exist', () => {

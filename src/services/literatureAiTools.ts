@@ -20,6 +20,8 @@ import {
   generateAuthorProfileHeuristic,
   suggestAuthorsHeuristic,
   generateJournalProfileHeuristic,
+  unpackJournalArticlesContext,
+  type JournalArticlesContext,
   disambiguateJournalHeuristic,
   suggestJournalsHeuristic,
 } from './nonAi';
@@ -214,10 +216,11 @@ export async function generateJournalProfileAnalysis(
   journalName: string,
   aiSettings: Settings['ai'],
   signal?: AbortSignal,
-  articles: Partial<RankedArticle>[] = [],
+  articlesContext: JournalArticlesContext = [],
 ): Promise<JournalProfile> {
+  const { articles, options } = unpackJournalArticlesContext(articlesContext);
   if (await shouldUseHeuristic(aiSettings)) {
-    return generateJournalProfileHeuristic(journalName, articles, signal);
+    return generateJournalProfileHeuristic(journalName, articles, signal, options);
   }
   const journalSafe = sanitizePromptFragment(journalName, 500);
   const articleContext =
@@ -243,20 +246,21 @@ export async function generateJournalProfileAnalysis(
       system: getPreamble(aiSettings, PromptId.JOURNAL_PROFILE),
       temperature: 0.2,
       jsonSchema: journalSchema,
-      prompt: `Act as an expert academic librarian. Analyze the journal ${wrapUntrustedTextBlock('journal_name', journalSafe)}. Provide a JSON object with: name, issn, description, oaPolicy, focusAreas, publisher. Find the correct ISSN when possible. For oaPolicy, use one of: "Full Open Access", "Hybrid", "Subscription". Do not estimate Journal Impact Factor — external citation indexes are unavailable in this app.${articleContext}`,
+      prompt: `Act as an expert academic librarian. Analyze the journal ${wrapUntrustedTextBlock('journal_name', journalSafe)}. Provide a JSON object with: name, issn, description, oaPolicy, focusAreas, publisher. Find the correct ISSN when possible. For oaPolicy, use one of: "Full Open Access", "Hybrid", "Subscription", or "Unknown" when you cannot verify it — never guess from the journal name. Do not estimate Journal Impact Factor — external citation indexes are unavailable in this app.${articleContext}`,
     },
     signal,
     'Error generating journal profile analysis:',
   );
+  const openAccessRate =
+    articles.length > 0 && !options?.articlesFilteredToFreeFullText
+      ? Math.round((articles.filter((a) => a.isOpenAccess).length / articles.length) * 100)
+      : null;
   return {
     ...profile,
     metrics: {
       impactFactor: null,
       analyzedArticleCount: articles.length > 0 ? articles.length : null,
-      openAccessRate:
-        articles.length > 0
-          ? Math.round((articles.filter((a) => a.isOpenAccess).length / articles.length) * 100)
-          : null,
+      openAccessRate,
       source: 'computed',
     },
   };

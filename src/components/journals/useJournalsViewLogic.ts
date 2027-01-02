@@ -44,6 +44,76 @@ export interface InitialJournalQuery {
   onInitialQueryConsumed: () => void;
 }
 
+const JOURNAL_STOP_WORDS = new Set([
+  'the',
+  'and',
+  'of',
+  'in',
+  'a',
+  'for',
+  'to',
+  'with',
+  'on',
+  'at',
+  'by',
+  'an',
+  'is',
+  'from',
+  'as',
+  'effect',
+  'effects',
+  'analysis',
+  'study',
+  'review',
+  'patient',
+  'patients',
+  'using',
+  'during',
+  'after',
+  'based',
+  'treatment',
+  'clinical',
+]);
+
+function extractTopTopics(foundArticles: Article[]): Array<{ name: string; value: number }> {
+  const wordCounts: Record<string, number> = {};
+  for (const article of foundArticles) {
+    const words = article.title
+      .toLowerCase()
+      .replace(/[^\w\s]/g, '')
+      .split(/\s+/);
+    for (const w of words) {
+      if (w.length > 4 && !JOURNAL_STOP_WORDS.has(w)) {
+        wordCounts[w] = (wordCounts[w] || 0) + 1;
+      }
+    }
+  }
+  return Object.entries(wordCounts)
+    .sort(([, a], [, b]) => b - a)
+    .slice(0, 6)
+    .map(([name, value]) => ({ name, value }));
+}
+
+function buildTimelineData(foundArticles: Article[]): Array<{ year: string; count: number }> {
+  const years: Record<string, number> = {};
+  for (const article of foundArticles) {
+    if (article.pubYear) {
+      years[article.pubYear] = (years[article.pubYear] || 0) + 1;
+    }
+  }
+  return Object.keys(years)
+    .sort()
+    .map((year) => ({ year, count: years[year] }));
+}
+
+function computeJournalAnalytics(foundArticles: Article[] | null) {
+  if (!foundArticles || foundArticles.length === 0) return null;
+  return {
+    topicData: extractTopTopics(foundArticles),
+    timelineData: buildTimelineData(foundArticles),
+  };
+}
+
 export const useJournalsViewLogic = (
   initialEntry: InitialJournalEntry | null,
   onViewedInitialEntry: () => void,
@@ -57,6 +127,7 @@ export const useJournalsViewLogic = (
   const [loadingPhase, setLoadingPhase] = useState('');
   const [journalProfile, setJournalProfile] = useState<JournalProfile | null>(null);
   const [foundArticles, setFoundArticles] = useState<Article[] | null>(null);
+  const [articleFetchError, setArticleFetchError] = useState<string | null>(null);
   const [candidates, setCandidates] = useState<JournalCandidate[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -98,6 +169,7 @@ export const useJournalsViewLogic = (
       persistAttemptRef.current += 1;
       // eslint-disable-next-line react-hooks/set-state-in-effect -- consumes an external one-shot "restore this entry" signal, acknowledging via onViewedInitialEntry.
       setPersistSaveFailed(false);
+      setArticleFetchError(null);
       setJournalProfile(initialEntry.profile);
       setFoundArticles(initialEntry.articles);
       setJournalName(initialEntry.profile.name);
@@ -136,26 +208,33 @@ export const useJournalsViewLogic = (
   const runAnalysis = useCallback(
     async (name: string, attemptId: number) => {
       setPersistSaveFailed(false);
+      setArticleFetchError(null);
       setLoadingPhase(t('journals.phase.articles'));
       let articles: Article[] = [];
+      let fetchFailed = false;
       try {
         articles = await findArticlesInJournal(name, topic, onlyOa);
       } catch (fetchError) {
-        // PubMed may be unreachable (offline / rate limit) — the profile still
-        // works with curated or AI-estimated data, so degrade gracefully.
+        // PubMed may be unreachable (offline / rate limit) — keep generating the profile,
+        // but disclose the failed article request visibly in the profile view.
+        fetchFailed = true;
         safeLogWarn('Journal article fetch failed, continuing without articles:', fetchError);
       }
 
       if (!isMounted.current || persistAttemptRef.current !== attemptId) return;
 
       setLoadingPhase(t('journals.phase.profile'));
-      const profile = await generateJournalProfileAnalysis(name, settings.ai, undefined, articles);
+      const profile = await generateJournalProfileAnalysis(name, settings.ai, undefined, {
+        articles,
+        articlesFilteredToFreeFullText: onlyOa,
+      });
 
       if (!isMounted.current || persistAttemptRef.current !== attemptId) return;
 
       setLoadingPhase(t('journals.phase.finalize'));
       setJournalProfile(profile);
       setFoundArticles(articles);
+      setArticleFetchError(fetchFailed ? t('journals.profile.articles.fetch_failed') : null);
       setView('profile');
       try {
         await saveJournalProfile(profile, articles, { notifyOnError: false });
@@ -211,6 +290,7 @@ export const useJournalsViewLogic = (
       setSuggestionError(null);
       setJournalProfile(null);
       setFoundArticles(null);
+      setArticleFetchError(null);
       setCandidates(null);
       setSuggestedJournals(null);
       setJournalName(trimmed);
@@ -320,76 +400,13 @@ export const useJournalsViewLogic = (
     setCandidates(null);
     setJournalProfile(null);
     setFoundArticles(null);
+    setArticleFetchError(null);
     setSuggestedJournals(null);
     setSuggestionError(null);
     setIsSuggesting(false);
   }, []);
 
-  const analyticsData = useMemo(() => {
-    if (!foundArticles || foundArticles.length === 0) return null;
-
-    const stopWords = new Set([
-      'the',
-      'and',
-      'of',
-      'in',
-      'a',
-      'for',
-      'to',
-      'with',
-      'on',
-      'at',
-      'by',
-      'an',
-      'is',
-      'from',
-      'as',
-      'effect',
-      'effects',
-      'analysis',
-      'study',
-      'review',
-      'patient',
-      'patients',
-      'using',
-      'during',
-      'after',
-      'based',
-      'treatment',
-      'clinical',
-    ]);
-    const wordCounts: Record<string, number> = {};
-
-    foundArticles.forEach((a) => {
-      const words = a.title
-        .toLowerCase()
-        .replace(/[^\w\s]/g, '')
-        .split(/\s+/);
-      words.forEach((w) => {
-        if (w.length > 4 && !stopWords.has(w)) {
-          wordCounts[w] = (wordCounts[w] || 0) + 1;
-        }
-      });
-    });
-
-    const topTopics = Object.entries(wordCounts)
-      .sort(([, a], [, b]) => b - a)
-      .slice(0, 6);
-
-    const topicData = topTopics.map(([name, value]) => ({ name, value }));
-
-    const years: Record<string, number> = {};
-    foundArticles.forEach((a) => {
-      if (a.pubYear) {
-        years[a.pubYear] = (years[a.pubYear] || 0) + 1;
-      }
-    });
-    const timelineData = Object.keys(years)
-      .sort()
-      .map((year) => ({ year, count: years[year] }));
-
-    return { topicData, timelineData };
-  }, [foundArticles]);
+  const analyticsData = useMemo(() => computeJournalAnalytics(foundArticles), [foundArticles]);
 
   return {
     view,
@@ -403,6 +420,7 @@ export const useJournalsViewLogic = (
     loadingPhase,
     journalProfile,
     foundArticles,
+    articleFetchError,
     persistSaveFailed,
     retryPersistJournalProfile,
     candidates,
