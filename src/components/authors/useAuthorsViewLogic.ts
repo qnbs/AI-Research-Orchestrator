@@ -278,7 +278,7 @@ export const useAuthorsViewLogic = (
         if (!isMounted.current || signal.aborted) return;
 
         setLoadingPhase(authorLoadingPhases[1]);
-        const articleDetails = await triggerGetDetails({ pmids: pmids.slice(0, 50) }).unwrap();
+        const articleDetails = await triggerGetDetails({ pmids }).unwrap();
 
         if (!isMounted.current || signal.aborted) return;
 

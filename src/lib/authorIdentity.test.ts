@@ -5,6 +5,7 @@ import {
   computePublicationsPerYear,
   intersectClustersWithCorpus,
   isSameAuthorIdentity,
+  normalizeAuthorNameForMatch,
   resolveAuthorshipPosition,
   sanitizeLegacyAuthorMetrics,
 } from './authorIdentity';
@@ -21,6 +22,21 @@ describe('isSameAuthorIdentity', () => {
 
   it('handles hyphenated surnames', () => {
     expect(isSameAuthorIdentity('Marie Curie', 'M Curie')).toBe(true);
+    expect(isSameAuthorIdentity('García-López M', 'María García-López')).toBe(true);
+  });
+
+  it('distinguishes different diacritic surnames instead of stripping non-ASCII to spaces', () => {
+    expect(normalizeAuthorNameForMatch('Müller A')).not.toBe(
+      normalizeAuthorNameForMatch('Möller A'),
+    );
+    expect(isSameAuthorIdentity('Müller A', 'Möller A')).toBe(false);
+  });
+
+  it('recognizes diacritic, multi-initial, and short-surname PubMed forms as the same person', () => {
+    expect(isSameAuthorIdentity('Pääbo S', 'Svante Pääbo')).toBe(true);
+    expect(isSameAuthorIdentity('Smith JA', 'John A Smith')).toBe(true);
+    expect(isSameAuthorIdentity('Smith JA', 'John B Smith')).toBe(false);
+    expect(isSameAuthorIdentity('Li W', 'Wei Li')).toBe(true);
   });
 });
 

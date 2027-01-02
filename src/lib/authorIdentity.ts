@@ -7,49 +7,121 @@ import type { AuthorCluster, RankedArticle } from '../types';
 
 const NAME_PARTICLES = new Set(['van', 'von', 'de', 'da', 'del', 'der', 'den', 'di', 'la', 'le']);
 
-/** Normalize author names for deterministic identity comparison. */
-export const normalizeAuthorNameForMatch = (name: string): string =>
-  name
+const SPECIAL_LATIN_FOLDS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/ß/g, 'ss'],
+  [/ø/g, 'o'],
+  [/ł/g, 'l'],
+  [/đ|ð/g, 'd'],
+  [/þ/g, 'th'],
+  [/æ/g, 'ae'],
+  [/œ/g, 'oe'],
+];
+
+type ParsedAuthorName = { surname: string; givenTokens: string[] };
+type NameToken = { raw: string; normalized: string };
+type TokenComparison = { left: string; right: string };
+
+/** Normalize author names for deterministic identity comparison without collapsing diacritics to spaces. */
+export const normalizeAuthorNameForMatch = (name: string): string => {
+  let folded = name
     .trim()
-    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  for (const [pattern, replacement] of SPECIAL_LATIN_FOLDS) {
+    folded = folded.replace(pattern, replacement);
+  }
+  return folded
     .replace(/\./g, '')
-    .replace(/[^a-z0-9\s-]/g, ' ')
+    .replace(/[^\p{L}\p{N}\s-]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-
-const splitNameParts = (normalized: string): string[] =>
-  normalized.split(' ').filter((part) => part.length > 0 && !NAME_PARTICLES.has(part));
-
-type ParsedAuthorName = { surname: string; given: string };
-
-/** Parse Western (Given Surname) or PubMed-style (Surname Initial) names. */
-const parseAuthorName = (normalized: string): ParsedAuthorName | null => {
-  const parts = splitNameParts(normalized);
-  if (parts.length === 0) return null;
-  if (parts.length === 1) return { surname: parts[0], given: '' };
-
-  const last = parts[parts.length - 1];
-  const first = parts[0];
-
-  // PubMed-style: surname first when trailing token looks like an initial cluster.
-  if (last.length <= 2 && parts.length >= 2) {
-    return { surname: first, given: parts.slice(1).join(' ') };
-  }
-
-  return { surname: last, given: parts.slice(0, -1).join(' ') };
 };
 
-const givenNamesMatch = (a: string, b: string): boolean => {
-  if (!a || !b) return true;
-  if (a === b) return true;
-  if (a.length === 1 && b.length > 1) return a[0] === b[0];
-  if (b.length === 1 && a.length > 1) return b[0] === a[0];
+const isInitialCluster = (token: NameToken): boolean => {
+  const cleaned = token.raw.replace(/[.-]/g, '');
+  if (!cleaned || !/^\p{L}+$/u.test(cleaned)) return false;
+  if (cleaned.length === 1) return true;
+  if (cleaned.length > 3) return false;
+  if (token.raw.includes('.')) return true;
+  return cleaned === cleaned.toUpperCase() && cleaned !== cleaned.toLowerCase();
+};
+
+const toNameTokens = (segment: { raw: string }): NameToken[] =>
+  segment.raw
+    .trim()
+    .split(/\s+/)
+    .map((raw) => ({ raw, normalized: normalizeAuthorNameForMatch(raw) }))
+    .filter((token) => token.normalized.length > 0 && !NAME_PARTICLES.has(token.normalized));
+
+const expandGivenTokens = (tokens: readonly NameToken[]): string[] => {
+  const result: string[] = [];
+  for (const token of tokens) {
+    if (isInitialCluster(token)) {
+      result.push(...Array.from(token.normalized.replace(/-/g, '')));
+    } else {
+      result.push(token.normalized);
+    }
+  }
+  return result;
+};
+
+const parseCommaAuthorName = (trimmed: string, commaIdx: number): ParsedAuthorName | null => {
+  const surnameTokens = toNameTokens({ raw: trimmed.slice(0, commaIdx) });
+  const surname = surnameTokens.map((t) => t.normalized).join(' ');
+  if (!surname) return null;
+  const givenTokens = expandGivenTokens(toNameTokens({ raw: trimmed.slice(commaIdx + 1) }));
+  return { surname, givenTokens };
+};
+
+/** Parse comma ("Surname, Given"), PubMed ("Surname JA"), or Western ("Given Surname") names. */
+const parseAuthorName = (input: { raw: string }): ParsedAuthorName | null => {
+  const trimmed = input.raw.trim();
+  if (!trimmed) return null;
+
+  const commaIdx = trimmed.indexOf(',');
+  if (commaIdx > 0) return parseCommaAuthorName(trimmed, commaIdx);
+
+  const parts = toNameTokens({ raw: trimmed });
+  if (parts.length === 0) return null;
+  if (parts.length === 1) return { surname: parts[0].normalized, givenTokens: [] };
+
+  const last = parts[parts.length - 1];
+  if (isInitialCluster(last)) {
+    const surname = parts
+      .slice(0, -1)
+      .map((t) => t.normalized)
+      .join(' ');
+    return { surname, givenTokens: expandGivenTokens([last]) };
+  }
+
+  return {
+    surname: last.normalized,
+    givenTokens: expandGivenTokens(parts.slice(0, -1)),
+  };
+};
+
+const singleTokenMatches = ({ left, right }: TokenComparison): boolean => {
+  if (left === right) return true;
+  if (left.length === 1) return right.startsWith(left);
+  if (right.length === 1) return left.startsWith(right);
   return false;
+};
+
+const givenNamesMatch = (left: ParsedAuthorName, right: ParsedAuthorName): boolean => {
+  if (left.givenTokens.length === 0 || right.givenTokens.length === 0) return true;
+  const sharedCount = Math.min(left.givenTokens.length, right.givenTokens.length);
+  for (let i = 0; i < sharedCount; i++) {
+    if (!singleTokenMatches({ left: left.givenTokens[i], right: right.givenTokens[i] })) {
+      return false;
+    }
+  }
+  return true;
 };
 
 /**
  * Exact identity check for authorship and co-author exclusion.
- * Supports inverted PubMed names, initials, and hyphenated surnames.
+ * Supports diacritics, inverted PubMed names, multi-letter initials, and hyphenated surnames.
  */
 export const isSameAuthorIdentity = (candidate: string, targetName: string): boolean => {
   const cNorm = normalizeAuthorNameForMatch(candidate);
@@ -57,12 +129,12 @@ export const isSameAuthorIdentity = (candidate: string, targetName: string): boo
   if (!cNorm || !tNorm) return false;
   if (cNorm === tNorm) return true;
 
-  const cParsed = parseAuthorName(cNorm);
-  const tParsed = parseAuthorName(tNorm);
+  const cParsed = parseAuthorName({ raw: candidate });
+  const tParsed = parseAuthorName({ raw: targetName });
   if (!cParsed || !tParsed) return false;
 
   if (cParsed.surname !== tParsed.surname) return false;
-  return givenNamesMatch(cParsed.given, tParsed.given);
+  return givenNamesMatch(cParsed, tParsed);
 };
 
 export type AuthorshipPosition = 'first' | 'last' | 'middle' | 'single' | 'unresolved';

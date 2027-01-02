@@ -53,16 +53,26 @@ describe('disambiguateAuthorHeuristic', () => {
     expect(() => disambiguateAuthorHeuristic('X', [], controller.signal)).toThrow();
   });
 
-  it('splits genuinely distinct co-author/topic fingerprints into separate clusters', () => {
+  it('splits genuinely distinct co-author/topic fingerprints without appending cluster suffixes to nameVariant', () => {
     const clusters = disambiguateAuthorHeuristic('Smith J', [
-      makeArticle({ pmid: '1', authors: 'Smith J, Alpha A', title: 'Quantum computing advances' }),
+      makeArticle({
+        pmid: '1',
+        authors: 'Smith J, Alpha A',
+        journal: 'Physical Review Letters',
+        title: 'Quantum computing advances',
+      }),
       makeArticle({
         pmid: '2',
         authors: 'Smith J, Beta B',
+        journal: 'Marine Ecology Progress',
         title: 'Marine biology conservation efforts',
       }),
     ]);
-    expect(clusters.length).toBeGreaterThanOrEqual(1);
+    expect(clusters.length).toBeGreaterThanOrEqual(2);
+    for (const cluster of clusters) {
+      expect(cluster.nameVariant).toBe('Smith J');
+      expect(cluster.nameVariant).not.toMatch(/\(cluster\s+\d+\)/i);
+    }
   });
 });
 
@@ -88,21 +98,20 @@ describe('generateAuthorProfileHeuristic', () => {
 });
 
 describe('suggestAuthorsHeuristic', () => {
-  it('matches a known field and returns curated researchers', () => {
-    const suggestions = suggestAuthorsHeuristic('diabetes research');
-    expect(suggestions.some((s) => s.name === 'Ralph A. DeFronzo')).toBe(true);
-  });
-
-  it('falls back to default suggestions for an unrecognized field', () => {
+  it('returns no placeholder researchers without AI for unknown fields', () => {
     const suggestions = suggestAuthorsHeuristic('underwater basket weaving');
-    expect(suggestions.length).toBeGreaterThan(0);
-    expect(suggestions.some((s) => s.name === 'Ada Lovelace')).toBe(true);
+    expect(suggestions).toEqual([]);
   });
 
-  it('deduplicates suggestions by name', () => {
-    const suggestions = suggestAuthorsHeuristic('cancer cancer cancer');
-    const names = suggestions.map((s) => s.name);
-    expect(new Set(names).size).toBe(names.length);
+  it('returns no fabricated or static placeholder researchers without AI for biomedical fields', () => {
+    expect(suggestAuthorsHeuristic('diabetes research')).toEqual([]);
+    expect(suggestAuthorsHeuristic('cancer research')).toEqual([]);
+  });
+
+  it('throws STREAM_ABORTED when the signal is already aborted', () => {
+    const controller = new AbortController();
+    controller.abort();
+    expect(() => suggestAuthorsHeuristic('cancer', controller.signal)).toThrow();
   });
 });
 

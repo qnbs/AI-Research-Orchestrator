@@ -81,7 +81,7 @@ export function disambiguateAuthorHeuristic(
     }
   }
 
-  return clusters.map((c, idx) => {
+  return clusters.map((c) => {
     const coFreq = new Map<string, number>();
     const topicBag = new Map<string, number>();
     for (const a of c.articles) {
@@ -105,7 +105,7 @@ export function disambiguateAuthorHeuristic(
       .map(([t]) => t);
 
     return {
-      nameVariant: clusters.length > 1 ? `${authorName} (cluster ${idx + 1})` : authorName,
+      nameVariant: authorName,
       primaryAffiliation: 'Affiliation not available in local records',
       topCoAuthors,
       coreTopics,
@@ -171,75 +171,14 @@ export function generateAuthorProfileHeuristic(
 }
 
 /**
- * Suggest notable researchers from a static educational map + topic tokens.
+ * Without a connected AI provider, do not fabricate or return placeholder researchers.
  */
-const FIELD_AUTHORS: Record<string, { name: string; description: string }[]> = {
-  diabetes: [
-    {
-      name: 'John E. Gerich',
-      description:
-        'Foundational work on glucose counterregulation and type 2 diabetes pathophysiology.',
-    },
-    {
-      name: 'Ralph A. DeFronzo',
-      description: 'Pioneered the concept of the ominous octet in type 2 diabetes.',
-    },
-  ],
-  cancer: [
-    {
-      name: 'Bert Vogelstein',
-      description:
-        'Landmark contributions to colorectal cancer genetics and multi-step tumorigenesis.',
-    },
-    {
-      name: 'Mary-Claire King',
-      description:
-        'Discovered BRCA1 linkage, transforming hereditary breast cancer risk assessment.',
-    },
-  ],
-  covid: [
-    {
-      name: 'Anthony S. Fauci',
-      description: 'Infectious disease leadership spanning HIV and emerging respiratory pathogens.',
-    },
-  ],
-  neuroscience: [
-    {
-      name: 'Eric R. Kandel',
-      description: 'Nobel-recognized work on the cellular basis of learning and memory.',
-    },
-  ],
-  default: [
-    {
-      name: 'Ada Lovelace',
-      description:
-        'Historical exemplar often cited in computational science education (demo suggestion).',
-    },
-    {
-      name: 'Rosalind Franklin',
-      description:
-        'Structural biology pioneer; educational placeholder for STEM literature exploration.',
-    },
-  ],
-};
-
 export function suggestAuthorsHeuristic(
-  fieldOfStudy: string,
+  _fieldOfStudy: string,
   signal?: AbortSignal,
 ): { name: string; description: string }[] {
   throwIfAborted(signal);
-  const tokens = tokenize(fieldOfStudy, 'en');
-  const hits: { name: string; description: string }[] = [];
-  for (const t of tokens) {
-    for (const [key, authors] of Object.entries(FIELD_AUTHORS)) {
-      if (key !== 'default' && (t.includes(key) || key.includes(t))) {
-        hits.push(...authors);
-      }
-    }
-  }
-  const unique = [...new Map(hits.map((h) => [h.name, h])).values()];
-  if (unique.length >= 3) return unique.slice(0, 10);
-  return [...unique, ...FIELD_AUTHORS.default].slice(0, 8);
+  return [];
 }
 
 /**
