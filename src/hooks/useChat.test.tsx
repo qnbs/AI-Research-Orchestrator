@@ -399,4 +399,36 @@ describe('useChat', () => {
     });
     expect(vi.mocked(geminiService.startChatWithReport)).toHaveBeenCalledTimes(1);
   });
+
+  it('rolls back failed user prompt and partial assistant reply when a stream fails validation (#604)', async () => {
+    chatMocks.sendMessageStream
+      .mockImplementationOnce(async function* () {
+        yield { text: 'Completed answer' };
+      })
+      .mockImplementationOnce(async function* () {
+        yield { text: 'Partial cut-off text' };
+        throw new AppError({
+          code: 'PROVIDER_CUT_OFF',
+          message: 'Answer hit token limit',
+          retryable: false,
+        });
+      });
+
+    const { result } = renderHook(() => useChat(minimalReport, 'done', ai));
+    await waitFor(() => expect(geminiService.startChatWithReport).toHaveBeenCalled());
+
+    await act(async () => {
+      await result.current.sendMessage('First question');
+    });
+    expect(result.current.chatHistory).toHaveLength(2);
+
+    await act(async () => {
+      await result.current.sendMessage('Cut-off question');
+    });
+
+    expect(result.current.chatHistory).toHaveLength(2);
+    expect(result.current.chatHistory[0].parts[0].text).toBe('First question');
+    expect(result.current.chatHistory[1].parts[0].text).toBe('Completed answer');
+    expect(setNotification).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'error' }));
+  });
 });

@@ -12,7 +12,7 @@ const MODEL = 'gemini-3-pro-preview';
 const BASE = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}`;
 
 const answer = (text: string, extra: object = {}) => ({
-  candidates: [{ content: { role: 'model', parts: [{ text }] }, ...extra }],
+  candidates: [{ content: { role: 'model', parts: [{ text }] }, finishReason: 'STOP', ...extra }],
 });
 
 const jsonResponse = (body: object, status = 200) =>
@@ -22,10 +22,23 @@ const jsonResponse = (body: object, status = 200) =>
   });
 
 const sseResponse = (...texts: string[]) =>
-  new Response(texts.map((text) => `data: ${JSON.stringify(answer(text))}\n\n`).join(''), {
-    status: 200,
-    headers: { 'Content-Type': 'text/event-stream' },
-  });
+  new Response(
+    texts
+      .map(
+        (text, index) =>
+          `data: ${JSON.stringify(
+            answer(
+              text,
+              index === texts.length - 1 ? { finishReason: 'STOP' } : { finishReason: undefined },
+            ),
+          )}\n\n`,
+      )
+      .join(''),
+    {
+      status: 200,
+      headers: { 'Content-Type': 'text/event-stream' },
+    },
+  );
 
 async function collect(stream: AsyncIterable<AIStreamChunk>): Promise<string> {
   let text = '';
@@ -194,5 +207,29 @@ describe('Gemini provider through the installed SDK', () => {
 
     expect(provider.mapError(await pending)).toMatchObject({ retryable: false });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('excludes a cut-off Gemini chat turn from subsequent turns (#604)', async () => {
+    const cutOffSse = new Response(
+      `data: ${JSON.stringify(answer('cut off reply', { finishReason: 'MAX_TOKENS' }))}\n\n`,
+      { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
+    );
+    fetchMock
+      .mockResolvedValueOnce(sseResponse('first ok'))
+      .mockResolvedValueOnce(cutOffSse)
+      .mockResolvedValueOnce(sseResponse('third ok'));
+
+    const chat = await provider.createChatSession({ model: MODEL, system: 'context' });
+    expect(await collect(await chat.sendMessageStream({ message: 'turn 1' }))).toBe('first ok');
+    await expect(
+      collect(await chat.sendMessageStream({ message: 'turn 2' })),
+    ).rejects.toMatchObject({ code: 'PROVIDER_CUT_OFF' });
+    expect(await collect(await chat.sendMessageStream({ message: 'turn 3' }))).toBe('third ok');
+
+    expect(sent(2).body.contents).toEqual([
+      { role: 'user', parts: [{ text: 'turn 1' }] },
+      { role: 'model', parts: [{ text: 'first ok' }] },
+      { role: 'user', parts: [{ text: 'turn 3' }] },
+    ]);
   });
 });

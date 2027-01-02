@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   DEMO_CORPUS,
   DEMO_ENTRY_PREFIX,
@@ -35,12 +35,19 @@ describe('selectDemoArticlesForTopic', () => {
   });
 
   it('filters by dateRange years', () => {
-    const articles = selectDemoArticlesForTopic('any topic', 12, {
-      dateRange: '2',
-      articleTypes: [],
-    });
-    const currentYear = new Date().getFullYear();
-    expect(articles.every((a) => parseInt(a.pubYear, 10) >= currentYear - 2)).toBe(true);
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2025-06-01T00:00:00Z'));
+      const articles = selectDemoArticlesForTopic('any topic', 12, {
+        dateRange: '2',
+        articleTypes: [],
+      });
+      const currentYear = new Date().getFullYear();
+      expect(articles.length).toBeGreaterThan(0);
+      expect(articles.every((a) => parseInt(a.pubYear, 10) >= currentYear - 2)).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

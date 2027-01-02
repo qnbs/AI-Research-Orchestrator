@@ -45,6 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Incomplete provider answers (#604):** OpenAI, Anthropic, Gemini and OpenRouter now check finish/stop reasons, refusals and empty responses in single answers, report streams and chat sessions, and enforce stream-setup (5 minutes) and mid-stream silence (90 seconds after the first chunk) limits in report streams and chat sessions. Cut-off, refused, interrupted or silent answers are no longer treated as finished; finished parts of a report are preserved as a partial report, and broken chat turns are not committed to history.
 - **Settings in several tabs (#606):** a tab no longer writes back settings that another tab has changed. Each save merges only what was changed here into the stored settings, in one database step; provider and model always stay together. Open tabs adopt changes at once and keep unfinished input. An edit that could not be stored is kept and written with the next save. A research run starts with the settings stored last.
 
 ### CI

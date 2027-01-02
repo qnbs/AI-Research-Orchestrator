@@ -33,6 +33,19 @@ const hoisted = vi.hoisted(() => ({
   generateContentStream: vi.fn(),
 }));
 
+function withDefaultStopReason(
+  res: Record<string, unknown> | undefined,
+): Record<string, unknown> | undefined {
+  if (!res || 'promptFeedback' in res) return res;
+  const candidates = res.candidates as Array<Record<string, unknown>> | undefined;
+  if (!Array.isArray(candidates)) return { ...res, candidates: [{ finishReason: 'STOP' }] };
+  if (candidates.length === 0 || 'finishReason' in candidates[0]) return res;
+  return {
+    ...res,
+    candidates: [{ finishReason: 'STOP', ...candidates[0] }, ...candidates.slice(1)],
+  };
+}
+
 vi.mock('@google/genai', () => ({
   // Vitest 4: mocks used with `new` must be function/class, not arrow implementations.
   GoogleGenAI: vi.fn().mockImplementation(function MockGoogleGenAI(this: {
@@ -43,13 +56,16 @@ vi.mock('@google/genai', () => ({
     chats: { create: ReturnType<typeof vi.fn> };
   }) {
     this.models = {
-      generateContent: hoisted.generateContent,
+      generateContent: (async (...args: unknown[]) =>
+        withDefaultStopReason(
+          (await hoisted.generateContent(...args)) as Record<string, unknown> | undefined,
+        )) as typeof hoisted.generateContent,
       generateContentStream: hoisted.generateContentStream,
     };
     this.chats = {
       create: vi.fn(() => ({
         sendMessageStream: vi.fn(async function* () {
-          yield { text: 'reply' };
+          yield { text: 'reply', candidates: [{ finishReason: 'STOP' }] };
         }),
       })),
     };
@@ -397,7 +413,7 @@ describe('geminiService with mocked SDK', () => {
 
     hoisted.generateContentStream.mockImplementation(async () =>
       (async function* () {
-        yield { text: 'syn ' };
+        yield { text: 'syn ', candidates: [{ finishReason: 'STOP' }] };
       })(),
     );
 
@@ -497,7 +513,7 @@ describe('geminiService with mocked SDK', () => {
 
     hoisted.generateContentStream.mockImplementation(async () =>
       (async function* () {
-        yield { text: 'syn ' };
+        yield { text: 'syn ', candidates: [{ finishReason: 'STOP' }] };
       })(),
     );
 
@@ -730,63 +746,10 @@ describe('geminiService with mocked SDK', () => {
     expect(rankingBudgets[0]).toBe(8_000); // heuristic fallback, not a crash
   });
 
-  it('generateResearchReportStream passes AbortSignal to synthesis stream', async () => {
-    const rankingPayload = {
-      rankedArticles: [
-        {
-          pmid: '123',
-          relevanceScore: 95,
-          relevanceExplanation: 'r',
-          keywords: ['k'],
-          articleType: 'Study',
-          aiSummary: 'sum',
-        },
-      ],
-      aiGeneratedInsights: [{ question: 'Q?', answer: 'A.', supportingArticles: ['123'] }],
-      overallKeywords: [],
-    };
-
+  const mockSingleArticleSynthesisSetup = (insights: unknown[] = []): void => {
     hoisted.generateContent
       .mockResolvedValueOnce({
-        text: JSON.stringify({
-          generatedQueries: [{ query: 'cancer[Title]', explanation: 'e' }],
-        }),
-      })
-      .mockResolvedValueOnce({
-        text: JSON.stringify(rankingPayload),
-      });
-
-    hoisted.generateContentStream.mockImplementation(async () =>
-      (async function* () {
-        yield { text: 'syn ' };
-      })(),
-    );
-
-    const ac = new AbortController();
-    for await (const _chunk of generateResearchReportStream(mockInput, mockAi, ac.signal)) {
-      // drain
-    }
-
-    expect(hoisted.generateContentStream).toHaveBeenCalledWith(
-      expect.objectContaining({
-        config: expect.objectContaining({ abortSignal: ac.signal }),
-      }),
-    );
-  });
-
-  it('generateResearchReportStream aborts when signal is aborted early', async () => {
-    const ac = new AbortController();
-    ac.abort();
-    const gen = generateResearchReportStream(mockInput, mockAi, ac.signal);
-    await expect(gen.next()).rejects.toMatchObject({ code: 'STREAM_ABORTED' });
-  });
-
-  it('generateResearchReportStream maps a mid-synthesis AbortError to STREAM_ABORTED', async () => {
-    hoisted.generateContent
-      .mockResolvedValueOnce({
-        text: JSON.stringify({
-          generatedQueries: [{ query: 'cancer[Title]', explanation: 'e' }],
-        }),
+        text: JSON.stringify({ generatedQueries: [{ query: 'cancer[Title]', explanation: 'e' }] }),
       })
       .mockResolvedValueOnce({
         text: JSON.stringify({
@@ -800,10 +763,60 @@ describe('geminiService with mocked SDK', () => {
               aiSummary: 'sum',
             },
           ],
-          aiGeneratedInsights: [],
+          aiGeneratedInsights: insights,
           overallKeywords: [],
         }),
       });
+  };
+
+  const waitForSignalAbort = (signal?: AbortSignal): Promise<void> =>
+    new Promise<void>((resolve) => {
+      if (signal?.aborted) return resolve();
+      signal?.addEventListener('abort', () => resolve(), { once: true });
+    });
+
+  it('generateResearchReportStream passes AbortSignal to synthesis stream', async () => {
+    mockSingleArticleSynthesisSetup([
+      { question: 'Q?', answer: 'A.', supportingArticles: ['123'] },
+    ]);
+
+    let providerSignal: AbortSignal | undefined;
+    hoisted.generateContentStream.mockImplementation(
+      async (req?: { config?: { abortSignal?: AbortSignal } }) => {
+        providerSignal = req?.config?.abortSignal;
+        return (async function* () {
+          yield { text: 'syn ' };
+          await waitForSignalAbort(providerSignal);
+        })();
+      },
+    );
+
+    const ac = new AbortController();
+    let abortedMidStream = false;
+    await expect(
+      (async () => {
+        for await (const _chunk of generateResearchReportStream(mockInput, mockAi, ac.signal)) {
+          if (!providerSignal || abortedMidStream) continue;
+          expect(providerSignal).toBeInstanceOf(AbortSignal);
+          expect(providerSignal.aborted).toBe(false);
+          ac.abort();
+          expect(providerSignal.aborted).toBe(true);
+          abortedMidStream = true;
+        }
+      })(),
+    ).rejects.toMatchObject({ code: 'STREAM_ABORTED' });
+    expect(abortedMidStream).toBe(true);
+  });
+
+  it('generateResearchReportStream aborts when signal is aborted early', async () => {
+    const ac = new AbortController();
+    ac.abort();
+    const gen = generateResearchReportStream(mockInput, mockAi, ac.signal);
+    await expect(gen.next()).rejects.toMatchObject({ code: 'STREAM_ABORTED' });
+  });
+
+  it('generateResearchReportStream maps a mid-synthesis AbortError to STREAM_ABORTED', async () => {
+    mockSingleArticleSynthesisSetup();
     const ac = new AbortController();
     hoisted.generateContentStream.mockImplementation(
       async (req?: { config?: { abortSignal?: AbortSignal } }) => {

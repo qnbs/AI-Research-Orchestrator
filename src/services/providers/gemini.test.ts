@@ -56,7 +56,10 @@ describe('createGeminiProvider', () => {
   });
 
   it('generates content with JSON schema config', async () => {
-    generateContentMock.mockResolvedValueOnce({ text: '{"topic":"aspirin"}' });
+    generateContentMock.mockResolvedValueOnce({
+      text: '{"topic":"aspirin"}',
+      candidates: [{ finishReason: 'STOP' }],
+    });
 
     const response = await provider.generateContent({
       model: 'gemini-helium',
@@ -83,7 +86,7 @@ describe('createGeminiProvider', () => {
   });
 
   it('sends a temperature only to models that use it', async () => {
-    generateContentMock.mockResolvedValue({ text: 'ok' });
+    generateContentMock.mockResolvedValue({ text: 'ok', candidates: [{ finishReason: 'STOP' }] });
     await provider.generateContent({ model: 'gemini-helium', prompt: 'x', temperature: 0.2 });
     await provider.generateContent({
       model: 'gemini-3.5-flash-lite',
@@ -118,7 +121,7 @@ describe('createGeminiProvider', () => {
     generateContentStreamMock.mockResolvedValueOnce({
       [Symbol.asyncIterator]: async function* () {
         yield { text: 'chunk-a' };
-        yield { text: 'chunk-b' };
+        yield { text: 'chunk-b', candidates: [{ finishReason: 'STOP' }] };
       },
     });
 
@@ -136,7 +139,7 @@ describe('createGeminiProvider', () => {
   it('creates a chat session with mapped history roles', async () => {
     sendMessageStreamMock.mockResolvedValueOnce({
       [Symbol.asyncIterator]: async function* () {
-        yield { text: 'reply' };
+        yield { text: 'reply', candidates: [{ finishReason: 'STOP' }] };
       },
     });
 
@@ -209,7 +212,10 @@ describe('createGeminiProvider', () => {
   });
 
   it('passes abortSignal and system instruction into generateContent', async () => {
-    generateContentMock.mockResolvedValueOnce({ text: 'ok' });
+    generateContentMock.mockResolvedValueOnce({
+      text: 'ok',
+      candidates: [{ finishReason: 'STOP' }],
+    });
     const controller = new AbortController();
     await provider.generateContent({
       model: 'gemini-helium',
@@ -236,6 +242,7 @@ describe('createGeminiProvider', () => {
       text: 'summary',
       candidates: [
         {
+          finishReason: 'STOP',
           groundingMetadata: {
             groundingChunks: [
               { web: { uri: 'https://example.org/a', title: 'A' } },
@@ -258,7 +265,10 @@ describe('createGeminiProvider', () => {
   });
 
   it('converts nested JSON schema types for Gemini', async () => {
-    generateContentMock.mockResolvedValueOnce({ text: '[]' });
+    generateContentMock.mockResolvedValueOnce({
+      text: '[]',
+      candidates: [{ finishReason: 'STOP' }],
+    });
     await provider.generateContent({
       model: 'gemini-helium',
       prompt: 'schema',
@@ -330,11 +340,158 @@ describe('createGeminiProvider', () => {
 
   it('reset forces a new GoogleGenAI client on next call', async () => {
     const { GoogleGenAI } = await import('@google/genai');
-    generateContentMock.mockResolvedValue({ text: 'ok' });
+    generateContentMock.mockResolvedValue({ text: 'ok', candidates: [{ finishReason: 'STOP' }] });
     await provider.generateContent({ model: 'gemini-helium', prompt: 'a' });
     const callsBefore = vi.mocked(GoogleGenAI).mock.calls.length;
     provider.reset?.();
     await provider.generateContent({ model: 'gemini-helium', prompt: 'b' });
     expect(vi.mocked(GoogleGenAI).mock.calls.length).toBeGreaterThan(callsBefore);
+  });
+
+  describe('incomplete, refused, silent and empty answers (#604)', () => {
+    const streamOf = (...chunks: unknown[]) => ({
+      async *[Symbol.asyncIterator]() {
+        await Promise.resolve();
+        for (const chunk of chunks) yield chunk;
+      },
+    });
+
+    it.each<[string | undefined, string]>([
+      ['MAX_TOKENS', 'PROVIDER_CUT_OFF'],
+      ['CONTINUATION', 'PROVIDER_CUT_OFF'],
+      ['SAFETY', 'PROVIDER_REFUSED'],
+      ['RECITATION', 'PROVIDER_REFUSED'],
+      ['PROHIBITED_CONTENT', 'PROVIDER_REFUSED'],
+      ['BLOCKLIST', 'PROVIDER_REFUSED'],
+      ['OTHER', 'PROVIDER_INTERRUPTED'],
+      ['FINISH_REASON_UNSPECIFIED', 'PROVIDER_INTERRUPTED'],
+      [undefined, 'PROVIDER_INTERRUPTED'],
+    ])(
+      'rejects single and streamed answers with finishReason %s as %s',
+      async (finishReason, code) => {
+        generateContentMock.mockResolvedValueOnce({
+          text: 'partial',
+          candidates: finishReason ? [{ finishReason }] : [{}],
+        });
+        await expect(
+          provider.generateContent({ model: 'gemini-helium', prompt: 'x' }),
+        ).rejects.toMatchObject({ name: 'AppError', code });
+
+        generateContentStreamMock.mockResolvedValueOnce(
+          streamOf(
+            { text: 'part' },
+            { text: '', candidates: finishReason ? [{ finishReason }] : [{}] },
+          ),
+        );
+        const parts: string[] = [];
+        await expect(
+          (async () => {
+            for await (const chunk of provider.generateContentStream({
+              model: 'gemini-helium',
+              prompt: 'x',
+            })) {
+              if (chunk.text) parts.push(chunk.text);
+            }
+          })(),
+        ).rejects.toMatchObject({ name: 'AppError', code });
+        expect(parts).toEqual(['part']);
+      },
+    );
+
+    it('rejects promptFeedback.blockReason as PROVIDER_REFUSED', async () => {
+      generateContentMock.mockResolvedValueOnce({
+        text: '',
+        promptFeedback: { blockReason: 'SAFETY' },
+        candidates: [],
+      });
+      await expect(
+        provider.generateContent({ model: 'gemini-helium', prompt: 'x' }),
+      ).rejects.toMatchObject({ name: 'AppError', code: 'PROVIDER_REFUSED' });
+    });
+
+    it('rejects a stream that ends without a terminal finishReason', async () => {
+      generateContentStreamMock.mockResolvedValueOnce(streamOf({ text: 'half' }));
+      await expect(
+        (async () => {
+          for await (const _chunk of provider.generateContentStream({
+            model: 'gemini-helium',
+            prompt: 'x',
+          })) {
+            // drain
+          }
+        })(),
+      ).rejects.toMatchObject({ name: 'AppError', code: 'PROVIDER_INTERRUPTED' });
+
+      sendMessageStreamMock.mockResolvedValueOnce(
+        streamOf({ text: 'half', candidates: [{ finishReason: 'FINISH_REASON_UNSPECIFIED' }] }),
+      );
+      const session = await provider.createChatSession({ model: 'gemini-helium' });
+      await expect(
+        (async () => {
+          for await (const _chunk of await session.sendMessageStream({ message: 'x' })) {
+            // drain
+          }
+        })(),
+      ).rejects.toMatchObject({ name: 'AppError', code: 'PROVIDER_INTERRUPTED' });
+    });
+
+    it('rejects empty single and streamed answers', async () => {
+      generateContentMock.mockResolvedValueOnce({
+        text: '  \n',
+        candidates: [{ finishReason: 'STOP' }],
+      });
+      await expect(
+        provider.generateContent({ model: 'gemini-helium', prompt: 'x' }),
+      ).rejects.toMatchObject({ name: 'AppError', code: 'PROVIDER_EMPTY' });
+
+      generateContentStreamMock.mockResolvedValueOnce(
+        streamOf({ text: '', candidates: [{ finishReason: 'STOP' }] }),
+      );
+      await expect(
+        (async () => {
+          for await (const _chunk of provider.generateContentStream({
+            model: 'gemini-helium',
+            prompt: 'x',
+          })) {
+            // drain
+          }
+        })(),
+      ).rejects.toMatchObject({ name: 'AppError', code: 'PROVIDER_EMPTY' });
+    });
+
+    it('aborts and throws PROVIDER_SILENT when a stream stops sending for 90s', async () => {
+      vi.useFakeTimers();
+      try {
+        let passedSignal: AbortSignal | undefined;
+        generateContentStreamMock.mockImplementationOnce(
+          (args: { config?: { abortSignal?: AbortSignal } }) => {
+            passedSignal = args.config?.abortSignal;
+            return Promise.resolve({
+              async *[Symbol.asyncIterator]() {
+                yield { text: 'part' };
+                await new Promise<void>(() => {});
+              },
+            });
+          },
+        );
+        const iter = provider.generateContentStream({ model: 'gemini-helium', prompt: 'x' });
+        expect(await iter.next()).toMatchObject({ value: { text: 'part' } });
+        let settled = false;
+        const pending = iter
+          .next()
+          .catch((reason: unknown) => reason)
+          .finally(() => {
+            settled = true;
+          });
+        await vi.advanceTimersByTimeAsync(89_000);
+        expect(settled).toBe(false);
+        expect(passedSignal?.aborted).toBe(false);
+        await vi.advanceTimersByTimeAsync(2_000);
+        expect(await pending).toMatchObject({ name: 'AppError', code: 'PROVIDER_SILENT' });
+        expect(passedSignal?.aborted).toBe(true);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 });

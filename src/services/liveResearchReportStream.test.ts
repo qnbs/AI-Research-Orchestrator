@@ -191,4 +191,23 @@ describe('generateLiveResearchReportStream', () => {
     expect(error).toMatchObject({ code: 'STREAM_ABORTED' });
     expect(events.at(-1)?.runUsage).toEqual({ models: ['a/paid', 'b/other'], costUsd: 0.08 });
   });
+
+  it('keeps ranked articles and streamed synthesis chunks when a provider answer is cut off (#604)', async () => {
+    const { AppError } = await import('../lib/errors');
+    generateContentStream.mockImplementation(async function* () {
+      yield { text: 'Finished part before length limit.' };
+      throw new AppError({
+        code: 'PROVIDER_CUT_OFF',
+        message: 'The answer stopped early.',
+        retryable: false,
+        context: 'openai',
+      });
+    });
+    const { events, error } = await run({ ...settings(null), provider: 'openai', model: 'gpt-5' });
+    expect(error).toMatchObject({ code: 'PROVIDER_CUT_OFF' });
+    const reportEvent = events.find((event) => event.report);
+    expect(reportEvent?.report?.rankedArticles).toHaveLength(1);
+    const chunks = events.map((event) => event.synthesisChunk).filter(Boolean);
+    expect(chunks).toEqual(['Finished part before length limit.']);
+  });
 });
