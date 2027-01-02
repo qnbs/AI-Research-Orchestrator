@@ -5,6 +5,7 @@ import {
   suggestJournalsHeuristic,
   disambiguateJournalHeuristic,
   analyzeJournalMetrics,
+  unpackJournalArticlesContext,
 } from './journalProfiler';
 import type { RankedArticle } from '../../types';
 
@@ -228,5 +229,20 @@ describe('analyzeJournalMetrics', () => {
 
   it('returns an empty array for no articles', () => {
     expect(analyzeJournalMetrics([])).toEqual([]);
+  });
+});
+
+describe('unpackJournalArticlesContext', () => {
+  it('normalizes omitted, array, and object journal article contexts', () => {
+    const sample = [makeArticle({ pmid: '1', isOpenAccess: true })];
+    expect(unpackJournalArticlesContext()).toEqual({ articles: [] });
+    expect(unpackJournalArticlesContext(sample)).toEqual({ articles: sample });
+    expect(
+      unpackJournalArticlesContext({ articles: sample, articlesFilteredToFreeFullText: true }),
+    ).toEqual({
+      articles: sample,
+      options: { articlesFilteredToFreeFullText: true },
+    });
+    expect(generateJournalProfileHeuristic('Unlisted Archive').metrics).toBeNull();
   });
 });

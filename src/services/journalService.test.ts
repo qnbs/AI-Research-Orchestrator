@@ -80,6 +80,28 @@ describe('journalService', () => {
     expect(pubmed.searchPubMedForIds).toHaveBeenCalledWith(expect.any(String), 50, ac.signal);
   });
 
+  it('returns an empty array without fetching details when no PMIDs match', async () => {
+    vi.mocked(pubmed.searchPubMedForIds).mockResolvedValue([]);
+    const articles = await findArticlesInJournal('Nature', '', false);
+    expect(articles).toEqual([]);
+    expect(pubmed.fetchArticleDetails).not.toHaveBeenCalled();
+  });
+
+  it('stops widening once enough PMIDs match and caps collected IDs at 50', async () => {
+    const sixtyIds = Array.from({ length: 60 }, (_, idx) => String(idx + 1));
+    vi.mocked(pubmed.searchPubMedForIds).mockResolvedValueOnce(sixtyIds);
+    vi.mocked(pubmed.fetchArticleDetails).mockResolvedValueOnce([]);
+
+    await findArticlesInJournal(
+      'Nature',
+      'prebunking and correction of misinformation in social media',
+      false,
+    );
+
+    expect(pubmed.searchPubMedForIds).toHaveBeenCalledTimes(1);
+    expect(pubmed.fetchArticleDetails).toHaveBeenCalledWith(sixtyIds.slice(0, 50), undefined);
+  });
+
   it('broadens multi-word topics with the #570 query ladder instead of one fixed phrase', async () => {
     vi.mocked(pubmed.searchPubMedForIds)
       .mockResolvedValueOnce(['10'])
