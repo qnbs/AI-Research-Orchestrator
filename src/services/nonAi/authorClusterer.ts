@@ -7,16 +7,12 @@
  */
 
 import type { AuthorCluster, RankedArticle } from '../../types';
-import { isSameAuthorIdentity } from '../../lib/authorIdentity';
+import { isSameAuthorIdentity, splitAuthorField } from '../../lib/authorIdentity';
 import { tokenize, ngrams, jaccardSets, throwIfAborted } from './utils';
 import { extractKeywordsFromText } from './keywordExtractor';
 
 function parseAuthorList(authors: string | undefined): string[] {
-  if (!authors) return [];
-  return authors
-    .split(/,|;|\sand\s/i)
-    .map((a) => a.trim())
-    .filter((a) => a.length > 1 && !/^et\s+al/i.test(a));
+  return splitAuthorField(authors).filter((author) => author.length > 1);
 }
 
 /**
@@ -35,16 +31,34 @@ function matchedAuthorVariants(article: Partial<RankedArticle>, targetName: stri
   return parseAuthorList(article.authors).filter((name) => isSameAuthorIdentity(name, targetName));
 }
 
+function variantsHaveInternalConflict(variants: readonly string[]): boolean {
+  for (let i = 0; i < variants.length; i++) {
+    for (let j = i + 1; j < variants.length; j++) {
+      if (!isSameAuthorIdentity(variants[i], variants[j])) return true;
+    }
+  }
+  return false;
+}
+
 function variantsAreCompatible(
   incoming: readonly string[],
   clusterVariants: ReadonlySet<string>,
 ): boolean {
+  if (incoming.length === 0 || clusterVariants.size === 0) return false;
+  if (variantsHaveInternalConflict(incoming)) return false;
   for (const candidate of incoming) {
     for (const existing of clusterVariants) {
       if (!isSameAuthorIdentity(candidate, existing)) return false;
     }
   }
   return true;
+}
+
+function pickClusterDisplayName(authorName: string, variants: ReadonlySet<string>): string {
+  const unique = Array.from(variants);
+  if (unique.length === 0 || variantsHaveInternalConflict(unique)) return authorName;
+  const longest = unique.reduce((best, current) => (current.length > best.length ? current : best));
+  return longest.length > authorName.length ? longest : authorName;
 }
 
 interface WorkingAuthorCluster {
@@ -80,13 +94,10 @@ function findBestCompatibleCluster(
   return bestIdx >= 0 && bestSim >= 0.12 ? bestIdx : -1;
 }
 
-function summarizeAuthorCluster(
-  authorName: string,
-  clusterArticles: readonly Partial<RankedArticle>[],
-): AuthorCluster {
+function summarizeAuthorCluster(authorName: string, cluster: WorkingAuthorCluster): AuthorCluster {
   const coFreq = new Map<string, number>();
   const topicBag = new Map<string, number>();
-  for (const a of clusterArticles) {
+  for (const a of cluster.articles) {
     for (const co of parseAuthorList(a.authors)) {
       if (isExcludedCoauthor(co, authorName)) continue;
       coFreq.set(co, (coFreq.get(co) ?? 0) + 1);
@@ -107,12 +118,12 @@ function summarizeAuthorCluster(
     .map(([t]) => t);
 
   return {
-    nameVariant: authorName,
+    nameVariant: pickClusterDisplayName(authorName, cluster.variants),
     primaryAffiliation: 'Affiliation not available in local records',
     topCoAuthors,
     coreTopics,
-    publicationCount: clusterArticles.length,
-    pmids: clusterArticles.map((a) => a.pmid).filter((pmid): pmid is string => Boolean(pmid)),
+    publicationCount: cluster.articles.length,
+    pmids: cluster.articles.map((a) => a.pmid).filter((pmid): pmid is string => Boolean(pmid)),
   };
 }
 
@@ -152,11 +163,12 @@ export function disambiguateAuthorHeuristic(
       for (const t of fingerprint) clusters[bestIdx].seeds.add(t);
       for (const variant of matched) clusters[bestIdx].variants.add(variant);
     } else {
-      clusters.push({ articles: [article], seeds: fingerprint, variants: new Set(matched) });
+      const seedVariants = variantsHaveInternalConflict(matched) ? [] : matched;
+      clusters.push({ articles: [article], seeds: fingerprint, variants: new Set(seedVariants) });
     }
   }
 
-  return clusters.map((c) => summarizeAuthorCluster(authorName, c.articles));
+  return clusters.map((c) => summarizeAuthorCluster(authorName, c));
 }
 
 /**

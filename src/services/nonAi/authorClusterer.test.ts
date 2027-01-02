@@ -50,10 +50,12 @@ describe('disambiguateAuthorHeuristic', () => {
   it('throws a STREAM_ABORTED AppError when the signal is already aborted', () => {
     const controller = new AbortController();
     controller.abort();
-    expect(() => disambiguateAuthorHeuristic('X', [], controller.signal)).toThrow();
+    expect(() => disambiguateAuthorHeuristic('X', [], controller.signal)).toThrow(
+      expect.objectContaining({ code: 'STREAM_ABORTED' }),
+    );
   });
 
-  it('splits genuinely distinct co-author/topic fingerprints without appending cluster suffixes to nameVariant', () => {
+  it('splits genuinely distinct co-author/topic fingerprints while still merging same-author papers', () => {
     const clusters = disambiguateAuthorHeuristic('Smith J', [
       makeArticle({
         pmid: '1',
@@ -62,26 +64,39 @@ describe('disambiguateAuthorHeuristic', () => {
         title: 'Quantum computing advances',
       }),
       makeArticle({
+        pmid: '1b',
+        authors: 'Smith J, Alpha A',
+        journal: 'Physical Review Letters',
+        title: 'Quantum computing advances part two',
+      }),
+      makeArticle({
         pmid: '2',
         authors: 'Smith J, Beta B',
         journal: 'Marine Ecology Progress',
         title: 'Marine biology conservation efforts',
       }),
     ]);
-    expect(clusters.length).toBeGreaterThanOrEqual(2);
+    expect(clusters).toHaveLength(2);
+    expect(clusters.some((c) => c.pmids.includes('1') && c.pmids.includes('1b'))).toBe(true);
     for (const cluster of clusters) {
       expect(cluster.nameVariant).toBe('Smith J');
       expect(cluster.nameVariant).not.toMatch(/\(cluster\s+\d+\)/i);
     }
   });
 
-  it('never auto-merges conflicting full first names or middle initials under an initials-only query', () => {
+  it('never auto-merges conflicting full first names, middle initials, unmatched authors, or ambiguous co-authored papers', () => {
     const clusters = disambiguateAuthorHeuristic('Smith J', [
       makeArticle({
         pmid: '10',
         authors: 'John Smith, Patel R',
         journal: 'The Lancet',
         title: 'Aspirin for cardiovascular prevention',
+      }),
+      makeArticle({
+        pmid: '10b',
+        authors: 'John Smith, Patel R',
+        journal: 'The Lancet',
+        title: 'Aspirin for cardiovascular prevention extended',
       }),
       makeArticle({
         pmid: '11',
@@ -101,11 +116,43 @@ describe('disambiguateAuthorHeuristic', () => {
         journal: 'The Lancet',
         title: 'Aspirin for cardiovascular prevention cohort',
       }),
+      makeArticle({
+        pmid: '14',
+        authors: 'John Smith, Jane Smith, Patel R',
+        journal: 'The Lancet',
+        title: 'Aspirin for cardiovascular prevention joint letter',
+      }),
+      makeArticle({
+        pmid: '15',
+        authors: 'Unrelated X, Patel R',
+        journal: 'The Lancet',
+        title: 'Aspirin for cardiovascular prevention commentary',
+      }),
     ]);
 
     const findClusterIndex = (pmid: string) => clusters.findIndex((c) => c.pmids.includes(pmid));
+    // Two papers by the same John Smith still merge together.
+    expect(findClusterIndex('10')).toBe(findClusterIndex('10b'));
+    // Conflicting people, ambiguous co-authored paper, and unmatched author stay separated.
     expect(findClusterIndex('10')).not.toBe(findClusterIndex('11'));
     expect(findClusterIndex('12')).not.toBe(findClusterIndex('13'));
+    expect(findClusterIndex('14')).not.toBe(findClusterIndex('10'));
+    expect(findClusterIndex('14')).not.toBe(findClusterIndex('11'));
+    expect(findClusterIndex('15')).not.toBe(findClusterIndex('10'));
+    expect(clusters[findClusterIndex('10')].nameVariant).toBe('John Smith');
+    expect(clusters[findClusterIndex('11')].nameVariant).toBe('Jane Smith');
+  });
+
+  it('handles semicolon-delimited comma-formatted author names during clustering', () => {
+    const clusters = disambiguateAuthorHeuristic('Smith JA', [
+      makeArticle({
+        pmid: '20',
+        authors: 'Smith, John A; Patel, R',
+      }),
+    ]);
+    expect(clusters).toHaveLength(1);
+    expect(clusters[0].topCoAuthors).toContain('Patel, R');
+    expect(clusters[0].topCoAuthors).not.toContain('Smith, John A');
   });
 });
 
@@ -144,7 +191,9 @@ describe('suggestAuthorsHeuristic', () => {
   it('throws STREAM_ABORTED when the signal is already aborted', () => {
     const controller = new AbortController();
     controller.abort();
-    expect(() => suggestAuthorsHeuristic('cancer', controller.signal)).toThrow();
+    expect(() => suggestAuthorsHeuristic('cancer', controller.signal)).toThrow(
+      expect.objectContaining({ code: 'STREAM_ABORTED' }),
+    );
   });
 });
 

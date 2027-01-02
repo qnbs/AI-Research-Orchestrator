@@ -3,12 +3,21 @@ import { renderHook, act } from '@testing-library/react';
 import { useAuthorsViewLogic } from './useAuthorsViewLogic';
 import type { RankedArticle } from '../../types';
 
-const mockSearchIdsUnwrap = vi.fn();
-const mockGetDetailsUnwrap = vi.fn();
-const mockDisambiguateAuthor = vi.fn();
-const mockGenerateAuthorProfileAnalysis = vi.fn();
-const mockSuggestAuthors = vi.fn();
-const mockSaveAuthorProfile = vi.fn();
+const {
+  mockSearchIdsUnwrap,
+  mockGetDetailsUnwrap,
+  mockDisambiguateAuthor,
+  mockGenerateAuthorProfileAnalysis,
+  mockSuggestAuthors,
+  mockSaveAuthorProfile,
+} = vi.hoisted(() => ({
+  mockSearchIdsUnwrap: vi.fn(),
+  mockGetDetailsUnwrap: vi.fn(),
+  mockDisambiguateAuthor: vi.fn(),
+  mockGenerateAuthorProfileAnalysis: vi.fn(),
+  mockSuggestAuthors: vi.fn(),
+  mockSaveAuthorProfile: vi.fn(),
+}));
 
 vi.mock('../../contexts/SettingsContext', () => ({
   useSettings: () => ({

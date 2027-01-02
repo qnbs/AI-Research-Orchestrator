@@ -15,7 +15,7 @@ export const authorTranslations = {
     'authors.suggest.heading': 'Key Researchers in',
     'authors.suggest.loading': 'AI is discovering researchers for you...',
     'authors.suggest.no_ai':
-      'Author suggestions are not available without an AI provider. Connect an AI provider in Settings or search for an author name directly.',
+      'Author suggestions require live AI mode (an active online AI provider with heuristic mode off). Switch to live AI in Settings or search for an author name directly.',
     'authors.suggest.empty': 'No author suggestions were found for this field.',
     'authors.featured.title': 'Or Browse Featured Researchers',
     'authors.featured.loading': 'Loading featured researchers...',
@@ -114,7 +114,7 @@ export const authorTranslations = {
     'authors.suggest.heading': 'Wichtige Forscher zu',
     'authors.suggest.loading': 'Die KI entdeckt Forscher für Sie...',
     'authors.suggest.no_ai':
-      'Autorenvorschläge sind ohne KI-Anbieter nicht verfügbar. Richten Sie einen KI-Anbieter in den Einstellungen ein oder suchen Sie direkt nach einem Autorennamen.',
+      'Autorenvorschläge erfordern den Live-KI-Modus (einen aktiven Online-KI-Anbieter bei deaktiviertem Heuristik-Modus). Aktivieren Sie Live-KI in den Einstellungen oder suchen Sie direkt nach einem Autorennamen.',
     'authors.suggest.empty': 'Für dieses Fachgebiet wurden keine Autorenvorschläge gefunden.',
     'authors.featured.title': 'Oder empfohlene Forscher durchsuchen',
     'authors.featured.loading': 'Empfohlene Forscher werden geladen...',

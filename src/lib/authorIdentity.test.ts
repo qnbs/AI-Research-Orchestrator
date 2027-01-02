@@ -8,6 +8,7 @@ import {
   normalizeAuthorNameForMatch,
   resolveAuthorshipPosition,
   sanitizeLegacyAuthorMetrics,
+  splitAuthorField,
 } from './authorIdentity';
 
 describe('isSameAuthorIdentity', () => {
@@ -39,10 +40,15 @@ describe('isSameAuthorIdentity', () => {
     expect(isSameAuthorIdentity('Li W', 'Wei Li')).toBe(true);
   });
 
-  it('handles comma-formatted names, dotted initials, surname-only forms, and invalid inputs', () => {
+  it('handles comma-formatted names, dotted/spaced/long initials, ambiguous casing, and invalid inputs', () => {
     expect(isSameAuthorIdentity('Smith, John A', 'Smith JA')).toBe(true);
     expect(isSameAuthorIdentity('García-López, María', 'García-López M')).toBe(true);
     expect(isSameAuthorIdentity('J.A. Smith', 'Smith JA')).toBe(true);
+    expect(isSameAuthorIdentity('Smith J A', 'Smith JA')).toBe(true);
+    expect(isSameAuthorIdentity('Smith J. A.', 'John A Smith')).toBe(true);
+    expect(isSameAuthorIdentity('Smith ABCD', 'A B C D Smith')).toBe(true);
+    expect(isSameAuthorIdentity('smith ja', 'John A Smith')).toBe(true);
+    expect(isSameAuthorIdentity('John DOE', 'Doe J')).toBe(true);
     expect(isSameAuthorIdentity('Smith', 'Smith J')).toBe(true);
     expect(isSameAuthorIdentity('Søren Østergaard', 'S Ostergaard')).toBe(true);
     expect(isSameAuthorIdentity('von, John', 'John Smith')).toBe(false);
@@ -52,7 +58,14 @@ describe('isSameAuthorIdentity', () => {
   });
 });
 
-describe('resolveAuthorshipPosition', () => {
+describe('splitAuthorField and resolveAuthorshipPosition', () => {
+  it('preserves comma-formatted author names in single-author and semicolon-delimited fields', () => {
+    expect(splitAuthorField('Smith, John A')).toEqual(['Smith, John A']);
+    expect(splitAuthorField('Smith, John A; Doe, Jane')).toEqual(['Smith, John A', 'Doe, Jane']);
+    expect(resolveAuthorshipPosition('Smith, John A', 'Smith JA')).toBe('single');
+    expect(resolveAuthorshipPosition('Smith, John A; Doe, Jane', 'Smith JA')).toBe('first');
+  });
+
   it('detects first, last, middle, single, and unresolved positions', () => {
     expect(resolveAuthorshipPosition('Smith J, Doe A', 'Smith J')).toBe('first');
     expect(resolveAuthorshipPosition('Doe A, Smith J', 'Smith J')).toBe('last');
