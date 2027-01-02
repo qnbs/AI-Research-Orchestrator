@@ -533,8 +533,8 @@ export const ArticleList: React.FC = () => {
 
 export const Pagination: React.FC = () => {
   const { t } = useTranslation();
-  const { totalPages, currentPage, setCurrentPage } = useKnowledgeBaseView();
-  if (totalPages <= 1) return null;
+  const { isVirtualizedList, totalPages, currentPage, setCurrentPage } = useKnowledgeBaseView();
+  if (isVirtualizedList || totalPages <= 1) return null;
 
   return (
     <nav className="mt-6 flex items-center justify-center gap-4 text-sm font-medium">

@@ -164,6 +164,7 @@ describe('buildHarmonizeDuplicateUpdates', () => {
     const high = makeArticle('100', 90, ['canonical']);
     const entryA = makeResearchEntry('a', [keep, low]);
     const entryB = makeResearchEntry('b', [high]);
+    const originalReportSnapshot = structuredClone(entryA.report.rankedArticles);
 
     const { updates, harmonizedCopies } = buildHarmonizeDuplicateUpdates([entryA, entryB]);
 
@@ -186,7 +187,7 @@ describe('buildHarmonizeDuplicateUpdates', () => {
       articles: updates.find((u) => u.id === 'b')!.changes.articles!,
     };
     expect(mergedA.articles.length + mergedB.articles.length).toBe(3);
-    expect(entryA.report.rankedArticles).toEqual([keep, low]);
+    expect(entryA.report.rankedArticles).toEqual(originalReportSnapshot);
 
     // Idempotent once harmonized.
     expect(buildHarmonizeDuplicateUpdates([mergedA, mergedB])).toEqual({
@@ -219,19 +220,22 @@ describe('buildHarmonizeDuplicateUpdates', () => {
     expect(harmonizedCopies).toBe(0);
   });
 
-  it('harmonizes author profile publications for duplicate PMIDs without losing tags', () => {
+  it('harmonizes author library articles for duplicate PMIDs without mutating saved profile publications', () => {
     const low = makeArticle('200', 20, ['old']);
     const high = makeArticle('200', 80, ['winner']);
     const research = makeResearchEntry('r1', [high]);
     const author = makeAuthorEntry('auth', [low]);
+    const originalPublications = structuredClone(author.profile.publications);
 
     const { updates, harmonizedCopies } = buildHarmonizeDuplicateUpdates([research, author]);
 
     expect(harmonizedCopies).toBe(2);
     const authorUpdate = updates.find((u) => u.id === 'auth');
     const authorChanges = authorUpdate?.changes as Partial<AuthorProfileEntry>;
-    expect(authorChanges.profile?.publications?.[0].customTags).toEqual(['old', 'winner']);
-    expect(authorChanges.profile?.publications?.[0].relevanceScore).toBe(80);
+    expect('profile' in (authorChanges ?? {})).toBe(false);
+    expect(authorChanges.articles?.[0].customTags).toEqual(['old', 'winner']);
+    expect(authorChanges.articles?.[0].relevanceScore).toBe(80);
+    expect(author.profile.publications).toEqual(originalPublications);
   });
 });
 

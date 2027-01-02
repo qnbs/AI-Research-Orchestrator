@@ -196,6 +196,7 @@ export const useKnowledgeBaseLogic = (
     journals,
     filteredArticles,
     paginatedArticles,
+    isVirtualizedList,
     isPageAllSelected,
     totalPages,
     handleSelect,

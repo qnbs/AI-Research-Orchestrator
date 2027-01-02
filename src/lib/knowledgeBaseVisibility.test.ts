@@ -5,12 +5,17 @@ import {
   appendHiddenArticleKeys,
   areAllDisplayedSelected,
   articleVisibilityKey,
+  buildHideArticleUpdates,
+  buildLibraryTagUpdates,
   canonicalizeArticleKey,
+  entryTopicLabels,
   filterAndSortKbArticles,
   getVisibleEntryArticles,
   matchesSelectedTopics,
+  mergeImportedLibraryTags,
   normalizeHiddenArticleKeys,
   togglePageSelection,
+  withNormalizedHiddenKeys,
 } from './knowledgeBaseVisibility';
 
 interface ArticleFixture {
@@ -140,7 +145,7 @@ describe('knowledgeBaseVisibility (#582)', () => {
     expect(getVisibleEntryArticles(missingArticles)).toEqual([]);
   });
 
-  it('preserves original researchTopic alongside custom display title for renamed entries', () => {
+  it('uses original researchTopic for renamed research entries to match the Topics dropdown', () => {
     const a1 = makeArticle({ pmid: '900', score: 88 });
     const renamed: ResearchEntry = {
       ...makeResearch({ id: 'r-renamed', title: 'Custom Label', articles: [a1] }),
@@ -154,9 +159,18 @@ describe('knowledgeBaseVisibility (#582)', () => {
       },
     };
     const [agg] = aggregateUniqueArticles([renamed], 'research');
-    expect(agg.sourceTitles).toEqual(['Original Research Question', 'Custom Label']);
+    expect(agg.sourceTitles).toEqual(['Original Research Question']);
     expect(matchesSelectedTopics(agg, ['Original Research Question'])).toBe(true);
-    expect(matchesSelectedTopics(agg, ['Custom Label'])).toBe(true);
+    expect(matchesSelectedTopics(agg, ['Custom Label'])).toBe(false);
+
+    const untitled = {
+      ...makeResearch({ id: 'r-empty-title', title: '', articles: [] }),
+      input: {
+        ...renamed.input,
+        researchTopic: '',
+      },
+    };
+    expect(entryTopicLabels(untitled)).toEqual([]);
   });
 
   it('aggregates unique visible articles across source types and preserves all sourceTitles', () => {
@@ -315,5 +329,79 @@ describe('knowledgeBaseVisibility (#582)', () => {
         'relevance',
       ).map((a) => a.pmid),
     ).toEqual(['11']);
+
+    expect(
+      filterAndSortKbArticles(
+        [
+          { ...bare, journal: 'Nature', pubYear: '2024' },
+          { ...typed, journal: 'Lancet', pubYear: '2026' },
+        ],
+        { ...baseFilter, selectedJournals: ['Nature'] },
+        '',
+        'newest',
+      ).map((a) => a.pmid),
+    ).toEqual(['10']);
+
+    expect(
+      filterAndSortKbArticles(
+        [
+          { ...bare, pubYear: '2023' },
+          { ...typed, pubYear: '2026' },
+        ],
+        baseFilter,
+        '',
+        'newest',
+      ).map((a) => a.pmid),
+    ).toEqual(['11', '10']);
+  });
+
+  it('covers canonical key matching, blank targets, missing articles, and partial import tag merging', () => {
+    const a1 = makeArticle({ pmid: '100', score: 80 });
+    const a2 = makeArticle({ pmid: '200', score: 70 });
+    const entry = makeResearch({ id: 'r1', title: 'T1', articles: [a1, a2] });
+    const untouched = makeResearch({ id: 'r2', title: 'T2', articles: [a2] });
+    const missingArticles = {
+      ...makeResearch({ id: 'r-missing', title: 'Missing', articles: [] }),
+      articles: undefined as unknown as RankedArticle[],
+    };
+
+    expect(buildLibraryTagUpdates([entry, missingArticles], 'pmid:100', ['updated'])).toEqual([
+      {
+        id: 'r1',
+        changes: {
+          articles: [{ ...a1, customTags: ['updated'] }, a2],
+        },
+      },
+    ]);
+    expect(buildLibraryTagUpdates([entry], '   ', ['noop'])).toEqual([]);
+
+    expect(buildHideArticleUpdates([entry, untouched], ['   ', 'pmid:100'])).toEqual([
+      {
+        id: 'r1',
+        changes: { hiddenArticleKeys: ['100'] },
+      },
+    ]);
+
+    expect(mergeImportedLibraryTags([a1], [a1])).toEqual([a1]);
+    const merged = mergeImportedLibraryTags([a1, a2], [{ ...a1, customTags: ['keep'] }, a2]);
+    expect(merged[0].customTags).toEqual(['keep']);
+    expect(merged[1]).toBe(a2);
+
+    const noHiddenProp = makeResearch({ id: 'r-no-prop', title: 'NoProp', articles: [a1] });
+    expect(withNormalizedHiddenKeys(noHiddenProp)).toBe(noHiddenProp);
+    const emptyHiddenProp = makeResearch({
+      id: 'r-empty-prop',
+      title: 'EmptyProp',
+      articles: [a1],
+      hiddenArticleKeys: ['   '],
+    });
+    expect('hiddenArticleKeys' in withNormalizedHiddenKeys(emptyHiddenProp)).toBe(false);
+    const validHiddenProp = makeResearch({
+      id: 'r-valid-prop',
+      title: 'ValidProp',
+      articles: [a1],
+      hiddenArticleKeys: ['pmid:100'],
+    });
+    expect(withNormalizedHiddenKeys(validHiddenProp).hiddenArticleKeys).toEqual(['100']);
   });
 });

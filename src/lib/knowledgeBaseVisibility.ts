@@ -66,13 +66,11 @@ function appendUnique(list: string[], value: string): string[] {
   return !value || list.includes(value) ? list : [...list, value];
 }
 
-/** Return topic labels associated with an entry (original research topic + display title). */
+/** Return topic labels associated with an entry (matching the Topics filter dropdown). */
 export const entryTopicLabels = (entry: KnowledgeBaseEntry): string[] => {
-  const labels: string[] = [];
-  if (entry.sourceType === 'research' && entry.input?.researchTopic) {
-    labels.push(entry.input.researchTopic);
-  }
-  return appendUnique(labels, entry.title);
+  const label =
+    entry.sourceType === 'research' ? entry.input?.researchTopic || entry.title : entry.title;
+  return label ? [label] : [];
 };
 
 interface AggregatedBucket {

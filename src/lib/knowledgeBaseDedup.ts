@@ -90,7 +90,8 @@ export const countDuplicateArticleGroups = (entries: readonly KnowledgeBaseEntry
 /**
  * Harmonize duplicate copies: sync tags and relevance from the canonical winner
  * without removing articles from any historical snapshot.
- * Research `report.rankedArticles` stays unchanged; only library-level `articles` updates.
+ * Saved snapshots (`report.rankedArticles`, `profile.publications`) stay unchanged;
+ * only library-level `articles` updates.
  */
 export const buildHarmonizeDuplicateUpdates = (
   entries: readonly KnowledgeBaseEntry[],
@@ -131,16 +132,10 @@ export const buildHarmonizeDuplicateUpdates = (
       };
       const updatedArticles = patchCopies(currentArticles, articleKey(article), changes);
 
-      const patched: KnowledgeBaseEntry = {
+      entryChanges.set(entryId, {
         ...entry,
         articles: updatedArticles,
-      };
-
-      if (patched.sourceType === 'author') {
-        patched.profile = { ...patched.profile, publications: updatedArticles };
-      }
-
-      entryChanges.set(entryId, patched);
+      });
     }
   }
 
@@ -148,7 +143,6 @@ export const buildHarmonizeDuplicateUpdates = (
     id,
     changes: {
       articles: entry.articles,
-      ...(entry.sourceType === 'author' && { profile: entry.profile }),
     },
   }));
 
