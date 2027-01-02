@@ -265,7 +265,16 @@ describe('knowledgeBaseVisibility (#582)', () => {
     );
   });
 
-  it('filters articles with missing tags, missing articleType, author/summary search, and OA flag', () => {
+  const emptyKbFilter = {
+    searchTerm: '',
+    selectedTopics: [] as string[],
+    selectedTags: [] as string[],
+    selectedArticleTypes: [] as string[],
+    selectedJournals: [] as string[],
+    showOpenAccessOnly: false,
+  };
+
+  it('filters articles by tags, articleType, author/summary search, and OA flag', () => {
     const bare = {
       ...makeArticle({ pmid: '10', score: 50 }),
       authors: 'Ada Lovelace',
@@ -282,76 +291,69 @@ describe('knowledgeBaseVisibility (#582)', () => {
       sourceId: 'r1',
       sourceTitle: 'Topic A',
     };
-    const baseFilter = {
-      searchTerm: '',
-      selectedTopics: [] as string[],
-      selectedTags: [] as string[],
-      selectedArticleTypes: [] as string[],
-      selectedJournals: [] as string[],
-      showOpenAccessOnly: false,
+
+    expect(
+      filterAndSortKbArticles(
+        [bare, typed],
+        { ...emptyKbFilter, selectedTags: ['priority'] },
+        '',
+        'relevance',
+      ).map((a) => a.pmid),
+    ).toEqual(['11']);
+    expect(
+      filterAndSortKbArticles(
+        [bare, typed],
+        { ...emptyKbFilter, selectedArticleTypes: ['Meta-Analysis'] },
+        '',
+        'relevance',
+      ).map((a) => a.pmid),
+    ).toEqual(['11']);
+    expect(
+      filterAndSortKbArticles([bare, typed], emptyKbFilter, 'lovelace', 'relevance').map(
+        (a) => a.pmid,
+      ),
+    ).toEqual(['10']);
+    expect(
+      filterAndSortKbArticles([bare, typed], emptyKbFilter, 'unique summary', 'relevance').map(
+        (a) => a.pmid,
+      ),
+    ).toEqual(['10']);
+    expect(
+      filterAndSortKbArticles(
+        [bare, typed],
+        { ...emptyKbFilter, showOpenAccessOnly: true },
+        '',
+        'relevance',
+      ).map((a) => a.pmid),
+    ).toEqual(['11']);
+  });
+
+  it('filters articles by journal and sorts by newest publication year', () => {
+    const older = {
+      ...makeArticle({ pmid: '10', score: 50 }),
+      journal: 'Nature',
+      pubYear: '2023',
+      sourceId: 'r1',
+      sourceTitle: 'Topic A',
+    };
+    const newer = {
+      ...makeArticle({ pmid: '11', score: 90 }),
+      journal: 'Lancet',
+      pubYear: '2026',
+      sourceId: 'r1',
+      sourceTitle: 'Topic A',
     };
 
     expect(
       filterAndSortKbArticles(
-        [bare, typed],
-        { ...baseFilter, selectedTags: ['priority'] },
-        '',
-        'relevance',
-      ).map((a) => a.pmid),
-    ).toEqual(['11']);
-
-    expect(
-      filterAndSortKbArticles(
-        [bare, typed],
-        { ...baseFilter, selectedArticleTypes: ['Meta-Analysis'] },
-        '',
-        'relevance',
-      ).map((a) => a.pmid),
-    ).toEqual(['11']);
-
-    expect(
-      filterAndSortKbArticles([bare, typed], baseFilter, 'lovelace', 'relevance').map(
-        (a) => a.pmid,
-      ),
-    ).toEqual(['10']);
-
-    expect(
-      filterAndSortKbArticles([bare, typed], baseFilter, 'unique summary', 'relevance').map(
-        (a) => a.pmid,
-      ),
-    ).toEqual(['10']);
-
-    expect(
-      filterAndSortKbArticles(
-        [bare, typed],
-        { ...baseFilter, showOpenAccessOnly: true },
-        '',
-        'relevance',
-      ).map((a) => a.pmid),
-    ).toEqual(['11']);
-
-    expect(
-      filterAndSortKbArticles(
-        [
-          { ...bare, journal: 'Nature', pubYear: '2024' },
-          { ...typed, journal: 'Lancet', pubYear: '2026' },
-        ],
-        { ...baseFilter, selectedJournals: ['Nature'] },
+        [older, newer],
+        { ...emptyKbFilter, selectedJournals: ['Nature'] },
         '',
         'newest',
       ).map((a) => a.pmid),
     ).toEqual(['10']);
-
     expect(
-      filterAndSortKbArticles(
-        [
-          { ...bare, pubYear: '2023' },
-          { ...typed, pubYear: '2026' },
-        ],
-        baseFilter,
-        '',
-        'newest',
-      ).map((a) => a.pmid),
+      filterAndSortKbArticles([older, newer], emptyKbFilter, '', 'newest').map((a) => a.pmid),
     ).toEqual(['11', '10']);
   });
 
