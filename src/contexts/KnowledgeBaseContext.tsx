@@ -42,8 +42,12 @@ import {
   buildResearchPrunePlan,
   countDuplicateArticleGroups,
 } from '../lib/knowledgeBaseDedup';
-import { comparableScore } from '../lib/relevanceScore';
-import { aggregateArticle } from '../lib/aggregateArticle';
+import {
+  aggregateUniqueArticles,
+  appendHiddenArticleKeys,
+  articleVisibilityKey,
+  getVisibleEntryArticles,
+} from '../lib/knowledgeBaseVisibility';
 import { KnowledgeBasePersistError } from '../lib/knowledgeBasePersistError';
 
 interface KnowledgeBaseContextType {
@@ -247,13 +251,8 @@ export const KnowledgeBaseProvider: React.FC<{ children: ReactNode }> = ({ child
       const entryToUpdate = knowledgeBase.find((e) => e.id === id);
       if (!entryToUpdate) return;
 
+      // Keep the display title separate from the original research question and profile names (#582).
       const changesForDb: KnowledgeBaseEntryChanges = { title: newTitle };
-      if (entryToUpdate.sourceType === 'research')
-        changesForDb.input = { ...entryToUpdate.input, researchTopic: newTitle };
-      else if (entryToUpdate.sourceType === 'author')
-        changesForDb.input = { ...entryToUpdate.input, authorName: newTitle };
-      else if (entryToUpdate.sourceType === 'journal')
-        changesForDb.journalProfile = { ...entryToUpdate.journalProfile, name: newTitle };
 
       try {
         await dispatch(updateKbEntry({ id, changes: changesForDb })).unwrap();
@@ -273,23 +272,18 @@ export const KnowledgeBaseProvider: React.FC<{ children: ReactNode }> = ({ child
       knowledgeBase.forEach((entry) => {
         let hasChanged = false;
         const updateArticle = (article: RankedArticle): RankedArticle => {
-          if (article.pmid === pmid) {
+          if (article.pmid === pmid || articleVisibilityKey(article) === pmid) {
             hasChanged = true;
             return { ...article, customTags: newTags };
           }
           return article;
         };
 
+        // Update only library-level articles so saved reports and hidden visibility stay intact (#582).
         const newArticles = (entry.articles || []).map(updateArticle);
         if (!hasChanged) return;
 
-        const changes: KnowledgeBaseEntryChanges = { articles: newArticles };
-        if (entry.sourceType === 'research')
-          changes.report = { ...entry.report, rankedArticles: newArticles };
-        else if (entry.sourceType === 'author')
-          changes.profile = { ...entry.profile, publications: newArticles };
-
-        updatedEntries.push({ id: entry.id, changes });
+        updatedEntries.push({ id: entry.id, changes: { articles: newArticles } });
       });
 
       if (updatedEntries.length > 0) {
@@ -307,51 +301,43 @@ export const KnowledgeBaseProvider: React.FC<{ children: ReactNode }> = ({ child
 
   const deleteArticles = useCallback(
     async (pmids: string[]) => {
-      const pmidSet = new Set(pmids);
+      const targets = new Set(pmids);
       const updates: { id: string; changes: Partial<KnowledgeBaseEntry> }[] = [];
-      const toDeleteIds: string[] = [];
 
+      // Hide matching articles in the library without mutating saved reports or deleting entries (#582).
       knowledgeBase.forEach((entry) => {
-        const keptArticles = (entry.articles || []).filter((a) => !pmidSet.has(a.pmid));
-        if (keptArticles.length < entry.articles.length) {
-          if (keptArticles.length === 0) {
-            toDeleteIds.push(entry.id);
-          } else {
-            const changes: KnowledgeBaseEntryChanges = { articles: keptArticles };
-            if (entry.sourceType === 'research')
-              changes.report = { ...entry.report, rankedArticles: keptArticles };
-            else if (entry.sourceType === 'author')
-              changes.profile = { ...entry.profile, publications: keptArticles };
-            updates.push({ id: entry.id, changes });
-          }
-        }
+        const matchedKeys = getVisibleEntryArticles(entry)
+          .filter(
+            (article) => targets.has(article.pmid) || targets.has(articleVisibilityKey(article)),
+          )
+          .map(articleVisibilityKey);
+        if (matchedKeys.length === 0) return;
+
+        updates.push({
+          id: entry.id,
+          changes: {
+            hiddenArticleKeys: appendHiddenArticleKeys(entry.hiddenArticleKeys, matchedKeys),
+          },
+        });
       });
 
-      if (updates.length > 0) await Promise.all(updates.map((u) => dispatch(updateKbEntry(u))));
-      if (toDeleteIds.length > 0) {
-        await deleteEntriesFromDb(toDeleteIds);
-        await pruneCollectionsForDeletedEntries(toDeleteIds);
+      if (updates.length === 0) return;
+
+      try {
+        await dispatch(bulkUpdateKbEntries(updates)).unwrap();
+      } catch {
+        showNotification(t('settings.kb.notification.delete_failed'), 'error');
+        throw new KnowledgeBasePersistError();
       }
 
       dispatch(fetchKnowledgeBase());
     },
-    [dispatch, knowledgeBase, pruneCollectionsForDeletedEntries],
+    [dispatch, knowledgeBase, showNotification, t],
   );
 
   const getArticles = useCallback(
-    (filterType: 'all' | 'research' | 'author' | 'journal' = 'all'): AggregatedArticle[] => {
-      const articleMap = new Map<string, AggregatedArticle>();
-      knowledgeBase.forEach((entry) => {
-        if (filterType !== 'all' && entry.sourceType !== filterType) return;
-        entry.articles.forEach((article) => {
-          const existing = articleMap.get(article.pmid);
-          if (!existing || comparableScore(article) > comparableScore(existing)) {
-            articleMap.set(article.pmid, aggregateArticle(article, entry));
-          }
-        });
-      });
-      return Array.from(articleMap.values());
-    },
+    (filterType: 'all' | 'research' | 'author' | 'journal' = 'all'): AggregatedArticle[] =>
+      aggregateUniqueArticles(knowledgeBase, filterType),
     [knowledgeBase],
   );
 

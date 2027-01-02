@@ -143,6 +143,62 @@ describe('parseAndSanitizeKnowledgeBaseImport', () => {
     expect(quarantine.legacyEnvelope).toBe(true);
   });
 
+  it('preserves hiddenArticleKeys separately from report.rankedArticles on import', () => {
+    const entry = baseResearchEntry();
+    entry.hiddenArticleKeys = ['pmid:100', 'pmid:100'];
+    const { accepted } = parseAndSanitizeKnowledgeBaseImport({
+      meta: {
+        importEnvelopeVersion: KNOWLEDGE_BASE_IMPORT_ENVELOPE_VERSION,
+        type: 'history',
+        count: 1,
+      },
+      data: [entry],
+    });
+    expect(accepted).toHaveLength(1);
+    expect(accepted[0].hiddenArticleKeys).toEqual(['pmid:100']);
+    if (accepted[0].sourceType === 'research') {
+      expect(accepted[0].report.rankedArticles).toHaveLength(1);
+    }
+  });
+
+  it('strips empty hiddenArticleKeys and normalizes non-research entries on import', () => {
+    const researchWithEmpty = baseResearchEntry();
+    researchWithEmpty.hiddenArticleKeys = [];
+    const journalEntry = {
+      id: 'j1',
+      timestamp: 2,
+      title: 'Journal',
+      sourceType: 'journal' as const,
+      articles: [],
+      hiddenArticleKeys: ['100', '100'],
+      journalProfile: {
+        name: 'Journal',
+        issn: '1234-5678',
+        description: '',
+        oaPolicy: 'Unknown',
+        focusAreas: [],
+      },
+    };
+    const { accepted } = parseAndSanitizeKnowledgeBaseImport([researchWithEmpty, journalEntry]);
+    expect(accepted).toHaveLength(2);
+    expect('hiddenArticleKeys' in accepted[0]).toBe(false);
+    expect(accepted[1].hiddenArticleKeys).toEqual(['100']);
+  });
+
+  it('rejects entries with malformed hiddenArticleKeys', () => {
+    const badType = {
+      ...baseResearchEntry(),
+      hiddenArticleKeys: [123],
+    };
+    const emptyString = {
+      ...baseResearchEntry(),
+      hiddenArticleKeys: [''],
+    };
+    const { accepted, quarantine } = parseAndSanitizeKnowledgeBaseImport([badType, emptyString]);
+    expect(accepted).toHaveLength(0);
+    expect(quarantine.rejectedCount).toBe(2);
+  });
+
   it('rejects invalid entry shapes in batch', () => {
     const { accepted, quarantine } = parseAndSanitizeKnowledgeBaseImport([
       { id: 'bad', title: 'x' },

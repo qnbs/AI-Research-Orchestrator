@@ -145,8 +145,19 @@ describe('pickCanonicalArticle', () => {
   });
 });
 
+const firstUpdatedArticle = (
+  updates: ReturnType<typeof buildHarmonizeDuplicateUpdates>['updates'],
+  id: string,
+): RankedArticle => {
+  const entry = updates.find((u) => u.id === id);
+  expect(entry).toBeDefined();
+  const article = entry!.changes.articles?.[0];
+  expect(article).toBeDefined();
+  return article!;
+};
+
 describe('buildHarmonizeDuplicateUpdates', () => {
-  it('does not remove duplicate articles from snapshots', () => {
+  it('does not remove duplicate articles from snapshots and joins tags from all copies', () => {
     const low = makeArticle('100', 10, ['old']);
     const high = makeArticle('100', 90, ['canonical']);
     const entryA = makeResearchEntry('a', [low]);
@@ -154,18 +165,47 @@ describe('buildHarmonizeDuplicateUpdates', () => {
 
     const { updates, harmonizedCopies } = buildHarmonizeDuplicateUpdates([entryA, entryB]);
 
-    expect(harmonizedCopies).toBe(1);
-    expect(updates.length).toBe(1);
-    expect(updates[0].id).toBe('a');
-    expect(updates[0].changes.articles?.length).toBe(1);
-    expect(updates[0].changes.articles?.[0].customTags).toEqual(['canonical']);
-    expect(updates[0].changes.articles?.[0].relevanceScore).toBe(90);
-    expect('report' in updates[0].changes ? updates[0].changes.report : undefined).toBeUndefined();
+    expect(harmonizedCopies).toBe(2);
+    expect(updates).toHaveLength(2);
+    const updatedA = firstUpdatedArticle(updates, 'a');
+    const updatedB = firstUpdatedArticle(updates, 'b');
+    expect(updatedA.customTags).toEqual(['canonical', 'old']);
+    expect(updatedA.relevanceScore).toBe(90);
+    expect(updatedB.customTags).toEqual(['canonical', 'old']);
+    expect('report' in updates.find((u) => u.id === 'a')!.changes).toBe(false);
 
-    const mergedA = { ...entryA, ...updates[0].changes };
-    const mergedB = entryB;
+    const mergedA: ResearchEntry = {
+      ...entryA,
+      articles: updates.find((u) => u.id === 'a')!.changes.articles!,
+    };
+    const mergedB: ResearchEntry = {
+      ...entryB,
+      articles: updates.find((u) => u.id === 'b')!.changes.articles!,
+    };
     expect(mergedA.articles.length + mergedB.articles.length).toBe(2);
     expect(entryA.report.rankedArticles[0].customTags).toEqual(['old']);
+
+    // Idempotent once harmonized.
+    expect(buildHarmonizeDuplicateUpdates([mergedA, mergedB])).toEqual({
+      updates: [],
+      harmonizedCopies: 0,
+    });
+  });
+
+  it('joins tags across equal-score duplicates regardless of entry order', () => {
+    const copyA = makeArticle('300', 80, ['cardiology', 'shared']);
+    const copyB = makeArticle('300', 80, ['shared', 'trial']);
+    const entryA = makeResearchEntry('a', [copyA]);
+    const entryB = makeResearchEntry('b', [copyB]);
+
+    const forward = buildHarmonizeDuplicateUpdates([entryA, entryB]);
+    const reverse = buildHarmonizeDuplicateUpdates([entryB, entryA]);
+
+    const expected = ['cardiology', 'shared', 'trial'];
+    expect(firstUpdatedArticle(forward.updates, 'a').customTags).toEqual(expected);
+    expect(firstUpdatedArticle(forward.updates, 'b').customTags).toEqual(expected);
+    expect(firstUpdatedArticle(reverse.updates, 'a').customTags).toEqual(expected);
+    expect(firstUpdatedArticle(reverse.updates, 'b').customTags).toEqual(expected);
   });
 
   it('returns no updates when duplicates already match', () => {
@@ -176,7 +216,7 @@ describe('buildHarmonizeDuplicateUpdates', () => {
     expect(harmonizedCopies).toBe(0);
   });
 
-  it('harmonizes author profile publications for duplicate PMIDs', () => {
+  it('harmonizes author profile publications for duplicate PMIDs without losing tags', () => {
     const low = makeArticle('200', 20, ['old']);
     const high = makeArticle('200', 80, ['winner']);
     const research = makeResearchEntry('r1', [high]);
@@ -184,10 +224,10 @@ describe('buildHarmonizeDuplicateUpdates', () => {
 
     const { updates, harmonizedCopies } = buildHarmonizeDuplicateUpdates([research, author]);
 
-    expect(harmonizedCopies).toBe(1);
+    expect(harmonizedCopies).toBe(2);
     const authorUpdate = updates.find((u) => u.id === 'auth');
     const authorChanges = authorUpdate?.changes as Partial<AuthorProfileEntry>;
-    expect(authorChanges.profile?.publications?.[0].customTags).toEqual(['winner']);
+    expect(authorChanges.profile?.publications?.[0].customTags).toEqual(['old', 'winner']);
     expect(authorChanges.profile?.publications?.[0].relevanceScore).toBe(80);
   });
 });
@@ -208,7 +248,7 @@ describe('countDuplicateArticleGroups', () => {
 });
 
 describe('buildResearchPrunePlan', () => {
-  it('excludes author-profile articles', () => {
+  it('hides low-scoring articles without mutating report.rankedArticles or deleting saved reports', () => {
     const research = makeResearchEntry('r1', [makeArticle('1', 0)]);
     const authorEntry = makeAuthorEntry('auth', [makeArticle('2', 0)]);
 
@@ -218,11 +258,27 @@ describe('buildResearchPrunePlan', () => {
     );
 
     expect(pruneCount).toBe(1);
-    expect(updates).toHaveLength(0);
-    expect(deleteEntryIds).toEqual(['r1']);
+    expect(deleteEntryIds).toEqual([]);
+    expect(updates).toHaveLength(1);
+    expect(updates[0].id).toBe('r1');
+    expect(updates[0].changes.hiddenArticleKeys).toEqual(['1']);
+    expect('report' in updates[0].changes ? updates[0].changes.report : undefined).toBeUndefined();
+    expect(updates[0].changes.articles).toBeUndefined();
+    expect(research.report.rankedArticles).toHaveLength(1);
+
+    // Re-running after applying hiddenArticleKeys is idempotent.
+    const afterPrune: ResearchEntry = {
+      ...research,
+      hiddenArticleKeys: updates[0].changes.hiddenArticleKeys,
+    };
+    expect(buildResearchPrunePlan([afterPrune, authorEntry], 1)).toEqual({
+      updates: [],
+      deleteEntryIds: [],
+      pruneCount: 0,
+    });
   });
 
-  it('prunes per entry so high-scoring copies in other reports survive', () => {
+  it('prunes per entry so high-scoring copies in other reports stay visible', () => {
     const low = makeArticle('100', 5);
     const high = makeArticle('100', 90);
     const lowReport = makeResearchEntry('r-low', [low]);
@@ -234,8 +290,10 @@ describe('buildResearchPrunePlan', () => {
     );
 
     expect(pruneCount).toBe(1);
-    expect(deleteEntryIds).toEqual(['r-low']);
-    expect(updates).toHaveLength(0);
+    expect(deleteEntryIds).toEqual([]);
+    expect(updates).toHaveLength(1);
+    expect(updates[0].id).toBe('r-low');
+    expect(updates[0].changes.hiddenArticleKeys).toEqual(['100']);
   });
 });
 

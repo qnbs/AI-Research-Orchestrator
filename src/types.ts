@@ -219,6 +219,8 @@ export interface BaseEntry {
   title: string;
   timestamp: number;
   articles: Article[];
+  /** Canonical article keys hidden in the library view without mutating historical snapshots. */
+  hiddenArticleKeys?: string[];
   sourceType: 'research' | 'author' | 'journal';
 }
 
@@ -274,6 +276,10 @@ export type KnowledgeBaseEntry = ResearchEntry | AuthorProfileEntry | JournalEnt
 export type AggregatedArticle = RankedArticle & {
   sourceTitle: string;
   sourceId: string;
+  /** All saved entry titles containing this article (for multi-report topic filtering). */
+  sourceTitles?: string[];
+  /** All saved entry IDs containing this article. */
+  sourceIds?: string[];
   /** Provider, model and privacy rule behind the ratings and summaries, for exports. */
   generatedBy?: string;
 };

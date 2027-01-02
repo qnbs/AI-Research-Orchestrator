@@ -165,6 +165,8 @@ export const settingsTranslations = {
     'settings.kb.notification.prune_failed': 'Failed to prune articles.',
     'settings.kb.notification.updated': 'Knowledge Base updated.',
     'settings.kb.notification.deleted': 'Entries deleted from the Knowledge Base.',
+    'settings.kb.notification.delete_failed':
+      'Could not hide selected articles from the Knowledge Base. Try again.',
     'settings.kb.notification.title_updated': 'Title updated.',
     'settings.kb.notification.save_failed':
       'Could not save to the Knowledge Base. Your results are still visible; try again.',
@@ -463,6 +465,8 @@ export const settingsTranslations = {
     'settings.kb.notification.prune_failed': 'Bereinigung der Artikel fehlgeschlagen.',
     'settings.kb.notification.updated': 'Wissensdatenbank aktualisiert.',
     'settings.kb.notification.deleted': 'Einträge aus der Wissensdatenbank gelöscht.',
+    'settings.kb.notification.delete_failed':
+      'Ausgewählte Artikel konnten nicht aus der Wissensdatenbank ausgeblendet werden. Versuchen Sie es erneut.',
     'settings.kb.notification.title_updated': 'Titel aktualisiert.',
     'settings.kb.notification.save_failed':
       'Speichern in der Wissensdatenbank fehlgeschlagen. Ihre Ergebnisse bleiben sichtbar; versuchen Sie es erneut.',

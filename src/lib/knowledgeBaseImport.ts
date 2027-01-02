@@ -6,6 +6,7 @@
 import type { KnowledgeBaseEntry, ResearchEntry } from '../types';
 import { buildAssessedGroundedSynthesis } from './groundedSynthesis';
 import { isKnowledgeBaseEntry } from './knowledgeBaseValidation';
+import { normalizeHiddenArticleKeys } from './knowledgeBaseVisibility';
 import { sanitizeReportForExport } from './reportExportProvenance';
 import { withCleanProvenance } from './reportProvenance';
 import { isElevatedSynthesisTrust } from './synthesisTrustTerminology';
@@ -50,13 +51,26 @@ const emptyQuarantine = (): KnowledgeBaseImportQuarantine => ({
   rejected: [],
 });
 
+const withNormalizedHiddenKeys = <T extends KnowledgeBaseEntry>(entry: T): T => {
+  const normalized = normalizeHiddenArticleKeys(entry.hiddenArticleKeys);
+  if (normalized.length > 0) {
+    return { ...entry, hiddenArticleKeys: normalized };
+  }
+  if ('hiddenArticleKeys' in entry) {
+    const rest = { ...entry };
+    delete rest.hiddenArticleKeys;
+    return rest;
+  }
+  return entry;
+};
+
 /** Sanitize a single KB entry for persistence after import. */
 export const sanitizeKnowledgeBaseEntryForImport = (
   entry: KnowledgeBaseEntry,
 ): { entry: KnowledgeBaseEntry; stats: EntryImportSanitizationStats } => {
   if (entry.sourceType !== 'research' || !entry.report) {
     return {
-      entry,
+      entry: withNormalizedHiddenKeys(entry),
       stats: {
         trustDowngraded: false,
         droppedClaims: 0,
@@ -104,11 +118,11 @@ export const sanitizeKnowledgeBaseEntryForImport = (
     trustDowngraded = true;
   }
 
-  const sanitizedEntry: ResearchEntry = {
+  const sanitizedEntry: ResearchEntry = withNormalizedHiddenKeys({
     ...entry,
     articles: report.rankedArticles,
     report,
-  };
+  });
 
   return {
     entry: sanitizedEntry,

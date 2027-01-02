@@ -12,7 +12,7 @@ import {
 } from '../../services/exportService';
 import { useDebounce } from '../../hooks/useDebounce';
 import { useTranslation } from '../../hooks/useTranslation';
-import { comparableScore } from '../../lib/relevanceScore';
+import { filterAndSortKbArticles, togglePageSelection } from '../../lib/knowledgeBaseVisibility';
 
 export const useKnowledgeBaseLogic = (
   onViewChange: (view: View) => void,
@@ -51,37 +51,10 @@ export const useKnowledgeBaseLogic = (
     return { topics, tags, articleTypes, journals };
   }, [knowledgeBase, uniqueArticles]);
 
-  const filteredArticles = useMemo(() => {
-    let articles = [...uniqueArticles];
-    if (debouncedSearchTerm) {
-      const term = debouncedSearchTerm.toLowerCase();
-      articles = articles.filter(
-        (a) =>
-          a.title.toLowerCase().includes(term) ||
-          a.authors.toLowerCase().includes(term) ||
-          a.summary.toLowerCase().includes(term),
-      );
-    }
-    if (filter.selectedTopics.length > 0)
-      articles = articles.filter((a) => filter.selectedTopics.includes(a.sourceTitle));
-    if (filter.selectedTags.length > 0)
-      articles = articles.filter((a) =>
-        filter.selectedTags.some((t) => (a.customTags || []).includes(t)),
-      );
-    if (filter.selectedArticleTypes.length > 0)
-      articles = articles.filter(
-        (a) => a.articleType && filter.selectedArticleTypes.includes(a.articleType),
-      );
-    if (filter.selectedJournals.length > 0)
-      articles = articles.filter((a) => filter.selectedJournals.includes(a.journal));
-    if (filter.showOpenAccessOnly) articles = articles.filter((a) => a.isOpenAccess);
-
-    return articles.sort((a, b) =>
-      sortOrder === 'newest'
-        ? new Date(b.pubYear).getTime() - new Date(a.pubYear).getTime()
-        : comparableScore(b) - comparableScore(a),
-    );
-  }, [uniqueArticles, filter, debouncedSearchTerm, sortOrder]);
+  const filteredArticles = useMemo(
+    () => filterAndSortKbArticles(uniqueArticles, filter, debouncedSearchTerm, sortOrder),
+    [uniqueArticles, filter, debouncedSearchTerm, sortOrder],
+  );
 
   const articlesPerPage = settings.knowledgeBase.articlesPerPage;
   const totalPages = Math.ceil(filteredArticles.length / articlesPerPage);
@@ -100,14 +73,20 @@ export const useKnowledgeBaseLogic = (
   );
 
   const handleSelectAll = useCallback(() => {
-    if (selectedPmids.length === paginatedArticles.length) setSelectedPmids([]);
-    else setSelectedPmids(paginatedArticles.map((a) => a.pmid));
-  }, [selectedPmids.length, paginatedArticles, setSelectedPmids]);
+    const pagePmids = paginatedArticles.map((article) => article.pmid);
+    if (pagePmids.length === 0) return;
+    setSelectedPmids((prev) => togglePageSelection(prev, pagePmids));
+  }, [paginatedArticles, setSelectedPmids]);
 
   const handleDelete = useCallback(async () => {
-    await deleteArticles(selectedPmids);
-    setSelectedPmids([]);
-    setShowDeleteModal(false);
+    try {
+      await deleteArticles(selectedPmids);
+      setSelectedPmids([]);
+    } catch {
+      /* KnowledgeBaseContext reports the persistence failure; preserve selection. */
+    } finally {
+      setShowDeleteModal(false);
+    }
   }, [deleteArticles, selectedPmids, setSelectedPmids]);
 
   const findRelatedInsights = useCallback(
