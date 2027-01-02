@@ -512,5 +512,31 @@ describe('createAnthropicProvider', () => {
         vi.useRealTimers();
       }
     });
+
+    it('closes the inner reader and aborts the request when a chat consumer stops early', async () => {
+      const streamController = new AbortController();
+      let requestSignal: AbortSignal | undefined;
+      createMock.mockImplementationOnce((_body: unknown, opts?: { signal?: AbortSignal }) => {
+        requestSignal = opts?.signal;
+        return Promise.resolve({
+          controller: streamController,
+          async *[Symbol.asyncIterator]() {
+            yield { type: 'content_block_delta', delta: { type: 'text_delta', text: 'first' } };
+            yield { type: 'message_delta', delta: { stop_reason: 'end_turn' } };
+          },
+        });
+      });
+      const provider = createAnthropicProvider();
+      const chat = await provider.createChatSession({ model: 'claude-sonnet-4-5' });
+      const stream = await chat.sendMessageStream({ message: 'hi' });
+      const received: string[] = [];
+      for await (const chunk of stream) {
+        if (chunk.text) received.push(chunk.text);
+        break;
+      }
+      expect(received).toEqual(['first']);
+      expect(streamController.signal.aborted).toBe(true);
+      expect(requestSignal?.aborted).toBe(true);
+    });
   });
 });

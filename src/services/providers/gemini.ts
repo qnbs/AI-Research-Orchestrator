@@ -296,6 +296,7 @@ export function createGeminiProvider(): AIProvider {
         }
         assertGeminiStream({ endings, text: answer });
       } finally {
+        controller.abort();
         dispose();
       }
     },
@@ -354,6 +355,7 @@ export function createGeminiProvider(): AIProvider {
                 { role: 'model', parts: [{ text: answer }] },
               );
             } finally {
+              controller.abort();
               dispose();
             }
           })();

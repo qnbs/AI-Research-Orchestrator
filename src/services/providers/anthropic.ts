@@ -216,6 +216,7 @@ export function createAnthropicProvider(): AIProvider {
         }
         yield { done: true };
       } finally {
+        controller.abort();
         dispose();
       }
     },
@@ -254,8 +255,8 @@ export function createAnthropicProvider(): AIProvider {
             throw error;
           }
           return (async function* () {
+            const reader = readAnthropicStream(stream, controller, request.signal);
             try {
-              const reader = readAnthropicStream(stream, controller, request.signal);
               let next = await reader.next();
               while (!next.done) {
                 yield { text: next.value };
@@ -265,7 +266,12 @@ export function createAnthropicProvider(): AIProvider {
               history.push({ role: 'user', content: message });
               history.push({ role: 'assistant', content: next.value });
             } finally {
-              dispose();
+              try {
+                await reader.return(undefined as never);
+              } finally {
+                controller.abort();
+                dispose();
+              }
             }
           })();
         },

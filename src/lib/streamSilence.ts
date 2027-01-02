@@ -16,8 +16,9 @@ async function within<T>(
   let timer: ReturnType<typeof setTimeout> | undefined;
   const limit = new Promise<never>((_resolve, reject) => {
     timer = setTimeout(() => {
-      onTimeout?.();
+      // Reject before invoking onTimeout so a synchronous abort rejection cannot win Promise.race.
       reject(silent());
+      onTimeout?.();
     }, limitMs);
   });
   try {

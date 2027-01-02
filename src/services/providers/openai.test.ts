@@ -545,7 +545,11 @@ describe('createOpenAIProvider', () => {
         let setupSignal: AbortSignal | undefined;
         createMock.mockImplementationOnce((_body: unknown, opts?: { signal?: AbortSignal }) => {
           setupSignal = opts?.signal;
-          return new Promise(() => {});
+          return new Promise((_resolve, reject) => {
+            opts?.signal?.addEventListener('abort', () => {
+              reject(new DOMException('Aborted', 'AbortError'));
+            });
+          });
         });
         const provider = createOpenAIProvider();
         const iter = provider.generateContentStream({ model: 'gpt-5', prompt: 'x' });
@@ -564,6 +568,32 @@ describe('createOpenAIProvider', () => {
       } finally {
         vi.useRealTimers();
       }
+    });
+
+    it('closes the inner reader and aborts the request when a chat consumer stops early', async () => {
+      const streamController = new AbortController();
+      let requestSignal: AbortSignal | undefined;
+      createMock.mockImplementationOnce((_body: unknown, opts?: { signal?: AbortSignal }) => {
+        requestSignal = opts?.signal;
+        return Promise.resolve({
+          controller: streamController,
+          async *[Symbol.asyncIterator]() {
+            yield { choices: [{ delta: { content: 'first' } }] };
+            yield { choices: [{ delta: { content: 'second' }, finish_reason: 'stop' }] };
+          },
+        });
+      });
+      const provider = createOpenAIProvider();
+      const chat = await provider.createChatSession({ model: 'gpt-5' });
+      const stream = await chat.sendMessageStream({ message: 'hi' });
+      const received: string[] = [];
+      for await (const chunk of stream) {
+        if (chunk.text) received.push(chunk.text);
+        break;
+      }
+      expect(received).toEqual(['first']);
+      expect(streamController.signal.aborted).toBe(true);
+      expect(requestSignal?.aborted).toBe(true);
     });
   });
 });

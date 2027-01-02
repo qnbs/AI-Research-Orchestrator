@@ -248,6 +248,7 @@ export function createOpenAIProvider(): AIProvider {
         }
         yield { done: true };
       } finally {
+        controller.abort();
         dispose();
       }
     },
@@ -284,8 +285,8 @@ export function createOpenAIProvider(): AIProvider {
             throw error;
           }
           return (async function* () {
+            const reader = readOpenAiStream(stream, controller, request.signal);
             try {
-              const reader = readOpenAiStream(stream, controller, request.signal);
               let next = await reader.next();
               while (!next.done) {
                 yield { text: next.value };
@@ -295,7 +296,12 @@ export function createOpenAIProvider(): AIProvider {
               messages.push({ role: 'user', content: message });
               messages.push({ role: 'assistant', content: next.value });
             } finally {
-              dispose();
+              try {
+                await reader.return(undefined as never);
+              } finally {
+                controller.abort();
+                dispose();
+              }
             }
           })();
         },
