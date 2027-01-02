@@ -769,6 +769,12 @@ describe('geminiService with mocked SDK', () => {
       });
   };
 
+  const waitForSignalAbort = (signal?: AbortSignal): Promise<void> =>
+    new Promise<void>((resolve) => {
+      if (signal?.aborted) return resolve();
+      signal?.addEventListener('abort', () => resolve(), { once: true });
+    });
+
   it('generateResearchReportStream passes AbortSignal to synthesis stream', async () => {
     mockSingleArticleSynthesisSetup([
       { question: 'Q?', answer: 'A.', supportingArticles: ['123'] },
@@ -780,10 +786,7 @@ describe('geminiService with mocked SDK', () => {
         providerSignal = req?.config?.abortSignal;
         return (async function* () {
           yield { text: 'syn ' };
-          await new Promise<void>((resolve) => {
-            if (providerSignal?.aborted) return resolve();
-            providerSignal?.addEventListener('abort', () => resolve(), { once: true });
-          });
+          await waitForSignalAbort(providerSignal);
         })();
       },
     );
@@ -793,13 +796,12 @@ describe('geminiService with mocked SDK', () => {
     await expect(
       (async () => {
         for await (const _chunk of generateResearchReportStream(mockInput, mockAi, ac.signal)) {
-          if (providerSignal && !abortedMidStream) {
-            expect(providerSignal).toBeInstanceOf(AbortSignal);
-            expect(providerSignal.aborted).toBe(false);
-            ac.abort();
-            expect(providerSignal.aborted).toBe(true);
-            abortedMidStream = true;
-          }
+          if (!providerSignal || abortedMidStream) continue;
+          expect(providerSignal).toBeInstanceOf(AbortSignal);
+          expect(providerSignal.aborted).toBe(false);
+          ac.abort();
+          expect(providerSignal.aborted).toBe(true);
+          abortedMidStream = true;
         }
       })(),
     ).rejects.toMatchObject({ code: 'STREAM_ABORTED' });
