@@ -152,7 +152,7 @@ export const settingsTranslations = {
       'Harmonize tags and relevance scores for duplicate PMIDs across saved entries. Historical report snapshots stay intact; the library view already deduplicates by PMID.',
     'settings.kb.prune.title': 'Prune by Relevance Score',
     'settings.kb.prune.desc':
-      'Permanently remove low-scoring articles from saved research reports only. Author and journal profiles are not pruned.',
+      'Hide low-scoring research articles from the Knowledge Base library while keeping saved reports intact. Author and journal profiles are not pruned.',
     'settings.kb.notification.no_duplicates': 'No duplicate articles found to merge.',
     'settings.kb.notification.already_canonical':
       'Duplicate articles already share canonical metadata.',
@@ -264,14 +264,15 @@ export const settingsTranslations = {
     'settings.modal.import.confirm': 'Yes, Import',
     'settings.modal.prune.title': 'Prune by Relevance Score',
     'settings.modal.prune.desc':
-      'This will permanently delete all articles from your knowledge base with a relevance score below the value you select.',
+      'This hides research articles with a relevance score below the value you select from your Knowledge Base library while keeping saved reports intact.',
     'settings.modal.prune.score_aria': 'Prune score',
-    'settings.modal.prune.warning': 'This action will permanently delete {count} article(s).',
+    'settings.modal.prune.warning':
+      'This action will hide {count} article(s) from the library view (saved reports stay intact).',
     'settings.modal.prune.confirm': 'Prune Articles',
     'settings.modal.prune.processing': 'Pruning...',
     'settings.modal.merge.title': 'Merge Duplicates',
     'settings.modal.merge.message':
-      'This harmonizes duplicate PMIDs by copying tags and relevance from the highest-scored copy. Saved report snapshots are not deleted. Proceed?',
+      'This harmonizes duplicate articles by taking relevance from the highest-scored copy and joining tags across all copies. Saved report snapshots remain intact. Proceed?',
     'settings.modal.merge.confirm': 'Yes, Merge',
     'settings.modal.merge.processing': 'Merging...',
     'settings.modal.delete_preset.title': 'Delete Preset "{name}"?',
@@ -451,7 +452,7 @@ export const settingsTranslations = {
       'Tags und Relevanz-Scores für doppelte PMIDs über gespeicherte Einträge harmonisieren. Bericht-Snapshots bleiben erhalten; die Bibliothek dedupliziert bereits per PMID.',
     'settings.kb.prune.title': 'Nach Relevanz-Score bereinigen',
     'settings.kb.prune.desc':
-      'Artikel mit niedrigem Score nur aus gespeicherten Rechercheberichten dauerhaft entfernen. Autoren- und Journalprofile werden nicht bereinigt.',
+      'Recherche-Artikel mit niedrigem Score aus der Wissensdatenbank-Bibliothek ausblenden, während gespeicherte Berichte unverändert bleiben. Autoren- und Journalprofile werden nicht bereinigt.',
     'settings.kb.notification.no_duplicates':
       'Keine doppelten Artikel zum Zusammenführen gefunden.',
     'settings.kb.notification.already_canonical':
@@ -562,14 +563,15 @@ export const settingsTranslations = {
     'settings.modal.import.confirm': 'Ja, importieren',
     'settings.modal.prune.title': 'Nach Relevanz-Score bereinigen',
     'settings.modal.prune.desc':
-      'Dadurch werden alle Artikel mit einem Relevanz-Score unter dem gewählten Wert dauerhaft gelöscht.',
+      'Dadurch werden Recherche-Artikel mit einem Relevanz-Score unter dem gewählten Wert aus der Wissensdatenbank-Bibliothek ausgeblendet, während gespeicherte Berichte unverändert bleiben.',
     'settings.modal.prune.score_aria': 'Bereinigungs-Score',
-    'settings.modal.prune.warning': 'Diese Aktion löscht dauerhaft {count} Artikel.',
+    'settings.modal.prune.warning':
+      'Diese Aktion blendet {count} Artikel in der Bibliotheksansicht aus (gespeicherte Berichte bleiben unverändert).',
     'settings.modal.prune.confirm': 'Artikel bereinigen',
     'settings.modal.prune.processing': 'Bereinigung…',
     'settings.modal.merge.title': 'Duplikate zusammenführen',
     'settings.modal.merge.message':
-      'Dies harmonisiert doppelte PMIDs durch Kopieren von Tags und Relevanz vom höchstbewerteten Exemplar. Gespeicherte Bericht-Snapshots werden nicht gelöscht. Fortfahren?',
+      'Dies harmonisiert doppelte Artikel, indem die Relevanz vom höchstbewerteten Exemplar übernommen und Tags über alle Kopien zusammengeführt werden. Gespeicherte Bericht-Snapshots bleiben unverändert. Fortfahren?',
     'settings.modal.merge.confirm': 'Ja, zusammenführen',
     'settings.modal.merge.processing': 'Zusammenführen…',
     'settings.modal.delete_preset.title': 'Preset „{name}“ löschen?',

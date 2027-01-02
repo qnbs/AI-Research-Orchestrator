@@ -149,10 +149,11 @@ describe('useKnowledgeBaseLogic (#582)', () => {
     expect(result.current.filteredArticles.map((a) => a.pmid)).toEqual(['101', '102', '103']);
   });
 
-  it('filters by search term, tags, article types, journals, open access, and newest sort', () => {
+  it('filters each facet independently (search, tags, article types, journals, open access, newest sort)', () => {
     mockUniqueArticles = [
       {
         ...makeAggregatedArticle('201', 60, 'Topic A'),
+        title: 'Shared Query Study Alpha',
         pubYear: '2024',
         customTags: ['cardio'],
         articleType: 'Clinical Trial',
@@ -161,6 +162,7 @@ describe('useKnowledgeBaseLogic (#582)', () => {
       },
       {
         ...makeAggregatedArticle('202', 95, 'Topic A'),
+        title: 'Shared Query Study Beta',
         pubYear: '2026',
         customTags: ['neuro'],
         articleType: 'Review',
@@ -169,21 +171,42 @@ describe('useKnowledgeBaseLogic (#582)', () => {
       },
       {
         ...makeAggregatedArticle('203', 80, 'Topic A'),
+        title: 'Shared Query Study Gamma',
         pubYear: '2025',
+        customTags: ['cardio'],
+        articleType: 'Review',
         journal: 'Lancet',
         isOpenAccess: true,
       },
     ];
 
-    const { result } = renderLogic({
-      searchTerm: 'Title 201',
-      selectedTopics: ['Topic A'],
-      selectedTags: ['cardio'],
-      selectedArticleTypes: ['Clinical Trial'],
-      selectedJournals: ['Lancet'],
-      showOpenAccessOnly: true,
-    });
-    expect(result.current.filteredArticles.map((a) => a.pmid)).toEqual(['201']);
+    expect(
+      renderLogic({ ...emptyFilter, searchTerm: 'Gamma' }).result.current.filteredArticles.map(
+        (a) => a.pmid,
+      ),
+    ).toEqual(['203']);
+    expect(
+      renderLogic({ ...emptyFilter, selectedTags: ['cardio'] }).result.current.filteredArticles.map(
+        (a) => a.pmid,
+      ),
+    ).toEqual(['203', '201']);
+    expect(
+      renderLogic({
+        ...emptyFilter,
+        selectedArticleTypes: ['Clinical Trial'],
+      }).result.current.filteredArticles.map((a) => a.pmid),
+    ).toEqual(['201']);
+    expect(
+      renderLogic({
+        ...emptyFilter,
+        selectedJournals: ['NEJM'],
+      }).result.current.filteredArticles.map((a) => a.pmid),
+    ).toEqual(['202']);
+    expect(
+      renderLogic({ ...emptyFilter, showOpenAccessOnly: true }).result.current.filteredArticles.map(
+        (a) => a.pmid,
+      ),
+    ).toEqual(['203', '201']);
 
     const { result: newest } = renderLogic({
       ...emptyFilter,
@@ -193,6 +216,26 @@ describe('useKnowledgeBaseLogic (#582)', () => {
       newest.current.setSortOrder('newest');
     });
     expect(newest.current.filteredArticles.map((a) => a.pmid)).toEqual(['203', '201']);
+  });
+
+  it('toggles all displayed articles in virtualized list mode and reports isPageAllSelected', () => {
+    mockUniqueArticles = Array.from({ length: 32 }, (_, idx) =>
+      makeAggregatedArticle(String(1000 + idx), 100 - idx, 'Topic A'),
+    );
+    const { result } = renderLogic(emptyFilter, []);
+    expect(result.current.isPageAllSelected).toBe(false);
+
+    act(() => {
+      result.current.handleSelectAll();
+    });
+    expect(result.current.selectedPmids).toHaveLength(32);
+    expect(result.current.isPageAllSelected).toBe(true);
+
+    act(() => {
+      result.current.handleSelectAll();
+    });
+    expect(result.current.selectedPmids).toEqual([]);
+    expect(result.current.isPageAllSelected).toBe(false);
   });
 
   it('preserves selection when deleteArticles fails', async () => {

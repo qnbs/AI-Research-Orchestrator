@@ -5,6 +5,7 @@ import {
   parseAndSanitizeKnowledgeBaseImport,
   sanitizeKnowledgeBaseEntryForImport,
 } from './knowledgeBaseImport';
+import { getVisibleEntryArticles } from './knowledgeBaseVisibility';
 
 const baseResearchEntry = (): ResearchEntry => ({
   id: 'r1',
@@ -143,9 +144,11 @@ describe('parseAndSanitizeKnowledgeBaseImport', () => {
     expect(quarantine.legacyEnvelope).toBe(true);
   });
 
-  it('preserves hiddenArticleKeys separately from report.rankedArticles on import', () => {
+  it('canonicalizes hiddenArticleKeys and preserves library tags separately from report.rankedArticles on import', () => {
     const entry = baseResearchEntry();
-    entry.hiddenArticleKeys = ['pmid:100', 'pmid:100'];
+    const originalRanked = structuredClone(entry.report.rankedArticles);
+    entry.articles = [{ ...entry.articles[0], customTags: ['user-tag', '  '] }];
+    entry.hiddenArticleKeys = ['pmid:100', '100'];
     const { accepted } = parseAndSanitizeKnowledgeBaseImport({
       meta: {
         importEnvelopeVersion: KNOWLEDGE_BASE_IMPORT_ENVELOPE_VERSION,
@@ -155,9 +158,11 @@ describe('parseAndSanitizeKnowledgeBaseImport', () => {
       data: [entry],
     });
     expect(accepted).toHaveLength(1);
-    expect(accepted[0].hiddenArticleKeys).toEqual(['pmid:100']);
+    expect(accepted[0].hiddenArticleKeys).toEqual(['100']);
+    expect(getVisibleEntryArticles(accepted[0])).toEqual([]);
+    expect(accepted[0].articles[0].customTags).toEqual(['user-tag']);
     if (accepted[0].sourceType === 'research') {
-      expect(accepted[0].report.rankedArticles).toHaveLength(1);
+      expect(accepted[0].report.rankedArticles).toEqual(originalRanked);
     }
   });
 

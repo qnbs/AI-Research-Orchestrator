@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
+import { KB_LIST_VIRTUAL_THRESHOLD } from '../../lib/knowledgeBaseVisibility';
 import { useKnowledgeBaseView } from './KnowledgeBaseViewContext';
 import { ChevronDownIcon } from '../icons/ChevronDownIcon';
 import { SearchIcon } from '../icons/SearchIcon';
@@ -252,14 +253,8 @@ export const HeaderControls: React.FC = () => {
 
 export const BulkActionsToolbar: React.FC = () => {
   const { t } = useTranslation();
-  const {
-    selectedPmids,
-    setSelectedPmids,
-    handleSelectAll,
-    setShowDeleteModal,
-    setShowExportModal,
-  } = useKnowledgeBaseView();
-  if (selectedPmids.length === 0) return null;
+  const kb = useKnowledgeBaseView();
+  if (kb.selectedPmids.length === 0) return null;
 
   return (
     <div
@@ -267,15 +262,15 @@ export const BulkActionsToolbar: React.FC = () => {
       style={{ animationDuration: '200ms' }}
     >
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <UiIconButton label={t('kb.clear_selection')} onClick={() => setSelectedPmids([])}>
+        <UiIconButton label={t('kb.clear_selection')} onClick={() => kb.setSelectedPmids([])}>
           <XCircleIcon className="h-6 w-6" />
         </UiIconButton>
         <span className="whitespace-nowrap font-semibold text-text-primary">
-          {t(selectedPmids.length === 1 ? 'kb.selected_one' : 'kb.selected_other', {
-            count: selectedPmids.length,
+          {t(kb.selectedPmids.length === 1 ? 'kb.selected_one' : 'kb.selected_other', {
+            count: kb.selectedPmids.length,
           })}
         </span>
-        <UiButton variant="ghost" onClick={handleSelectAll}>
+        <UiButton variant="ghost" aria-pressed={kb.isPageAllSelected} onClick={kb.handleSelectAll}>
           {t('kb.select_all_page')}
         </UiButton>
       </div>
@@ -283,20 +278,20 @@ export const BulkActionsToolbar: React.FC = () => {
         <UiIconButton
           label={t('kb.delete_selected')}
           tone="danger"
-          onClick={() => setShowDeleteModal(true)}
+          onClick={() => kb.setShowDeleteModal(true)}
         >
           <TrashIcon className="h-5 w-5" />
         </UiIconButton>
-        <UiIconButton label={t('kb.export_pdf')} onClick={() => setShowExportModal('pdf')}>
+        <UiIconButton label={t('kb.export_pdf')} onClick={() => kb.setShowExportModal('pdf')}>
           <PdfIcon className="h-5 w-5" />
         </UiIconButton>
-        <UiIconButton label={t('kb.export_csv')} onClick={() => setShowExportModal('csv')}>
+        <UiIconButton label={t('kb.export_csv')} onClick={() => kb.setShowExportModal('csv')}>
           <CsvIcon className="h-5 w-5" />
         </UiIconButton>
-        <UiIconButton label={t('kb.export_bib')} onClick={() => setShowExportModal('bib')}>
+        <UiIconButton label={t('kb.export_bib')} onClick={() => kb.setShowExportModal('bib')}>
           <CitationIcon className="h-5 w-5" />
         </UiIconButton>
-        <UiIconButton label={t('kb.export_ris')} onClick={() => setShowExportModal('ris')}>
+        <UiIconButton label={t('kb.export_ris')} onClick={() => kb.setShowExportModal('ris')}>
           <DocumentIcon className="h-5 w-5" />
         </UiIconButton>
       </div>
@@ -431,7 +426,7 @@ const KBArticleListItem: React.FC<{
 
 // ── Virtualization threshold ──────────────────────────────────────────────────
 // Below this count: standard pagination. At or above: full virtual scroll.
-const VIRTUAL_THRESHOLD = 30;
+const VIRTUAL_THRESHOLD = KB_LIST_VIRTUAL_THRESHOLD;
 
 export const ArticleList: React.FC = () => {
   const { t } = useTranslation();

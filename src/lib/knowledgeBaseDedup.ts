@@ -167,6 +167,29 @@ export type ResearchPrunePlan = {
   pruneCount: number;
 };
 
+function collectPrunableKeys(
+  entry: KnowledgeBaseEntry,
+  pruneScore: number,
+): { keysToHide: string[]; prunedCopyCount: number } {
+  const copiesByKey = new Map<string, RankedArticle[]>();
+  for (const article of getVisibleEntryArticles(entry)) {
+    const key = articleKey(article);
+    const bucket = copiesByKey.get(key) ?? [];
+    bucket.push(article);
+    copiesByKey.set(key, bucket);
+  }
+  const keysToHide: string[] = [];
+  let prunedCopyCount = 0;
+  for (const [key, copies] of copiesByKey.entries()) {
+    // Only hide a key when every visible copy in this entry falls below pruneScore.
+    if (copies.every((copy) => isRated(copy) && copy.relevanceScore < pruneScore)) {
+      keysToHide.push(key);
+      prunedCopyCount += copies.length;
+    }
+  }
+  return { keysToHide, prunedCopyCount };
+}
+
 /**
  * Build per-entry non-destructive research prune updates (#582): rated articles
  * below `pruneScore` are hidden in the library via `hiddenArticleKeys` while
@@ -182,16 +205,14 @@ export const buildResearchPrunePlan = (
 
   for (const entry of entries) {
     if (entry.sourceType !== 'research') continue;
-    const toHide = getVisibleEntryArticles(entry)
-      .filter((article) => isRated(article) && article.relevanceScore < pruneScore)
-      .map(articleKey);
-    if (toHide.length === 0) continue;
+    const { keysToHide, prunedCopyCount } = collectPrunableKeys(entry, pruneScore);
+    if (keysToHide.length === 0) continue;
 
-    pruneCount += toHide.length;
+    pruneCount += prunedCopyCount;
     updates.push({
       id: entry.id,
       changes: {
-        hiddenArticleKeys: appendHiddenArticleKeys(entry.hiddenArticleKeys, toHide),
+        hiddenArticleKeys: appendHiddenArticleKeys(entry.hiddenArticleKeys, keysToHide),
       },
     });
   }

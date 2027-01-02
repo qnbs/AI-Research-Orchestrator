@@ -384,7 +384,7 @@ describe('KnowledgeBaseProvider', () => {
     await waitFor(() => expect(result.current.uniqueArticles).toHaveLength(0));
     expect(result.current.knowledgeBase).toHaveLength(1);
     const saved = result.current.knowledgeBase[0];
-    expect(saved.sourceType === 'research' && saved.report.rankedArticles).toHaveLength(1);
+    expect(saved.sourceType === 'research' && saved.report.rankedArticles).toEqual([artA]);
   });
 
   it('deleteArticles unwraps failures, notifies error, and rejects with KnowledgeBasePersistError', async () => {
@@ -513,13 +513,64 @@ describe('KnowledgeBaseProvider', () => {
     );
   });
 
-  it('deleteArticles is a no-op when no visible article matches and ignores unknown rename ids', async () => {
+  it('deleteArticles ignores already-hidden articles, matches equivalent legacy keys, and serializes concurrent hides', async () => {
+    const artAlreadyHidden = {
+      pmid: '111',
+      title: 'Already Hidden',
+      authors: 'A',
+      journal: 'J',
+      pubYear: '2026',
+      summary: 'S',
+      relevanceScore: 80,
+      relevanceExplanation: 'R',
+      keywords: [],
+      isOpenAccess: true,
+    };
+    const artPmc = { ...artAlreadyHidden, pmid: 'pmcid:PMC999', title: 'PMC Copy' };
+    const artSecond = { ...artAlreadyHidden, pmid: '222', title: 'Second Article' };
+    const entry: KnowledgeBaseEntry = {
+      id: 'report-multi',
+      timestamp: 10,
+      sourceType: 'research',
+      title: 'Multi Report',
+      articles: [artAlreadyHidden, artPmc, artSecond],
+      hiddenArticleKeys: ['111'],
+      input: minimalInput,
+      report: { ...minimalReport, rankedArticles: [artAlreadyHidden, artPmc, artSecond] },
+    };
+    vi.mocked(databaseService.getAllEntries).mockResolvedValue([entry]);
     const { result } = await mountKnowledgeBase();
+    await waitFor(() => expect(result.current.uniqueArticles).toHaveLength(2));
+
+    // Re-hiding an already-hidden article issues no DB write.
     await act(async () => {
-      await result.current.deleteArticles(['non-existent']);
+      await result.current.deleteArticles(['111']);
       await result.current.updateEntryTitle('missing-id', 'Ignored');
     });
     expect(databaseService.bulkUpdateEntriesInTransaction).not.toHaveBeenCalled();
     expect(databaseService.updateEntry).not.toHaveBeenCalled();
+
+    // Concurrent deletes serialize and canonicalize legacy PMCID keys without clobbering each other.
+    vi.mocked(databaseService.getAllEntries).mockResolvedValueOnce([
+      { ...entry, hiddenArticleKeys: ['111', 'pmcid:999'] },
+    ]);
+    vi.mocked(databaseService.getAllEntries).mockResolvedValueOnce([
+      { ...entry, hiddenArticleKeys: ['111', 'pmcid:999', '222'] },
+    ]);
+    await act(async () => {
+      await Promise.all([
+        result.current.deleteArticles(['pmcid:999']),
+        result.current.deleteArticles(['222']),
+      ]);
+    });
+
+    const calls = vi.mocked(databaseService.bulkUpdateEntriesInTransaction).mock.calls;
+    expect(calls).toHaveLength(2);
+    expect(calls[0]?.[0]).toEqual([
+      { id: 'report-multi', changes: { hiddenArticleKeys: ['111', 'pmcid:999'] } },
+    ]);
+    expect(calls[1]?.[0]).toEqual([
+      { id: 'report-multi', changes: { hiddenArticleKeys: ['111', 'pmcid:999', '222'] } },
+    ]);
   });
 });

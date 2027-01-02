@@ -233,6 +233,7 @@ describe('knowledgeBaseSlice', () => {
         isOpenAccess: true,
       };
       const a2 = { ...a1, pmid: '200', title: 'Hidden Study' };
+      const a3 = { ...a1, pmid: '300', title: 'Topic Two Only' };
       const e1 = {
         id: 'e1',
         sourceType: 'research',
@@ -246,7 +247,7 @@ describe('knowledgeBaseSlice', () => {
         sourceType: 'research',
         timestamp: 2000,
         title: 'Topic Two',
-        articles: [{ ...a1, relevanceScore: 95 }],
+        articles: [{ ...a1, relevanceScore: 95 }, a3],
       } as unknown as KnowledgeBaseEntry;
 
       let state = knowledgeBaseReducer(
@@ -257,7 +258,7 @@ describe('knowledgeBaseSlice', () => {
       const root = { knowledgeBase: state } as unknown as RootState;
 
       const unique = selectUniqueArticles(root);
-      expect(unique.map((a) => a.pmid)).toEqual(['100']);
+      expect(unique.map((a) => a.pmid)).toEqual(['100', '300']);
       expect(selectFilteredArticles(root).map((a) => a.pmid)).toEqual(['100']);
     });
   });

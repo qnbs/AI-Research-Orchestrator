@@ -3,7 +3,9 @@ import type { AuthorProfileEntry, JournalEntry, RankedArticle, ResearchEntry } f
 import {
   aggregateUniqueArticles,
   appendHiddenArticleKeys,
+  areAllDisplayedSelected,
   articleVisibilityKey,
+  canonicalizeArticleKey,
   filterAndSortKbArticles,
   getVisibleEntryArticles,
   matchesSelectedTopics,
@@ -100,18 +102,19 @@ const makeJournal = ({ id, title, articles }: EntryFixture): JournalEntry => ({
 });
 
 describe('knowledgeBaseVisibility (#582)', () => {
-  it('normalizes and appends hiddenArticleKeys without duplicates or empty entries', () => {
+  it('normalizes and canonicalizes hiddenArticleKeys without duplicates or empty entries', () => {
     expect(normalizeHiddenArticleKeys(undefined)).toEqual([]);
     expect(normalizeHiddenArticleKeys([])).toEqual([]);
-    expect(normalizeHiddenArticleKeys(['100', '', '100', 'doi:10.1/a'])).toEqual([
-      '100',
-      'doi:10.1/a',
-    ]);
+    expect(canonicalizeArticleKey('   ')).toBe('');
+    expect(canonicalizeArticleKey('pmid:100')).toBe('100');
+    expect(
+      normalizeHiddenArticleKeys(['pmid:100', ' 100 ', '', '   ', 'doi:10.1/a', 123 as never]),
+    ).toEqual(['100', 'doi:10.1/a']);
     expect(appendHiddenArticleKeys(undefined, ['100', '200'])).toEqual(['100', '200']);
-    expect(appendHiddenArticleKeys(['100'], ['100', '300'])).toEqual(['100', '300']);
+    expect(appendHiddenArticleKeys(['100'], ['pmid:100', '300'])).toEqual(['100', '300']);
   });
 
-  it('returns visible articles for entries with and without hiddenArticleKeys', () => {
+  it('returns visible articles for entries with canonicalized legacy hidden keys', () => {
     const a1 = makeArticle({ pmid: '101', score: 80 });
     const a2 = makeArticle({ pmid: '102', score: 70 });
     const legacy = makeResearch({ id: 'r-legacy', title: 'Legacy', articles: [a1, a2] });
@@ -129,12 +132,31 @@ describe('knowledgeBaseVisibility (#582)', () => {
       id: 'r-hidden',
       title: 'Hidden',
       articles: [a1, a2],
-      hiddenArticleKeys: [articleVisibilityKey(a1)],
+      hiddenArticleKeys: [`pmid:${articleVisibilityKey(a1)}`],
     });
     expect(getVisibleEntryArticles(withHidden)).toEqual([a2]);
 
     const missingArticles = { ...legacy, articles: undefined as unknown as RankedArticle[] };
     expect(getVisibleEntryArticles(missingArticles)).toEqual([]);
+  });
+
+  it('preserves original researchTopic alongside custom display title for renamed entries', () => {
+    const a1 = makeArticle({ pmid: '900', score: 88 });
+    const renamed: ResearchEntry = {
+      ...makeResearch({ id: 'r-renamed', title: 'Custom Label', articles: [a1] }),
+      input: {
+        researchTopic: 'Original Research Question',
+        dateRange: 'any',
+        articleTypes: [],
+        synthesisFocus: 'overview',
+        maxArticlesToScan: 10,
+        topNToSynthesize: 5,
+      },
+    };
+    const [agg] = aggregateUniqueArticles([renamed], 'research');
+    expect(agg.sourceTitles).toEqual(['Original Research Question', 'Custom Label']);
+    expect(matchesSelectedTopics(agg, ['Original Research Question'])).toBe(true);
+    expect(matchesSelectedTopics(agg, ['Custom Label'])).toBe(true);
   });
 
   it('aggregates unique visible articles across source types and preserves all sourceTitles', () => {
@@ -190,6 +212,8 @@ describe('knowledgeBaseVisibility (#582)', () => {
   });
 
   it('toggles page selection by ID without dropping selections on other pages', () => {
+    expect(areAllDisplayedSelected(['101'], [])).toBe(false);
+    expect(areAllDisplayedSelected(['101', '102'], ['101', '102'])).toBe(true);
     expect(togglePageSelection(['101'], [])).toEqual(['101']);
     expect(togglePageSelection(['101', '102'], ['103', '104'])).toEqual([
       '101',
@@ -202,6 +226,29 @@ describe('knowledgeBaseVisibility (#582)', () => {
       '101',
       '102',
     ]);
+  });
+
+  it('guards search filtering against imported articles with missing text fields', () => {
+    const partialImported = {
+      pmid: '777',
+      relevanceScore: 50,
+      relevanceExplanation: '',
+      keywords: [],
+      isOpenAccess: false,
+      sourceId: 'r-imp',
+      sourceTitle: 'Imported',
+    } as unknown as import('../types').AggregatedArticle;
+    const baseFilter = {
+      searchTerm: '',
+      selectedTopics: [] as string[],
+      selectedTags: [] as string[],
+      selectedArticleTypes: [] as string[],
+      selectedJournals: [] as string[],
+      showOpenAccessOnly: false,
+    };
+    expect(filterAndSortKbArticles([partialImported], baseFilter, 'aspirin', 'relevance')).toEqual(
+      [],
+    );
   });
 
   it('filters articles with missing tags, missing articleType, author/summary search, and OA flag', () => {

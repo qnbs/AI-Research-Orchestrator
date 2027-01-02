@@ -12,7 +12,12 @@ import {
 } from '../../services/exportService';
 import { useDebounce } from '../../hooks/useDebounce';
 import { useTranslation } from '../../hooks/useTranslation';
-import { filterAndSortKbArticles, togglePageSelection } from '../../lib/knowledgeBaseVisibility';
+import {
+  areAllDisplayedSelected,
+  filterAndSortKbArticles,
+  KB_LIST_VIRTUAL_THRESHOLD,
+  togglePageSelection,
+} from '../../lib/knowledgeBaseVisibility';
 
 export const useKnowledgeBaseLogic = (
   onViewChange: (view: View) => void,
@@ -43,7 +48,11 @@ export const useKnowledgeBaseLogic = (
 
   const { topics, tags, articleTypes, journals } = useMemo(() => {
     const topics = [
-      ...new Set(knowledgeBase.filter((e) => e.sourceType === 'research').map((e) => e.title)),
+      ...new Set(
+        knowledgeBase
+          .filter((e) => e.sourceType === 'research')
+          .map((e) => e.input?.researchTopic || e.title),
+      ),
     ];
     const tags = [...new Set(uniqueArticles.flatMap((a) => a.customTags || []))];
     const articleTypes = [...new Set(uniqueArticles.flatMap((a) => a.articleType || []))];
@@ -62,6 +71,17 @@ export const useKnowledgeBaseLogic = (
     (currentPage - 1) * articlesPerPage,
     currentPage * articlesPerPage,
   );
+  const isVirtualizedList =
+    viewMode === 'list' && filteredArticles.length >= KB_LIST_VIRTUAL_THRESHOLD;
+  const displayedArticles = isVirtualizedList ? filteredArticles : paginatedArticles;
+  const displayedPmids = useMemo(
+    () => displayedArticles.map((article) => article.pmid),
+    [displayedArticles],
+  );
+  const isPageAllSelected = useMemo(
+    () => areAllDisplayedSelected(selectedPmids, displayedPmids),
+    [selectedPmids, displayedPmids],
+  );
 
   const handleSelect = useCallback(
     (pmid: string) => {
@@ -73,10 +93,9 @@ export const useKnowledgeBaseLogic = (
   );
 
   const handleSelectAll = useCallback(() => {
-    const pagePmids = paginatedArticles.map((article) => article.pmid);
-    if (pagePmids.length === 0) return;
-    setSelectedPmids((prev) => togglePageSelection(prev, pagePmids));
-  }, [paginatedArticles, setSelectedPmids]);
+    if (displayedPmids.length === 0) return;
+    setSelectedPmids((prev) => togglePageSelection(prev, displayedPmids));
+  }, [displayedPmids, setSelectedPmids]);
 
   const handleDelete = useCallback(async () => {
     try {
@@ -177,6 +196,7 @@ export const useKnowledgeBaseLogic = (
     journals,
     filteredArticles,
     paginatedArticles,
+    isPageAllSelected,
     totalPages,
     handleSelect,
     handleSelectAll,

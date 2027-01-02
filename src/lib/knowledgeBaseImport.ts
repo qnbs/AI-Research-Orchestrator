@@ -6,7 +6,7 @@
 import type { KnowledgeBaseEntry, ResearchEntry } from '../types';
 import { buildAssessedGroundedSynthesis } from './groundedSynthesis';
 import { isKnowledgeBaseEntry } from './knowledgeBaseValidation';
-import { normalizeHiddenArticleKeys } from './knowledgeBaseVisibility';
+import { mergeImportedLibraryTags, withNormalizedHiddenKeys } from './knowledgeBaseVisibility';
 import { sanitizeReportForExport } from './reportExportProvenance';
 import { withCleanProvenance } from './reportProvenance';
 import { isElevatedSynthesisTrust } from './synthesisTrustTerminology';
@@ -50,19 +50,6 @@ const emptyQuarantine = (): KnowledgeBaseImportQuarantine => ({
   uncitedParagraphsRemoved: 0,
   rejected: [],
 });
-
-const withNormalizedHiddenKeys = <T extends KnowledgeBaseEntry>(entry: T): T => {
-  const normalized = normalizeHiddenArticleKeys(entry.hiddenArticleKeys);
-  if (normalized.length > 0) {
-    return { ...entry, hiddenArticleKeys: normalized };
-  }
-  if ('hiddenArticleKeys' in entry) {
-    const rest = { ...entry };
-    delete rest.hiddenArticleKeys;
-    return rest;
-  }
-  return entry;
-};
 
 /** Sanitize a single KB entry for persistence after import. */
 export const sanitizeKnowledgeBaseEntryForImport = (
@@ -118,9 +105,10 @@ export const sanitizeKnowledgeBaseEntryForImport = (
     trustDowngraded = true;
   }
 
+  const libraryArticles = mergeImportedLibraryTags(report.rankedArticles, entry.articles);
   const sanitizedEntry: ResearchEntry = withNormalizedHiddenKeys({
     ...entry,
-    articles: report.rankedArticles,
+    articles: libraryArticles,
     report,
   });
 
