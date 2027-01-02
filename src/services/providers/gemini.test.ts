@@ -56,7 +56,10 @@ describe('createGeminiProvider', () => {
   });
 
   it('generates content with JSON schema config', async () => {
-    generateContentMock.mockResolvedValueOnce({ text: '{"topic":"aspirin"}' });
+    generateContentMock.mockResolvedValueOnce({
+      text: '{"topic":"aspirin"}',
+      candidates: [{ finishReason: 'STOP' }],
+    });
 
     const response = await provider.generateContent({
       model: 'gemini-helium',
@@ -83,7 +86,7 @@ describe('createGeminiProvider', () => {
   });
 
   it('sends a temperature only to models that use it', async () => {
-    generateContentMock.mockResolvedValue({ text: 'ok' });
+    generateContentMock.mockResolvedValue({ text: 'ok', candidates: [{ finishReason: 'STOP' }] });
     await provider.generateContent({ model: 'gemini-helium', prompt: 'x', temperature: 0.2 });
     await provider.generateContent({
       model: 'gemini-3.5-flash-lite',
@@ -209,7 +212,10 @@ describe('createGeminiProvider', () => {
   });
 
   it('passes abortSignal and system instruction into generateContent', async () => {
-    generateContentMock.mockResolvedValueOnce({ text: 'ok' });
+    generateContentMock.mockResolvedValueOnce({
+      text: 'ok',
+      candidates: [{ finishReason: 'STOP' }],
+    });
     const controller = new AbortController();
     await provider.generateContent({
       model: 'gemini-helium',
@@ -236,6 +242,7 @@ describe('createGeminiProvider', () => {
       text: 'summary',
       candidates: [
         {
+          finishReason: 'STOP',
           groundingMetadata: {
             groundingChunks: [
               { web: { uri: 'https://example.org/a', title: 'A' } },
@@ -258,7 +265,10 @@ describe('createGeminiProvider', () => {
   });
 
   it('converts nested JSON schema types for Gemini', async () => {
-    generateContentMock.mockResolvedValueOnce({ text: '[]' });
+    generateContentMock.mockResolvedValueOnce({
+      text: '[]',
+      candidates: [{ finishReason: 'STOP' }],
+    });
     await provider.generateContent({
       model: 'gemini-helium',
       prompt: 'schema',
@@ -330,7 +340,7 @@ describe('createGeminiProvider', () => {
 
   it('reset forces a new GoogleGenAI client on next call', async () => {
     const { GoogleGenAI } = await import('@google/genai');
-    generateContentMock.mockResolvedValue({ text: 'ok' });
+    generateContentMock.mockResolvedValue({ text: 'ok', candidates: [{ finishReason: 'STOP' }] });
     await provider.generateContent({ model: 'gemini-helium', prompt: 'a' });
     const callsBefore = vi.mocked(GoogleGenAI).mock.calls.length;
     provider.reset?.();
@@ -340,12 +350,13 @@ describe('createGeminiProvider', () => {
 
   describe('incomplete, refused, silent and empty answers (#604)', () => {
     const streamOf = (...chunks: unknown[]) => ({
-      [Symbol.asyncIterator]: async function* () {
+      async *[Symbol.asyncIterator]() {
+        await Promise.resolve();
         for (const chunk of chunks) yield chunk;
       },
     });
 
-    it.each<[string, string]>([
+    it.each<[string | undefined, string]>([
       ['MAX_TOKENS', 'PROVIDER_CUT_OFF'],
       ['CONTINUATION', 'PROVIDER_CUT_OFF'],
       ['SAFETY', 'PROVIDER_REFUSED'],
@@ -353,19 +364,24 @@ describe('createGeminiProvider', () => {
       ['PROHIBITED_CONTENT', 'PROVIDER_REFUSED'],
       ['BLOCKLIST', 'PROVIDER_REFUSED'],
       ['OTHER', 'PROVIDER_INTERRUPTED'],
+      ['FINISH_REASON_UNSPECIFIED', 'PROVIDER_INTERRUPTED'],
+      [undefined, 'PROVIDER_INTERRUPTED'],
     ])(
       'rejects single and streamed answers with finishReason %s as %s',
       async (finishReason, code) => {
         generateContentMock.mockResolvedValueOnce({
           text: 'partial',
-          candidates: [{ finishReason }],
+          candidates: finishReason ? [{ finishReason }] : [{}],
         });
         await expect(
           provider.generateContent({ model: 'gemini-helium', prompt: 'x' }),
         ).rejects.toMatchObject({ name: 'AppError', code });
 
         generateContentStreamMock.mockResolvedValueOnce(
-          streamOf({ text: 'part' }, { text: '', candidates: [{ finishReason }] }),
+          streamOf(
+            { text: 'part' },
+            { text: '', candidates: finishReason ? [{ finishReason }] : [{}] },
+          ),
         );
         const parts: string[] = [];
         await expect(
@@ -448,20 +464,29 @@ describe('createGeminiProvider', () => {
       try {
         let passedSignal: AbortSignal | undefined;
         generateContentStreamMock.mockImplementationOnce(
-          async (args: { config?: { abortSignal?: AbortSignal } }) => {
+          (args: { config?: { abortSignal?: AbortSignal } }) => {
             passedSignal = args.config?.abortSignal;
-            return {
-              [Symbol.asyncIterator]: async function* () {
+            return Promise.resolve({
+              async *[Symbol.asyncIterator]() {
                 yield { text: 'part' };
                 await new Promise<void>(() => {});
               },
-            };
+            });
           },
         );
         const iter = provider.generateContentStream({ model: 'gemini-helium', prompt: 'x' });
         expect(await iter.next()).toMatchObject({ value: { text: 'part' } });
-        const pending = iter.next().catch((reason: unknown) => reason);
-        await vi.advanceTimersByTimeAsync(91_000);
+        let settled = false;
+        const pending = iter
+          .next()
+          .catch((reason: unknown) => reason)
+          .finally(() => {
+            settled = true;
+          });
+        await vi.advanceTimersByTimeAsync(89_000);
+        expect(settled).toBe(false);
+        expect(passedSignal?.aborted).toBe(false);
+        await vi.advanceTimersByTimeAsync(2_000);
         expect(await pending).toMatchObject({ name: 'AppError', code: 'PROVIDER_SILENT' });
         expect(passedSignal?.aborted).toBe(true);
       } finally {

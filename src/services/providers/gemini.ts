@@ -1,18 +1,18 @@
 import { GoogleGenAI, type ThinkingLevel } from '@google/genai';
 import { isAbortLikeError } from '../../lib/abortUtils';
 import { AppError } from '../../lib/errors';
-import { limitSilence } from '../../lib/streamSilence';
+import { limitSilence, withinFirstPartLimit } from '../../lib/streamSilence';
 import { getProviderApiKey } from '../apiKeyService';
 import { acceptsTemperature, acceptsThinkingLevel, CONNECTION_TEST_MODELS } from './modelCatalog';
 import { isTextModel, sortModelList } from './modelLists';
 import type { AIProvider } from './provider';
 import {
+  assertGeminiSingle,
+  assertGeminiStream,
   createLinkedAbortController,
   extractGeminiEnding,
+  PROVIDER_IDENTITIES,
   silentProviderAnswer,
-  throwIfEmptyAnswer,
-  throwIfGeminiIncomplete,
-  throwIfGeminiStreamUnfinished,
   type GeminiEnding,
 } from './providerAnswer';
 import type {
@@ -260,9 +260,8 @@ export function createGeminiProvider(): AIProvider {
           abortSignal: request.signal,
         },
       });
-      throwIfGeminiIncomplete(extractGeminiEnding(response));
       const text = response.text ?? '';
-      throwIfEmptyAnswer(text, 'gemini');
+      assertGeminiSingle({ response, text });
       return {
         text,
         sources: extractSources(response),
@@ -272,30 +271,30 @@ export function createGeminiProvider(): AIProvider {
     async *generateContentStream(request: AIContentRequest): AsyncGenerator<AIStreamChunk> {
       const ai = await getClient();
       const { controller, dispose } = createLinkedAbortController(request.signal);
+      const silent = () => silentProviderAnswer(PROVIDER_IDENTITIES.gemini);
       try {
-        const stream = await ai.models.generateContentStream({
-          model: request.model,
-          contents: request.prompt,
-          config: {
-            ...buildConfig(request),
-            abortSignal: controller.signal,
-          },
-        });
+        const stream = await withinFirstPartLimit(
+          ai.models.generateContentStream({
+            model: request.model,
+            contents: request.prompt,
+            config: {
+              ...buildConfig(request),
+              abortSignal: controller.signal,
+            },
+          }),
+          silent,
+          () => controller.abort(),
+        );
         const endings: GeminiEnding[] = [];
         let answer = '';
-        for await (const chunk of limitSilence(
-          stream,
-          () => silentProviderAnswer('gemini', 'Gemini'),
-          controller,
-          request.signal,
-        )) {
+        for await (const chunk of limitSilence(stream, silent, controller, request.signal)) {
           endings.push(extractGeminiEnding(chunk));
           if (chunk.text) {
             answer += chunk.text;
             yield { text: chunk.text };
           }
         }
-        throwIfGeminiStreamUnfinished(endings, answer);
+        assertGeminiStream({ endings, text: answer });
       } finally {
         dispose();
       }
@@ -303,30 +302,37 @@ export function createGeminiProvider(): AIProvider {
 
     async createChatSession(request: AIChatSessionRequest): Promise<ProviderChatSession> {
       const ai = await getClient();
-      const history = (request.history ?? []).map((m) => ({
-        role: m.role === 'model' ? 'model' : 'user',
+      // Keep accepted turns in adapter-owned history so a rejected or cut-off turn
+      // cannot remain in the SDK's internal chat history for subsequent requests.
+      const acceptedHistory = (request.history ?? []).map((m) => ({
+        role: m.role === 'model' ? ('model' as const) : ('user' as const),
         parts: [{ text: m.text }],
       }));
-      // A config per message would replace this one, so everything belongs here.
       const baseConfig = {
         systemInstruction: request.system,
         ...generationParams(request),
       };
-      const chat = ai.chats.create({
-        model: request.model,
-        config: { ...baseConfig, abortSignal: request.signal },
-        history,
-      });
 
       return {
         async sendMessageStream({ message }) {
           const { controller, dispose } = createLinkedAbortController(request.signal);
+          const silent = () => silentProviderAnswer(PROVIDER_IDENTITIES.gemini);
+          const turnConfig = { ...baseConfig, abortSignal: controller.signal };
           let stream: AsyncIterable<{ text?: string }>;
           try {
-            stream = await chat.sendMessageStream({
-              message,
-              config: { ...baseConfig, abortSignal: controller.signal },
+            const chat = ai.chats.create({
+              model: request.model,
+              config: turnConfig,
+              history: acceptedHistory.map((turn) => ({
+                role: turn.role,
+                parts: turn.parts.map((part) => ({ ...part })),
+              })),
             });
+            stream = await withinFirstPartLimit(
+              chat.sendMessageStream({ message, config: turnConfig }),
+              silent,
+              () => controller.abort(),
+            );
           } catch (error) {
             dispose();
             throw error;
@@ -335,19 +341,18 @@ export function createGeminiProvider(): AIProvider {
             try {
               const endings: GeminiEnding[] = [];
               let answer = '';
-              for await (const chunk of limitSilence(
-                stream,
-                () => silentProviderAnswer('gemini', 'Gemini'),
-                controller,
-                request.signal,
-              )) {
+              for await (const chunk of limitSilence(stream, silent, controller, request.signal)) {
                 endings.push(extractGeminiEnding(chunk));
                 if (chunk.text) {
                   answer += chunk.text;
                   yield { text: chunk.text };
                 }
               }
-              throwIfGeminiStreamUnfinished(endings, answer);
+              assertGeminiStream({ endings, text: answer });
+              acceptedHistory.push(
+                { role: 'user', parts: [{ text: message }] },
+                { role: 'model', parts: [{ text: answer }] },
+              );
             } finally {
               dispose();
             }

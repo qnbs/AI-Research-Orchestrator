@@ -7,16 +7,33 @@ export const SILENCE_LIMIT_MS = 90_000;
 /** A stream of an AI SDK. Its controller closes the connection when available. */
 export type ClosableStream<T> = AsyncIterable<T> & { controller?: AbortController };
 
-async function within<T>(pending: Promise<T>, limitMs: number, silent: () => Error): Promise<T> {
+async function within<T>(
+  pending: Promise<T>,
+  limitMs: number,
+  silent: () => Error,
+  onTimeout?: () => void,
+): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const limit = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(() => reject(silent()), limitMs);
+    timer = setTimeout(() => {
+      onTimeout?.();
+      reject(silent());
+    }, limitMs);
   });
   try {
     return await Promise.race([pending, limit]);
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** Bounds stream creation with the same first-part deadline as the first chunk. */
+export function withinFirstPartLimit<T>(
+  pending: Promise<T>,
+  silent: () => Error,
+  onTimeout?: () => void,
+): Promise<T> {
+  return within(pending, FIRST_PART_LIMIT_MS, silent, onTimeout);
 }
 
 /** Passes the parts on. Throws the error from `silent` after too long a gap. */

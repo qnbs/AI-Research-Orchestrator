@@ -33,6 +33,7 @@ describe('createAnthropicProvider', () => {
   it('generates content', async () => {
     createMock.mockResolvedValueOnce({
       content: [{ type: 'text', text: '{"answer": 42}' }],
+      stop_reason: 'end_turn',
     });
 
     const provider = createAnthropicProvider();
@@ -205,6 +206,7 @@ describe('createAnthropicProvider', () => {
         { type: 'tool_use', id: 't1' },
         { type: 'text', text: 'world' },
       ],
+      stop_reason: 'end_turn',
     });
     const provider = createAnthropicProvider();
     const response = await provider.generateContent({
@@ -357,16 +359,19 @@ describe('createAnthropicProvider', () => {
   describe('incomplete, refused, silent and empty answers (#604)', () => {
     const streamOf = (...events: unknown[]) => ({
       controller: new AbortController(),
-      [Symbol.asyncIterator]: async function* () {
+      async *[Symbol.asyncIterator]() {
+        await Promise.resolve();
         for (const event of events) yield event;
       },
     });
 
-    it.each<[string, string]>([
+    it.each<[string | null | undefined, string]>([
       ['max_tokens', 'PROVIDER_CUT_OFF'],
       ['model_context_window_exceeded', 'PROVIDER_CUT_OFF'],
       ['refusal', 'PROVIDER_REFUSED'],
       ['pause_turn', 'PROVIDER_INTERRUPTED'],
+      [null, 'PROVIDER_INTERRUPTED'],
+      ['unexpected_stop', 'PROVIDER_INTERRUPTED'],
     ])(
       'rejects single and streamed answers with stop_reason %s as %s',
       async (stopReason, code) => {
@@ -482,7 +487,7 @@ describe('createAnthropicProvider', () => {
         const controller = new AbortController();
         createMock.mockResolvedValueOnce({
           controller,
-          [Symbol.asyncIterator]: async function* () {
+          async *[Symbol.asyncIterator]() {
             yield { type: 'content_block_delta', delta: { type: 'text_delta', text: 'part' } };
             await new Promise<void>(() => {});
           },
@@ -490,8 +495,17 @@ describe('createAnthropicProvider', () => {
         const provider = createAnthropicProvider();
         const iter = provider.generateContentStream({ model: 'claude-sonnet-4-5', prompt: 'x' });
         expect(await iter.next()).toMatchObject({ value: { text: 'part' } });
-        const pending = iter.next().catch((reason: unknown) => reason);
-        await vi.advanceTimersByTimeAsync(91_000);
+        let settled = false;
+        const pending = iter
+          .next()
+          .catch((reason: unknown) => reason)
+          .finally(() => {
+            settled = true;
+          });
+        await vi.advanceTimersByTimeAsync(89_000);
+        expect(settled).toBe(false);
+        expect(controller.signal.aborted).toBe(false);
+        await vi.advanceTimersByTimeAsync(2_000);
         expect(await pending).toMatchObject({ name: 'AppError', code: 'PROVIDER_SILENT' });
         expect(controller.signal.aborted).toBe(true);
       } finally {

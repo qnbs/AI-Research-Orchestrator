@@ -6,18 +6,20 @@
  * requested through `response_format: { type: 'json_object' }`.
  */
 
+import type { ChatCompletionChunk } from 'openai/resources';
 import { isAbortLikeError } from '../../lib/abortUtils';
 import { AppError } from '../../lib/errors';
-import { limitSilence } from '../../lib/streamSilence';
+import { limitSilence, withinFirstPartLimit, type ClosableStream } from '../../lib/streamSilence';
 import { getProviderApiKey } from '../apiKeyService';
 import { acceptsTemperature, CONNECTION_TEST_MODELS } from './modelCatalog';
 import { isTextModel, sortModelList } from './modelLists';
 import type { AIProvider } from './provider';
 import {
+  assertOpenAiSingle,
+  assertOpenAiStream,
+  createLinkedAbortController,
+  PROVIDER_IDENTITIES,
   silentProviderAnswer,
-  throwIfEmptyAnswer,
-  throwIfOpenAiIncomplete,
-  throwIfOpenAiStreamUnfinished,
   type OpenAiEnding,
 } from './providerAnswer';
 import type {
@@ -155,6 +157,32 @@ function mapOpenAIError(error: unknown): AppError {
   });
 }
 
+const openAiSilent = (): AppError => silentProviderAnswer(PROVIDER_IDENTITIES.openai);
+
+async function* readOpenAiStream(
+  stream: ClosableStream<ChatCompletionChunk>,
+  controller: AbortController,
+  callerSignal?: AbortSignal,
+): AsyncGenerator<string, string> {
+  const endings: OpenAiEnding[] = [];
+  let answer = '';
+  for await (const chunk of limitSilence(
+    stream,
+    openAiSilent,
+    stream.controller ?? controller,
+    callerSignal,
+  )) {
+    endings.push(...chunk.choices);
+    const text = chunk.choices[0]?.delta?.content;
+    if (text) {
+      answer += text;
+      yield text;
+    }
+  }
+  assertOpenAiStream({ endings, text: answer });
+  return answer;
+}
+
 export function createOpenAIProvider(): AIProvider {
   return {
     id: 'openai',
@@ -180,9 +208,8 @@ export function createOpenAIProvider(): AIProvider {
       );
 
       const choice = completion.choices[0];
-      throwIfOpenAiIncomplete(choice);
       const text = choice?.message?.content ?? '';
-      throwIfEmptyAnswer(text, 'openai');
+      assertOpenAiSingle({ choice, text });
       return {
         text,
         usage: completion.usage
@@ -201,33 +228,28 @@ export function createOpenAIProvider(): AIProvider {
       if (request.system) messages.push({ role: 'system', content: request.system });
       messages.push({ role: 'user', content: request.prompt });
 
-      const stream = await openai.chat.completions.create(
-        {
-          model: request.model,
-          messages,
-          ...generationParams(request),
-          stream: true,
-        },
-        { signal: request.signal },
-      );
-
-      const endings: OpenAiEnding[] = [];
-      let answer = '';
-      for await (const chunk of limitSilence(
-        stream,
-        () => silentProviderAnswer('openai', 'OpenAI'),
-        stream.controller,
-        request.signal,
-      )) {
-        endings.push(...chunk.choices);
-        const text = chunk.choices[0]?.delta?.content;
-        if (text) {
-          answer += text;
+      const { controller, dispose } = createLinkedAbortController(request.signal);
+      try {
+        const stream = await withinFirstPartLimit(
+          openai.chat.completions.create(
+            {
+              model: request.model,
+              messages,
+              ...generationParams(request),
+              stream: true,
+            },
+            { signal: controller.signal },
+          ),
+          openAiSilent,
+          () => controller.abort(),
+        );
+        for await (const text of readOpenAiStream(stream, controller, request.signal)) {
           yield { text };
         }
+        yield { done: true };
+      } finally {
+        dispose();
       }
-      throwIfOpenAiStreamUnfinished(endings, answer);
-      yield { done: true };
     },
 
     async createChatSession(request: AIChatSessionRequest): Promise<ProviderChatSession> {
@@ -241,35 +263,40 @@ export function createOpenAIProvider(): AIProvider {
       return {
         async sendMessageStream({ message }) {
           const turnMessages = [...messages, { role: 'user' as const, content: message }];
-          const stream = await openai.chat.completions.create(
-            {
-              model: request.model,
-              messages: turnMessages,
-              ...generationParams(request),
-              stream: true,
-            },
-            { signal: request.signal },
-          );
+          const { controller, dispose } = createLinkedAbortController(request.signal);
+          let stream: ClosableStream<ChatCompletionChunk>;
+          try {
+            stream = await withinFirstPartLimit(
+              openai.chat.completions.create(
+                {
+                  model: request.model,
+                  messages: turnMessages,
+                  ...generationParams(request),
+                  stream: true,
+                },
+                { signal: controller.signal },
+              ),
+              openAiSilent,
+              () => controller.abort(),
+            );
+          } catch (error) {
+            dispose();
+            throw error;
+          }
           return (async function* () {
-            const endings: OpenAiEnding[] = [];
-            let assistant = '';
-            for await (const chunk of limitSilence(
-              stream,
-              () => silentProviderAnswer('openai', 'OpenAI'),
-              stream.controller,
-              request.signal,
-            )) {
-              endings.push(...chunk.choices);
-              const text = chunk.choices[0]?.delta?.content;
-              if (text) {
-                assistant += text;
-                yield { text };
+            try {
+              const reader = readOpenAiStream(stream, controller, request.signal);
+              let next = await reader.next();
+              while (!next.done) {
+                yield { text: next.value };
+                next = await reader.next();
               }
+              // Commit the completed turn so subsequent sends keep multi-turn context.
+              messages.push({ role: 'user', content: message });
+              messages.push({ role: 'assistant', content: next.value });
+            } finally {
+              dispose();
             }
-            throwIfOpenAiStreamUnfinished(endings, assistant);
-            // Commit the completed turn so subsequent sends keep multi-turn context.
-            messages.push({ role: 'user', content: message });
-            messages.push({ role: 'assistant', content: assistant });
           })();
         },
       };

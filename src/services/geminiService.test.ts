@@ -33,6 +33,19 @@ const hoisted = vi.hoisted(() => ({
   generateContentStream: vi.fn(),
 }));
 
+function withDefaultStopReason(
+  res: Record<string, unknown> | undefined,
+): Record<string, unknown> | undefined {
+  if (!res || 'promptFeedback' in res) return res;
+  const candidates = res.candidates as Array<Record<string, unknown>> | undefined;
+  if (!Array.isArray(candidates)) return { ...res, candidates: [{ finishReason: 'STOP' }] };
+  if (candidates.length === 0 || 'finishReason' in candidates[0]) return res;
+  return {
+    ...res,
+    candidates: [{ finishReason: 'STOP', ...candidates[0] }, ...candidates.slice(1)],
+  };
+}
+
 vi.mock('@google/genai', () => ({
   // Vitest 4: mocks used with `new` must be function/class, not arrow implementations.
   GoogleGenAI: vi.fn().mockImplementation(function MockGoogleGenAI(this: {
@@ -43,13 +56,16 @@ vi.mock('@google/genai', () => ({
     chats: { create: ReturnType<typeof vi.fn> };
   }) {
     this.models = {
-      generateContent: hoisted.generateContent,
+      generateContent: (async (...args: unknown[]) =>
+        withDefaultStopReason(
+          (await hoisted.generateContent(...args)) as Record<string, unknown> | undefined,
+        )) as typeof hoisted.generateContent,
       generateContentStream: hoisted.generateContentStream,
     };
     this.chats = {
       create: vi.fn(() => ({
         sendMessageStream: vi.fn(async function* () {
-          yield { text: 'reply' };
+          yield { text: 'reply', candidates: [{ finishReason: 'STOP' }] };
         }),
       })),
     };
@@ -397,7 +413,7 @@ describe('geminiService with mocked SDK', () => {
 
     hoisted.generateContentStream.mockImplementation(async () =>
       (async function* () {
-        yield { text: 'syn ' };
+        yield { text: 'syn ', candidates: [{ finishReason: 'STOP' }] };
       })(),
     );
 
@@ -497,7 +513,7 @@ describe('geminiService with mocked SDK', () => {
 
     hoisted.generateContentStream.mockImplementation(async () =>
       (async function* () {
-        yield { text: 'syn ' };
+        yield { text: 'syn ', candidates: [{ finishReason: 'STOP' }] };
       })(),
     );
 
@@ -756,10 +772,16 @@ describe('geminiService with mocked SDK', () => {
         text: JSON.stringify(rankingPayload),
       });
 
-    hoisted.generateContentStream.mockImplementation(async () =>
-      (async function* () {
-        yield { text: 'syn ' };
-      })(),
+    let signalAtStart: AbortSignal | undefined;
+    let abortedAtStart: boolean | undefined;
+    hoisted.generateContentStream.mockImplementation(
+      async (req?: { config?: { abortSignal?: AbortSignal } }) => {
+        signalAtStart = req?.config?.abortSignal;
+        abortedAtStart = signalAtStart?.aborted;
+        return (async function* () {
+          yield { text: 'syn ', candidates: [{ finishReason: 'STOP' }] };
+        })();
+      },
     );
 
     const ac = new AbortController();
@@ -767,11 +789,8 @@ describe('geminiService with mocked SDK', () => {
       // drain
     }
 
-    expect(hoisted.generateContentStream).toHaveBeenCalledWith(
-      expect.objectContaining({
-        config: expect.objectContaining({ abortSignal: ac.signal }),
-      }),
-    );
+    expect(signalAtStart).toBeInstanceOf(AbortSignal);
+    expect(abortedAtStart).toBe(false);
   });
 
   it('generateResearchReportStream aborts when signal is aborted early', async () => {

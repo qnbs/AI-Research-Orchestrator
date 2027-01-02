@@ -53,7 +53,9 @@ describe('createOpenAIProvider', () => {
 
   it('still sends it to the address of OpenRouter', async () => {
     getProviderApiKey.mockResolvedValue('sk-or-v1-0123456789abcdef0123');
-    createMock.mockResolvedValueOnce({ choices: [{ message: { content: 'ok' } }] });
+    createMock.mockResolvedValueOnce({
+      choices: [{ message: { content: 'ok' }, finish_reason: 'stop' }],
+    });
     const provider = createOpenAIProvider();
     const request = { model: 'x', prompt: 'x', baseURL: 'https://openrouter.ai/api/v1' };
     expect((await provider.generateContent(request)).text).toBe('ok');
@@ -61,7 +63,7 @@ describe('createOpenAIProvider', () => {
 
   it('generates content', async () => {
     createMock.mockResolvedValueOnce({
-      choices: [{ message: { content: '{"answer": 42}' } }],
+      choices: [{ message: { content: '{"answer": 42}' }, finish_reason: 'stop' }],
       usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
     });
 
@@ -133,7 +135,7 @@ describe('createOpenAIProvider', () => {
 
   it('keeps max_tokens for legacy chat models', async () => {
     createMock.mockResolvedValueOnce({
-      choices: [{ message: { content: 'ok' } }],
+      choices: [{ message: { content: 'ok' }, finish_reason: 'stop' }],
     });
 
     const provider = createOpenAIProvider();
@@ -203,7 +205,9 @@ describe('createOpenAIProvider', () => {
   });
 
   it('uses max_completion_tokens for gpt-4o family', async () => {
-    createMock.mockResolvedValueOnce({ choices: [{ message: { content: 'ok' } }] });
+    createMock.mockResolvedValueOnce({
+      choices: [{ message: { content: 'ok' }, finish_reason: 'stop' }],
+    });
     const provider = createOpenAIProvider();
     await provider.generateContent({
       model: 'gpt-4o-mini',
@@ -386,15 +390,18 @@ describe('createOpenAIProvider', () => {
   describe('incomplete, refused, silent and empty answers (#604)', () => {
     const streamOf = (...chunks: unknown[]) => ({
       controller: new AbortController(),
-      [Symbol.asyncIterator]: async function* () {
+      async *[Symbol.asyncIterator]() {
+        await Promise.resolve();
         for (const chunk of chunks) yield chunk;
       },
     });
 
-    it.each<[{ finish_reason: string; refusal?: string }, string]>([
+    it.each<[{ finish_reason?: string | null; refusal?: string }, string]>([
       [{ finish_reason: 'length' }, 'PROVIDER_CUT_OFF'],
       [{ finish_reason: 'content_filter' }, 'PROVIDER_REFUSED'],
       [{ finish_reason: 'stop', refusal: 'I cannot comply.' }, 'PROVIDER_REFUSED'],
+      [{ finish_reason: null }, 'PROVIDER_INTERRUPTED'],
+      [{ finish_reason: 'unexpected_reason' }, 'PROVIDER_INTERRUPTED'],
     ])('rejects single and streamed answers with %o as %s', async (ending, code) => {
       const provider = createOpenAIProvider();
       createMock.mockResolvedValueOnce({
@@ -506,7 +513,7 @@ describe('createOpenAIProvider', () => {
         const controller = new AbortController();
         createMock.mockResolvedValueOnce({
           controller,
-          [Symbol.asyncIterator]: async function* () {
+          async *[Symbol.asyncIterator]() {
             yield { choices: [{ delta: { content: 'part' } }] };
             await new Promise<void>(() => {});
           },
@@ -514,10 +521,46 @@ describe('createOpenAIProvider', () => {
         const provider = createOpenAIProvider();
         const iter = provider.generateContentStream({ model: 'gpt-5', prompt: 'x' });
         expect(await iter.next()).toMatchObject({ value: { text: 'part' } });
-        const pending = iter.next().catch((reason: unknown) => reason);
-        await vi.advanceTimersByTimeAsync(91_000);
+        let settled = false;
+        const pending = iter
+          .next()
+          .catch((reason: unknown) => reason)
+          .finally(() => {
+            settled = true;
+          });
+        await vi.advanceTimersByTimeAsync(89_000);
+        expect(settled).toBe(false);
+        expect(controller.signal.aborted).toBe(false);
+        await vi.advanceTimersByTimeAsync(2_000);
         expect(await pending).toMatchObject({ name: 'AppError', code: 'PROVIDER_SILENT' });
         expect(controller.signal.aborted).toBe(true);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('aborts stream setup if the first-part deadline expires before the stream opens', async () => {
+      vi.useFakeTimers();
+      try {
+        let setupSignal: AbortSignal | undefined;
+        createMock.mockImplementationOnce((_body: unknown, opts?: { signal?: AbortSignal }) => {
+          setupSignal = opts?.signal;
+          return new Promise(() => {});
+        });
+        const provider = createOpenAIProvider();
+        const iter = provider.generateContentStream({ model: 'gpt-5', prompt: 'x' });
+        let settled = false;
+        const pending = iter
+          .next()
+          .catch((reason: unknown) => reason)
+          .finally(() => {
+            settled = true;
+          });
+        await vi.advanceTimersByTimeAsync(299_000);
+        expect(settled).toBe(false);
+        await vi.advanceTimersByTimeAsync(2_000);
+        expect(await pending).toMatchObject({ name: 'AppError', code: 'PROVIDER_SILENT' });
+        expect(setupSignal?.aborted).toBe(true);
       } finally {
         vi.useRealTimers();
       }

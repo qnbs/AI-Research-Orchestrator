@@ -11,6 +11,22 @@ function chatErrorText(error: unknown, prefix: string, fallback: string): string
   return prefix + (error instanceof Error ? error.message : fallback);
 }
 
+function replaceChatMessage(
+  history: ChatMessage[],
+  previous: ChatMessage,
+  next: ChatMessage,
+): ChatMessage[] {
+  return history.map((entry) => (entry === previous ? next : entry));
+}
+
+function rollbackChatTurn(
+  history: ChatMessage[],
+  userMessage: ChatMessage,
+  assistantMessage: ChatMessage | null,
+): ChatMessage[] {
+  return history.filter((entry) => entry !== userMessage && entry !== assistantMessage);
+}
+
 /**
  * Report-grounded chat session: initializes when a report reaches `done`,
  * streams model replies into `chatHistory`, and resets when the report clears.
@@ -102,37 +118,35 @@ export const useChat = (
       const generation = sessionGenerationRef.current;
 
       setIsChatting(true);
-      setChatHistory((prev) => [
-        ...prev,
-        { role: 'user', parts: [{ text: message }], timestamp: Date.now() },
-      ]);
+      const userMessage: ChatMessage = {
+        role: 'user',
+        parts: [{ text: message }],
+        timestamp: Date.now(),
+      };
+      let assistantMessage: ChatMessage | null = null;
+      setChatHistory((prev) => [...prev, userMessage]);
 
       try {
         const stream = await session.sendMessageStream({ message });
         if (!isMounted.current || generation !== sessionGenerationRef.current) return;
 
         let responseText = '';
-
-        // Add a placeholder for the model's response
-        setChatHistory((prev) => [
-          ...prev,
-          { role: 'model', parts: [{ text: '' }], timestamp: Date.now() },
-        ]);
+        assistantMessage = { role: 'model', parts: [{ text: '' }], timestamp: Date.now() };
+        const initialAssistant = assistantMessage;
+        setChatHistory((prev) => [...prev, initialAssistant]);
 
         for await (const chunk of stream) {
           if (!isMounted.current || generation !== sessionGenerationRef.current) break;
           responseText += chunk.text;
-          setChatHistory((prev) => {
-            const newHistory = [...prev];
-            const lastMessage = newHistory[newHistory.length - 1];
-            if (lastMessage && lastMessage.role === 'model') {
-              lastMessage.parts[0].text = responseText;
-            }
-            return newHistory;
-          });
+          const prevAssistant = assistantMessage;
+          const nextAssistant: ChatMessage = { ...prevAssistant, parts: [{ text: responseText }] };
+          assistantMessage = nextAssistant;
+          setChatHistory((prev) => replaceChatMessage(prev, prevAssistant, nextAssistant));
         }
       } catch (err) {
         if (isMounted.current && generation === sessionGenerationRef.current) {
+          const failedAssistant = assistantMessage;
+          setChatHistory((prev) => rollbackChatTurn(prev, userMessage, failedAssistant));
           setNotification({
             id: Date.now(),
             message: chatErrorText(err, 'Chat error: ', 'Unknown issue'),
