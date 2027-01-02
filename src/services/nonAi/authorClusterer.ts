@@ -58,7 +58,7 @@ function pickClusterDisplayName(authorName: string, variants: ReadonlySet<string
   const unique = Array.from(variants);
   if (unique.length === 0 || variantsHaveInternalConflict(unique)) return authorName;
   const longest = unique.reduce((best, current) => (current.length > best.length ? current : best));
-  return longest.length > authorName.length ? longest : authorName;
+  return longest.length >= authorName.length ? longest : authorName;
 }
 
 interface WorkingAuthorCluster {

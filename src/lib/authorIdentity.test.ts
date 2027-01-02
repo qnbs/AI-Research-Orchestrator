@@ -49,12 +49,19 @@ describe('isSameAuthorIdentity', () => {
     expect(isSameAuthorIdentity('Smith ABCD', 'A B C D Smith')).toBe(true);
     expect(isSameAuthorIdentity('smith ja', 'John A Smith')).toBe(true);
     expect(isSameAuthorIdentity('John DOE', 'Doe J')).toBe(true);
+    expect(isSameAuthorIdentity('JOHN Smith', 'Jane Smith')).toBe(false);
+    expect(isSameAuthorIdentity('JOHN Smith', 'John Smith')).toBe(true);
+    expect(isSameAuthorIdentity('JOHN Smith', 'Smith J')).toBe(true);
+    expect(isSameAuthorIdentity('SMITH, JOHN', 'Smith, Jane')).toBe(false);
     expect(isSameAuthorIdentity('Smith', 'Smith J')).toBe(true);
     expect(isSameAuthorIdentity('Søren Østergaard', 'S Ostergaard')).toBe(true);
     expect(isSameAuthorIdentity('von, John', 'John Smith')).toBe(false);
+    expect(isSameAuthorIdentity('von', 'Smith J')).toBe(false);
+    expect(isSameAuthorIdentity('Smith J', 'von')).toBe(false);
     expect(isSameAuthorIdentity('', 'Smith J')).toBe(false);
     expect(isSameAuthorIdentity('---', 'Smith J')).toBe(false);
     expect(isSameAuthorIdentity('123 Smith', 'John Smith')).toBe(false);
+    expect(isSameAuthorIdentity('Smith 123', 'Smith J')).toBe(false);
   });
 });
 
@@ -62,8 +69,15 @@ describe('splitAuthorField and resolveAuthorshipPosition', () => {
   it('preserves comma-formatted author names in single-author and semicolon-delimited fields', () => {
     expect(splitAuthorField('Smith, John A')).toEqual(['Smith, John A']);
     expect(splitAuthorField('Smith, John A; Doe, Jane')).toEqual(['Smith, John A', 'Doe, Jane']);
+    expect(splitAuthorField('Smith J, Doe A and Roe B')).toEqual(['Smith J', 'Doe A', 'Roe B']);
+    expect(splitAuthorField('Smith J, Doe A, and Roe B')).toEqual(['Smith J', 'Doe A', 'Roe B']);
+    expect(splitAuthorField('Smith J, Doe A; Roe B')).toEqual(['Smith J', 'Doe A', 'Roe B']);
+    expect(splitAuthorField('Smith, John, and Doe, Jane')).toEqual(['Smith, John', 'Doe, Jane']);
+    expect(splitAuthorField(' ; ')).toEqual([]);
     expect(resolveAuthorshipPosition('Smith, John A', 'Smith JA')).toBe('single');
     expect(resolveAuthorshipPosition('Smith, John A; Doe, Jane', 'Smith JA')).toBe('first');
+    expect(resolveAuthorshipPosition('Smith J, Doe A and Roe B', 'Smith J')).toBe('first');
+    expect(resolveAuthorshipPosition('Smith J, Doe A and Roe B', 'Roe B')).toBe('last');
   });
 
   it('detects first, last, middle, single, and unresolved positions', () => {
@@ -79,11 +93,14 @@ describe('splitAuthorField and resolveAuthorshipPosition', () => {
 });
 
 describe('computePublicationsPerYear', () => {
-  it('counts publications per year without randomness', () => {
+  it('counts publications per year without randomness and ignores invalid years', () => {
     const counts = computePublicationsPerYear([
       { pubYear: '2020' },
       { pubYear: '2020' },
       { pubYear: '2021' },
+      { pubYear: undefined },
+      { pubYear: '999' },
+      { pubYear: 'not-a-year' },
     ] as Partial<RankedArticle>[]);
     expect(counts).toEqual({ '2020': 2, '2021': 1 });
   });
@@ -109,16 +126,21 @@ describe('intersectClustersWithCorpus', () => {
 });
 
 describe('buildAuthorMetricsFromCorpus', () => {
-  it('never fabricates h-index or citations', () => {
+  it('never fabricates h-index or citations and counts first, last, and unresolved positions', () => {
     const metrics = buildAuthorMetricsFromCorpus(
-      [{ pubYear: '2020', authors: 'Smith J, Doe A', pmid: '1' }],
+      [
+        { pubYear: '2020', authors: 'Smith J, Doe A', pmid: '1' },
+        { pubYear: '2021', authors: 'Doe A, Smith J', pmid: '2' },
+        { pubYear: '2022', authors: 'Doe A, Smith J, Roe B', pmid: '3' },
+      ],
       'Smith J',
-      1,
+      3,
     );
     expect(metrics.hIndex).toBeNull();
     expect(metrics.totalCitations).toBeNull();
-    expect(metrics.publicationsPerYear).toEqual({ '2020': 1 });
+    expect(metrics.publicationsPerYear).toEqual({ '2020': 1, '2021': 1, '2022': 1 });
     expect(metrics.publicationsAsFirstAuthor).toBe(1);
+    expect(metrics.publicationsAsLastAuthor).toBe(1);
   });
 });
 

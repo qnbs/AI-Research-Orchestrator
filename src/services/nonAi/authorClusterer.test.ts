@@ -154,6 +154,52 @@ describe('disambiguateAuthorHeuristic', () => {
     expect(clusters[0].topCoAuthors).toContain('Patel, R');
     expect(clusters[0].topCoAuthors).not.toContain('Smith, John A');
   });
+
+  it('prefers concrete diacritic spelling on ties, picks the longest compatible variant, and tolerates missing text fields', () => {
+    const diacritic = disambiguateAuthorHeuristic('Muller A', [
+      makeArticle({
+        pmid: '30',
+        authors: 'Müller A, Patel R',
+      }),
+    ]);
+    expect(diacritic[0].nameVariant).toBe('Müller A');
+
+    const mixedLength = disambiguateAuthorHeuristic('Smith J', [
+      makeArticle({
+        pmid: '31',
+        authors: 'John Smith, Patel R',
+        title: 'Aspirin trial alpha',
+      }),
+      makeArticle({
+        pmid: '32',
+        authors: 'Smith J, Patel R',
+        title: 'Aspirin trial beta',
+      }),
+    ]);
+    expect(mixedLength).toHaveLength(1);
+    expect(mixedLength[0].nameVariant).toBe('John Smith');
+
+    const shorterFirst = disambiguateAuthorHeuristic('Jennifer Doudna', [
+      makeArticle({
+        pmid: '34',
+        authors: 'Doudna J, Patel R',
+        title: 'CRISPR gene editing alpha',
+      }),
+      makeArticle({
+        pmid: '35',
+        authors: 'Doudna JA, Patel R',
+        title: 'CRISPR gene editing beta',
+      }),
+    ]);
+    expect(shorterFirst).toHaveLength(1);
+    expect(shorterFirst[0].nameVariant).toBe('Jennifer Doudna');
+
+    const sparse = disambiguateAuthorHeuristic('Smith J', [
+      { pmid: '33', authors: 'Smith J, Patel R' },
+    ]);
+    expect(sparse).toHaveLength(1);
+    expect(sparse[0].pmids).toEqual(['33']);
+  });
 });
 
 describe('generateAuthorProfileHeuristic', () => {

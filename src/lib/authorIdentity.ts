@@ -38,11 +38,16 @@ export const normalizeAuthorNameForMatch = (name: string): string => {
     .trim();
 };
 
-const isInitialCluster = (token: NameToken): boolean => {
+const isExplicitInitial = (token: NameToken): boolean => {
   const cleaned = token.raw.replace(/[.-]/g, '');
   if (!cleaned || !/^\p{L}+$/u.test(cleaned)) return false;
-  if (cleaned.length === 1) return true;
-  if (token.raw.includes('.')) return true;
+  return cleaned.length === 1 || token.raw.includes('.');
+};
+
+const isTrailingInitialCluster = (token: NameToken): boolean => {
+  if (isExplicitInitial(token)) return true;
+  const cleaned = token.raw.replace(/[.-]/g, '');
+  if (!cleaned || !/^\p{L}+$/u.test(cleaned)) return false;
   return cleaned === cleaned.toUpperCase() && cleaned !== cleaned.toLowerCase();
 };
 
@@ -58,10 +63,11 @@ const toNameTokens = (segment: { raw: string }): NameToken[] =>
     .map((raw) => ({ raw, normalized: normalizeAuthorNameForMatch(raw) }))
     .filter((token) => token.normalized.length > 0 && !NAME_PARTICLES.has(token.normalized));
 
-const expandGivenTokens = (tokens: readonly NameToken[]): string[] => {
+const expandGivenTokens = (tokens: readonly NameToken[], expandAllCaps = false): string[] => {
   const result: string[] = [];
   for (const token of tokens) {
-    if (isInitialCluster(token)) {
+    const shouldExpand = expandAllCaps ? isTrailingInitialCluster(token) : isExplicitInitial(token);
+    if (shouldExpand) {
       result.push(...Array.from(token.normalized.replace(/-/g, '')));
     } else {
       result.push(token.normalized);
@@ -74,13 +80,13 @@ const parseCommaAuthorName = (trimmed: string, commaIdx: number): ParsedAuthorNa
   const surnameTokens = toNameTokens({ raw: trimmed.slice(0, commaIdx) });
   const surname = surnameTokens.map((t) => t.normalized).join(' ');
   if (!surname) return null;
-  const givenTokens = expandGivenTokens(toNameTokens({ raw: trimmed.slice(commaIdx + 1) }));
+  const givenTokens = expandGivenTokens(toNameTokens({ raw: trimmed.slice(commaIdx + 1) }), false);
   return { surname, givenTokens };
 };
 
 const splitTrailingInitials = (parts: readonly NameToken[]): number => {
   let idx = parts.length;
-  while (idx > 1 && isInitialCluster(parts[idx - 1])) {
+  while (idx > 1 && isTrailingInitialCluster(parts[idx - 1])) {
     idx -= 1;
   }
   return idx;
@@ -88,7 +94,7 @@ const splitTrailingInitials = (parts: readonly NameToken[]): number => {
 
 const buildWesternParse = (parts: readonly NameToken[]): ParsedAuthorName => ({
   surname: parts[parts.length - 1].normalized,
-  givenTokens: expandGivenTokens(parts.slice(0, -1)),
+  givenTokens: expandGivenTokens(parts.slice(0, -1), false),
 });
 
 const buildSurnameFirstParse = (
@@ -99,7 +105,7 @@ const buildSurnameFirstParse = (
     .slice(0, splitIdx)
     .map((t) => t.normalized)
     .join(' '),
-  givenTokens: expandGivenTokens(parts.slice(splitIdx)),
+  givenTokens: expandGivenTokens(parts.slice(splitIdx), true),
 });
 
 const buildNonCommaCandidates = (parts: readonly NameToken[]): ParsedAuthorName[] => {
@@ -131,8 +137,6 @@ const buildNonCommaCandidates = (parts: readonly NameToken[]): ParsedAuthorName[
 /** Parse comma ("Surname, Given"), PubMed ("Surname JA" / "Surname J A"), or Western names. */
 const parseAuthorNameCandidates = (input: { raw: string }): ParsedAuthorName[] => {
   const trimmed = input.raw.trim();
-  if (!trimmed) return [];
-
   const commaIdx = trimmed.indexOf(',');
   if (commaIdx > 0) {
     const parsed = parseCommaAuthorName(trimmed, commaIdx);
@@ -191,20 +195,27 @@ const isSingleCommaFormattedAuthor = (segment: string): boolean => {
   return leftTokens.length === 1 && rightTokens.length >= 1;
 };
 
+const splitSegmentByComma = (segment: string): string[] => {
+  const cleaned = segment.trim().replace(/,+$/, '');
+  if (!cleaned) return [];
+  if (!cleaned.includes(',') || isSingleCommaFormattedAuthor(cleaned)) {
+    return [cleaned];
+  }
+  return cleaned.split(',');
+};
+
 /**
  * Split a PubMed or citation author list while preserving single comma-formatted
- * names such as `"Smith, John A"` or semicolon-separated `"Smith, J A; Doe, Jane"`.
+ * names such as `"Smith, John A"` or semicolon-separated `"Smith, J A; Doe, Jane"`,
+ * and still splitting mixed comma + conjunction/semicolon lists.
  */
 export const splitAuthorField = (authorsField: string | undefined): string[] => {
   if (!authorsField?.trim()) return [];
   const trimmed = authorsField.trim();
   const primarySegments =
-    trimmed.includes(';') || /\sand\s/i.test(trimmed)
-      ? trimmed.split(/;|\sand\s/i)
-      : isSingleCommaFormattedAuthor(trimmed)
-        ? [trimmed]
-        : trimmed.split(',');
+    trimmed.includes(';') || /\sand\s/i.test(trimmed) ? trimmed.split(/;|\sand\s/i) : [trimmed];
   return primarySegments
+    .flatMap(splitSegmentByComma)
     .map((author) => author.trim())
     .filter((author) => author.length > 0 && !/^et\s+al/i.test(author));
 };
