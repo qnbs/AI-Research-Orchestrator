@@ -4,8 +4,10 @@ import React, {
   useEffect,
   useCallback,
   useMemo,
+  useRef,
   ReactNode,
 } from 'react';
+import { useStore } from 'react-redux';
 import {
   KnowledgeBaseEntry,
   ResearchInput,
@@ -22,6 +24,7 @@ import {
 } from '../types';
 import { deleteEntries as deleteEntriesFromDb, getAllEntries } from '../services/databaseService';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
+import type { RootState } from '../store/store';
 import { setNotification } from '../store/slices/uiSlice';
 import { syncCollectionsAfterKbEntryDeletes } from '../store/slices/collectionsSlice';
 import {
@@ -42,8 +45,11 @@ import {
   buildResearchPrunePlan,
   countDuplicateArticleGroups,
 } from '../lib/knowledgeBaseDedup';
-import { comparableScore } from '../lib/relevanceScore';
-import { aggregateArticle } from '../lib/aggregateArticle';
+import {
+  aggregateUniqueArticles,
+  buildHideArticleUpdates,
+  buildLibraryTagUpdates,
+} from '../lib/knowledgeBaseVisibility';
 import { KnowledgeBasePersistError } from '../lib/knowledgeBasePersistError';
 
 interface KnowledgeBaseContextType {
@@ -95,10 +101,18 @@ const KnowledgeBaseContext = createContext<KnowledgeBaseContextType | undefined>
 
 export const KnowledgeBaseProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const dispatch = useAppDispatch();
+  const store = useStore<RootState>();
+  const mutationQueueRef = useRef<Promise<unknown>>(Promise.resolve());
   const { t } = useTranslation();
   const { isLoading } = useAppSelector((state) => state.knowledgeBase);
   const knowledgeBase = useAppSelector(selectAllEntries);
   const uniqueArticles = useAppSelector(selectUniqueArticles);
+
+  const enqueueKbMutation = useCallback(<T,>(operation: () => Promise<T>): Promise<T> => {
+    const next = mutationQueueRef.current.catch(() => undefined).then(operation);
+    mutationQueueRef.current = next;
+    return next;
+  }, []);
 
   useEffect(() => {
     dispatch(fetchKnowledgeBase());
@@ -247,13 +261,8 @@ export const KnowledgeBaseProvider: React.FC<{ children: ReactNode }> = ({ child
       const entryToUpdate = knowledgeBase.find((e) => e.id === id);
       if (!entryToUpdate) return;
 
+      // Keep the display title separate from the original research question and profile names (#582).
       const changesForDb: KnowledgeBaseEntryChanges = { title: newTitle };
-      if (entryToUpdate.sourceType === 'research')
-        changesForDb.input = { ...entryToUpdate.input, researchTopic: newTitle };
-      else if (entryToUpdate.sourceType === 'author')
-        changesForDb.input = { ...entryToUpdate.input, authorName: newTitle };
-      else if (entryToUpdate.sourceType === 'journal')
-        changesForDb.journalProfile = { ...entryToUpdate.journalProfile, name: newTitle };
 
       try {
         await dispatch(updateKbEntry({ id, changes: changesForDb })).unwrap();
@@ -267,32 +276,15 @@ export const KnowledgeBaseProvider: React.FC<{ children: ReactNode }> = ({ child
   );
 
   const updateTags = useCallback(
-    async (pmid: string, newTags: string[]) => {
-      const updatedEntries: { id: string; changes: Partial<KnowledgeBaseEntry> }[] = [];
+    async (pmid: string, newTags: string[]) =>
+      enqueueKbMutation(async () => {
+        const updatedEntries = buildLibraryTagUpdates(
+          selectAllEntries(store.getState()),
+          pmid,
+          newTags,
+        );
+        if (updatedEntries.length === 0) return;
 
-      knowledgeBase.forEach((entry) => {
-        let hasChanged = false;
-        const updateArticle = (article: RankedArticle): RankedArticle => {
-          if (article.pmid === pmid) {
-            hasChanged = true;
-            return { ...article, customTags: newTags };
-          }
-          return article;
-        };
-
-        const newArticles = (entry.articles || []).map(updateArticle);
-        if (!hasChanged) return;
-
-        const changes: KnowledgeBaseEntryChanges = { articles: newArticles };
-        if (entry.sourceType === 'research')
-          changes.report = { ...entry.report, rankedArticles: newArticles };
-        else if (entry.sourceType === 'author')
-          changes.profile = { ...entry.profile, publications: newArticles };
-
-        updatedEntries.push({ id: entry.id, changes });
-      });
-
-      if (updatedEntries.length > 0) {
         try {
           await dispatch(bulkUpdateKbEntries(updatedEntries)).unwrap();
         } catch {
@@ -300,82 +292,59 @@ export const KnowledgeBaseProvider: React.FC<{ children: ReactNode }> = ({ child
           throw new KnowledgeBasePersistError();
         }
         dispatch(fetchKnowledgeBase());
-      }
-    },
-    [dispatch, knowledgeBase, showNotification, t],
+      }),
+    [dispatch, enqueueKbMutation, showNotification, store, t],
   );
 
   const deleteArticles = useCallback(
-    async (pmids: string[]) => {
-      const pmidSet = new Set(pmids);
-      const updates: { id: string; changes: Partial<KnowledgeBaseEntry> }[] = [];
-      const toDeleteIds: string[] = [];
+    async (pmids: string[]) =>
+      enqueueKbMutation(async () => {
+        const updates = buildHideArticleUpdates(selectAllEntries(store.getState()), pmids);
+        if (updates.length === 0) return;
 
-      knowledgeBase.forEach((entry) => {
-        const keptArticles = (entry.articles || []).filter((a) => !pmidSet.has(a.pmid));
-        if (keptArticles.length < entry.articles.length) {
-          if (keptArticles.length === 0) {
-            toDeleteIds.push(entry.id);
-          } else {
-            const changes: KnowledgeBaseEntryChanges = { articles: keptArticles };
-            if (entry.sourceType === 'research')
-              changes.report = { ...entry.report, rankedArticles: keptArticles };
-            else if (entry.sourceType === 'author')
-              changes.profile = { ...entry.profile, publications: keptArticles };
-            updates.push({ id: entry.id, changes });
-          }
+        try {
+          await dispatch(bulkUpdateKbEntries(updates)).unwrap();
+        } catch {
+          showNotification(t('settings.kb.notification.delete_failed'), 'error');
+          throw new KnowledgeBasePersistError();
         }
-      });
-
-      if (updates.length > 0) await Promise.all(updates.map((u) => dispatch(updateKbEntry(u))));
-      if (toDeleteIds.length > 0) {
-        await deleteEntriesFromDb(toDeleteIds);
-        await pruneCollectionsForDeletedEntries(toDeleteIds);
-      }
-
-      dispatch(fetchKnowledgeBase());
-    },
-    [dispatch, knowledgeBase, pruneCollectionsForDeletedEntries],
+        dispatch(fetchKnowledgeBase());
+      }),
+    [dispatch, enqueueKbMutation, showNotification, store, t],
   );
 
   const getArticles = useCallback(
-    (filterType: 'all' | 'research' | 'author' | 'journal' = 'all'): AggregatedArticle[] => {
-      const articleMap = new Map<string, AggregatedArticle>();
-      knowledgeBase.forEach((entry) => {
-        if (filterType !== 'all' && entry.sourceType !== filterType) return;
-        entry.articles.forEach((article) => {
-          const existing = articleMap.get(article.pmid);
-          if (!existing || comparableScore(article) > comparableScore(existing)) {
-            articleMap.set(article.pmid, aggregateArticle(article, entry));
-          }
-        });
-      });
-      return Array.from(articleMap.values());
-    },
+    (filterType: 'all' | 'research' | 'author' | 'journal' = 'all'): AggregatedArticle[] =>
+      aggregateUniqueArticles(knowledgeBase, filterType),
     [knowledgeBase],
   );
 
-  const onMergeDuplicates = useCallback(async () => {
-    try {
-      const duplicateGroups = countDuplicateArticleGroups(knowledgeBase);
-      if (duplicateGroups === 0) {
-        showNotification(t('settings.kb.notification.no_duplicates'));
-        return;
-      }
+  const onMergeDuplicates = useCallback(
+    async () =>
+      enqueueKbMutation(async () => {
+        try {
+          const latestEntries = selectAllEntries(store.getState());
+          const duplicateGroups = countDuplicateArticleGroups(latestEntries);
+          if (duplicateGroups === 0) {
+            showNotification(t('settings.kb.notification.no_duplicates'));
+            return;
+          }
 
-      const { updates, harmonizedCopies } = buildHarmonizeDuplicateUpdates(knowledgeBase);
-      if (updates.length === 0) {
-        showNotification(t('settings.kb.notification.already_canonical'));
-        return;
-      }
+          const { updates, harmonizedCopies } = buildHarmonizeDuplicateUpdates(latestEntries);
+          if (updates.length === 0) {
+            showNotification(t('settings.kb.notification.already_canonical'));
+            return;
+          }
 
-      await dispatch(bulkUpdateKbEntries(updates)).unwrap();
-      dispatch(fetchKnowledgeBase());
-      showNotification(t('settings.kb.notification.harmonized', { count: harmonizedCopies }));
-    } catch {
-      showNotification(t('settings.kb.notification.merge_failed'), 'error');
-    }
-  }, [knowledgeBase, dispatch, showNotification, t]);
+          await dispatch(bulkUpdateKbEntries(updates)).unwrap();
+          dispatch(fetchKnowledgeBase());
+          showNotification(t('settings.kb.notification.harmonized', { count: harmonizedCopies }));
+        } catch {
+          showNotification(t('settings.kb.notification.merge_failed'), 'error');
+        }
+      }),
+    [dispatch, enqueueKbMutation, showNotification, store, t],
+  );
 
   const addKnowledgeBaseEntries = useCallback(
     async (entries: KnowledgeBaseEntry[]) => {
@@ -412,33 +381,35 @@ export const KnowledgeBaseProvider: React.FC<{ children: ReactNode }> = ({ child
   );
 
   const onPruneByRelevance = useCallback(
-    async (pruneScore: number) => {
-      try {
-        const { updates, deleteEntryIds, pruneCount } = buildResearchPrunePlan(
-          knowledgeBase,
-          pruneScore,
-        );
-        if (pruneCount > 0) {
-          if (updates.length > 0) {
-            await dispatch(bulkUpdateKbEntries(updates)).unwrap();
-          }
-          if (deleteEntryIds.length > 0) {
-            await deleteEntriesFromDb(deleteEntryIds);
-            await pruneCollectionsForDeletedEntries(deleteEntryIds);
-          }
-          dispatch(fetchKnowledgeBase());
-          showNotification(t('settings.kb.notification.pruned', { count: pruneCount }));
-        } else {
-          showNotification(
-            t('settings.kb.notification.no_prune_candidates', { score: pruneScore }),
-            'error',
+    async (pruneScore: number) =>
+      enqueueKbMutation(async () => {
+        try {
+          const latestEntries = selectAllEntries(store.getState());
+          const { updates, deleteEntryIds, pruneCount } = buildResearchPrunePlan(
+            latestEntries,
+            pruneScore,
           );
+          if (pruneCount > 0) {
+            if (updates.length > 0) {
+              await dispatch(bulkUpdateKbEntries(updates)).unwrap();
+            }
+            if (deleteEntryIds.length > 0) {
+              await deleteEntriesFromDb(deleteEntryIds);
+              await pruneCollectionsForDeletedEntries(deleteEntryIds);
+            }
+            dispatch(fetchKnowledgeBase());
+            showNotification(t('settings.kb.notification.pruned', { count: pruneCount }));
+          } else {
+            showNotification(
+              t('settings.kb.notification.no_prune_candidates', { score: pruneScore }),
+              'error',
+            );
+          }
+        } catch {
+          showNotification(t('settings.kb.notification.prune_failed'), 'error');
         }
-      } catch {
-        showNotification(t('settings.kb.notification.prune_failed'), 'error');
-      }
-    },
-    [knowledgeBase, dispatch, showNotification, t, pruneCollectionsForDeletedEntries],
+      }),
+    [dispatch, enqueueKbMutation, pruneCollectionsForDeletedEntries, showNotification, store, t],
   );
 
   const getRecentResearchEntries = useCallback(

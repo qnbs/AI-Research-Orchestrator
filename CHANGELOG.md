@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Knowledge base integrity (#582, Dexie schema v8):** harmonizing duplicate articles joins `customTags` across all copies regardless of order instead of overwriting tags; hiding or pruning articles from the library uses a separate `hiddenArticleKeys` field without mutating saved `report.rankedArticles` or deleting reports; renaming an entry keeps its display title separate from `input.researchTopic`, `input.authorName`, and `journalProfile.name`; multi-report articles appear under every matching topic; cross-page "Select all" preserves selections from other pages by article ID; and failed bulk deletions unwrap and surface errors.
 - **Notices (#579):** the short messages at the edge of the screen have a solid background. On phones they fit the screen and stay above the navigation.
 - **Model lists from the provider (#573):** once a key is saved, Settings loads the current text models of Google, OpenAI or Anthropic and offers them for selection. Without a key nothing is sent, and the built-in suggestions stay for offline use, defaults and prices.
 - **Real prices per model (#574):** the cost estimate uses the list price of the chosen model instead of a rough group, shows that price, and says "Unknown" for models and custom endpoints without a known price.

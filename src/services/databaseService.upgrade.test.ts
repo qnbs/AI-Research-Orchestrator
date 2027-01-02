@@ -148,7 +148,7 @@ async function resetSingleton(): Promise<void> {
 }
 
 async function seedLegacyDatabase(
-  version: 2 | 4 | 6,
+  version: 2 | 4 | 6 | 7,
   seed: (legacy: Dexie) => Promise<void>,
 ): Promise<void> {
   await resetSingleton();
@@ -426,5 +426,36 @@ describe('databaseService Dexie upgrade transactions', () => {
 
     const ckpt = await getResearchCheckpoint('ckpt-live');
     expect(ckpt?.report?.groundedSynthesis?.trustLevel).toBe('corpus-supported');
+  });
+
+  it('upgrades v7 → current (v8): legacy entries without hiddenArticleKeys stay intact with collections', async () => {
+    await seedLegacyDatabase(7, async (legacy) => {
+      await legacy.table('knowledgeBaseEntries').put({
+        ...liveResearchEntry('kb-v7'),
+        articles: [{ ...liveArticle, articleId: { type: 'pmid', value: '12345678' } }],
+        report: liveReport('corpus-supported', 'claim-supported'),
+      });
+      await legacy.table('collections').put({
+        id: 'col-v7',
+        name: 'V7 Collection',
+        description: '',
+        color: '#224466',
+        icon: '📚',
+        entryIds: ['kb-v7'],
+        articlePmids: ['12345678'],
+        createdAt: 1,
+        updatedAt: 1,
+        tags: [],
+      });
+    });
+
+    expect(db.verno).toBe(DEXIE_SCHEMA_VERSION);
+    const upgraded = expectResearch((await getAllEntries()).find((entry) => entry.id === 'kb-v7'));
+    expect(upgraded.hiddenArticleKeys).toBeUndefined();
+    expect(upgraded.articles).toHaveLength(1);
+    expect(upgraded.report.rankedArticles).toHaveLength(1);
+
+    const collections = await getAllCollections();
+    expect(collections.find((c) => c.id === 'col-v7')?.entryIds).toEqual(['kb-v7']);
   });
 });

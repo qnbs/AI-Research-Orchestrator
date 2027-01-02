@@ -4,12 +4,17 @@ import { canonicalArticleKey, isSourceIdentifier, parseLegacyArticleKey } from '
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+const hasValidHiddenArticleKeys = (value: unknown): boolean =>
+  value === undefined ||
+  (Array.isArray(value) && value.every((key) => typeof key === 'string' && key.length > 0));
+
 const hasBaseEntryShape = (item: Record<string, unknown>): boolean =>
   typeof item.id === 'string' &&
   typeof item.title === 'string' &&
   typeof item.timestamp === 'number' &&
   Array.isArray(item.articles) &&
-  item.articles.every((a) => isPlainObject(a) && typeof a.pmid === 'string');
+  item.articles.every((a) => isPlainObject(a) && typeof a.pmid === 'string') &&
+  hasValidHiddenArticleKeys(item.hiddenArticleKeys);
 
 // Downstream views read these fields directly with no `?.`/`|| []` guard
 // (e.g. OrchestratorDashboard's `entry.report.rankedArticles.length`), so an

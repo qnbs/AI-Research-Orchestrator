@@ -5,6 +5,7 @@ import {
   parseAndSanitizeKnowledgeBaseImport,
   sanitizeKnowledgeBaseEntryForImport,
 } from './knowledgeBaseImport';
+import { getVisibleEntryArticles } from './knowledgeBaseVisibility';
 
 const baseResearchEntry = (): ResearchEntry => ({
   id: 'r1',
@@ -141,6 +142,66 @@ describe('parseAndSanitizeKnowledgeBaseImport', () => {
     const { accepted, quarantine } = parseAndSanitizeKnowledgeBaseImport([baseResearchEntry()]);
     expect(accepted.length).toBe(1);
     expect(quarantine.legacyEnvelope).toBe(true);
+  });
+
+  it('canonicalizes hiddenArticleKeys and preserves library tags separately from report.rankedArticles on import', () => {
+    const entry = baseResearchEntry();
+    const originalRanked = structuredClone(entry.report.rankedArticles);
+    entry.articles = [{ ...entry.articles[0], customTags: ['user-tag', '  '] }];
+    entry.hiddenArticleKeys = ['pmid:100', '100'];
+    const { accepted } = parseAndSanitizeKnowledgeBaseImport({
+      meta: {
+        importEnvelopeVersion: KNOWLEDGE_BASE_IMPORT_ENVELOPE_VERSION,
+        type: 'history',
+        count: 1,
+      },
+      data: [entry],
+    });
+    expect(accepted).toHaveLength(1);
+    expect(accepted[0].hiddenArticleKeys).toEqual(['100']);
+    expect(getVisibleEntryArticles(accepted[0])).toEqual([]);
+    expect(accepted[0].articles[0].customTags).toEqual(['user-tag']);
+    if (accepted[0].sourceType === 'research') {
+      expect(accepted[0].report.rankedArticles).toEqual(originalRanked);
+    }
+  });
+
+  it('strips empty hiddenArticleKeys and normalizes non-research entries on import', () => {
+    const researchWithEmpty = baseResearchEntry();
+    researchWithEmpty.hiddenArticleKeys = [];
+    const journalEntry = {
+      id: 'j1',
+      timestamp: 2,
+      title: 'Journal',
+      sourceType: 'journal' as const,
+      articles: [],
+      hiddenArticleKeys: ['100', '100'],
+      journalProfile: {
+        name: 'Journal',
+        issn: '1234-5678',
+        description: '',
+        oaPolicy: 'Unknown',
+        focusAreas: [],
+      },
+    };
+    const { accepted } = parseAndSanitizeKnowledgeBaseImport([researchWithEmpty, journalEntry]);
+    expect(accepted).toHaveLength(2);
+    expect('hiddenArticleKeys' in accepted[0]).toBe(false);
+    expect(accepted[1].hiddenArticleKeys).toEqual(['100']);
+  });
+
+  it('rejects entries with malformed hiddenArticleKeys', () => {
+    const badType = {
+      ...baseResearchEntry(),
+      hiddenArticleKeys: [123],
+    };
+    const emptyString = {
+      ...baseResearchEntry(),
+      hiddenArticleKeys: [''],
+    };
+    const { accepted, quarantine } = parseAndSanitizeKnowledgeBaseImport([badType, emptyString]);
+    expect(accepted).toHaveLength(0);
+    expect(quarantine.rejectedCount).toBe(2);
   });
 
   it('rejects invalid entry shapes in batch', () => {

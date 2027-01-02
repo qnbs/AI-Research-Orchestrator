@@ -6,6 +6,7 @@
 import type { KnowledgeBaseEntry, ResearchEntry } from '../types';
 import { buildAssessedGroundedSynthesis } from './groundedSynthesis';
 import { isKnowledgeBaseEntry } from './knowledgeBaseValidation';
+import { mergeImportedLibraryTags, withNormalizedHiddenKeys } from './knowledgeBaseVisibility';
 import { sanitizeReportForExport } from './reportExportProvenance';
 import { withCleanProvenance } from './reportProvenance';
 import { isElevatedSynthesisTrust } from './synthesisTrustTerminology';
@@ -56,7 +57,7 @@ export const sanitizeKnowledgeBaseEntryForImport = (
 ): { entry: KnowledgeBaseEntry; stats: EntryImportSanitizationStats } => {
   if (entry.sourceType !== 'research' || !entry.report) {
     return {
-      entry,
+      entry: withNormalizedHiddenKeys(entry),
       stats: {
         trustDowngraded: false,
         droppedClaims: 0,
@@ -104,11 +105,12 @@ export const sanitizeKnowledgeBaseEntryForImport = (
     trustDowngraded = true;
   }
 
-  const sanitizedEntry: ResearchEntry = {
+  const libraryArticles = mergeImportedLibraryTags(report.rankedArticles, entry.articles);
+  const sanitizedEntry: ResearchEntry = withNormalizedHiddenKeys({
     ...entry,
-    articles: report.rankedArticles,
+    articles: libraryArticles,
     report,
-  };
+  });
 
   return {
     entry: sanitizedEntry,

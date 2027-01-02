@@ -20,8 +20,11 @@ import knowledgeBaseReducer, {
   clearKb,
   importKbEntries,
   updateKbEntry,
+  selectUniqueArticles,
+  selectFilteredArticles,
 } from './knowledgeBaseSlice';
 import type { KnowledgeBaseEntry } from '../../types';
+import type { RootState } from '../store';
 import {
   getAllEntries,
   addEntry,
@@ -212,6 +215,51 @@ describe('knowledgeBaseSlice', () => {
         undefined,
       );
       expect(updateEntry).toHaveBeenCalled();
+    });
+  });
+
+  describe('selectors (#582)', () => {
+    it('selectUniqueArticles skips hiddenArticleKeys and selectFilteredArticles matches multi-report topics', () => {
+      const a1 = {
+        pmid: '100',
+        title: 'Shared Study',
+        authors: 'A',
+        journal: 'J',
+        pubYear: '2026',
+        summary: 'S',
+        relevanceScore: 60,
+        relevanceExplanation: '',
+        keywords: [],
+        isOpenAccess: true,
+      };
+      const a2 = { ...a1, pmid: '200', title: 'Hidden Study' };
+      const a3 = { ...a1, pmid: '300', title: 'Topic Two Only' };
+      const e1 = {
+        id: 'e1',
+        sourceType: 'research',
+        timestamp: 1000,
+        title: 'Topic One',
+        articles: [a1, a2],
+        hiddenArticleKeys: ['200'],
+      } as unknown as KnowledgeBaseEntry;
+      const e2 = {
+        id: 'e2',
+        sourceType: 'research',
+        timestamp: 2000,
+        title: 'Topic Two',
+        articles: [{ ...a1, relevanceScore: 95 }, a3],
+      } as unknown as KnowledgeBaseEntry;
+
+      let state = knowledgeBaseReducer(
+        initialState,
+        importKbEntries.fulfilled([e1, e2], '', [e1, e2]),
+      );
+      state = knowledgeBaseReducer(state, setFilter({ selectedTopics: ['Topic One'] }));
+      const root = { knowledgeBase: state } as unknown as RootState;
+
+      const unique = selectUniqueArticles(root);
+      expect(unique.map((a) => a.pmid)).toEqual(['100', '300']);
+      expect(selectFilteredArticles(root).map((a) => a.pmid)).toEqual(['100']);
     });
   });
 });

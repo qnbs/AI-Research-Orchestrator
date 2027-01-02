@@ -184,6 +184,18 @@ db.version(7)
     });
   });
 
+// Version 8: support non-destructive `hiddenArticleKeys` on KnowledgeBaseEntry (#582).
+// Existing entries without `hiddenArticleKeys` remain valid (undefined means no hidden articles).
+db.version(8)
+  .stores({
+    knowledgeBaseEntries: 'id, timestamp, sourceType, title',
+    settings: 'id',
+    presets: 'id',
+    collections: 'id, name, createdAt, updatedAt',
+    researchCheckpoints: 'id, createdAt, topic, reason',
+  })
+  .upgrade(() => Promise.resolve());
+
 // --- KnowledgeBaseEntry Operations ---
 /** Newest-first list of all knowledge-base entries. */
 export const getAllEntries = () => db.knowledgeBaseEntries.orderBy('timestamp').reverse().toArray();

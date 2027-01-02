@@ -7,7 +7,7 @@ export const kbChromeTranslations = {
     'kb.empty.action': 'Start a literature review',
     'kb.delete.title': 'Delete Articles?',
     'kb.delete.message':
-      'Are you sure you want to permanently delete {count} article(s) from your knowledge base?',
+      'Hide {count} article(s) from the Knowledge Base library? Saved reports keep their original articles and references intact.',
     'kb.delete.confirm': 'Yes, Delete',
     'kb.pdf.generating': 'Generating PDF...',
     'kb.pdf.wait': 'This may take a moment.',
@@ -82,7 +82,7 @@ export const kbChromeTranslations = {
     'kb.empty.action': 'Literaturrecherche starten',
     'kb.delete.title': 'Artikel löschen?',
     'kb.delete.message':
-      'Möchten Sie {count} Artikel wirklich dauerhaft aus Ihrer Wissensdatenbank löschen?',
+      '{count} Artikel aus der Wissensdatenbank-Bibliothek ausblenden? Gespeicherte Berichte behalten ihre ursprünglichen Artikel und Referenzen unverändert.',
     'kb.delete.confirm': 'Ja, löschen',
     'kb.pdf.generating': 'PDF wird erzeugt…',
     'kb.pdf.wait': 'Das kann einen Moment dauern.',
