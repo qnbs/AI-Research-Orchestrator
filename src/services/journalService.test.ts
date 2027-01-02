@@ -25,6 +25,7 @@ const mockAiSettings = { model: 'gemini-2.5-flash' } as Settings['ai'];
 
 describe('journalService', () => {
   beforeEach(() => {
+    vi.clearAllMocks();
     vi.mocked(pubmed.searchPubMedForIds).mockResolvedValue(['1']);
     vi.mocked(pubmed.fetchArticleDetails).mockResolvedValue([
       {
@@ -79,6 +80,81 @@ describe('journalService', () => {
     expect(pubmed.searchPubMedForIds).toHaveBeenCalledWith(expect.any(String), 50, ac.signal);
   });
 
+  it('returns an empty array without fetching details when no PMIDs match', async () => {
+    vi.mocked(pubmed.searchPubMedForIds).mockResolvedValue([]);
+    const articles = await findArticlesInJournal('Nature', '', false);
+    expect(articles).toEqual([]);
+    expect(pubmed.fetchArticleDetails).not.toHaveBeenCalled();
+  });
+
+  it('stops widening once enough PMIDs match and caps collected IDs at 50', async () => {
+    const sixtyIds = Array.from({ length: 60 }, (_, idx) => String(idx + 1));
+    vi.mocked(pubmed.searchPubMedForIds).mockResolvedValueOnce(sixtyIds);
+    vi.mocked(pubmed.fetchArticleDetails).mockResolvedValueOnce([]);
+
+    await findArticlesInJournal(
+      'Nature',
+      'prebunking and correction of misinformation in social media',
+      false,
+    );
+
+    expect(pubmed.searchPubMedForIds).toHaveBeenCalledTimes(1);
+    expect(pubmed.fetchArticleDetails).toHaveBeenCalledWith(sixtyIds.slice(0, 50), undefined);
+  });
+
+  it('broadens multi-word topics with the #570 query ladder instead of one fixed phrase', async () => {
+    vi.mocked(pubmed.searchPubMedForIds)
+      .mockResolvedValueOnce(['10'])
+      .mockResolvedValueOnce(['10', '11', '12'])
+      .mockResolvedValue([]);
+    vi.mocked(pubmed.fetchArticleDetails).mockResolvedValueOnce([
+      {
+        pmid: '10',
+        title: 'T1',
+        summary: 'S',
+        authors: 'A',
+        journal: 'Nature',
+        pubYear: '2024',
+        isOpenAccess: false,
+      },
+      {
+        pmid: '11',
+        title: 'T2',
+        summary: 'S',
+        authors: 'A',
+        journal: 'Nature',
+        pubYear: '2024',
+        isOpenAccess: true,
+        pmcId: 'PMC11',
+      },
+      {
+        pmid: '12',
+        title: 'T3',
+        summary: 'S',
+        authors: 'A',
+        journal: 'Nature',
+        pubYear: '2024',
+        isOpenAccess: false,
+      },
+    ]);
+
+    const articles = await findArticlesInJournal(
+      'Nature',
+      'prebunking and correction of misinformation in social media',
+      false,
+    );
+
+    const calls = vi.mocked(pubmed.searchPubMedForIds).mock.calls;
+    expect(calls.length).toBeGreaterThanOrEqual(2);
+    expect(calls[0]?.[0]).toContain('"Nature"[Journal]');
+    expect(calls[0]?.[0]).not.toContain(
+      '"prebunking and correction of misinformation in social media"[Title/Abstract]',
+    );
+    expect(calls[1]?.[0]).toContain('"Nature"[Journal]');
+    expect(pubmed.fetchArticleDetails).toHaveBeenCalledWith(['10', '11', '12'], undefined);
+    expect(articles.map((a) => a.pmid)).toEqual(['10', '11', '12']);
+  });
+
   it('passes fetched articles through to profile generation', async () => {
     const articles = await findArticlesInJournal('Nature', '', true);
     vi.mocked(gemini.generateJournalProfileAnalysis).mockResolvedValue({
@@ -88,12 +164,15 @@ describe('journalService', () => {
       oaPolicy: 'Hybrid',
       focusAreas: [],
     });
-    await generateJournalProfileAnalysis('Nature', mockAiSettings, undefined, articles);
+    await generateJournalProfileAnalysis('Nature', mockAiSettings, undefined, {
+      articles,
+      articlesFilteredToFreeFullText: true,
+    });
     expect(gemini.generateJournalProfileAnalysis).toHaveBeenCalledWith(
       'Nature',
       mockAiSettings,
       undefined,
-      articles,
+      { articles, articlesFilteredToFreeFullText: true },
     );
   });
 

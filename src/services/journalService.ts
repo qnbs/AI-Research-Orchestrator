@@ -5,14 +5,49 @@ import {
   suggestJournals as suggestJournalsWithAI,
 } from './geminiService';
 import { searchPubMedForIds, fetchArticleDetails } from './pubmedUtils';
+import { buildQueryLadder, FREE_FULL_TEXT_FILTER } from './nonAi/queryBuilder';
+import type { JournalArticlesContext } from './nonAi/journalProfiler';
 import type { Settings } from '../types';
 import { safeLogError } from '../lib/safeLog';
 
+const JOURNAL_ARTICLE_LIMIT = 50;
+/** Stop widening the topic query ladder once at least this many articles match (#570). */
+const ENOUGH_JOURNAL_ARTICLES = 10;
+
+function buildJournalSearchQueries(journalName: string, topic: string, onlyOa: boolean): string[] {
+  const journalClause = `"${journalName}"[Journal]`;
+  // PMC-linked free full text — aligns with `isOpenAccess` (PMC id present), not journal-level OA policy.
+  const filterClause = onlyOa ? FREE_FULL_TEXT_FILTER : 'hasabstract[text]';
+  const trimmedTopic = topic.trim();
+
+  if (!trimmedTopic) {
+    return [`${journalClause} AND (${filterClause})`];
+  }
+
+  return buildQueryLadder(trimmedTopic, { language: 'all' }).map(
+    (step) => `(${journalClause}) AND (${step.query}) AND (${filterClause})`,
+  );
+}
+
+async function collectJournalPmids(queries: string[], signal?: AbortSignal): Promise<string[]> {
+  const collected = new Set<string>();
+  for (const query of queries) {
+    const ids = await searchPubMedForIds(query, JOURNAL_ARTICLE_LIMIT, signal);
+    for (const id of ids) {
+      collected.add(id);
+      if (collected.size >= JOURNAL_ARTICLE_LIMIT) break;
+    }
+    if (collected.size >= ENOUGH_JOURNAL_ARTICLES) break;
+  }
+  return Array.from(collected);
+}
+
 /**
  * Searches for articles on a topic within a specific journal.
+ * Reuses the step-by-step query broadening ladder (#570) so multi-word topics do not require one rigid phrase.
  * @param journalName - The name of the journal.
  * @param topic - The user-provided research topic (optional).
- * @param onlyOa - Whether to restrict results to Open Access articles.
+ * @param onlyOa - Whether to restrict results to articles with free full text in PMC.
  * @returns A promise that resolves to an array of `Article` objects.
  */
 export const findArticlesInJournal = async (
@@ -21,22 +56,10 @@ export const findArticlesInJournal = async (
   onlyOa = true,
   signal?: AbortSignal,
 ): Promise<Article[]> => {
-  let query = `"${journalName}"[Journal]`;
-
-  if (topic.trim()) {
-    query += ` AND ("${topic}"[Title/Abstract])`;
-  }
-
-  if (onlyOa) {
-    // PMC-linked free full text — aligns with `isOpenAccess` (PMC id present), not the broad OA metadata filter.
-    query += ` AND (free full text[filter])`;
-  } else {
-    // If not strictly OA, we still prefer articles with abstracts
-    query += ` AND (hasabstract[text])`;
-  }
+  const queries = buildJournalSearchQueries(journalName, topic, onlyOa);
 
   try {
-    const pmids = await searchPubMedForIds(query, 50, signal); // Limit to 50 articles
+    const pmids = await collectJournalPmids(queries, signal);
     if (pmids.length === 0) {
       return [];
     }
@@ -69,16 +92,17 @@ export const findArticlesInJournal = async (
  * @param aiSettings - The AI settings from context.
  * @param signal - Optional abort signal.
  * @param articles - Recently fetched articles used to ground focus areas and metrics.
+ * @param options - Context on how `articles` were filtered (prevents circular OA rate computation).
  * @returns A promise that resolves to a `JournalProfile` object.
  */
 export const generateJournalProfileAnalysis = async (
   journalName: string,
   aiSettings: Settings['ai'],
   signal?: AbortSignal,
-  articles: Partial<Article>[] = [],
+  articlesContext: JournalArticlesContext = [],
 ): Promise<JournalProfile> => {
   try {
-    return await generateProfileWithGemini(journalName, aiSettings, signal, articles);
+    return await generateProfileWithGemini(journalName, aiSettings, signal, articlesContext);
   } catch (error) {
     safeLogError('Error in journal profile generation service call:', error);
     throw error;

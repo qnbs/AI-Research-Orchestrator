@@ -135,9 +135,37 @@ function toDisplayName(kbKey: string): string {
   return canonical[kbKey] ?? kbKey.replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-/** Compute open-access share (0-100) among analyzed articles, or null if unknown. */
-function computeOaRate(articles: Partial<RankedArticle>[]): number | null {
-  if (articles.length === 0) return null;
+export interface JournalProfileOptions {
+  /** True when the passed articles were already filtered to free full text in PMC. */
+  articlesFilteredToFreeFullText?: boolean;
+}
+
+export type JournalArticlesContext =
+  | Partial<RankedArticle>[]
+  | {
+      articles: Partial<RankedArticle>[];
+      articlesFilteredToFreeFullText?: boolean;
+    };
+
+export function unpackJournalArticlesContext(context: JournalArticlesContext = []): {
+  articles: Partial<RankedArticle>[];
+  options?: JournalProfileOptions;
+} {
+  if (Array.isArray(context)) {
+    return { articles: context };
+  }
+  return {
+    articles: context.articles,
+    options: { articlesFilteredToFreeFullText: context.articlesFilteredToFreeFullText },
+  };
+}
+
+/** Compute free-in-PMC share (0-100) among unfiltered articles, or null when empty or pre-filtered. */
+function computeOaRate(
+  articles: Partial<RankedArticle>[],
+  options?: JournalProfileOptions,
+): number | null {
+  if (articles.length === 0 || options?.articlesFilteredToFreeFullText) return null;
   const oa = articles.filter((a) => a.isOpenAccess).length;
   return Math.round((oa / articles.length) * 100);
 }
@@ -149,6 +177,7 @@ export function generateJournalProfileHeuristic(
   journalName: string,
   articles: Partial<RankedArticle>[] = [],
   signal?: AbortSignal,
+  options?: JournalProfileOptions,
 ): JournalProfile {
   throwIfAborted(signal);
   const key = normalizeJournalKey(journalName);
@@ -157,7 +186,7 @@ export function generateJournalProfileHeuristic(
 
   const fromArticles = extractKeywordsFromText(articles.map((a) => a.title ?? '').join(' '), 6);
   const analyzedCount = articles.length > 0 ? articles.length : null;
-  const oaRate = computeOaRate(articles);
+  const oaRate = computeOaRate(articles, options);
 
   if (known) {
     return {
@@ -176,19 +205,13 @@ export function generateJournalProfileHeuristic(
     };
   }
 
-  const oaGuess = /plos|bmc|frontiers|elife|open/i.test(journalName)
-    ? 'Full Open Access'
-    : /nature|science|cell|lancet|nejm|jama/i.test(journalName)
-      ? 'Hybrid'
-      : 'Subscription';
-
   return {
     name: journalName,
     issn: 'Unknown',
     description: `Heuristic profile for "${journalName}". No curated entry found; focus areas inferred from ${
       articles.length
     } local article title(s). Re-run with a live provider for ISSN verification when online with an API key.`,
-    oaPolicy: oaGuess,
+    oaPolicy: 'Unknown',
     focusAreas: fromArticles.length ? fromArticles : meaningfulFallback(journalName),
     metrics:
       analyzedCount !== null

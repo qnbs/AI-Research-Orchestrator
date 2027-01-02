@@ -322,6 +322,9 @@ export {
 export {
   analyzeJournalMetrics,
   generateJournalProfileHeuristic,
+  unpackJournalArticlesContext,
+  type JournalArticlesContext,
+  type JournalProfileOptions,
   suggestJournalsHeuristic,
   disambiguateJournalHeuristic,
   analyzeArticleHeuristic,

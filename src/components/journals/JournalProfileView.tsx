@@ -13,6 +13,7 @@ const oaPolicyTranslationKeys: Partial<Record<string, TranslationKey>> = {
   'Full Open Access': 'journals.oa.full',
   Hybrid: 'journals.oa.hybrid',
   Subscription: 'journals.oa.subscription',
+  Unknown: 'journals.oa.unknown',
 };
 
 const ProfileAccordion: React.FC<{
@@ -74,7 +75,10 @@ const MetricTile: React.FC<{ label: string; value: string; hint?: string }> = ({
   );
 };
 
-const MetricsDashboard: React.FC<{ metrics: JournalMetrics }> = ({ metrics }) => {
+const MetricsDashboard: React.FC<{ metrics: JournalMetrics; filteredToFreeInPmc: boolean }> = ({
+  metrics,
+  filteredToFreeInPmc,
+}) => {
   const { t } = useTranslation();
   const sourceLabel =
     metrics.source === 'curated'
@@ -82,6 +86,10 @@ const MetricsDashboard: React.FC<{ metrics: JournalMetrics }> = ({ metrics }) =>
       : metrics.source === 'ai-estimated'
         ? t('journals.profile.metrics.source.ai')
         : t('journals.profile.metrics.source.computed');
+  const pmcRateHint =
+    filteredToFreeInPmc && metrics.openAccessRate === null
+      ? t('journals.profile.metrics.oa_rate_filtered_hint')
+      : t('journals.profile.metrics.oa_rate_hint');
 
   return (
     <div>
@@ -97,13 +105,62 @@ const MetricsDashboard: React.FC<{ metrics: JournalMetrics }> = ({ metrics }) =>
         <MetricTile
           label={t('journals.profile.metrics.oa_rate')}
           value={metrics.openAccessRate !== null ? `${metrics.openAccessRate}%` : '—'}
-          hint={t('journals.profile.metrics.oa_rate_hint')}
+          hint={pmcRateHint}
         />
       </div>
       <p className="mt-3 text-xs text-text-secondary flex items-center gap-1.5">
         <SparklesIcon className="h-3.5 w-3.5 text-brand-accent" />
         {sourceLabel}
       </p>
+    </div>
+  );
+};
+
+const JournalArticlesSectionBody: React.FC<{
+  articleFetchError: string | null;
+  foundArticles: Article[] | null;
+  topic: string;
+}> = ({ articleFetchError, foundArticles, topic }) => {
+  const { t } = useTranslation();
+
+  if (articleFetchError) {
+    return (
+      <div
+        role="alert"
+        className="rounded-lg border border-danger/40 bg-danger/10 p-4 text-sm text-text-primary"
+      >
+        {articleFetchError}
+      </div>
+    );
+  }
+
+  if (foundArticles && foundArticles.length > 0) {
+    return (
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <AnalysisCharts />
+        <div className="lg:col-span-2 flex flex-col">
+          <h3 className="text-base font-bold text-text-primary mb-4">
+            {t('journals.profile.articles.title')}{' '}
+            {topic.trim() && (
+              <span className="font-normal text-text-secondary">
+                {t('journals.profile.articles.on_topic')} “{topic}”
+              </span>
+            )}
+          </h3>
+          <div className="space-y-3 overflow-y-auto pr-2 max-h-[500px] scrollbar-thin">
+            {foundArticles.map((article: Article) => (
+              <ArticleListItem key={article.pmid} article={article} />
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col items-center justify-center text-center p-8 text-text-secondary">
+      <p>{t('journals.profile.articles.empty')}</p>
+      <p className="text-sm mt-2">{t('journals.profile.articles.empty_hint')}</p>
     </div>
   );
 };
@@ -116,6 +173,8 @@ export const JournalProfileView: React.FC<JournalProfileViewProps> = ({ onStartR
   const {
     journalProfile: profile,
     foundArticles,
+    articleFetchError,
+    onlyOa,
     topic,
     handleReset,
     persistSaveFailed,
@@ -241,7 +300,7 @@ export const JournalProfileView: React.FC<JournalProfileViewProps> = ({ onStartR
           defaultOpen
         >
           {profile.metrics ? (
-            <MetricsDashboard metrics={profile.metrics} />
+            <MetricsDashboard metrics={profile.metrics} filteredToFreeInPmc={onlyOa} />
           ) : (
             <p className="text-sm text-text-secondary">{profile.description}</p>
           )}
@@ -261,31 +320,11 @@ export const JournalProfileView: React.FC<JournalProfileViewProps> = ({ onStartR
           }
           defaultOpen
         >
-          {foundArticles && foundArticles.length > 0 ? (
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <AnalysisCharts />
-              <div className="lg:col-span-2 flex flex-col">
-                <h3 className="text-base font-bold text-text-primary mb-4">
-                  {t('journals.profile.articles.title')}{' '}
-                  {topic.trim() && (
-                    <span className="font-normal text-text-secondary">
-                      {t('journals.profile.articles.on_topic')} “{topic}”
-                    </span>
-                  )}
-                </h3>
-                <div className="space-y-3 overflow-y-auto pr-2 max-h-[500px] scrollbar-thin">
-                  {foundArticles.map((article: Article) => (
-                    <ArticleListItem key={article.pmid} article={article} />
-                  ))}
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center text-center p-8 text-text-secondary">
-              <p>{t('journals.profile.articles.empty')}</p>
-              <p className="text-sm mt-2">{t('journals.profile.articles.empty_hint')}</p>
-            </div>
-          )}
+          <JournalArticlesSectionBody
+            articleFetchError={articleFetchError}
+            foundArticles={foundArticles}
+            topic={topic}
+          />
         </ProfileAccordion>
       </div>
     </div>
