@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { AppError } from '../../lib/errors';
 import { startFakeProviderHttpServer } from './conformance/fakeProviderHttpServer';
 import { createAnthropicProvider } from './anthropic';
+import { createGeminiProvider } from './gemini';
 import { createHeuristicProvider } from './heuristic';
 import { createOllamaProvider } from './ollama';
 import { createOpenAIProvider } from './openai';
@@ -46,22 +47,28 @@ describe('provider HTTP conformance harness', () => {
   beforeEach(() => {
     getProviderApiKey.mockReset();
     getProviderApiKey.mockImplementation(async (id: string) =>
-      ['openai', 'anthropic', 'openrouter'].includes(id) ? 'sk-conformance-test' : '',
+      ['openai', 'anthropic', 'openrouter', 'gemini'].includes(id) ? 'sk-conformance-test' : '',
     );
     server.setScenario('ok');
-    // OpenRouter has a fixed address, so its requests are redirected here.
+    // OpenRouter and Gemini use fixed vendor hosts, so their requests are redirected here.
     const realFetch = globalThis.fetch;
+    const GEMINI_ORIGIN = 'https://generativelanguage.googleapis.com';
     vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
       const url = input instanceof Request ? input.url : String(input);
-      return url.startsWith(OPENROUTER_BASE_URL)
-        ? realFetch(url.replace(OPENROUTER_BASE_URL, `${server.origin}/v1`), init)
-        : realFetch(input, init);
+      if (url.startsWith(OPENROUTER_BASE_URL)) {
+        return realFetch(url.replace(OPENROUTER_BASE_URL, `${server.origin}/v1`), init);
+      }
+      if (url.startsWith(GEMINI_ORIGIN)) {
+        return realFetch(url.replace(GEMINI_ORIGIN, server.origin), init);
+      }
+      return realFetch(input, init);
     });
   });
 
   afterEach(() => {
     createOpenAIProvider().reset?.();
     createAnthropicProvider().reset?.();
+    createGeminiProvider().reset?.();
     createOllamaProvider().reset?.();
     createOpenRouterProvider().reset?.();
     resumeOpenRouter();
@@ -113,6 +120,15 @@ describe('provider HTTP conformance harness', () => {
       baseURL: (): string => 'http://unused.invalid',
       model: 'z-ai/glm-5.3:free',
       expectedText: 'hello from openai',
+      rateLimitCode: 'PROVIDER_RATE_LIMIT',
+      rateLimitRetryable: true,
+    },
+    {
+      id: 'gemini' as const,
+      create: createGeminiProvider,
+      baseURL: (): string => 'http://unused.invalid',
+      model: 'gemini-2.5-flash',
+      expectedText: 'hello from gemini',
       rateLimitCode: 'PROVIDER_RATE_LIMIT',
       rateLimitRetryable: true,
     },

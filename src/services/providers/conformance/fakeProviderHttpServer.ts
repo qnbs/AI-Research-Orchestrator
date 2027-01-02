@@ -30,6 +30,10 @@ function isOllamaGenerate(pathname: string): boolean {
   return pathname === '/api/generate' || pathname.endsWith('/api/generate');
 }
 
+function isGeminiGenerate(pathname: string): boolean {
+  return pathname.endsWith(':generateContent');
+}
+
 function okBody(pathname: string): unknown {
   if (isOllamaGenerate(pathname)) {
     return { response: 'hello from ollama', done: true };
@@ -59,6 +63,16 @@ function okBody(pathname: string): unknown {
       usage: { input_tokens: 1, output_tokens: 1 },
     };
   }
+  if (isGeminiGenerate(pathname)) {
+    return {
+      candidates: [
+        {
+          content: { role: 'model', parts: [{ text: 'hello from gemini' }] },
+          finishReason: 'STOP',
+        },
+      ],
+    };
+  }
   return { error: `unexpected path ${pathname}` };
 }
 
@@ -74,6 +88,9 @@ function rateLimitBody(pathname: string): unknown {
   }
   if (isAnthropicMessages(pathname)) {
     return { error: { type: 'rate_limit_error', message: 'Rate limited' } };
+  }
+  if (isGeminiGenerate(pathname)) {
+    return { error: { code: 429, status: 'RESOURCE_EXHAUSTED', message: 'Rate limit exceeded' } };
   }
   return { error: 'rate limited' };
 }
